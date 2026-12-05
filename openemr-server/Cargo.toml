@@ -1,0 +1,25 @@
+[package]
+name = "openemr-server"
+description = "The openemr-rust HTTP service, on Axum and Axa."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+openemr-core.workspace = true
+openemr-db.workspace = true
+axa.workspace = true
+axum.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,3 @@
+# Proper names clippy's doc_markdown would otherwise ask to put in backticks.
+# ".." keeps clippy's default list.
+doc-valid-idents = ["OpenEMR", "PostgreSQL", ".."]

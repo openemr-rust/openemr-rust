@@ -30,38 +30,71 @@ track).
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
       day: Lily's Svelte packages need `svelte ^5.0.0`; SvelteKit 3.5.0 needs
       `svelte ^5.57.1`, Vite 8, TypeScript 6 or 7.1.
-- [ ] **Scaffold `openemr-web`** (M). SvelteKit 3, Svelte 5, Vite 8,
-      TypeScript, `@sveltejs/adapter-static` 4, pnpm, `@lilydesignsystem/svelte-headless`
-      and a Lily theme. `openemr-server` serves the build; CI runs
-      `svelte-check`, the unit tests, and the build.
+- [x] **Scaffold `openemr-web`** (M). 2026-12-05: SvelteKit 3.5.0, Svelte
+      5.60.2, Vite 8.4.1, TypeScript 6.0.3 (7.0.2 failed svelte-check 4.7.9's
+      peer range), adapter-static 4.0.1, `@lilydesignsystem/svelte-headless`
+      0.13.1 (`SkipLink`, `Header`) and `@lilydesignsystem/themes` 0.11.0.
+      `pnpm run check` (0 errors, 0 warnings), `pnpm run test` (3 passed),
+      and `pnpm run build` pass. SvelteKit 3 differs from 2: configuration
+      lives in `vite.config.ts`, `tsconfig.json` extends `$app/tsconfig`,
+      and `$lib` is replaced by `#lib` in `package.json` `imports`.
+- [x] **Serve `openemr-web` from `openemr-server`** (S). 2026-12-05,
+      `OS1.8`: `OPENEMR_WEB_DIR`; `tests/web.rs` (4 passed) and unit
+      tests. End to end against PostgreSQL 19: `/` and an app path are
+      HTML, `/apis/…` is an RFC 9457 `404`; headless Chromium rendered the
+      page with no console errors and read "The service is ready." from
+      `/_health/ready`.
+- [ ] **Browser tests in CI** (M). Playwright and axe-core against
+      `openemr-server` serving the build (`W0.40`).
 - [ ] **Decide multi-site layout** (S): database per site or schema per
-      site. Specify as `OS1.x`.
-- [ ] **Create the workspace** (M). Root `Cargo.toml` with the crates in
-      `plan.md` §Architecture. Edition 2024, `rust-toolchain.toml` pinned as
-      openehr-rust pins it, MSRV N−2. Workspace lints: `missing_docs`,
-      `missing_errors_doc`, `missing_panics_doc` deny; `unsafe_code` forbid;
-      clippy pedantic; `overflow-checks = true` in release. Create each crate
-      new. Do not copy a sibling.
-- [ ] **Verify sqlx 0.9 against PostgreSQL 19** (S). Connect, run a
-      migration, prepare a `query!` offline cache, and read `uuid`,
-      `jsonb`, `timestamptz`, `numeric`. Record the transcript as
-      evidence, or a finding if anything fails.
-- [ ] **Axa skeleton** (M). `openemr-server` with `axa` features
-      `postgres-sqlx`, `tracing`, `openapi`, `problem`. `/_health/live`
-      and `/_health/ready`; readiness fails when the database is down. Test
-      both.
-- [ ] **TLS to PostgreSQL** (S). Rustls with `aws-lc-rs`, verified name and
-      chain, no plaintext fallback. Live tests: trusted name passes; wrong
-      name, unknown CA, plaintext-only fail. Same as openehr-rust `db:D-15`.
-- [ ] **CI** (M). fmt, clippy with `-D warnings`, test, `cargo deny`,
-      `sqlx prepare --check`, a PostgreSQL 19 service container, the
-      crypto-inventory check (no `ring`), and the docs-claims check.
+      site. Specify as `OS1.9` onward.
+- [x] **Create the workspace** (M). 2026-12-05: `openemr-core`,
+      `openemr-db`, `openemr-server`; edition 2024, toolchain 1.100.1,
+      MSRV 1.98, workspace lints as specified, `overflow-checks` in release.
+      `cargo clippy --workspace --all-targets` with `RUSTFLAGS="-D warnings"`
+      is clean. The other crates in `plan.md` §Architecture are created when
+      their first requirement is written, not before.
+- [x] **Verify sqlx 0.9 against PostgreSQL 19** (S). 2026-12-05, sqlx
+      0.9.1 against `postgres:19` (PostgreSQL 19.0, Debian 19.0-2.pgdg13+1,
+      `server_version_num` 190000) in podman: `openemr-db/tests/live.rs`
+      passes (version check, migrations twice, `uuid`/`jsonb`/
+      `timestamptz`/`numeric` round trip); `query_scalar!` compiles against
+      the live server; `cargo sqlx prepare --workspace --check` passes with
+      the committed `.sqlx/` cache.
+- [x] **Axa skeleton** (M). 2026-12-05: `openemr-server` on Axa 0.24.2
+      with `postgres-sqlx` (`OS1.2`). `tests/health.rs`: live `200` and
+      ready `503` with the database unreachable; ready `200` against
+      PostgreSQL 19. The built binary, started with `DB_URL`, answered
+      `200` on all three probes and an RFC 9457 `404` on an unknown route;
+      in production with `sslmode=require` it refused to start (`OS1.4`).
+      `openapi` and `tracing` features are added with the first API route.
+- [ ] **TLS to PostgreSQL** (S). Partly done 2026-12-05: production
+      requires one `sslmode=verify-full` (`OS1.4`, unit-tested). Not done:
+      the provider is Axa's `ring`, not `aws-lc-rs` (audit `W-01`), and
+      there is no live test yet against a TLS server (trusted name passes;
+      wrong name, unknown CA, and plaintext-only fail).
+- [ ] **CI** (M). `.github/workflows/ci.yml` written 2026-12-05: fmt,
+      clippy with `-D warnings`, tests including the live ones on a
+      `postgres:19` service, `sqlx prepare --check`, `cargo deny`, and the
+      `openemr-web` check, test, and build. **Never
+      run**: there is no remote (audit `W-03`). Still to add: a script that
+      checks `spec/crypto-inventory.md` against `Cargo.lock`, and the
+      docs-claims check.
 - [ ] **Repository documents** (M). README with the independence statement
       and "not certified, not in production"; SECURITY.md; CONTRIBUTING.md;
       CODE_OF_CONDUCT.md; GOVERNANCE.md; AI_STATEMENT.md; CLAUDE.md and
       AGENTS.md, which are descriptive and point at the spec.
-- [ ] **Audit register** (S). `spec/audit.md` with `W-xx` findings, empty
-      but present, and the CI check that its counts are correct.
+- [x] **Audit register** (S). `spec/audit.md`, 2026-12-05: `W-01` (`ring`
+      through Axa, open), `W-02` (Axa accepts `sslmode=require`, closed by
+      `OS1.4`), `W-03` (CI never run, open). The CI check of its counts is
+      still to do.
+- [x] **Cryptography inventory** (S). `spec/crypto-inventory.md`, derived
+      from `Cargo.lock` and `cargo tree -i ring` on 2026-12-05.
+- [x] **License allow-list** (S). `deny.toml`; `cargo deny check` passes
+      (advisories, bans, licenses, sources) on 2026-12-05 (`W0.37`).
+- [ ] **Raise `W-01` with Axa** (S, maintainer). An `aws-lc-rs` provider
+      option in Axa and `axa-postgres-sqlx` would let this project drop
+      `ring`.
 
 ## P1 — importer, identity, standard API
 

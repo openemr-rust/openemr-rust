@@ -1,0 +1,15 @@
+# Local PostgreSQL 19 for development and the live tests.
+#   podman compose up -d
+#   export DB_URL=postgres://openemr:openemr@127.0.0.1:55419/openemr
+#   export OPENEMR_TEST_DATABASE_URL=$DB_URL
+#   export DATABASE_URL=$DB_URL   # sqlx macros and cargo sqlx prepare only
+# The password is for a disposable local container only.
+services:
+  postgres:
+    image: docker.io/library/postgres:19
+    environment:
+      POSTGRES_USER: openemr
+      POSTGRES_PASSWORD: openemr
+      POSTGRES_DB: openemr
+    ports:
+      - "127.0.0.1:55419:5432"

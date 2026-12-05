@@ -1,0 +1,73 @@
+# Operations
+
+Normative. Prefix `OS1` (registered in [`../index.md`](../index.md)).
+Covers the database server, the connection to it, configuration, health,
+migrations, and serving the user interface. Multi-site layout is still open
+(`tasks.md`) and will be `OS1.9` onward.
+
+## Database server
+
+- **OS1.1** The service MUST run only on PostgreSQL 19 or later. At startup
+  it MUST read `server_version_num` and refuse to start, naming the version
+  it found, when that value is below `190000`.
+- **OS1.6** sqlx MUST be the version Axa's `postgres-sqlx` feature depends on
+  (0.9 as of Axa 0.24.2), so the build contains one sqlx.
+
+## Configuration
+
+- **OS1.3** Settings MUST be read from the environment through Axa's
+  `Config`. The database is `DB_URL`. Axa 0.24 no longer reads
+  `DATABASE_URL` and warns when it is set; sqlx's build-time macros still
+  use `DATABASE_URL`, which is a different, development-only setting. Axa
+  refuses to start a production-like environment on an invalid setting;
+  this service MUST NOT weaken that.
+
+## Transport
+
+- **OS1.4** In a production-like environment, the database connection
+  string MUST contain exactly one `sslmode` parameter, and it MUST be
+  `verify-full`. Anything else MUST stop the start with a message that
+  does not quote the connection string. This is stricter than Axa, which
+  accepts `require` and `verify-ca`; neither verifies the host name
+  (audit `W-02`).
+- **OS1.7** The rustls crypto provider is the one Axa installs for the
+  process, `ring`. This is a recorded exception to `W0.28`
+  ([crypto inventory](../crypto-inventory.md), audit `W-01`), not a choice.
+
+## Health
+
+- **OS1.2** The service MUST serve Axa's `/_health/live`,
+  `/_health/ready`, and `/_health/startup`. `/_health/live` MUST answer
+  `200` while the database is unreachable. `/_health/ready` MUST answer
+  `503` while the database is unreachable.
+
+## Migrations
+
+- **OS1.5** Schema migrations MUST be sqlx migrations embedded in the
+  binary from `openemr-db/migrations/`. Each MUST apply cleanly to an empty
+  database and apply again as a no-op. They run at startup outside
+  production; in production only when `DB_AUTO_MIGRATE` says so (Axa's
+  rule).
+
+## User interface
+
+- **OS1.8** When `OPENEMR_WEB_DIR` is set, `openemr-server` MUST serve the
+  `openemr-web` static build from that directory (`W0.38`), inside Axa's
+  middleware stack so the same security headers apply. A path that names no
+  file MUST be answered with the build's `200.html`, so the single-page app
+  handles its own routes, **except** under the reserved prefixes `/apis`,
+  `/oauth2`, and `/_health`, which MUST answer an RFC 9457 `404`. An API
+  client MUST never receive HTML for a mistyped API path. `OPENEMR_WEB_DIR`
+  set but empty, naming no directory, or naming one without `200.html` MUST
+  stop the start, naming the variable. Unset serves no interface.
+
+## Evidence
+
+| Id | Test |
+| --- | --- |
+| OS1.1 | `openemr-db` unit tests `postgresql_19_0_and_later_are_accepted`, `postgresql_18_is_refused_naming_the_version`; live `the_server_is_postgresql_19_or_later` |
+| OS1.2 | `openemr-server/tests/health.rs` |
+| OS1.4 | `openemr-db` unit tests `production_accepts_only_one_verify_full`, `a_transport_refusal_never_quotes_the_password` |
+| OS1.5 | live `migrations_apply_and_apply_again` |
+| OS1.6 | `Cargo.lock` holds one `sqlx` |
+| OS1.8 | `openemr-server/tests/web.rs`; `openemr-server` unit tests for `web_dir_from` |

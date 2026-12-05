@@ -1,0 +1,53 @@
+# One workspace for the application (`spec/index.md` W0.14). The UI,
+# `openemr-web`, is a pnpm package and is not a member.
+[workspace]
+resolver = "3"
+members = ["openemr-core", "openemr-db", "openemr-server"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# MSRV N-2 against the pinned 1.100 toolchain, as openehr-rust does.
+rust-version = "1.98"
+# The same license as OpenEMR (W0.36).
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+openemr-core = { path = "openemr-core" }
+openemr-db = { path = "openemr-db" }
+# The service shell (W0.18). `postgres-sqlx` makes `AppContext::db` a sqlx
+# `PgPool` and has `/_health/ready` ping it.
+axa = { version = "0.24.2", features = ["postgres-sqlx"] }
+# The version Axa depends on, so the build has one sqlx (W0.19, OS1.6).
+# No TLS feature here: Axa's `axa-postgres-sqlx` selects it (audit W-01).
+sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "macros", "migrate", "uuid", "json", "time", "rust_decimal"] }
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+thiserror = "2"
+tower = { version = "0.5", features = ["util"] }
+uuid = { version = "1", features = ["v4"] }
+serde_json = "1"
+time = "0.3"
+rust_decimal = "1"
+tracing = "0.1"
+# The version Axa uses; `fs` serves the openemr-web build (OS1.8).
+tower-http = { version = "0.7", features = ["fs"] }
+tempfile = "3"
+
+[workspace.lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "deny"
+missing_panics_doc = "deny"
+# `axa::Error` is over 128 bytes, so every function returning `axa::Result`
+# trips this. The type is not ours to shrink; recorded once, here.
+result_large_err = "allow"
+
+# A backstop (W0.33): an arithmetic overflow the lints miss panics, which is
+# detectable, instead of wrapping, which is not.
+[profile.release]
+overflow-checks = true

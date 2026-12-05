@@ -43,7 +43,7 @@ Requirement prefix for this document: `W0`.
 | Prefix | Domain | Document | Status |
 | --- | --- | --- | --- |
 | `W0` | repository | this file | written |
-| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | `operations/index.md` | planned |
+| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.7` |
 | `SC2` | schema: one mapping per OpenEMR table | `schema/index.md` | planned |
 | `MG3` | migration: MySQL import and verifier | `migration/index.md` | planned |
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | `access/index.md` | planned |
@@ -56,7 +56,7 @@ Requirement prefix for this document: `W0`.
 | `CQ11` | CDR, CQM, AMC | `quality/index.md` | planned |
 | `PT12` | patient portal | `portal/index.md` | planned |
 | `RV` | Rust toolchain and MSRV | `rust-msrv/index.md` | planned |
-| `W-` | repository audit findings | `audit.md` | planned |
+| `W-` | repository audit findings | [`audit.md`](audit.md) | written |
 
 ## Source of truth for parity
 
