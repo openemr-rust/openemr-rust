@@ -123,8 +123,11 @@ code depends on them.
     This replaces Twig, Smarty, jQuery, Angular 1, and Bootstrap. Lily ships
     `lily-design-system-migrate-from-bootstrap`, which may help map
     OpenEMR's Bootstrap 4.6 screens. Lily's Svelte packages offer
-    `MIT` among their license choices; this project takes it under that
-    option, which is compatible with GPL-3.0-or-later.
+    `GPL-3.0-only` among their license choices (every Lily package checked
+    2026-12-05 lists it); this project takes Lily under `GPL-3.0-only`,
+    decided by the maintainer 2026-12-05. That is compatible with this
+    project's `GPL-3.0-or-later`: the distributed web build, which combines
+    the two, is then under GPL-3.0.
 11. **Data migration is a product, not a script.** Most users will
     arrive with a MySQL database at schema 589. `openemr-migrate` reads it
     and writes PostgreSQL 19, and a verifier proves the result is complete.
