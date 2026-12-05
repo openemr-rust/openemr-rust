@@ -53,6 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          # The pnpm version is in openemr-web's packageManager field; the
+          # action reads the repository root unless told otherwise.
+          package_json_file: openemr-web/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 26
