@@ -1,0 +1,176 @@
+# The openemr-rust specification
+
+This directory is the **root of the specification tree**. It is normative for
+the repository: what the crates are, how they relate, what an identifier
+means, what a parity claim means, and how a change lands. The plan is
+[`plan.md`](../plan.md); the work list is [`tasks.md`](../tasks.md). Neither
+is normative.
+
+Requirements use RFC 2119 keywords (MUST, SHOULD, MAY). Every normative
+statement has a stable identifier. The trace is: OpenEMR behavior or a
+standard → requirement → code → test → matrix.
+
+Requirement prefix for this document: `W0`.
+
+## Single source of truth
+
+- **W0.1** A normative statement MUST exist in exactly one place in this
+  repository.
+- **W0.2** A README, rustdoc comment, `CLAUDE.md`, `AGENTS.md`,
+  `plan.md`, `tasks.md`, or commit message is descriptive. Where one
+  disagrees with a specification, the specification governs and the other
+  file has a defect.
+- **W0.3** Documentation MUST NOT claim more than is verified. "The same code
+  path works elsewhere" is not evidence.
+- **W0.4** Every known divergence between specification, documentation,
+  code, and PHP OpenEMR MUST appear in an audit register with evidence a
+  reader can check. A gap not written down reads as a pass.
+- **W0.5** A requirement MUST be written before the code that implements it
+  lands.
+
+## Identifiers
+
+- **W0.6** Identifiers are permanent. A withdrawn requirement keeps its
+  identifier, with a note saying why. Identifiers are never reused or
+  renumbered.
+- **W0.7** Each specification document takes its own prefix, registered
+  below. No document MAY allocate identifiers under another document's
+  prefix.
+- **W0.8** A citation outside its own directory, in code, tests, commit
+  messages, and findings, SHOULD use the qualified form `<domain>:<id>`, for
+  example `api:AP3.4`.
+
+| Prefix | Domain | Document | Status |
+| --- | --- | --- | --- |
+| `W0` | repository | this file | written |
+| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | `operations/index.md` | planned |
+| `SC2` | schema: one mapping per OpenEMR table | `schema/index.md` | planned |
+| `MG3` | migration: MySQL import and verifier | `migration/index.md` | planned |
+| `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | `access/index.md` | planned |
+| `AU5` | audit: logs, hash chain, ATNA | `audit-log/index.md` | planned |
+| `AP6` | standard REST API | `api/index.md` | planned |
+| `FH7` | FHIR R4, US Core, Bulk Data | `fhir/index.md` | planned |
+| `UI8` | user interface | `ui/index.md` | planned |
+| `BL9` | billing and X12 | `billing/index.md` | planned |
+| `IO10` | C-CDA, QRDA, HL7 v2, Direct | `interop/index.md` | planned |
+| `CQ11` | CDR, CQM, AMC | `quality/index.md` | planned |
+| `PT12` | patient portal | `portal/index.md` | planned |
+| `RV` | Rust toolchain and MSRV | `rust-msrv/index.md` | planned |
+| `W-` | repository audit findings | `audit.md` | planned |
+
+## Source of truth for parity
+
+- **W0.9** The parity target is OpenEMR **8.6.0**, database schema version
+  **589**, ACL version **15**, as published in `openemr/openemr`. A later
+  OpenEMR release MUST be adopted as a named delta with its own requirements,
+  not by editing existing ones.
+- **W0.10** Where OpenEMR's behavior and a standard it implements disagree
+  (FHIR, US Core, SMART, X12, C-CDA), the requirement MUST say which one this
+  project follows and why. The disagreement MUST be recorded in the audit
+  register.
+- **W0.11** Where this project deliberately differs from OpenEMR, the
+  requirement MUST say so in the words "differs from OpenEMR", with the
+  reason.
+
+## Parity ladder
+
+- **W0.12** Each feature has one level, recorded in
+  `parity-matrix.md`:
+
+  | Level | Means | Evidence required |
+  | --- | --- | --- |
+  | **Specified** | Requirements exist. | The requirement identifiers. |
+  | **Implemented** | Code exists and its own tests pass. | Test names that cite the requirements. |
+  | **Parity-tested** | Matches PHP OpenEMR 8.6.0. | A golden-response or golden-output suite recorded against PHP OpenEMR, passing in CI. |
+  | **Certified-tested** | Passes the external tool for that criterion. | The tool, its version, the date, and the result file (Inferno, Cypress, C-CDA validator). |
+
+- **W0.13** A level MUST NOT be claimed without its evidence. Passing an
+  external test tool is not ONC certification, and no document MAY describe
+  this project as certified, HIPAA-compliant, or production-ready without the
+  evidence those words require.
+
+## Architecture
+
+- **W0.14** The repository is one Cargo workspace, plus one pnpm package,
+  `openemr-web`, for the user interface.
+- **W0.15** `openemr-core` MUST NOT depend on another workspace crate, an
+  async runtime, a database driver, or an HTTP library.
+- **W0.16** Dependencies MUST point inward, toward `openemr-core`. Only
+  `openemr-server` MAY depend on every crate.
+- **W0.17** A clinical, billing, or access rule MUST be enforced below the
+  HTTP layer, so it applies equally to the API, the UI, the portal, the
+  importer, and background jobs.
+- **W0.18** The HTTP service MUST be built on Axum and Axa. Errors MUST be
+  RFC 9457 problem documents.
+- **W0.19** Database access MUST use sqlx, at the version Axa depends on.
+  Queries SHOULD use the compile-time checked macros, with the offline cache
+  committed and checked in CI.
+- **W0.20** The runtime database MUST be PostgreSQL 19 or later. MySQL and
+  MariaDB are import sources only.
+- **W0.21** A crate MUST NOT be created by copying another crate.
+- **W0.38** The user interface MUST be built with SvelteKit 3, Svelte 5,
+  and the Lily Design System (`@lilydesignsystem/svelte-*`), as a static
+  build (`@sveltejs/adapter-static`) served by `openemr-server`. A screen MUST NOT be built from another
+  component library where a Lily component exists for that purpose.
+- **W0.39** The user interface MUST read and write only through the
+  project's own REST and FHIR APIs. It MUST NOT have its own server-side
+  data access.
+- **W0.40** Every screen MUST meet WCAG 2.2 AA, checked by automated tests in
+  CI. Lily targets AAA; a screen that falls short of AAA MUST say where.
+
+## Clinical safety
+
+- **W0.22** A resource that was deleted or deactivated MUST answer `410
+  Gone`. One that never existed MUST answer `404 Not Found`. Clinical
+  history MUST NOT be removed by an application path.
+- **W0.23** A failed migration or verification MUST stop and report. It MUST
+  NOT continue with partial data.
+- **W0.24** A read or write of patient data MUST be audited with who, what,
+  when, and from where. Audit records MUST be append-only and tamper-evident.
+- **W0.25** Identifiers that external systems already hold, such as
+  `uuid_registry` values exposed through FHIR, MUST NOT change during
+  migration.
+
+## Security and supply chain
+
+- **W0.26** `unsafe_code` is forbidden in every crate.
+- **W0.27** Connections to a remote database MUST use verified TLS with no
+  plaintext fallback.
+- **W0.28** Every cryptographic dependency in the lock file MUST be named in a
+  cryptography inventory. The `ring` provider MUST NOT be built unless the
+  inventory records an exception.
+- **W0.29** A token verifier MUST NOT take its algorithm from the token alone.
+  The allowed algorithms are fixed per issuer or per client.
+- **W0.30** Patient data MUST NOT appear in logs, error bodies, panic
+  messages, or test fixtures committed to the repository, except synthetic
+  data marked as synthetic.
+
+## Quality gates
+
+- **W0.31** The tree MUST build with zero warnings under `-D warnings` and
+  clippy `pedantic`.
+- **W0.32** `missing_docs`, `missing_errors_doc`, and `missing_panics_doc`
+  MUST be `deny`.
+- **W0.33** Release builds MUST enable `overflow-checks`.
+- **W0.34** Every parser of input from outside the process MUST have a fuzz
+  target.
+- **W0.35** A claim about CI MUST cite a run. Read the latest run before
+  writing one.
+
+## License
+
+- **W0.36** The repository and every crate in it MUST be licensed
+  `GPL-3.0-or-later`, the same license as OpenEMR (its `composer.json`
+  declares `GPL-3.0-or-later`, and its `LICENSE` is the GNU GPL v3 text).
+  If OpenEMR changes its license, this requirement MUST be revisited as a
+  named delta (`W0.9`), not edited silently.
+- **W0.37** Every dependency MUST be under a license compatible with
+  GPL-3.0-or-later. CI MUST enforce this with an allow-list.
+
+## Change history
+
+| Date | Change |
+| --- | --- |
+| 2026-12-05 | Created: `W0.1`–`W0.35`, prefix register, parity ladder. |
+| 2026-12-05 | Added `W0.36`–`W0.37`: license matches OpenEMR. |
+| 2026-12-05 | Added `W0.38`–`W0.40`: SvelteKit 3, Svelte 5, and Lily Design System UI. |
