@@ -50,7 +50,8 @@ impl Params {
 }
 
 /// PHP's `empty` of a string parameter.
-fn php_empty(value: Option<&str>) -> bool {
+#[must_use]
+pub fn php_empty(value: Option<&str>) -> bool {
     matches!(value, None | Some("" | "0"))
 }
 
@@ -61,6 +62,8 @@ pub struct Client {
     pub id: String,
     /// `client_role`.
     pub role: String,
+    /// `client_name`.
+    pub name: String,
     /// The registered redirect URIs.
     pub redirect_uris: Vec<String>,
     /// `is_confidential`.
@@ -88,7 +91,12 @@ pub struct Refused {
 }
 
 impl Refused {
-    fn new(status: u16, code: &'static str, message: &str, hint: Option<String>) -> Self {
+    pub(crate) fn new(
+        status: u16,
+        code: &'static str,
+        message: &str,
+        hint: Option<String>,
+    ) -> Self {
         Self {
             status,
             code,
@@ -99,7 +107,7 @@ impl Refused {
     }
 
     /// league's `invalidRequest`.
-    fn invalid_request(parameter: &str, hint: Option<&str>) -> Self {
+    pub(crate) fn invalid_request(parameter: &str, hint: Option<&str>) -> Self {
         Self::new(
             400,
             "invalid_request",
@@ -112,8 +120,33 @@ impl Refused {
     }
 
     /// league's `invalidClient` (401).
-    fn invalid_client() -> Self {
+    pub(crate) fn invalid_client() -> Self {
         Self::new(401, "invalid_client", "Client authentication failed", None)
+    }
+
+    /// league's `invalidGrant`.
+    pub(crate) fn invalid_grant(hint: &str) -> Self {
+        Self::new(
+            400,
+            "invalid_grant",
+            "The provided authorization grant (e.g., authorization code, resource owner credentials) or refresh token is invalid, expired, revoked, does not match the redirection URI used in the authorization request, or was issued to another client.",
+            Some(hint.to_owned()),
+        )
+    }
+
+    /// `ClientGrantTypePolicy::unauthorizedClient`.
+    pub(crate) fn unauthorized_client(grant: &str, redirect: Option<String>) -> Self {
+        Self {
+            redirect,
+            ..Self::new(
+                400,
+                "unauthorized_client",
+                "The authenticated client is not authorized to use this authorization grant type.",
+                Some(format!(
+                    "Grant type {grant} is not registered for this client."
+                )),
+            )
+        }
     }
 
     /// `AC4.180`'s members, in league's order, with `message` repeating
@@ -171,12 +204,14 @@ pub fn form_encode(value: &str) -> String {
 }
 
 /// What a valid request holds (`AC4.98`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Held {
     /// `client_id`.
     pub client_id: String,
     /// The client's role.
     pub client_role: String,
+    /// The client's name, shown at login and consent.
+    pub client_name: String,
     /// The `redirect_uri` sent, if one was.
     pub redirect_uri: Option<String>,
     /// Where the answer goes: the one sent, else the client's only one.
@@ -319,6 +354,33 @@ fn challenge(
     })
 }
 
+/// Whether a client registered for `registered` may use `grant`
+/// (`ClientGrantTypePolicy::isGrantAllowed`, `AC4.86`): a registration
+/// naming none of the supported grants has `authorization_code`; a client
+/// with a grant that issues refresh tokens may also refresh them.
+#[must_use]
+pub fn grant_allowed(registered: &[String], grant: &str) -> bool {
+    const SUPPORTED: [&str; 4] = [
+        "authorization_code",
+        "refresh_token",
+        "client_credentials",
+        "password",
+    ];
+    let mut effective: Vec<&str> = registered
+        .iter()
+        .map(String::as_str)
+        .filter(|g| SUPPORTED.contains(g))
+        .collect();
+    if effective.is_empty() {
+        effective.push("authorization_code");
+    }
+    effective.contains(&grant)
+        || (grant == "refresh_token"
+            && effective
+                .iter()
+                .any(|g| *g == "authorization_code" || *g == "password"))
+}
+
 /// The checks once the client is looked up (`None`: unknown).
 ///
 /// # Errors
@@ -372,30 +434,11 @@ pub fn with_client(
         });
     }
     let (code_challenge, code_challenge_method) = challenge(params, client.confidential)?;
-    let supported = [
-        "authorization_code",
-        "refresh_token",
-        "client_credentials",
-        "password",
-    ];
-    let effective: Vec<&str> = client
-        .grant_types
-        .iter()
-        .map(String::as_str)
-        .filter(|g| supported.contains(g))
-        .collect();
-    if !effective.is_empty() && !effective.contains(&"authorization_code") {
-        return Err(Refused {
-            status: 400,
-            code: "unauthorized_client",
-            message:
-                "The authenticated client is not authorized to use this authorization grant type."
-                    .to_owned(),
-            hint: Some(
-                "Grant type authorization_code is not registered for this client.".to_owned(),
-            ),
-            redirect: sent.clone(),
-        });
+    if !grant_allowed(&client.grant_types, "authorization_code") {
+        return Err(Refused::unauthorized_client(
+            "authorization_code",
+            sent.clone(),
+        ));
     }
     let kept = |name: &str| {
         params
@@ -406,6 +449,7 @@ pub fn with_client(
     Ok(Held {
         client_id: client.id.clone(),
         client_role: client.role.clone(),
+        client_name: client.name.clone(),
         redirect_uri: sent,
         answer_to,
         scopes,
@@ -421,6 +465,23 @@ pub fn with_client(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn grants_follow_openemrs_policy() {
+        let list = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(grant_allowed(&[], "authorization_code"));
+        assert!(
+            !grant_allowed(&[], "password"),
+            "none named is authorization_code only"
+        );
+        assert!(grant_allowed(&[], "refresh_token"));
+        assert!(!grant_allowed(
+            &list(&["client_credentials"]),
+            "refresh_token"
+        ));
+        assert!(grant_allowed(&list(&["password"]), "refresh_token"));
+        assert!(!grant_allowed(&list(&["authorization_code"]), "password"));
+    }
 
     fn params(pairs: &[(&str, &str)]) -> Params {
         Params::new(
@@ -438,6 +499,7 @@ mod tests {
         Client {
             id: "c1".to_owned(),
             role: "patient".to_owned(),
+            name: "App".to_owned(),
             redirect_uris: vec!["https://app.example/cb".to_owned()],
             confidential: false,
             enabled: true,

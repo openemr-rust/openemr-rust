@@ -1,0 +1,45 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "list_id": "yesno",
+      "option_id": "NO",
+      "title": "NO",
+      "seq": 1,
+      "is_default": 0,
+      "option_value": 0,
+      "mapping": "",
+      "notes": "N",
+      "codes": "",
+      "toggle_setting_1": 0,
+      "toggle_setting_2": 0,
+      "activity": 1,
+      "subtype": "",
+      "edit_options": 1,
+      "timestamp": "<varies>",
+      "last_updated": "<varies>"
+    },
+    {
+      "list_id": "yesno",
+      "option_id": "YES",
+      "title": "YES",
+      "seq": 2,
+      "is_default": 0,
+      "option_value": 0,
+      "mapping": "",
+      "notes": "Y",
+      "codes": "",
+      "toggle_setting_1": 0,
+      "toggle_setting_2": 0,
+      "activity": 1,
+      "subtype": "",
+      "edit_options": 1,
+      "timestamp": "<varies>",
+      "last_updated": "<varies>"
+    }
+  ]
+}

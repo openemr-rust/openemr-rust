@@ -160,6 +160,12 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       crate inherits it, `openemr-web` declares it. `license =
       "GPL-3.0-or-later"` in the workspace package table, inherited by every
       crate; `deny.toml` allows only GPL-3.0 compatible licenses (`W0.37`).
+- [ ] **Move the OAuth 2 pages to the front end** (M, `W0.42`). The
+      login (`AC4.100`), consent (`AC4.107`), and patient-selection
+      (`AC4.173`) pages are rendered by `openemr-server`
+      (`oauth_login.rs`, `oauth_consent.rs`, `oauth_patient.rs`). Specify
+      the JSON endpoints they need, build the pages in `openemr-web`, keep
+      the golden replay's status and redirects, and remove the HTML.
 - [ ] **Decide the name and trademark position** (S, maintainer). Record it
       in `TRADEMARKS.md`.
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
@@ -230,10 +236,12 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       present; and the spec register's "written" ranges equal to the ids
       each spec file defines, `W0` without gaps. Each check was shown to
       fail on a planted error.
-- [ ] **Repository documents** (M). README with the independence statement
-      and "not certified, not in production"; SECURITY.md; CONTRIBUTING.md;
-      CODE_OF_CONDUCT.md; GOVERNANCE.md; AI_STATEMENT.md; CLAUDE.md and
-      AGENTS.md, which are descriptive and point at the spec.
+- [x] **Repository documents** (M). 2026-12-06: README (independence,
+      not certified, not in production); SECURITY.md; CONTRIBUTING.md;
+      CODE_OF_CONDUCT.md (Contributor Covenant 3.0); GOVERNANCE.md;
+      AI_STATEMENT.md; CLAUDE.md and AGENTS.md, descriptive, pointing at the
+      spec. Still the maintainer's: enabling GitHub private vulnerability
+      reporting (off; SECURITY.md says so) and the name decision.
 - [x] **Audit register** (S). `spec/audit.md`, 2026-12-05: `W-01` (`ring`
       through Axa, open), `W-02` (Axa accepts `sslmode=require`, closed by
       `OS1.4`), `W-03` (CI never run, open). The CI check of its counts is
@@ -471,17 +479,45 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`openemr-db::oauth_clients`, `AC4.89`–`AC4.90`) and `POST registration`
       (`AC4.91`); reading a registration (`client/<path>`,
       `AC4.175`–`AC4.179`); the authorization request's checks
-      (`openemr-server::authorize`, `AC4.93`–`AC4.97`). Next: `GET`/`POST
-      authorize` (`AC4.92`, `AC4.98`, `AC4.99`): the launch token check, holding
-      the request in the session, the 307 to `provider/login`, and a live test.
-- [ ] **Golden-response harness** (M). Record requests and responses
-      against PHP OpenEMR 8.6.0 in a container; replay against Rust; diff
-      with documented normalizations only.
+      (`openemr-server::authorize`, `AC4.93`–`AC4.97`) and `GET`/`POST authorize`
+      (`AC4.92`, `AC4.98`, `AC4.99`), except the EHR-launch skip of `AC4.98`
+      (with `AC4.170`); the login (`openemr-server::oauth_login`, `AC4.100`–`AC4.102`,
+      `AC4.103`–`AC4.106`; TOTP only, see `AC4.103`); the consent choices and
+      what an answer grants (`openemr-core::consent`, PHP parity); the consent
+      page and its answer (`openemr-server::oauth_consent`, `AC4.107`–`AC4.113`;
+      still to add: scope descriptions for non-resource scopes, the user's
+      claims, the page's `persist_login`); the token endpoint's
+      `authorization_code` grant by secret (`openemr-server::oauth_token`:
+      access, refresh and ID tokens) and by assertion (`openemr-server::assertion`,
+      `jwks_fetch`; the fetch itself is untested offline); the refresh grant; the password grant (staff;
+      patients wait for `PT12`); the client credentials grant; scope narrowing
+      (`AC4.159`); the EHR launch context (`AC4.133`);
+      introspection; logout (OpenEMR has no revocation endpoint). Next:
+      EHR launch without the screens (`AC4.170`, needs the EHR
+      session). Done: patient selection (`AC4.171`–`AC4.173`), the SMART
+      style (`AC4.174`).
+- [x] **Golden-response harness** (M). `golden/compose.yaml` runs PHP
+      OpenEMR 8.6.0; `golden_record` records `tests/golden/oauth/cases.json`
+      (26 OAuth cases); `golden_oauth_matches_openemr` replays them and
+      fails on any difference `differences.json` does not document (with
+      its spec reference) or on a documented one that no longer differs.
+      Next: cases for the standard API as its routes land, and for flows
+      that need a registered client (codes, refresh, assertions).
 - [ ] **Standard API, 100 routes** (XL). Patient, encounter, vitals, SOAP,
       medical problem, allergy, medication, surgery, dental issue,
       appointment, immunization, prescription, procedure, drug, facility,
       practitioner, user, insurance, insurance company, list, document,
       message, transaction, product, version.
+      Done 2026-12-06: the bearer check every route shares (`AP6.10`–
+      `AP6.21`), `GET /api/version` and `GET /api/product` (`AP6.22`,
+      `AP6.23`); the golden `api` suite. Done: route matching, the resource
+      scope, and the ACL check (`AP6.24`–`AP6.27`). Done: `GET /api/list/:list_name`
+      (`AP6.28`), with golden cases using a PHP staff token
+      (`golden/token.sh`); the facility reads (`AP6.29`–`AP6.33`), with
+      `{uuid:<table>}` in golden paths (`golden/uuid.sh`). Next: the routes,
+      simplest first (practitioner, user, then the facility writes)
+      (facility, practitioner, user, list); golden cases with a PHP token
+      (password grant on in `golden/configure.sh`).
 
 ## P2 — FHIR, clinical UI, billing
 

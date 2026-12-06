@@ -4,9 +4,10 @@
 use axa::AppContext;
 use axa::error::{Error, Result};
 use axa::routes::Routes;
+use axa_web_session::{Session, SessionPgPool};
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::{Extension, Path, State};
+use axum::extract::{Extension, Path, RawQuery, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::{any, get, post};
@@ -14,6 +15,7 @@ use openemr_core::oauth::server_scopes;
 use openemr_core::scope::Groups;
 use openemr_db::oauth_clients::{self, NewClient, needs_approval};
 
+use crate::authorize::{self as checks, Held, Params, Refused};
 use crate::registration;
 use openemr_db::login::{global, php_bool, php_int};
 use openemr_db::oauth_keys::{OauthKeys, ensure};
@@ -55,6 +57,38 @@ pub fn routes() -> Routes {
         .add("/{site}/jwk", get(jwk))
         .add("/{site}/registration", post(registration))
         .add("/{site}/client/{path}", any(client))
+        .add("/{site}/authorize", get(authorize).post(authorize))
+        .add("/{site}/provider/login", get(crate::oauth_login::form))
+        .add(
+            "/{site}/login",
+            get(crate::oauth_login::form).post(crate::oauth_login::submit),
+        )
+        .add(
+            "/{site}/scope-authorize-confirm",
+            get(crate::oauth_consent::page),
+        )
+        .add("/{site}/device/code", post(crate::oauth_consent::submit))
+        .add(
+            "/{site}/token",
+            post(crate::oauth_token::token).options(crate::oauth_token::options),
+        )
+        .add(
+            "/{site}/introspect",
+            post(crate::oauth_introspect::introspect),
+        )
+        .add("/{site}/logout", get(crate::oauth_logout::logout))
+        .add(
+            "/{site}/smart/smart-style",
+            get(crate::smart_style::smart_style),
+        )
+        .add(
+            "/{site}/smart/patient-select",
+            get(crate::oauth_patient::select),
+        )
+        .add(
+            "/{site}/smart/patient-select-confirm",
+            post(crate::oauth_patient::confirm),
+        )
 }
 
 /// The server's keys, made or loaded on first use, as OpenEMR's
@@ -173,7 +207,10 @@ pub fn discovery_document(settings: &Settings) -> Value {
 
 /// Read the settings, or the 404 every `/oauth2/` path answers for an
 /// unknown site (`AC4.181`) or with the APIs off (`AC4.75`).
-async fn served(ctx: &AppContext, site: &str) -> Result<std::result::Result<Settings, Response>> {
+pub(crate) async fn served(
+    ctx: &AppContext,
+    site: &str,
+) -> Result<std::result::Result<Settings, Response>> {
     if site != SITE {
         return Ok(Err(Error::NotFound.into_response()));
     }
@@ -229,12 +266,21 @@ fn server_error(hint: &str) -> Response {
 async fn jwks_uri_reason(body: &[u8]) -> Option<String> {
     let value: Value = serde_json::from_slice(body).ok()?;
     let uri = value.get("jwks_uri")?.as_str()?;
-    let host = match registration::jwks_uri_host(uri) {
-        Ok(host) => host,
-        Err(reason) => return Some(reason.to_owned()),
-    };
-    if host.parse::<std::net::IpAddr>().is_ok() {
-        return None;
+    jwks_uri_addresses(uri).await.err()
+}
+
+/// The addresses a `jwks_uri` may be fetched from, or why it may not be
+/// (`SsrfSafeUrlValidator::validateAndPin`, `AC4.84`, `AC4.117`).
+///
+/// # Errors
+///
+/// The reason it is refused.
+pub(crate) async fn jwks_uri_addresses(
+    uri: &str,
+) -> std::result::Result<Vec<std::net::IpAddr>, String> {
+    let host = registration::jwks_uri_host(uri).map_err(str::to_owned)?;
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return Ok(vec![ip]);
     }
     let addresses: Vec<std::net::IpAddr> = match tokio::net::lookup_host((host.as_str(), 443)).await
     {
@@ -242,12 +288,15 @@ async fn jwks_uri_reason(body: &[u8]) -> Option<String> {
         Err(_) => Vec::new(),
     };
     if addresses.is_empty() {
-        return Some("url host does not resolve to any address".to_owned());
+        return Err("url host does not resolve to any address".to_owned());
     }
-    addresses
-        .into_iter()
-        .any(|ip| registration::unsafe_address(ip).is_some())
-        .then(|| "url host resolves to a non-public address".to_owned())
+    if addresses
+        .iter()
+        .any(|ip| registration::unsafe_address(*ip).is_some())
+    {
+        return Err("url host resolves to a non-public address".to_owned());
+    }
+    Ok(addresses)
 }
 
 /// `POST registration` (`AC4.81`–`AC4.91`).
@@ -469,7 +518,7 @@ fn answer(settings: &Settings, reg: &registration::Registration, issued: &Issued
 }
 
 /// Equal, in time that depends only on the lengths (`hash_equals`).
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
@@ -627,6 +676,161 @@ async fn client(
             (header::PRAGMA, "no-cache"),
         ],
         Json(answer),
+    )
+        .into_response())
+}
+
+/// The session key of the authorization request being answered (`AC4.98`).
+pub const HELD_KEY: &str = "openemr.oauth2_request";
+
+/// Whether `launch` is a launch token this server issued (`AC4.94`,
+/// `SMARTLaunchToken::deserialize`): base64 of a value encrypted with the
+/// site's drive keys, holding a JSON object. Only its length and SHA-256
+/// would be logged, never the token.
+async fn launch_issued_here(ctx: &AppContext, site: &SiteKeys, launch: &str) -> bool {
+    let Ok(mut conn) = ctx.db.acquire().await else {
+        return false;
+    };
+    decrypt_launch(&mut conn, site, launch)
+        .await
+        .and_then(|json| serde_json::from_slice::<Value>(&json).ok())
+        .is_some_and(|v| v.is_object())
+}
+
+/// A launch token decrypted: base64 of a standard `CryptoGen` value
+/// (`AC4.168`); none when it does not decode or authenticate.
+pub(crate) async fn decrypt_launch(
+    conn: &mut sqlx::PgConnection,
+    site: &SiteKeys,
+    launch: &str,
+) -> Option<Vec<u8>> {
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(launch.trim())
+        .ok()?;
+    let text = String::from_utf8(bytes).ok()?;
+    openemr_auth::cryptogen::version_of(&text).ok()?;
+    site.decrypt_from_database(conn, &text).await.ok()
+}
+
+/// A refusal of the authorization request (`AC4.99`, `AC4.180`).
+pub(crate) fn refused(refusal: &Refused, params: &Params, headers: &HeaderMap) -> Response {
+    if let Some(location) = refusal.location(params.get("state")) {
+        return (StatusCode::FOUND, [(header::LOCATION, location)]).into_response();
+    }
+    let body: serde_json::Map<String, Value> = refusal
+        .members()
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), Value::String(v)))
+        .collect();
+    let status = StatusCode::from_u16(refusal.status).unwrap_or(StatusCode::BAD_REQUEST);
+    let mut response = (status, Json(Value::Object(body))).into_response();
+    if refusal.code == "invalid_client"
+        && let Some(sent) = headers.get(header::AUTHORIZATION)
+    {
+        let scheme = if sent.as_bytes().starts_with(b"Bearer") {
+            "Bearer"
+        } else {
+            "Basic"
+        };
+        if let Ok(value) = format!("{scheme} realm=\"OAuth\"").parse() {
+            response
+                .headers_mut()
+                .insert(header::WWW_AUTHENTICATE, value);
+        }
+    }
+    response
+}
+
+/// `authorize` (`AC4.92`–`AC4.99`): check the request, hold it in the
+/// session, and send the user to sign in.
+#[allow(clippy::too_many_arguments)]
+async fn authorize(
+    State(ctx): State<AppContext>,
+    Path(site): Path<String>,
+    keys: Option<Extension<Keys>>,
+    session: Session<SessionPgPool>,
+    method: axum::http::Method,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response> {
+    let settings = match served(&ctx, &site).await? {
+        Ok(settings) => settings,
+        Err(refused) => return Ok(refused),
+    };
+    let Some(Extension(keys)) = keys else {
+        return Err(Error::InternalServerError);
+    };
+    let mut pairs: Vec<(String, String)> =
+        form_urlencoded::parse(query.unwrap_or_default().as_bytes())
+            .into_owned()
+            .collect();
+    let is_form = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|t| t.starts_with("application/x-www-form-urlencoded"));
+    if method == axum::http::Method::POST && is_form {
+        pairs.extend(form_urlencoded::parse(&body).into_owned());
+    }
+    let params = Params::new(pairs);
+    if session.get::<Value>(HELD_KEY).is_some() {
+        session.remove(HELD_KEY);
+    }
+    let address = &settings.site_address;
+    let audiences = [
+        format!("{address}/apis/{SITE}/fhir"),
+        format!("{address}/apis/{SITE}/api"),
+        format!("{address}/apis/{SITE}/portal"),
+    ];
+    let launch_ok = match params.get("launch") {
+        Some(launch) if !checks::php_empty(Some(launch)) => {
+            launch_issued_here(&ctx, keys.site(), launch).await
+        }
+        _ => false,
+    };
+    let client_id = match checks::before_client(&params, &audiences, &|_| launch_ok) {
+        Ok(id) => id.to_owned(),
+        Err(refusal) => return Ok(refused(&refusal, &params, &headers)),
+    };
+    let mut conn = ctx.db.acquire().await?;
+    let row = oauth_clients::authorizing(&mut conn, &client_id)
+        .await
+        .map_err(Error::wrap)?;
+    let split = |v: Option<String>| -> Vec<String> {
+        v.filter(|s| !s.is_empty())
+            .map_or_else(Vec::new, |s| s.split('|').map(str::to_owned).collect())
+    };
+    let client = row.map(|r| checks::Client {
+        id: r.client_id,
+        role: r.client_role.unwrap_or_default(),
+        name: r.client_name,
+        redirect_uris: split(r.redirect_uri),
+        confidential: r.is_confidential == 1,
+        enabled: r.is_enabled == 1,
+        grant_types: split(r.grant_types),
+    });
+    let known = Groups::new(
+        server_scopes(settings.system_scopes)
+            .iter()
+            .map(String::as_str),
+    );
+    let held: Held = match checks::with_client(&params, client.as_ref(), &known) {
+        Ok(held) => held,
+        Err(refusal) => return Ok(refused(&refusal, &params, &headers)),
+    };
+    // Kept for a visitor not yet signed in, through login and consent.
+    session.set_store(true);
+    session.set(HELD_KEY, held);
+    if session
+        .get::<String>(crate::oauth_patient::PATIENT_KEY)
+        .is_some()
+    {
+        session.remove(crate::oauth_patient::PATIENT_KEY);
+    }
+    Ok((
+        StatusCode::TEMPORARY_REDIRECT,
+        [(header::LOCATION, format!("/oauth2/{SITE}/provider/login"))],
     )
         .into_response())
 }

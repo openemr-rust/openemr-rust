@@ -1,0 +1,25 @@
+#!/bin/sh
+# Print an access token for the golden OpenEMR's administrator, by the
+# password grant: register a client, enable it and grant it the password
+# grant as an administrator would, then ask for the token. The password
+# grant is on only while the token is asked for, so the recorded discovery
+# document (oauth suite) stays as configure.sh leaves it. The recorder
+# (openemr-server/tests/oauth.rs, `golden_record`) runs this for the cases
+# marked `"auth": "staff"`.
+set -eu
+base=${OPENEMR_GOLDEN_URL:-http://127.0.0.1:58086}
+compose="docker compose -p openemr-golden -f $(dirname "$0")/compose.yaml"
+scope='openid api:oemr user/list.read user/facility.read user/practitioner.read user/user.read'
+reg=$(curl -sf -H 'Content-Type: application/json' \
+  -d "{\"client_name\":\"golden\",\"application_type\":\"private\",\"redirect_uris\":[\"https://app.example/cb\"],\"scope\":\"$scope\"}" \
+  "$base/oauth2/default/registration")
+id=$(printf '%s' "$reg" | jq -r .client_id)
+secret=$(printf '%s' "$reg" | jq -r .client_secret)
+db() { $compose exec -T mariadb mariadb -uroot -pgolden-root openemr -e "$1"; }
+db "UPDATE globals SET gl_value = '1' WHERE gl_name = 'oauth_password_grant'"
+trap 'db "UPDATE globals SET gl_value = '"'"'0'"'"' WHERE gl_name = '"'"'oauth_password_grant'"'"'"' EXIT
+db "UPDATE oauth_clients SET is_enabled = 1, grant_types = 'authorization_code|password' WHERE client_id = '$id'"
+curl -sf --data-urlencode grant_type=password --data-urlencode "client_id=$id" \
+  --data-urlencode "client_secret=$secret" --data-urlencode "scope=$scope" \
+  --data-urlencode username=admin --data-urlencode password=golden-admin \
+  --data-urlencode user_role=users "$base/oauth2/default/token" | jq -r .access_token

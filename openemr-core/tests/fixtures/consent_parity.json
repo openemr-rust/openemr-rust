@@ -1,0 +1,686 @@
+[
+    {
+        "case": {
+            "requested": [
+                "openid",
+                "fhirUser",
+                "offline_access",
+                "patient/Patient.rs",
+                "patient/Observation.rs",
+                "patient/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item"
+            ],
+            "registered": [
+                "openid",
+                "fhirUser",
+                "offline_access",
+                "patient/Patient.rs",
+                "patient/Observation.rs",
+                "patient/Condition.rs"
+            ],
+            "plain": [
+                "openid",
+                "fhirUser",
+                "offline_access"
+            ],
+            "grants": {
+                "patient-Patient": {
+                    "actions": [
+                        "r",
+                        "s"
+                    ]
+                },
+                "patient-Observation": {
+                    "actions": [
+                        "r"
+                    ],
+                    "categories": [
+                        "http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+                        "http://terminology.hl7.org/CodeSystem/observation-category|vital-signs"
+                    ]
+                },
+                "patient-Condition": {
+                    "actions": [
+                        "r",
+                        "s"
+                    ],
+                    "categories": [
+                        "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item"
+                    ]
+                }
+            }
+        },
+        "filtered": [
+            "openid",
+            "fhirUser",
+            "offline_access",
+            "patient/Patient.rs",
+            "patient/Observation.rs",
+            "patient/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item"
+        ],
+        "cards": {
+            "patient-Condition": {
+                "name": "Condition",
+                "description": "conditions including health concerns, problems, and encounter diagnoses",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": {
+                    "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item": {
+                        "label": "Problem List Items",
+                        "value": "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    }
+                },
+                "hasRestrictions": true,
+                "isUnrestricted": false,
+                "requestedRestrictions": [
+                    "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item"
+                ]
+            },
+            "patient-Observation": {
+                "name": "Observation",
+                "description": "observations including laboratory,vitals, and social history records",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": {
+                    "http://terminology.hl7.org/CodeSystem/observation-category|clinical-test": {
+                        "label": "Clinical Test",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|clinical-test",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|laboratory": {
+                        "label": "Laboratory",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|social-history": {
+                        "label": "Social History",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|social-history",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh": {
+                        "label": "Social Determinants of Health (SDOH)",
+                        "value": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|survey": {
+                        "label": "Survey",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|survey",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|vital-signs": {
+                        "label": "Vital Signs",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|vital-signs",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    }
+                },
+                "hasRestrictions": true,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-Patient": {
+                "name": "Patient",
+                "description": "patient basic demographics including names,communication preferences,race,ethnicity,birth sex,previous names and other administrative information",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            }
+        },
+        "granted": [
+            "openid",
+            "fhirUser",
+            "offline_access",
+            "patient/Patient.rs",
+            "patient/Observation.r?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+            "patient/Observation.r?category=http://terminology.hl7.org/CodeSystem/observation-category|vital-signs",
+            "patient/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item"
+        ],
+        "supported": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+        ]
+    },
+    {
+        "case": {
+            "requested": [
+                "user/Patient.read",
+                "user/Encounter.cruds",
+                "user/Observation.rs?category=x&y=z",
+                "system/*.$export",
+                "user/AllergyIntolerance.rs?code=abc"
+            ],
+            "registered": [
+                "user/Patient.read",
+                "user/Encounter.cruds",
+                "user/Observation.rs",
+                "system/*.$export",
+                "user/AllergyIntolerance.rs"
+            ],
+            "plain": [],
+            "grants": {
+                "user-Patient": {
+                    "actions": [
+                        "r"
+                    ]
+                },
+                "user-Encounter": {
+                    "actions": [
+                        "c",
+                        "r",
+                        "x"
+                    ]
+                }
+            }
+        },
+        "filtered": [
+            "user/Patient.read",
+            "user/Encounter.cruds",
+            "user/Observation.rs?category=x&y=z",
+            "system/*.$export",
+            "user/AllergyIntolerance.rs?code=abc"
+        ],
+        "cards": {
+            "user-Encounter": {
+                "name": "Encounter",
+                "description": "encounter information. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-Patient": {
+                "name": "Patient",
+                "description": "patient basic demographics including names,communication preferences,race,ethnicity,birth sex,previous names and other administrative information. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            }
+        },
+        "granted": [
+            "user/Patient.r",
+            "user/Encounter.cr"
+        ],
+        "supported": [
+            true,
+            true,
+            false,
+            true,
+            false
+        ]
+    },
+    {
+        "case": {
+            "requested": [
+                "patient/Observation.rs",
+                "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+                "patient/Immunization.rs",
+                "patient/Medication.read",
+                "launch/patient",
+                "launch"
+            ],
+            "registered": [
+                "patient/Observation.rs",
+                "patient/Immunization.rs",
+                "patient/Medication.read",
+                "launch/patient"
+            ],
+            "plain": [
+                "launch/patient",
+                "patient/Immunization.rs"
+            ],
+            "grants": {
+                "patient-Observation": {
+                    "actions": [
+                        "r",
+                        "s"
+                    ],
+                    "categories": [
+                        "http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+                        "http://terminology.hl7.org/CodeSystem/observation-category|clinical-test",
+                        "http://terminology.hl7.org/CodeSystem/observation-category|social-history",
+                        "http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh",
+                        "http://terminology.hl7.org/CodeSystem/observation-category|survey",
+                        "http://terminology.hl7.org/CodeSystem/observation-category|vital-signs"
+                    ]
+                },
+                "patient-Medication": {
+                    "actions": [
+                        "s"
+                    ]
+                }
+            }
+        },
+        "filtered": [
+            "patient/Observation.rs",
+            "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+            "patient/Immunization.rs",
+            "patient/Medication.read",
+            "launch/patient"
+        ],
+        "cards": {
+            "patient-Immunization": {
+                "name": "Immunization",
+                "description": "immunization history",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-Medication": {
+                "name": "Medication",
+                "description": "drug information related to planned and prescribed medication history",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-Observation": {
+                "name": "Observation",
+                "description": "observations including laboratory,vitals, and social history records",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": {
+                    "http://terminology.hl7.org/CodeSystem/observation-category|laboratory": {
+                        "label": "Laboratory",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|clinical-test": {
+                        "label": "Clinical Test",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|clinical-test",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|social-history": {
+                        "label": "Social History",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|social-history",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh": {
+                        "label": "Social Determinants of Health (SDOH)",
+                        "value": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|survey": {
+                        "label": "Survey",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|survey",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|vital-signs": {
+                        "label": "Vital Signs",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|vital-signs",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    }
+                },
+                "hasRestrictions": true,
+                "isUnrestricted": false,
+                "requestedRestrictions": [
+                    "http://terminology.hl7.org/CodeSystem/observation-category|laboratory"
+                ]
+            }
+        },
+        "granted": [
+            "patient/Observation.rs",
+            "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+            "patient/Immunization.rs",
+            "patient/Medication.s",
+            "launch/patient"
+        ],
+        "supported": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+        ]
+    },
+    {
+        "case": {
+            "requested": [
+                "patient/DocumentReference.rs?category=http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category|clinical-note",
+                "patient/Condition.rs",
+                "patient/Condition.c"
+            ],
+            "registered": [
+                "patient/DocumentReference.rs",
+                "patient/Condition.crs"
+            ],
+            "plain": [],
+            "grants": {
+                "patient-DocumentReference": {
+                    "actions": [
+                        "r",
+                        "s"
+                    ],
+                    "categories": []
+                },
+                "patient-Condition": {
+                    "actions": [
+                        "c",
+                        "r",
+                        "s"
+                    ],
+                    "categories": [
+                        "http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern"
+                    ]
+                }
+            }
+        },
+        "filtered": [
+            "patient/DocumentReference.rs?category=http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category|clinical-note",
+            "patient/Condition.rs",
+            "patient/Condition.c"
+        ],
+        "cards": {
+            "patient-Condition": {
+                "name": "Condition",
+                "description": "conditions including health concerns, problems, and encounter diagnoses",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": {
+                    "http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis": {
+                        "label": "Encounter Diagnoses",
+                        "value": "http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item": {
+                        "label": "Problem List Items",
+                        "value": "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern": {
+                        "label": "Health Concerns",
+                        "value": "http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "s"
+                        ]
+                    }
+                },
+                "hasRestrictions": true,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-DocumentReference": {
+                "name": "DocumentReference",
+                "description": "clinical and non-clinical documents",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": {
+                    "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category|clinical-note": {
+                        "label": "Clinical Notes",
+                        "value": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category|clinical-note",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    }
+                },
+                "hasRestrictions": true,
+                "isUnrestricted": false,
+                "requestedRestrictions": [
+                    "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category|clinical-note"
+                ]
+            }
+        },
+        "granted": [
+            "patient/Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern",
+            "patient/Condition.c?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern"
+        ],
+        "supported": [
+            true,
+            true,
+            true
+        ]
+    }
+]

@@ -107,8 +107,12 @@ From `AuthorizationController::clientRegistration`, `ClientRepository`,
 
 - **AC4.81** `POST registration` takes a JSON object. A `Content-Type` not
   starting `application/json` is refused (`invalid_client_metadata`,
-  "Unexpected content type"); an empty or unparsable body likewise
-  ("Invalid JSON", or "No JSON body" for malformed JSON).
+  "Unexpected content type"). As OpenEMR (golden `registration-empty*`),
+  an empty body, `{}` and a JSON array go on as an object with no
+  members, so they reach `AC4.83`'s scope check. Any other JSON value is
+  `invalid_client_metadata` "Invalid JSON", and malformed JSON "No JSON
+  body"; OpenEMR's kernel answers both with its own error object (pending
+  `W-06`).
 - **AC4.82** A client is confidential when `application_type` is exactly
   `"private"` (OpenEMR's value, not RFC 7591's `web`/`native`): it gets a
   `client_secret` and the role `user`. Any other client is public: no
@@ -119,11 +123,11 @@ From `AuthorizationController::clientRegistration`, `ClientRepository`,
   `jwks_uri` ("jwks is invalid"); a public client asking any `user` or
   `system` scope is refused ("system and user scopes are only allowed for
   confidential clients"); then every space-separated scope MUST be one the
-  server knows, else `invalid_scope`. **To confirm with the golden harness
-  (`AC4` build):** OpenEMR checks the empty string when `scope` is
-  absent, which reads as a refusal, so its default scope list in
-  `insertNewClient` (`openid email phone address api:oemr api:fhir
-  api:port`) looks unreachable.
+  server knows, else `invalid_scope`. An absent or empty `scope` is
+  `invalid_scope` with hint "Specify a scope in the request or set a
+  default scope" (league's empty-scope hint); confirmed by the golden
+  harness, so OpenEMR's default scope list in `insertNewClient` is
+  unreachable.
 - **AC4.84** Of the metadata, `contacts`, `application_type`,
   `client_name`, `logo_uri`, `redirect_uris`, `post_logout_redirect_uris`,
   `token_endpoint_auth_method`, `policy_uri`, `tos_uri`, `jwks_uri`, `jwks`,
@@ -162,7 +166,8 @@ From `AuthorizationController::clientRegistration`, `ClientRepository`,
   by an administrator, and when nothing but `refresh_token` is left the
   result is `["authorization_code"]`. At the token endpoint a client may
   use its grants, and `refresh_token` when it has `authorization_code` or
-  `password`.
+  `password`; a stored `grant_types` naming no supported grant counts as
+  `authorization_code`.
 - **AC4.87** `redirect_uris` MUST be a non-empty array (else
   `invalid_redirect_uri`, "redirect_uris is invalid" or "redirect_uris must
   be a non-empty array"); each entry a non-empty string ("redirect_uri must
@@ -272,15 +277,22 @@ shown passes through `xl()` (`TR13`).
   sends `username`, `password`, `email` (asked when the global
   `enforce_signin_email` is on), `user_role` (`api` for staff; `portal-api`
   for a patient, offered while `rest_portal_api` or `rest_fhir_api` is on),
-  `persist_login`, and a CSRF token bound to the session.
+  `persist_login`, and a CSRF token bound to the session. The page is
+  rendered by the server (interim, `W0.42`), with no script, `Cache-Control: no-store`,
+  `X-Frame-Options: DENY` and a `Content-Security-Policy` allowing no
+  resource and posting only to the same origin; the client's name is
+  HTML-escaped. A post with neither username nor password shows the form
+  as `GET` does.
 - **AC4.101** A `user_role` other than `api` or `portal-api` shows the form
   again with "Sorry, verify the information you have entered is correct";
   a CSRF token that does not match shows it with "Sorry. Invalid CSRF!" and
   is recorded as a CSRF violation. Either way the submitted credentials are
   discarded and not checked.
-- **AC4.102** Staff (`api`): the username, password, and, when asked, email
-  are checked by the sign-in rules (`AC4.30`–`AC4.36`), with their
-  counters, blocks and audit rows; any failure shows the form again with
+- **AC4.102** Staff (`api`): the username and password are checked by
+  the sign-in rules (`AC4.30`–`AC4.36`) as an `api` event, with their
+  counters, blocks and audit rows (the email is not checked for staff:
+  `AuthUtils::confirmPassword` reads it only for patients); a post with
+  no `user_role` is refused like a wrong password; any failure shows the form again with
   "Sorry, verify the information you have entered is correct".
 - **AC4.103** A staff user with a second factor (`AC4.60`) is asked for its
   code before anything else happens. A TOTP code is checked as `AC4.58`
@@ -291,6 +303,14 @@ shown passes through `xl()` (`TR13`).
   resets the MFA counters for the user and the client address. U2F follows
   `AC4.67`. A failure while checking shows "Sorry, an error occurred while
   processing your request. Please try again later."
+  **Differs from OpenEMR:** the code form does not carry the username and
+  password again for a second check; the login whose password passed is
+  held in the session for at most 300 seconds (`AC4.58`'s challenge
+  time), and on a correct code the account must still be active with the
+  same password hash, else the login form shows the message of `AC4.102`.
+  A security key needs a script, which this page does not have, so a user
+  whose only second factor is a key gets the error message above; one
+  with both is asked for the TOTP code.
 - **AC4.104** The request is bound to the user only once the password and
   any second factor have both passed; an intermediate step (the code form,
   a wrong code, an error) leaves no identity on it. The password is then
@@ -328,8 +348,11 @@ From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
   violation and answered with a 400 error page, ending the held request,
   with no redirect. `deny` wins over `proceed`: it ends the request and
   redirects to the request's redirect URI (else the client's first) with
-  `error=access_denied`, `error_description` "The user denied the
-  request", and the request's `state`, issuing no code. A submission with
+  the request's `state` first (as OpenEMR builds it), then league's
+  `accessDenied`: `error=access_denied`, `error_description` "The
+  resource owner or authorization server denied the request.", `hint`
+  "The user denied the request", and `message` (`AC4.180`), issuing no
+  code. A submission with
   neither is a 400 error page.
 - **AC4.110** On `proceed` the granted scopes are those the user left
   chosen, each kept only when a requested scope (after `AC4.107`'s
@@ -339,11 +362,17 @@ From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
 - **AC4.111** The code: 302 to the redirect URI with `code` and `state`.
   The code is opaque to the client and binds the client, the redirect URI,
   the granted scopes, the user, the PKCE challenge, and its expiry
-  (`AC4.77`); it is redeemed once.
+  (`AC4.77`); it is redeemed once. It is 32 random bytes, unpadded
+  base64url. **Differs from OpenEMR**, whose code is league's encrypted
+  payload: what it binds is kept server side (`AC4.112`).
 - **AC4.112** Before the redirect the server records the trusted user
-  (`oauth_trusted_user`, unchanged under `SC2`): client, user UUID,
-  requested scopes, `persist_login`, the code, the held request's state
-  (without the CSRF key), and grant `authorization_code`; the token
+  (`oauth_trusted_user`, unchanged under `SC2`): client, user UUID (made
+  and registered when the user has none), requested scopes,
+  `persist_login` (from the login), the code, the held request's state,
+  and grant `authorization_code`, replacing the row for the same client
+  and user. **Differs from OpenEMR:** `code` holds the code's SHA-256
+  (hex), never the code, and `session_cache` holds what the code binds
+  (`AC4.111`) as JSON rather than PHP's session; the token
   endpoint reads it (the grants pass). A failure to record it is a failure
   of the request (`AC4.113`), and no code is sent.
 - **AC4.113** Throughout `/oauth2/`, an unexpected failure ends the held
@@ -370,6 +399,8 @@ and `JWTClientAuthenticationService`.
   from the body or HTTP Basic. An unknown or disabled client is
   `invalid_client` (401). Then the client MUST be registered for the grant
   it asks for (`AC4.86`), else `unauthorized_client`.
+  **Differs from OpenEMR**, where league checks enabled and grant only
+  for a confidential client: here a public client is held to both.
 - **AC4.116** By secret: a public client (`AC4.82`) passes without one; a
   confidential client MUST send one, compared in constant time with its
   stored secret decrypted (`AC4.56`); a missing,
@@ -393,7 +424,14 @@ and `JWTClientAuthenticationService`.
   time", "Token issued too far in the past", "Missing jti claim"); a failed
   signature, audience, time or replay check is `invalid_client` (status 400,
   "Client authentication failed"); a malformed JWT or unusable key set is
-  `invalid_client`.
+  `invalid_client`. Only a confidential client's assertion is checked, as
+  league checks only a confidential client's credentials. The key set is
+  read before the claims are checked, and the key after; redirects are
+  not followed, and a fetch has ten seconds. **Differs from OpenEMR:** a
+  missing `exp` is `invalid_client` (400), where OpenEMR fails with
+  `server_error` when it records the `jti`; and the header's `kid`
+  chooses the key, where OpenEMR's signer never sees the header and always
+  takes the first RSA key.
 - **AC4.118** An accepted assertion's `jti` is recorded with the client and
   its `exp` (`jwt_grant_history`); a later assertion from the same client
   with a recorded `jti` whose `exp` has not passed is refused (`AC4.117`).
@@ -401,9 +439,13 @@ and `JWTClientAuthenticationService`.
   looks the `jti` up across every client, so one client's `jti` can block
   another's, and compares the stored time with a Unix number in SQL (to
   confirm with the golden harness).
-- **AC4.119** The `client_credentials` grant accepts only an assertion; a
-  secret, or no assertion, is `invalid_client`. A `redirect_uri` sent to it
-  MUST be one of the client's (`AC4.96`).
+- **AC4.119** The `client_credentials` grant accepts only an assertion: a
+  request without one (a secret is ignored) is `invalid_request`, hint
+  "assertion type is not supported" (corrected: it was `invalid_client`;
+  `CustomClientCredentialsGrant::getClientCredentials`). An unknown,
+  public or disabled client is `invalid_client`, then the assertion is
+  checked (`AC4.116`–`AC4.118`). A `redirect_uri` sent to it MUST be one
+  of the client's (`AC4.96`). The token lives 300 seconds (`AC4.77`).
 - **AC4.120** Exchanging a code (`authorization_code`): `code` is
   required (`invalid_request`). The code MUST be one this server issued
   (`AC4.111`), unexpired, unrevoked, and unredeemed, issued to this client,
@@ -416,9 +458,16 @@ and `JWTClientAuthenticationService`.
   `invalid_request` ("Bad request"). **To confirm with the golden
   harness:** the code checks and their messages are league/oauth2-server
   8's.
-- **AC4.121** A redeemed code is revoked, so a second exchange is refused
+- **AC4.121** A redeemed code is revoked (its digest recorded in
+  `oauth_auth_code_revocations` when the code is checked, as league's
+  `isAuthCodeRevoked` does, so a check failing after it spends the code), so a second exchange is refused
   (`AC4.120`). Each token response is JSON with `Cache-Control: no-store`
-  and `Pragma: no-cache` (RFC 6749 §5.1).
+  and `Pragma: no-cache` (RFC 6749 §5.1). A refresh token is 32 random
+  bytes, unpadded base64url, then `.` and its access token's id (public,
+  as in the JWT, to find the scopes and context at the next refresh),
+  stored only as its SHA-256 (hex). **Differs
+  from OpenEMR**, whose refresh token is league's encrypted payload, its
+  identifier stored.
 
 ## The password and refresh grants
 
@@ -452,8 +501,10 @@ and `RefreshTokenGrant`.
 - **AC4.125** Patients: refused with `invalid_grant` ("Failed
   Authentication") until portal credentials are specified (`PT12`), as
   `AC4.105`. **Differs from OpenEMR** for now.
-- **AC4.126** A password grant issues a refresh token whatever the scopes,
-  as OpenEMR, and records the trusted user (`AC4.112`) with grant
+- **AC4.126** A password grant answers with a refresh token only when
+  `offline_access` is granted, as OpenEMR's `OEIdTokenResponse` answers
+  (corrected: league issues one whatever the scopes, but the response
+  leaves it out), and records the trusted user (`AC4.112`) with grant
   `password`, persist login 0, the requested scope, and the ID token in
   place of the code. **Differs from OpenEMR** where no ID token is issued
   (no `openid` scope): OpenEMR records an empty code; here the record
@@ -471,6 +522,16 @@ and `RefreshTokenGrant`.
   with its user, client and expiry; revocation sets `revoked`. **To confirm
   with the golden harness:** the messages of `AC4.127` are
   league/oauth2-server 8's.
+  As OpenEMR (`OEIdTokenResponse`), the new refresh token is sent only
+  when `offline_access` is among the new scopes, and a refreshed ID token
+  has no `nonce`. The old refresh token is revoked only if it still was
+  not, so of two uses at once only one succeeds. The client is checked
+  first: an assertion whatever the client, a secret only from a
+  confidential one; then the refresh token ("Cannot decrypt the refresh
+  token", "Token is not linked to client", "Token has expired", "Token
+  has been revoked": `invalid_grant`, "The refresh token is invalid.");
+  then each scope, which MUST be known and among the old ones
+  (`invalid_scope`).
 
 ## The tokens
 
@@ -482,7 +543,8 @@ From `OEIdTokenResponse`, `AccessTokenEntity`, `AccessTokenRepository`,
   private key (the JWK pass), with `iss` `<base>`, `aud` the client id,
   `jti` a fresh token id, `iat` and `nbf` the time of issue, `exp`
   (`AC4.77`), `sub` the user's UUID, and `scopes` the granted scope
-  names as a JSON array.
+  names as a JSON array. `iat`, `nbf` and `exp` are whole seconds.
+  **Differs from OpenEMR**, whose `iat` and `nbf` carry microseconds.
 - **AC4.130** A `client_credentials` token's user is OpenEMR's system user
   (username `oe-system`); without one the grant is `server_error` ("Server
   was not properly setup"). The grant records the trusted user (`AC4.112`)
@@ -545,19 +607,22 @@ From `TokenIntrospectionRestController` and `JsonWebKeyParser` (RFC 7662).
   as an access token, any other as a refresh token.
 - **AC4.139** An access token is active when its signature verifies
   (`RS256`, the server's public key), it has not expired, its `jti` is
-  not revoked (`api_token.revoked`), a trusted-user record exists for the
+  stored and not revoked (`api_token.revoked`), a trusted-user record exists for the
   caller and its `sub` (`AC4.112`), and its `aud` is the caller. The
   answer: `active` true, `scope` (its `scopes`, space-separated),
   `exp` (Unix seconds), `sub`, `jti`, `aud`, `iss`, `client_id`, the
   stored launch context's fields (`AC4.133`, never overriding those), and
   `fhirUser` for the stored user.
-- **AC4.140** A refresh token is active when it decrypts with the server's
-  encryption key, has not expired, is not revoked
+- **AC4.140** A refresh token is active when its digest is stored
+  (`AC4.121`), it has not expired, is not revoked
   (`api_refresh_token.revoked`), has a trusted-user record for the caller
   and its user, and was issued to the caller. The answer: `active` true,
-  `scope` (space-separated), `exp`, `sub`, `jti`, `client_id`.
-  **Differs from OpenEMR**, which gives a refresh token's `scope` as a
-  JSON array (RFC 7662 §2.2 says a space-separated string).
+  `status` `active`, `scope` (its access token's scopes,
+  space-separated), `exp`, `sub`, `client_id`. **Differs from
+  OpenEMR**, which gives a refresh token's `scope` as a JSON array (RFC
+  7662 §2.2 says a space-separated string) and its `jti`: this project's
+  refresh tokens have no id of their own (`AC4.121`), and `jti` is
+  optional in RFC 7662.
 - **AC4.141** A token not active for any reason, or issued to another
   client, is answered `{"active":false}` alone. **Differs from OpenEMR**,
   which, for the caller's own token, adds `status` (`expired`,
@@ -594,7 +659,10 @@ From `AuthorizationController::userSessionLogout`,
   deletion, 200 `text/plain; charset=UTF-8` "You have been signed out.
   Thank you."; without a record, 401 `text/plain; charset=UTF-8` "You are
   currently not signed in." (each through `xl()`, `TR13`). An
-  unregistered redirect URI is ignored, never followed.
+  unregistered redirect URI is ignored, never followed. **Pending `W-06`:**
+  the 401 is answered as the `W0.18` problem document, which replaces a
+  plain-text error, until it is decided whether `/oauth2/` answers are
+  exempt.
 
 ## The server's keys
 
@@ -829,8 +897,12 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
   `GET smart/patient-select` shows a search by `search[fname]`,
   `search[mname]`, `search[lname]` over the patients, listing for each at
   most `uuid`, `title`, `fname`, `mname`, `lname`, `email`, `DOB` and
-  `sex`, the first 100 and a note that there are more. Without a signed-in
-  request it is 401.
+  `sex`, the first 100 and a note that there are more. Each name sent
+  matches the patients whose name contains it, ignoring case
+  (`SearchModifier::CONTAINS` under MySQL's collation). Without a
+  signed-in request it is 401. **Differs from OpenEMR**, whose page hides
+  the search form when no patient matched, so a search that finds no one
+  cannot be changed; here the form is always shown.
 - **AC4.172** The user MUST hold ACL `patients`/`demo` (`AC4.1`) to search
   or choose; without it the request ends with `access_denied` ("No access
   to patient data for this user") sent to the request's redirect URI (when
@@ -846,7 +918,11 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
 - **AC4.174** `GET smart/smart-style` answers the SMART style object
   (`application/json`): OpenEMR's `templates/api/smart/smart-style_light.json.twig`
   values (colours, dimensions, fonts) with `logo_primary` the site's primary
-  login logo URL, for every theme (OpenEMR has only that one file).
+  login logo URL, for every theme (OpenEMR has only that one file): the
+  site's `images/logos/core/login/primary/logo.*` (the last by name, as
+  `/sites/<site>/…?t=<modified>`), else OpenEMR's stock
+  `/public/images/logos/core/login/primary/logo.png`, after
+  `site_addr_oath`.
   **Differs from OpenEMR**, which wraps the rendered object in a JSON
   string (Symfony `JsonResponse` given a string), so a client reads a
   string, not the object.
@@ -908,8 +984,9 @@ From league/oauth2-server 8's `OAuthServerException::generateHttpResponse`.
   `WWW-Authenticate` when the request had an `Authorization` header:
   `Bearer realm="OAuth"` when it starts with `Bearer`, else
   `Basic realm="OAuth"`.
-  **To confirm with the golden harness:** the exact members and the
-  `hint` texts are league/oauth2-server 8's. These are not `W0.18`
+  The members and `hint` texts of the refusals the golden harness
+  records (`openemr-server/tests/golden/oauth`) match OpenEMR 8.6.0; the
+  rest are league/oauth2-server 8's, to confirm as cases are added. These are not `W0.18`
   problem documents: OAuth 2 and OpenID Connect clients read RFC 6749
   errors, so `W0.18` cannot hold here; recorded with `W-06` for the
   maintainer's decision.

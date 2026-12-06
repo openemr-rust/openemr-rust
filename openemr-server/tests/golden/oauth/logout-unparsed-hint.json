@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "invalid_request",
+    "error_description": "Id token hint could not be parsed",
+    "message": "Id token hint could not be parsed"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "*": [
+    {
+      "part": "header:cache-control",
+      "spec": "W0",
+      "reason": "Every answer here is Cache-Control: no-store; OpenEMR sends Symfony's default no-cache, private."
+    }
+  ],
+  "discovery": [
+    {
+      "part": "body",
+      "spec": "AC4.80",
+      "reason": "The discovery document describes this server as it behaves: S256 only, code only, client_credentials listed, no userinfo_endpoint, a boolean require_request_uri_registration. Also user/insurance.$reopen-charges (AC4.157), which the recorded image (database 583) predates."
+    }
+  ],
+  "introspect-empty": [
+    {
+      "part": "header:content-type",
+      "spec": "AC4.136",
+      "reason": "OpenEMR discards its PSR-7 headers (withHeader results not kept), so it answers text/html."
+    },
+    {
+      "part": "header:pragma",
+      "spec": "AC4.136",
+      "reason": "As above: Pragma: no-cache is sent here."
+    }
+  ],
+  "introspect-unknown-client": [
+    {
+      "part": "header:content-type",
+      "spec": "AC4.136",
+      "reason": "As introspect-empty."
+    },
+    {
+      "part": "header:pragma",
+      "spec": "AC4.136",
+      "reason": "As introspect-empty."
+    }
+  ],
+  "smart-style": [
+    {
+      "part": "body",
+      "spec": "AC4.174",
+      "reason": "OpenEMR wraps the style object in a JSON string; here it is the object."
+    }
+  ],
+  "patient-select-unsigned": [
+    {
+      "part": "header:content-type",
+      "spec": "W-06",
+      "reason": "Pending W-06: the 401 is the W0.18 problem document; OpenEMR answers its kernel's JSON error."
+    },
+    {
+      "part": "body",
+      "spec": "W-06",
+      "reason": "As above."
+    }
+  ],
+  "registration-json-null": [
+    {
+      "part": "body",
+      "spec": "W-06",
+      "reason": "Pending W-06: OpenEMR's kernel error ('JSON content was expected to decode to an array'); here invalid_client_metadata."
+    }
+  ],
+  "registration-malformed": [
+    {
+      "part": "body",
+      "spec": "W-06",
+      "reason": "Pending W-06: OpenEMR's kernel error ('Could not decode request body.'); here invalid_client_metadata."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "invalid_scope",
+    "error_description": "The requested scope is invalid, unknown, or malformed",
+    "hint": "Specify a scope in the request or set a default scope",
+    "message": "The requested scope is invalid, unknown, or malformed"
+  }
+}

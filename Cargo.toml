@@ -28,7 +28,8 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 thiserror = "2"
 tower = { version = "0.5", features = ["util"] }
 uuid = { version = "1", features = ["v4"] }
-serde_json = "1"
+# preserve_order: answers keep OpenEMR's member order (AP6).
+serde_json = { version = "1", features = ["preserve_order"] }
 time = "0.3"
 rust_decimal = "1"
 tracing = "0.1"

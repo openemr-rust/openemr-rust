@@ -1,0 +1,24 @@
+# Golden responses
+
+Answers recorded from PHP OpenEMR 8.6.0, the oracle for this server.
+
+- `oauth/cases.json`: each request (`name`, `method`, `path`, and a
+  `form`, `json` or `raw_json` body); `varies` lists JSON pointers whose
+  values differ between installs (keys, timestamps) and are replaced by
+  `<varies>` on both sides (a segment `*` stands for every array
+  element); `auth: "staff"` sends a staff bearer token: an
+  administrator's from `golden/token.sh` when recording, the test user's
+  (made an administrator) by the password grant when replaying. A path's
+  `{uuid:<table>}` (or `{UUID:<table>}`, in capitals) is the uuid of the
+  table's first row: from `golden/uuid.sh` when recording, from this
+  database when replaying.
+- `oauth/<name>.json`: the recorded status, the compared headers and the
+  body.
+- `oauth/differences.json`: every place this server knowingly differs,
+  by case (`*` for all), part (`status`, `body` or `header:<name>`),
+  the spec reference and the reason.
+
+To record again: `docker compose -p openemr-golden -f golden/compose.yaml up -d`,
+wait for the install, `golden/configure.sh`, then
+`OPENEMR_GOLDEN_URL=http://127.0.0.1:58086 cargo test -p openemr-server --test oauth -- --ignored golden_record`.
+The replay, `golden_oauth_matches_openemr`, runs with the live tests.

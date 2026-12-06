@@ -5,13 +5,25 @@
 //! (`OS1.2`), and RFC 9457 problem documents for every error. With a web
 //! directory, it also serves the `openemr-web` build (`OS1.8`).
 
+pub mod api;
+pub mod api_facility;
+pub mod assertion;
 pub mod audit;
 pub mod auth;
 pub mod authorize;
+pub mod jwks_fetch;
+pub mod launch;
 pub mod mail;
 pub mod mfa;
 pub mod oauth;
+pub mod oauth_consent;
+pub mod oauth_introspect;
+pub mod oauth_login;
+pub mod oauth_logout;
+pub mod oauth_patient;
+pub mod oauth_token;
 pub mod registration;
+pub mod smart_style;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -67,7 +79,9 @@ pub fn router(
             .append_index_html_on_directories(true)
             .fallback(ServeFile::new(dir.join(SPA_FALLBACK)))
     });
-    let mut app_routes = AppRoutes::with_default_routes().add_route(oauth::routes());
+    let mut app_routes = AppRoutes::with_default_routes()
+        .add_route(oauth::routes())
+        .add_route(api::routes());
     if sessions.is_some() {
         app_routes = app_routes.add_route(auth::routes());
         app_routes = app_routes.add_route(audit::routes());

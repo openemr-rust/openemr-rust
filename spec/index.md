@@ -48,7 +48,7 @@ Requirement prefix for this document: `W0`.
 | `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.17` |
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.182` |
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page written: `AU5.1`–`AU5.15` |
-| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface and route table written: `AP6.1`–`AP6.9` |
+| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities written: `AP6.1`–`AP6.33` |
 | `FH7` | FHIR R4, US Core, Bulk Data | `fhir/index.md` | planned |
 | `UI8` | user interface | `ui/index.md` | planned |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
@@ -111,7 +111,8 @@ Requirement prefix for this document: `W0`.
 - **W0.21** A crate MUST NOT be created by copying another crate.
 - **W0.38** The user interface MUST be built with SvelteKit 3, Svelte 5,
   and the Lily Design System (`@lilydesignsystem/svelte-*`), as a static
-  build (`@sveltejs/adapter-static`) served by `openemr-server`. A screen MUST NOT be built from another
+  build (`@sveltejs/adapter-static`), served by `openemr-server` (`OS1.8`)
+  or by any static web server (`W0.44`). A screen MUST NOT be built from another
   component library where a Lily component exists for that purpose.
 - **W0.39** The user interface MUST read and write only through the
   project's own REST and FHIR APIs. It MUST NOT have its own server-side
@@ -124,6 +125,37 @@ Requirement prefix for this document: `W0`.
   finds only part of what WCAG asks, so it does not by itself show a
   screen meets AA, and AAA is not yet checked.
 
+
+### Front end and back end
+
+- **W0.41** The front end and the back end MUST be separate programs. The
+  front end is `openemr-web` (`W0.38`): every page a person sees, with its
+  script, styles, and words. The back end is the Cargo workspace
+  (`openemr-server` and the crates under it): data, rules (`W0.17`), and
+  storage. Each MUST build, test, and release on its own; neither imports,
+  includes, or generates code from the other.
+- **W0.42** The back end MUST answer only data: JSON, FHIR JSON, RFC 9457
+  problem documents, files a user asked for, and redirects. It MUST NOT
+  render HTML pages. **Interim:** the OAuth 2 login (`AC4.100`), consent
+  (`AC4.107`), and patient-selection (`AC4.173`) pages are rendered by the
+  back end, as OpenEMR renders them; they move to the front end
+  (`tasks.md`), and no other page may be added to the back end.
+- **W0.43** The only interface between them MUST be the HTTP API this
+  specification states (`AP6`, `AC4`'s `/auth` and `/oauth2`, `FH7`,
+  `TR13.6`, `AU5.14`). The front end MUST NOT rely on behaviour the
+  specification does not state: a page that needs something new needs its
+  endpoint specified first. `W0.39` is the same rule seen from the data.
+- **W0.44** Each MUST run without the other's build. The back end serves
+  every API with no front end (`OS1.8` with `OPENEMR_WEB_DIR` unset). The
+  front end is a static build that any static web server can host; served
+  by the back end (`OS1.8`) or behind one reverse proxy with it, the two
+  share an origin, which is the only deployment specified so far. A front
+  end on another origin (CORS, cookies, the API's base URL) is not yet
+  specified.
+- **W0.45** Their checks MUST be separate. The back end's (`cargo`, the
+  live tests, the golden replay) MUST NOT need Node or the front end's
+  build; the front end's (`pnpm`: type checks, unit tests, Playwright,
+  axe) exercise the back end only over HTTP.
 ## Clinical safety
 
 - **W0.22** A resource that was deleted or deactivated MUST answer `410
@@ -205,3 +237,21 @@ Requirement prefix for this document: `W0`.
 | 2026-12-06 | `AC4.148`: the keys are checked once per process, not per request, and the file modes are set whatever the umask. |
 | 2026-12-06 | `AC4.84`: metadata of the wrong JSON type is an OAuth 2 error, unlike OpenEMR. |
 | 2026-12-06 | `AC4.93`–`AC4.97`, `AC4.180`: corrected from league/oauth2-server 8.5.5's code: the order of the checks, a missing `client_id` is `unsupported_response_type`, loopback redirect URIs, the challenge method, error members include `message`, `state` added to error redirects (unlike OpenEMR). |
+| 2026-12-06 | `AC4.100`, `AC4.102`: the login page is server-rendered with no script and strict headers; staff email is not checked, as in OpenEMR. |
+| 2026-12-06 | `AC4.103`: the login held in the session for the code instead of re-posted credentials; security keys unavailable on the scriptless login page. |
+| 2026-12-06 | `AC4.109`: the deny redirect as league builds it; `AC4.111`, `AC4.112`: an opaque random code, stored only as its SHA-256, with what it binds as JSON. |
+| 2026-12-06 | `AC4.115`, `AC4.121`, `AC4.129`: a public client's enabled and grant checks, when a code is spent, the opaque refresh token kept as its digest, whole-second token times. |
+| 2026-12-06 | `AC4.117`: whose assertions are checked, the order of the key set and claims, a missing `exp`, and the `kid` choosing the key. |
+| 2026-12-06 | `AC4.121`, `AC4.128`: the refresh token carries its access token's id; when a refreshed response holds a refresh token; the refresh checks' order and messages. |
+| 2026-12-06 | `AC4.86`: a stored `grant_types` naming no supported grant; `AC4.126` corrected: the password grant's refresh token only with `offline_access`. |
+| 2026-12-06 | `AC4.119` corrected: a client credentials request without an assertion is `invalid_request`. |
+| 2026-12-06 | `AC4.139`: the access token MUST be stored; `AC4.140`: refresh tokens found by digest, their scopes from their access token, no `jti`. |
+| 2026-12-06 | `AC4.145`: the logout 401 is a `W0.18` problem document pending `W-06`. |
+| 2026-12-06 | `AC4.171`: name matching; the search form is always shown. |
+| 2026-12-06 | `AC4.174`: how the primary logo is found. |
+| 2026-12-06 | `AC4.81`, `AC4.83`: an empty body, `{}` and a list reach the scope check, with league's empty-scope hint (golden harness). |
+| 2026-12-06 | `AP6.2` amended; `AP6.10`–`AP6.23` written: bearer tokens for the standard API, `GET /api/version`, `GET /api/product`. |
+| 2026-12-06 | `AP6.1`, `AP6.2`, `AP6.21` amended; `AP6.24`–`AP6.27` written: route matching, resource scopes, and the ACL check. |
+| 2026-12-06 | `W0.38` amended; `W0.41`–`W0.45` written: the front end and the back end are separate programs, joined only by the specified API. |
+| 2026-12-06 | `AP6.21` amended; `AP6.28` written: `GET /api/list/:list_name`. |
+| 2026-12-06 | `AP6.21` amended; `AP6.29`–`AP6.33` written: service answers, links, missing uuids, `GET /api/facility`, `GET /api/facility/:fuuid`. |

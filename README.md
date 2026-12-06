@@ -1,6 +1,14 @@
 # OpenEMR Rust
 
-OpenEMR implementation using Rust. This is reasearch work in progress. Not for production use.
+A rewrite of OpenEMR in Rust. This is research work in progress.
+
+**Not certified, not in production use, and not for real patient data**
+(`W0.13`). Passing a test tool is not ONC certification.
+
+**Independent.** This project is not affiliated with, endorsed by, or
+supported by the OpenEMR project or the OpenEMR Foundation. "OpenEMR" names
+the software it reimplements; the naming decision is open (`plan.md`,
+decision 2).
 
 - [`plan.md`](plan.md) — goal, decisions, architecture, phases, comparison
   with openehr-rust
@@ -43,6 +51,13 @@ pnpm run test:e2e   # browser tests (needs OPENEMR_TEST_DATABASE_URL); starts th
 
 Queries are checked at compile time against the committed `.sqlx/` cache. After
 changing a query, run `DATABASE_URL=$DB_URL cargo sqlx prepare --workspace`.
+
+## Project
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) ·
+[`GOVERNANCE.md`](GOVERNANCE.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) ·
+[`AI_STATEMENT.md`](AI_STATEMENT.md) · [`AGENTS.md`](AGENTS.md) ·
+[`CLAUDE.md`](CLAUDE.md)
 
 ## License
 

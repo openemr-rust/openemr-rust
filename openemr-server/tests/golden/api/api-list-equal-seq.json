@@ -1,0 +1,63 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "list_id": "ethnicity",
+      "option_id": "decline_to_specify",
+      "title": "Declined To Specify",
+      "seq": 0,
+      "is_default": 0,
+      "option_value": 0,
+      "mapping": "",
+      "notes": null,
+      "codes": "",
+      "toggle_setting_1": 0,
+      "toggle_setting_2": 0,
+      "activity": 1,
+      "subtype": "",
+      "edit_options": 1,
+      "timestamp": "<varies>",
+      "last_updated": "<varies>"
+    },
+    {
+      "list_id": "ethnicity",
+      "option_id": "hisp_or_latin",
+      "title": "Hispanic or Latino",
+      "seq": 10,
+      "is_default": 0,
+      "option_value": 0,
+      "mapping": "",
+      "notes": "2135-2",
+      "codes": "",
+      "toggle_setting_1": 0,
+      "toggle_setting_2": 0,
+      "activity": 1,
+      "subtype": "",
+      "edit_options": 1,
+      "timestamp": "<varies>",
+      "last_updated": "<varies>"
+    },
+    {
+      "list_id": "ethnicity",
+      "option_id": "not_hisp_or_latin",
+      "title": "Not Hispanic or Latino",
+      "seq": 10,
+      "is_default": 0,
+      "option_value": 0,
+      "mapping": "",
+      "notes": "2186-5",
+      "codes": "",
+      "toggle_setting_1": 0,
+      "toggle_setting_2": 0,
+      "activity": 1,
+      "subtype": "",
+      "edit_options": 1,
+      "timestamp": "<varies>",
+      "last_updated": "<varies>"
+    }
+  ]
+}

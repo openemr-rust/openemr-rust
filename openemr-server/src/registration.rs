@@ -42,7 +42,12 @@ impl Refusal {
         Self {
             code: "invalid_scope",
             message: "The requested scope is invalid, unknown, or malformed".to_owned(),
-            hint: Some(format!("Check the `{}` scope", html_escape(scope))),
+            // League's `invalidScope`: an empty scope has its own hint.
+            hint: Some(if scope.is_empty() {
+                "Specify a scope in the request or set a default scope".to_owned()
+            } else {
+                format!("Check the `{}` scope", html_escape(scope))
+            }),
         }
     }
 }
@@ -177,11 +182,12 @@ pub fn check(
         return Err(Refusal::metadata("Unexpected content type"));
     }
     let data: Map<String, Value> = match serde_json::from_slice::<Value>(body) {
-        Ok(Value::Object(map)) if !map.is_empty() => map,
+        // Symfony's `getPayload` is always truthy, so an empty body, `{}`
+        // and any list go on with no members (golden `registration-empty*`).
+        Ok(Value::Object(map)) => map,
+        Ok(Value::Array(_)) => Map::new(),
+        Err(_) if body.iter().all(u8::is_ascii_whitespace) => Map::new(),
         Ok(_) => return Err(Refusal::metadata("Invalid JSON")),
-        Err(_) if body.iter().all(u8::is_ascii_whitespace) => {
-            return Err(Refusal::metadata("Invalid JSON"));
-        }
         Err(_) => return Err(Refusal::metadata("No JSON body")),
     };
     let scope = match data.get("scope") {
@@ -570,7 +576,23 @@ mod tests {
         };
         assert_eq!(refuse(Some("text/plain"), b"{}"), "Unexpected content type");
         assert_eq!(refuse(None, b"{}"), "Unexpected content type");
-        assert_eq!(refuse(Some("application/json"), b"{}"), "Invalid JSON");
+        assert_eq!(refuse(Some("application/json"), b"null"), "Invalid JSON");
+        let missing = |body: &[u8]| {
+            check(
+                Some("application/json"),
+                body,
+                &Groups::new(["openid"]),
+                &|_| None,
+            )
+            .expect_err("refused")
+            .hint
+        };
+        for body in [&b"{}"[..], b"[]", b"", b" "] {
+            assert_eq!(
+                missing(body).as_deref(),
+                Some("Specify a scope in the request or set a default scope")
+            );
+        }
         assert_eq!(refuse(Some("application/json"), b"{"), "No JSON body");
     }
 

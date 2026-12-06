@@ -580,7 +580,7 @@ struct Live {
     app: axum::Router,
     saved: Vec<(String, i32, String)>,
     before: Vec<String>,
-    _site: tempfile::TempDir,
+    site: tempfile::TempDir,
 }
 
 impl Live {
@@ -614,7 +614,7 @@ impl Live {
             app,
             saved,
             before,
-            _site: site,
+            site,
         }
     }
 
@@ -680,5 +680,2749 @@ async fn refusals(app: &axum::Router, pool: &sqlx::PgPool, path: &str, client_id
         (status, body["error_description"].as_str()),
         (StatusCode::FORBIDDEN, Some("Invalid client")),
         "disabled"
+    );
+}
+
+async fn get_raw(app: &axum::Router, path: &str) -> axum::response::Response {
+    app.clone()
+        .oneshot(Request::get(path).body(Body::empty()).expect("request"))
+        .await
+        .expect("response")
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn the_authorization_request_is_checked_and_held() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    let (status, _, registered) = post_json(
+        &app,
+        "/oauth2/default/registration",
+        &serde_json::json!({
+            "client_name": "AC4 authorize test",
+            "redirect_uris": ["https://app.example/cb"],
+            "scope": "openid patient/Patient.rs",
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{registered}");
+    let id = registered["client_id"].as_str().expect("id").to_owned();
+    let challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+    let base = format!(
+        "/oauth2/default/authorize?response_type=code&client_id={id}&code_challenge={challenge}&code_challenge_method=S256&state=s%201"
+    );
+
+    let ok = get_raw(&app, &format!("{base}&scope=openid%20patient%2FPatient.rs&aud=https%3A%2F%2Femr.example%2Fapis%2Fdefault%2Ffhir")).await;
+    assert_eq!(ok.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(ok.headers()["location"], "/oauth2/default/provider/login");
+    assert!(
+        ok.headers().contains_key("set-cookie"),
+        "the request is held in a session"
+    );
+
+    authorize_refusals(&app, &base, &id).await;
+
+    let form = app
+        .clone()
+        .oneshot(
+            Request::post("/oauth2/default/authorize")
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(format!("response_type=code&client_id={id}&code_challenge={challenge}&code_challenge_method=S256&scope=openid")))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(
+        form.status(),
+        StatusCode::TEMPORARY_REDIRECT,
+        "parameters in a form body"
+    );
+
+    sqlx::query("DELETE FROM oauth_clients WHERE client_id = $1")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("clean");
+    live.finish().await;
+}
+
+/// The authorization request's refusals (`AC4.94`, `AC4.95`, `AC4.97`,
+/// `AC4.180`).
+async fn authorize_refusals(app: &axum::Router, base: &str, id: &str) {
+    let app = app.clone();
+    let scope = get_raw(&app, &format!("{base}&scope=nothing%2FKnown.rs")).await;
+    assert_eq!(scope.status(), StatusCode::FOUND);
+    let location = scope.headers()["location"]
+        .to_str()
+        .expect("location")
+        .to_owned();
+    assert!(
+        location.starts_with("https://app.example/cb?error=invalid_scope&"),
+        "{location}"
+    );
+    assert!(location.ends_with("&state=s+1"), "{location}");
+
+    let (status, _, body) = send(
+        &app,
+        Request::get(base.replace(id, "nobody"))
+            .header("authorization", "Basic eDp5")
+            .body(Body::empty())
+            .expect("request"),
+    )
+    .await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("invalid_client")),
+        "{body}"
+    );
+    let www = app
+        .clone()
+        .oneshot(
+            Request::get(base.replace(id, "nobody"))
+                .header("authorization", "Basic eDp5")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(www.headers()["www-authenticate"], "Basic realm=\"OAuth\"");
+
+    let (status, _, body) = send(
+        &app,
+        Request::get(format!("{base}&aud=https%3A%2F%2Fother.example"))
+            .body(Body::empty())
+            .expect("request"),
+    )
+    .await;
+    assert_eq!(
+        (status, body["hint"].as_str()),
+        (
+            StatusCode::BAD_REQUEST,
+            Some("Aud parameter did not match authorized server")
+        )
+    );
+    let (status, _, body) = send(
+        &app,
+        Request::get(format!(
+            "{base}&aud=https%3A%2F%2Femr.example%2Fapis%2Fdefault%2Ffhir&launch=bm90LWEtdG9rZW4"
+        ))
+        .body(Body::empty())
+        .expect("request"),
+    )
+    .await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::BAD_REQUEST, Some("invalid_request")),
+        "a launch token not made here"
+    );
+}
+
+/// The cookies a response sets, merged over `jar`.
+fn merge_cookies(jar: &str, response: &axum::response::Response) -> String {
+    let mut all: Vec<(String, String)> = jar
+        .split("; ")
+        .filter(|c| !c.is_empty())
+        .filter_map(|c| c.split_once('=').map(|(k, v)| (k.to_owned(), v.to_owned())))
+        .collect();
+    for set in response.headers().get_all("set-cookie") {
+        let Some((name, value)) = set
+            .to_str()
+            .ok()
+            .and_then(|s| s.split(';').next())
+            .and_then(|c| c.split_once('='))
+        else {
+            continue;
+        };
+        all.retain(|(k, _)| k != name);
+        all.push((name.to_owned(), value.to_owned()));
+    }
+    all.iter()
+        .map(|(k, v)| format!("{k}={v}"))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+async fn text(response: axum::response::Response) -> String {
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 22)
+        .await
+        .expect("body");
+    String::from_utf8(bytes.to_vec()).expect("utf-8")
+}
+
+const LOGIN_FIXTURE: &str = "
+INSERT INTO users (id, username, active) VALUES (9450, 'ac4_oli', 1);
+INSERT INTO groups (name, \"user\") VALUES ('Default', 'ac4_oli');
+INSERT INTO users_secure (id, username, last_update_password) VALUES (9450, 'ac4_oli', LOCALTIMESTAMP(0));
+INSERT INTO gacl_aro (id, section_value, value, name) VALUES (9450, 'users', 'ac4_oli', 'Oli');
+INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (13, 9450);
+";
+const LOGIN_CLEANUP: &str = "
+DELETE FROM users_secure WHERE id = 9450;
+DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN (SELECT uuid FROM users WHERE id = 9450);
+DELETE FROM users WHERE id = 9450;
+DELETE FROM groups WHERE \"user\" = 'ac4_oli';
+DELETE FROM ip_tracking WHERE ip_string = 'unknown';
+DELETE FROM gacl_groups_aro_map WHERE aro_id = 9450;
+DELETE FROM gacl_aro WHERE id = 9450;
+DELETE FROM log_comment_encrypt WHERE log_id IN (SELECT id FROM log WHERE event = 'api'
+    AND convert_from(decode(comments, 'base64'), 'UTF8') LIKE 'API failure: % user password incorrect');
+DELETE FROM log WHERE event = 'api'
+    AND convert_from(decode(comments, 'base64'), 'UTF8') LIKE 'API failure: % user password incorrect';
+";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn staff_sign_in_to_an_app() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    assert_eq!(
+        get_raw(&app, "/oauth2/default/provider/login")
+            .await
+            .status(),
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "nothing held"
+    );
+
+    let (_, _, registered) = post_json(
+        &app,
+        "/oauth2/default/registration",
+        &serde_json::json!({"client_name": "AC4 <login> test", "redirect_uris": ["https://app.example/cb"], "scope": "openid patient/Patient.rs"}),
+    )
+    .await;
+    let id = registered["client_id"].as_str().expect("id").to_owned();
+    let authorized = get_raw(
+        &app,
+        &format!("/oauth2/default/authorize?response_type=code&client_id={id}&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&scope=openid"),
+    )
+    .await;
+    assert_eq!(authorized.status(), StatusCode::TEMPORARY_REDIRECT);
+    let mut jar = merge_cookies("", &authorized);
+
+    let shown = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/provider/login")
+                .header("cookie", &jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(shown.status(), StatusCode::OK);
+    assert_eq!(shown.headers()["x-frame-options"], "DENY");
+    jar = merge_cookies(&jar, &shown);
+    let page = text(shown).await;
+    assert!(
+        page.contains("AC4 &lt;login&gt; test"),
+        "the client's name, escaped"
+    );
+    assert!(
+        page.contains("value=\"portal-api\""),
+        "patients offered while the FHIR API is on"
+    );
+    let token = page
+        .split("name=\"csrf_token_form\" value=\"")
+        .nth(1)
+        .and_then(|s| s.split('"').next())
+        .expect("csrf token")
+        .to_owned();
+
+    login_refusals(&app, &jar, &token).await;
+
+    let signed = app
+        .clone()
+        .oneshot(login_post(&jar, &format!("username=ac4_oli&password=correct+horse&user_role=api&persist_login=1&csrf_token_form={token}")))
+        .await
+        .expect("response");
+    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(
+        signed.headers()["location"],
+        "https://emr.example/oauth2/default/scope-authorize-confirm"
+    );
+
+    sqlx::query("DELETE FROM oauth_clients WHERE client_id = $1")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("clean");
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// A staff user, `ac4_oli`, password "correct horse".
+async fn login_fixture(pool: &sqlx::PgPool) {
+    use openemr_auth::{Algorithm, Policy, hash};
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(pool)
+        .await
+        .expect("cleanup");
+    sqlx::raw_sql(LOGIN_FIXTURE)
+        .execute(pool)
+        .await
+        .expect("fixture");
+    let policy = Policy {
+        algorithm: Algorithm::Bcrypt,
+        bcrypt_cost: None,
+        argon2_memory: None,
+        argon2_time: None,
+        argon2_threads: None,
+        sha512_rounds: 100_000,
+    };
+    sqlx::query("UPDATE users_secure SET password = $1 WHERE id = 9450")
+        .bind(hash(&policy, "correct horse").expect("hash"))
+        .execute(pool)
+        .await
+        .expect("password");
+}
+
+fn login_post(jar: &str, body: &str) -> Request<Body> {
+    Request::post("/oauth2/default/login")
+        .header("cookie", jar)
+        .header("content-type", "application/x-www-form-urlencoded")
+        .body(Body::from(body.to_owned()))
+        .expect("request")
+}
+
+/// The login's refusals (`AC4.101`, `AC4.102`, `AC4.105`): each shows the
+/// form again with its message.
+async fn login_refusals(app: &axum::Router, jar: &str, token: &str) {
+    let cases = [
+        (
+            "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form=nope".to_owned(),
+            "Sorry. Invalid CSRF!",
+        ),
+        (
+            format!("username=ac4_oli&password=wrong&user_role=api&csrf_token_form={token}"),
+            "Sorry, verify the information you have entered is correct",
+        ),
+        (
+            format!(
+                "username=ac4_oli&password=correct+horse&user_role=admin&csrf_token_form={token}"
+            ),
+            "Sorry, verify the information",
+        ),
+        (
+            format!(
+                "username=ac4_oli&password=correct+horse&user_role=portal-api&csrf_token_form={token}"
+            ),
+            "Sorry, verify the information",
+        ),
+        (
+            format!("username=ac4_oli&password=correct+horse&csrf_token_form={token}"),
+            "Sorry, verify the information",
+        ),
+    ];
+    for (body, message) in cases {
+        let response = app
+            .clone()
+            .oneshot(login_post(jar, &body))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(text(response).await.contains(message), "{body}: {message}");
+    }
+}
+
+/// Register a client, authorize, and open the login form: the session's
+/// cookies, the form's CSRF token, and the client's id.
+async fn open_login(app: &axum::Router, name: &str) -> (String, String, String) {
+    open_login_for(app, name, "openid patient/Patient.rs", "openid").await
+}
+
+/// [`open_login`] for a client registered for `registered`, asking `scope`.
+async fn open_login_for(
+    app: &axum::Router,
+    name: &str,
+    registered: &str,
+    scope: &str,
+) -> (String, String, String) {
+    let (jar, token, id, _) = open_login_with(app, name, registered, scope, false).await;
+    (jar, token, id)
+}
+
+/// [`open_login_for`], with the client's secret when it has one.
+async fn open_login_with(
+    app: &axum::Router,
+    name: &str,
+    registered: &str,
+    scope: &str,
+    private: bool,
+) -> (String, String, String, Option<String>) {
+    let (_, _, registered) = post_json(
+        app,
+        "/oauth2/default/registration",
+        &serde_json::json!({
+            "client_name": name,
+            "redirect_uris": ["https://app.example/cb"],
+            "scope": registered,
+            "application_type": if private { "private" } else { "public" },
+            "grant_types": if private { vec!["authorization_code", "refresh_token"] } else { vec!["authorization_code"] },
+        }),
+    )
+    .await;
+    let id = registered["client_id"].as_str().expect("id").to_owned();
+    // Anything after an `&` in `scope` is more of the query, as it is.
+    let (scope, extra) = scope
+        .split_once('&')
+        .map_or((scope, String::new()), |(s, e)| (s, format!("&{e}")));
+    let authorized = get_raw(
+        app,
+        &format!("/oauth2/default/authorize?response_type=code&client_id={id}&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=st&scope={}{extra}", scope.replace(' ', "%20").replace('/', "%2F")),
+    )
+    .await;
+    let jar = merge_cookies("", &authorized);
+    let shown = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/provider/login")
+                .header("cookie", &jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &shown);
+    let page = text(shown).await;
+    let token = page
+        .split("name=\"csrf_token_form\" value=\"")
+        .nth(1)
+        .and_then(|s| s.split('"').next())
+        .expect("csrf token")
+        .to_owned();
+    let secret = registered["client_secret"].as_str().map(str::to_owned);
+    (jar, token, id, secret)
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_second_factor_comes_before_the_binding() {
+    use openemr_auth::totp::{PERIOD, base32_decode, code};
+    use openemr_db::site_keys::SiteKeys;
+    const SECRET: &str = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    let live = Live::begin(&[("rest_api", "1"), ("site_addr_oath", "https://emr.example")]).await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let mut conn = pool.acquire().await.expect("conn");
+    let stored = SiteKeys::new(live.site.path())
+        .encrypt_for_database(&mut conn, SECRET, true)
+        .await
+        .expect("encrypt");
+    sqlx::query("INSERT INTO login_mfa_registrations (user_id, name, method, var1) VALUES (9450, 'phone', 'TOTP', $1)")
+        .bind(stored)
+        .execute(&pool)
+        .await
+        .expect("registration");
+
+    let (jar, token, id) = open_login(&app, "AC4 mfa test").await;
+    let asked = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(asked.status(), StatusCode::OK);
+    let jar = merge_cookies(&jar, &asked);
+    assert!(
+        text(asked).await.contains("name=\"mfa_token\""),
+        "the code form"
+    );
+
+    let wrong = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!("mfa_type=TOTP&mfa_token=000000&user_role=api&csrf_token_form={token}"),
+        ))
+        .await
+        .expect("response");
+    assert!(text(wrong).await.contains("Sorry, Invalid code!"));
+    let logged: String = sqlx::query_scalar(
+        "SELECT convert_from(decode(comments, 'base64'), 'UTF8') FROM log WHERE event = 'mfa' AND \"user\" = 'ac4_oli' ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("audited");
+    assert!(
+        logged.ends_with("OAuth2 MFA (TOTP) code incorrect"),
+        "{logged}"
+    );
+
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("now")
+        .as_secs();
+    let right = code(&base32_decode(SECRET).expect("key"), now / PERIOD);
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!("mfa_type=TOTP&mfa_token={right}&user_role=api&csrf_token_form={token}"),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(
+        signed.headers()["location"],
+        "https://emr.example/oauth2/default/scope-authorize-confirm"
+    );
+    let fails: Option<i64> =
+        sqlx::query_scalar("SELECT mfa_fail_counter::int8 FROM users_secure WHERE id = 9450")
+            .fetch_one(&pool)
+            .await
+            .expect("counter");
+    assert_eq!(fails.unwrap_or(0), 0, "a passed code clears the counter");
+
+    sqlx::query("DELETE FROM login_mfa_registrations WHERE user_id = 9450")
+        .execute(&pool)
+        .await
+        .expect("clean");
+    sqlx::query("DELETE FROM oauth_clients WHERE client_id = $1")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("clean");
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    drop(conn);
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn consent_issues_a_code_or_denies() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let registered = "openid fhirUser offline_access patient/Patient.rs patient/Observation.rs";
+    let asked = "openid fhirUser offline_access patient/Patient.rs patient/Observation.rs";
+    let (jar, token, id) = open_login_for(&app, "AC4 consent test", registered, asked).await;
+    let signed = app
+        .clone()
+        .oneshot(login_post(&jar, &format!("username=ac4_oli&password=correct+horse&user_role=api&persist_login=1&csrf_token_form={token}")))
+        .await
+        .expect("response");
+    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    let jar = merge_cookies(&jar, &signed);
+
+    let page = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/scope-authorize-confirm")
+                .header("cookie", &jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(page.status(), StatusCode::OK);
+    let jar = merge_cookies(&jar, &page);
+    let page = text(page).await;
+    assert!(
+        page.contains("name=\"grant[patient-Observation][categories][]\""),
+        "Observation offers its categories"
+    );
+    assert!(
+        page.contains("type=\"hidden\" name=\"scope[openid]\""),
+        "openid carried as given"
+    );
+    assert!(page.contains("name=\"scope[offline_access]\""));
+
+    let bad = app
+        .clone()
+        .oneshot(consent_post(&jar, "csrf_token_form=nope&proceed=1"))
+        .await
+        .expect("response");
+    assert_eq!(
+        bad.status(),
+        StatusCode::BAD_REQUEST,
+        "a wrong token ends the request"
+    );
+    let after = app
+        .clone()
+        .oneshot(consent_post(
+            &jar,
+            &format!("csrf_token_form={token}&proceed=1"),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(
+        after.status(),
+        StatusCode::NO_CONTENT,
+        "nothing held any more"
+    );
+
+    let (id2, code, secret) = consent_proceeds(&app, &pool, registered, asked).await;
+    code_exchanged(&live, &id2, &code, secret.as_deref()).await;
+    let id3 = consent_denied(&app, registered).await;
+
+    for id in [&id, &id2, &id3] {
+        for sql in [
+            "DELETE FROM api_token WHERE client_id = $1",
+            "DELETE FROM api_refresh_token WHERE client_id = $1",
+            "DELETE FROM oauth_auth_code_revocations WHERE client_id = $1",
+        ] {
+            sqlx::query(sql)
+                .bind(id)
+                .execute(&pool)
+                .await
+                .expect("clean");
+        }
+        sqlx::query("DELETE FROM oauth_trusted_user WHERE client_id = $1")
+            .bind(id)
+            .execute(&pool)
+            .await
+            .expect("clean");
+        sqlx::query("DELETE FROM oauth_clients WHERE client_id = $1")
+            .bind(id)
+            .execute(&pool)
+            .await
+            .expect("clean");
+    }
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+fn form_encode_test(value: &str) -> String {
+    openemr_server::authorize::form_encode(value)
+}
+
+fn consent_post(jar: &str, body: &str) -> Request<Body> {
+    Request::post("/oauth2/default/device/code")
+        .header("cookie", jar)
+        .header("content-type", "application/x-www-form-urlencoded")
+        .body(Body::from(body.to_owned()))
+        .expect("request")
+}
+
+/// `deny` sends `access_denied` after the request's `state` (`AC4.109`);
+/// the denied client's id.
+async fn consent_denied(app: &axum::Router, registered: &str) -> String {
+    // And deny.
+    let (jar, token, id3) = open_login_for(app, "AC4 consent test 3", registered, "openid").await;
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &signed);
+    let denied = app
+        .clone()
+        .oneshot(consent_post(
+            &jar,
+            &format!("csrf_token_form={token}&deny=1&proceed=1"),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(denied.status(), StatusCode::FOUND);
+    assert_eq!(
+        denied.headers()["location"],
+        "https://app.example/cb?state=st&error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.&hint=The+user+denied+the+request&message=The+resource+owner+or+authorization+server+denied+the+request."
+    );
+
+    id3
+}
+
+/// `proceed` with a narrowed answer issues a code bound to what was
+/// granted (`AC4.110`–`AC4.112`); the client's id.
+async fn consent_proceeds(
+    app: &axum::Router,
+    pool: &sqlx::PgPool,
+    registered: &str,
+    asked: &str,
+) -> (String, String, Option<String>) {
+    // Again, to proceed with a narrowed answer.
+    let (jar, token, id2, secret) =
+        open_login_with(app, "AC4 consent test 2", registered, asked, true).await;
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &signed);
+    let lab =
+        form_encode_test("http://terminology.hl7.org/CodeSystem/observation-category|laboratory");
+    let answer = format!(
+        "csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid&scope%5BfhirUser%5D=fhirUser&scope%5Boffline_access%5D=offline_access\
+         &grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r\
+         &grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=r&grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=s\
+         &grant%5Bpatient-Observation%5D%5Bcategories%5D%5B%5D={lab}"
+    );
+    let done = app
+        .clone()
+        .oneshot(consent_post(&jar, &answer))
+        .await
+        .expect("response");
+    assert_eq!(done.status(), StatusCode::FOUND);
+    let location = done.headers()["location"]
+        .to_str()
+        .expect("location")
+        .to_owned();
+    assert!(
+        location.starts_with("https://app.example/cb?code="),
+        "{location}"
+    );
+    assert!(location.ends_with("&state=st"), "{location}");
+    let code = location["https://app.example/cb?code=".len()..location.len() - "&state=st".len()]
+        .to_owned();
+    let (stored, cache, persist): (String, String, i16) = sqlx::query_as(
+        "SELECT code, session_cache, persist_login FROM oauth_trusted_user WHERE client_id = $1",
+    )
+    .bind(&id2)
+    .fetch_one(pool)
+    .await
+    .expect("trusted user");
+    assert_ne!(stored, code, "only the code's digest is kept");
+    assert_eq!(stored, openemr_server::oauth_consent::code_digest(&code));
+    assert_eq!(persist, 0);
+    let issued: openemr_server::oauth_consent::Issued =
+        serde_json::from_str(&cache).expect("cache");
+    assert_eq!(
+        issued.scopes,
+        [
+            "openid",
+            "fhirUser",
+            "offline_access",
+            "patient/Patient.r",
+            "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory"
+        ]
+    );
+    assert!(issued.refresh);
+    assert_eq!(
+        issued.code_challenge.as_deref(),
+        Some("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+    );
+
+    (id2, code, secret)
+}
+
+fn token_post(body: &str) -> Request<Body> {
+    Request::post("/oauth2/default/token")
+        .header("content-type", "application/x-www-form-urlencoded")
+        .body(Body::from(body.to_owned()))
+        .expect("request")
+}
+
+async fn token_answer(app: &axum::Router, body: &str) -> (StatusCode, serde_json::Value) {
+    let response = app
+        .clone()
+        .oneshot(token_post(body))
+        .await
+        .expect("response");
+    let status = response.status();
+    let body = text(response).await;
+    (
+        status,
+        serde_json::from_str(&body).unwrap_or(serde_json::Value::Null),
+    )
+}
+
+fn jwt_part(jwt: &str, index: usize) -> serde_json::Value {
+    use base64::Engine as _;
+    let part = jwt.split('.').nth(index).expect("part");
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(part)
+        .expect("base64");
+    serde_json::from_slice(&bytes).expect("json")
+}
+
+/// The code is exchanged once for tokens (`AC4.114`–`AC4.121`,
+/// `AC4.129`–`AC4.135`).
+async fn code_exchanged(live: &Live, id: &str, code: &str, secret: Option<&str>) {
+    use base64::Engine as _;
+    let app = &live.app;
+    let secret = token_refusals(app, id, code, secret).await;
+    let exchange = format!(
+        "grant_type=authorization_code&code={code}&client_id={id}&client_secret={}&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        openemr_server::authorize::form_encode(&secret)
+    );
+    let response = app
+        .clone()
+        .oneshot(token_post(&exchange))
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    assert_eq!(response.headers()["pragma"], "no-cache");
+    let body: serde_json::Value = serde_json::from_str(&text(response).await).expect("json");
+    assert_eq!(body["token_type"], "Bearer");
+    assert_eq!(body["expires_in"], 3600);
+    assert_eq!(
+        body["scope"],
+        "openid fhirUser offline_access patient/Patient.r patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory"
+    );
+    let access = body["access_token"].as_str().expect("access token");
+    let claims = jwt_part(access, 1);
+    assert_eq!(
+        jwt_part(access, 0),
+        serde_json::json!({"typ": "JWT", "alg": "RS256"})
+    );
+    assert_eq!(claims["aud"], id);
+    assert_eq!(claims["iss"], "https://emr.example/oauth2/default");
+    assert_eq!(claims["scopes"][0], "openid");
+    let keys = {
+        let mut conn = live.pool.acquire().await.expect("conn");
+        openemr_db::oauth_keys::ensure(
+            &mut conn,
+            &openemr_db::site_keys::SiteKeys::new(live.site.path()),
+        )
+        .await
+        .expect("keys")
+    };
+    let (input, signature) = access.rsplit_once('.').expect("signed");
+    let signature = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(signature)
+        .expect("signature");
+    assert!(
+        keys.verifier.verify_rs256(input.as_bytes(), &signature),
+        "signed with the server's key"
+    );
+    let (scope, user): (String, String) =
+        sqlx::query_as("SELECT scope, user_id FROM api_token WHERE token = $1")
+            .bind(claims["jti"].as_str().expect("jti"))
+            .fetch_one(&live.pool)
+            .await
+            .expect("stored by its id");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&scope).expect("scope json"),
+        claims["scopes"]
+    );
+    assert_eq!(claims["sub"], user);
+    let refresh = body["refresh_token"].as_str().expect("refresh token");
+    let kept: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM api_refresh_token WHERE token = $1 AND client_id = $2",
+    )
+    .bind(openemr_server::oauth_consent::code_digest(refresh))
+    .bind(id)
+    .fetch_one(&live.pool)
+    .await
+    .expect("refresh");
+    assert_eq!(kept, 1, "the refresh token is kept as its digest");
+    let identity = jwt_part(body["id_token"].as_str().expect("id token"), 1);
+    assert_eq!(identity["sub"], user);
+    assert_eq!(identity["aud"], id);
+    assert_eq!(
+        identity["fhirUser"],
+        format!("https://emr.example/apis/default/fhir/Person/{user}")
+    );
+    assert!(identity.get("email_verified").is_none());
+
+    let old_jti = claims["jti"].as_str().expect("jti").to_owned();
+    refreshed(live, id, &secret, refresh, &old_jti).await;
+    let (status, body) = token_answer(app, &exchange).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["hint"], "Authorization code has been revoked",
+        "a code is redeemed once"
+    );
+}
+
+/// The token request's refusals before the code is spent; the secret.
+async fn token_refusals(app: &axum::Router, id: &str, code: &str, secret: Option<&str>) -> String {
+    let (status, body) = token_answer(app, "code=x").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["error_description"],
+        "The grant_type parameter is required"
+    );
+    let (_, body) = token_answer(app, "grant_type=nothing").await;
+    assert_eq!(body["error"], "unsupported_grant_type");
+    let (status, body) = token_answer(
+        app,
+        &format!("grant_type=authorization_code&code=nope&client_id={id}"),
+    )
+    .await;
+    assert_eq!(
+        (status, body["error_description"].as_str()),
+        (StatusCode::BAD_REQUEST, Some("Bad request"))
+    );
+    let secret = secret.expect("a confidential client");
+    let (status, body) = token_answer(
+        app,
+        &format!("grant_type=authorization_code&code={code}&client_id={id}&client_secret=wrong"),
+    )
+    .await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("invalid_client")),
+        "{body}"
+    );
+
+    secret.to_owned()
+}
+
+/// A signed assertion from the test client's key.
+fn assertion_for(
+    signer: &openemr_auth::oauth_keys::Signer,
+    kid: &str,
+    claims: &serde_json::Value,
+) -> String {
+    use base64::Engine as _;
+    let encode = |v: &serde_json::Value| {
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(v.to_string())
+    };
+    let input = format!(
+        "{}.{}",
+        encode(&serde_json::json!({"alg": "RS384", "typ": "JWT", "kid": kid})),
+        encode(claims)
+    );
+    let signature = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .encode(signer.sign_rs384(input.as_bytes()));
+    format!("{input}.{signature}")
+}
+
+/// A code for `id`, through sign-in and consent.
+async fn code_for(app: &axum::Router, jar: &str, token: &str) -> String {
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    let jar = merge_cookies(jar, &signed);
+    let done = app
+        .clone()
+        .oneshot(consent_post(
+            &jar,
+            &format!("csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r"),
+        ))
+        .await
+        .expect("response");
+    let location = done.headers()["location"].to_str().expect("location");
+    location["https://app.example/cb?code=".len()..]
+        .split('&')
+        .next()
+        .expect("code")
+        .to_owned()
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_client_authenticates_by_assertion() {
+    use openemr_auth::oauth_keys::{Signer, Verifier, new_key_pair};
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let (private, public) = new_key_pair("client pass").expect("key");
+    let signer = Signer::from_encrypted_pem(&private, "client pass").expect("signer");
+    let mut jwk = Verifier::from_pem(&public).expect("verifier").jwk();
+    jwk["kid"] = "k1".into();
+    let (other_private, _) = new_key_pair("other").expect("key");
+    let other = Signer::from_encrypted_pem(&other_private, "other").expect("signer");
+
+    let (jar, token, id, _) = open_login_with(
+        &app,
+        "AC4 assertion test",
+        "openid patient/Patient.rs",
+        "openid patient/Patient.rs",
+        true,
+    )
+    .await;
+    sqlx::query("UPDATE oauth_clients SET jwks = $1 WHERE client_id = $2")
+        .bind(serde_json::json!({"keys": [jwk]}).to_string())
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("jwks");
+    let code = code_for(&app, &jar, &token).await;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("now")
+        .as_secs();
+    let claims = |jti: &str| serde_json::json!({"iss": id, "sub": id, "aud": "https://emr.example/oauth2/default/token", "jti": jti, "iat": now, "exp": now + 300});
+    let request = |assertion: &str| {
+        format!(
+            "grant_type=authorization_code&code={code}&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\
+             &client_assertion_type=urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer&client_assertion={assertion}"
+        )
+    };
+    let mut wrong_issuer = claims("j0");
+    wrong_issuer["iss"] = "someone".into();
+    let (status, body) =
+        token_answer(&app, &request(&assertion_for(&signer, "k1", &wrong_issuer))).await;
+    assert_eq!(
+        (status, body["hint"].as_str()),
+        (StatusCode::BAD_REQUEST, Some("Invalid issuer claim"))
+    );
+    let mut no_jti = claims("x");
+    no_jti.as_object_mut().expect("claims").remove("jti");
+    let (_, body) = token_answer(&app, &request(&assertion_for(&signer, "k1", &no_jti))).await;
+    assert_eq!(body["hint"], "Missing jti claim");
+    let mut elsewhere = claims("j1");
+    elsewhere["aud"] = "https://elsewhere.example/token".into();
+    for refused in [
+        assertion_for(&signer, "k1", &elsewhere),
+        assertion_for(&other, "k1", &claims("j2")),
+    ] {
+        let (status, body) = token_answer(&app, &request(&refused)).await;
+        assert_eq!(
+            (status, body["error"].as_str()),
+            (StatusCode::BAD_REQUEST, Some("invalid_client")),
+            "{body}"
+        );
+    }
+    let (status, _) = token_answer(
+        &app,
+        &request(&assertion_for(&signer, "unknown", &claims("j3"))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "no key with that kid");
+
+    let accepted = assertion_for(&signer, "k1", &claims("j4"));
+    let (status, body) = token_answer(&app, &request(&accepted)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["access_token"].is_string());
+    let recorded: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM jwt_grant_history WHERE client_id = $1 AND jti = 'j4'",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("history");
+    assert_eq!(recorded, 1);
+    let (status, body) = token_answer(&app, &request(&accepted)).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::BAD_REQUEST, Some("invalid_client")),
+        "a jti is used once"
+    );
+
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// Remove a test client and what was issued to it.
+async fn forget_client(pool: &sqlx::PgPool, id: &str) {
+    for sql in [
+        "DELETE FROM jwt_grant_history WHERE client_id = $1",
+        "DELETE FROM api_token WHERE client_id = $1",
+        "DELETE FROM api_refresh_token WHERE client_id = $1",
+        "DELETE FROM oauth_auth_code_revocations WHERE client_id = $1",
+        "DELETE FROM oauth_trusted_user WHERE client_id = $1",
+        "DELETE FROM oauth_clients WHERE client_id = $1",
+    ] {
+        sqlx::query(sql)
+            .bind(id)
+            .execute(pool)
+            .await
+            .expect("clean");
+    }
+}
+
+/// The refresh token rotates: the old access and refresh tokens are
+/// revoked, scopes may narrow but not widen (`AC4.127`, `AC4.128`).
+async fn refreshed(live: &Live, id: &str, secret: &str, refresh: &str, old_jti: &str) {
+    let app = &live.app;
+    let ask = |token: &str, scope: Option<&str>| {
+        let mut body = format!(
+            "grant_type=refresh_token&client_id={id}&client_secret={}&refresh_token={}",
+            openemr_server::authorize::form_encode(secret),
+            openemr_server::authorize::form_encode(token)
+        );
+        if let Some(scope) = scope {
+            body = format!(
+                "{body}&scope={}",
+                openemr_server::authorize::form_encode(scope)
+            );
+        }
+        body
+    };
+    let (status, body) = token_answer(app, &ask("nonsense", None)).await;
+    assert_eq!(
+        (status, body["hint"].as_str()),
+        (
+            StatusCode::BAD_REQUEST,
+            Some("Cannot decrypt the refresh token")
+        )
+    );
+    let (_, body) = token_answer(app, &ask(refresh, Some("openid patient/Patient.rs"))).await;
+    assert_eq!(body["error"], "invalid_scope", "no wider than before");
+    let (status, body) = token_answer(
+        app,
+        &ask(refresh, Some("openid offline_access patient/Patient.r")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["scope"], "openid offline_access patient/Patient.r");
+    let renewed = body["refresh_token"].as_str().expect("a new refresh token");
+    assert_ne!(renewed, refresh);
+    assert!(body["id_token"].is_string());
+    let revoked: i16 = sqlx::query_scalar("SELECT revoked FROM api_token WHERE token = $1")
+        .bind(old_jti)
+        .fetch_one(&live.pool)
+        .await
+        .expect("old access token");
+    assert_eq!(revoked, 1);
+    let (_, body) = token_answer(app, &ask(refresh, None)).await;
+    assert_eq!(body["hint"], "Token has been revoked");
+    let (status, body) = token_answer(app, &ask(renewed, None)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body["scope"], "openid offline_access patient/Patient.r",
+        "the scopes kept"
+    );
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn staff_use_the_password_grant() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let (_, _, registered) = post_json(
+        &app,
+        "/oauth2/default/registration",
+        &serde_json::json!({"client_name": "AC4 password test", "redirect_uris": ["https://app.example/cb"], "application_type": "private", "scope": "openid offline_access api:oemr"}),
+    )
+    .await;
+    let id = registered["client_id"].as_str().expect("id").to_owned();
+    let secret = openemr_server::authorize::form_encode(
+        registered["client_secret"].as_str().expect("secret"),
+    );
+    let ask = |rest: &str| {
+        format!(
+            "grant_type=password&client_id={id}&client_secret={secret}&scope=openid%20offline_access%20api%3Aoemr{rest}"
+        )
+    };
+    let (_, body) = token_answer(
+        &app,
+        &ask("&username=ac4_oli&password=correct+horse&user_role=users"),
+    )
+    .await;
+    assert_eq!(
+        body["error"], "unauthorized_client",
+        "password is granted by an administrator"
+    );
+    grant_password(&pool, &id).await;
+
+    let (status, body) = token_answer(&app, &ask("&password=correct+horse&user_role=users")).await;
+    assert_eq!(
+        (status, body["hint"].as_str()),
+        (
+            StatusCode::BAD_REQUEST,
+            Some("Check the `username` parameter")
+        )
+    );
+    let (_, body) = token_answer(
+        &app,
+        &ask("&username=ac4_oli&password=wrong&user_role=users"),
+    )
+    .await;
+    assert_eq!(
+        (body["error"].as_str(), body["hint"].as_str()),
+        (Some("invalid_grant"), Some("Failed Authentication"))
+    );
+    let (_, body) = token_answer(
+        &app,
+        &ask("&username=ac4_oli&password=correct+horse&user_role=patient&email=a%40b.example"),
+    )
+    .await;
+    assert_eq!(
+        body["error"], "invalid_grant",
+        "patients wait for the portal"
+    );
+    let (status, body) = token_answer(
+        &app,
+        &ask("&username=ac4_oli&password=correct+horse&user_role=users&mfa_token=123456"),
+    )
+    .await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::FORBIDDEN, Some("mfa_not_supported"))
+    );
+
+    let (status, body) = token_answer(
+        &app,
+        &ask("&username=ac4_oli&password=correct+horse&user_role=users"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body["scope"], "openid offline_access",
+        "api: scopes are not shown"
+    );
+    assert!(body["refresh_token"].is_string());
+    let (code, grant): (String, String) =
+        sqlx::query_as("SELECT code, grant_type FROM oauth_trusted_user WHERE client_id = $1")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("trusted user");
+    assert_eq!(
+        (code.as_str(), grant.as_str()),
+        (body["id_token"].as_str().expect("id token"), "password")
+    );
+
+    password_mfa(&live, &ask).await;
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// A user with TOTP sends the code with the password (`AC4.124`).
+async fn password_mfa(live: &Live, ask: &dyn Fn(&str) -> String) {
+    use openemr_auth::totp::{PERIOD, base32_decode, code};
+    use openemr_db::site_keys::SiteKeys;
+    const SECRET: &str = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    let (pool, app) = (&live.pool, &live.app);
+    let mut conn = pool.acquire().await.expect("conn");
+    let stored = SiteKeys::new(live.site.path())
+        .encrypt_for_database(&mut conn, SECRET, true)
+        .await
+        .expect("encrypt");
+    sqlx::query("INSERT INTO login_mfa_registrations (user_id, name, method, var1) VALUES (9450, 'phone', 'TOTP', $1)")
+        .bind(stored)
+        .execute(pool)
+        .await
+        .expect("registration");
+    let base = "&username=ac4_oli&password=correct+horse&user_role=users";
+    let (status, body) = token_answer(app, &ask(base)).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("mfa_token_required"))
+    );
+    let (_, body) = token_answer(app, &ask(&format!("{base}&mfa_token=12ab56"))).await;
+    assert_eq!(body["error"], "mfa_token_required", "a malformed code");
+    let fails: Option<i64> =
+        sqlx::query_scalar("SELECT mfa_fail_counter::int8 FROM users_secure WHERE id = 9450")
+            .fetch_one(pool)
+            .await
+            .expect("counter");
+    assert_eq!(fails, Some(1), "a malformed code counts");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("now")
+        .as_secs();
+    let right = code(&base32_decode(SECRET).expect("key"), now / PERIOD);
+    let (status, body) = token_answer(app, &ask(&format!("{base}&mfa_token={right}"))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = token_answer(app, &ask(&format!("{base}&mfa_token={right}"))).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("mfa_token_invalid")),
+        "a code is used once"
+    );
+    sqlx::query("DELETE FROM login_mfa_registrations WHERE user_id = 9450")
+        .execute(pool)
+        .await
+        .expect("clean");
+}
+
+/// An administrator grants the password grant (`ADMIN_ONLY`).
+async fn grant_password(pool: &sqlx::PgPool, id: &str) {
+    sqlx::query(
+        "UPDATE oauth_clients SET grant_types = 'authorization_code|password' WHERE client_id = $1",
+    )
+    .bind(id)
+    .execute(pool)
+    .await
+    .expect("grant");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_backend_service_uses_client_credentials() {
+    use openemr_auth::oauth_keys::{Signer, Verifier, new_key_pair};
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("rest_system_scopes_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    let (private, public) = new_key_pair("client pass").expect("key");
+    let signer = Signer::from_encrypted_pem(&private, "client pass").expect("signer");
+    let mut jwk = Verifier::from_pem(&public).expect("verifier").jwk();
+    jwk["kid"] = "k1".into();
+    let (_, _, registered) = post_json(
+        &app,
+        "/oauth2/default/registration",
+        &serde_json::json!({"client_name": "AC4 system test", "redirect_uris": ["https://app.example/cb"], "application_type": "private", "token_endpoint_auth_method": "private_key_jwt", "jwks": {"keys": [jwk]}, "scope": "system/Patient.rs user/Patient.rs", "grant_types": ["client_credentials"]}),
+    )
+    .await;
+    let id = registered["client_id"]
+        .as_str()
+        .expect("client id")
+        .to_owned();
+    sqlx::query("UPDATE oauth_clients SET is_enabled = 1 WHERE client_id = $1")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("enable");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("now")
+        .as_secs();
+    let assertion = |jti: &str| {
+        assertion_for(
+            &signer,
+            "k1",
+            &serde_json::json!({"iss": id, "sub": id, "aud": "https://emr.example/oauth2/default/token", "jti": jti, "iat": now, "exp": now + 300}),
+        )
+    };
+    let request = |assertion: &str| {
+        format!(
+            "grant_type=client_credentials&scope=system%2FPatient.rs%20user%2FPatient.rs\
+             &client_assertion_type=urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer&client_assertion={assertion}"
+        )
+    };
+    let (status, body) = token_answer(
+        &app,
+        &format!("grant_type=client_credentials&client_id={id}&client_secret=x"),
+    )
+    .await;
+    assert_eq!(
+        (status, body["error"].as_str(), body["hint"].as_str()),
+        (
+            StatusCode::BAD_REQUEST,
+            Some("invalid_request"),
+            Some("assertion type is not supported")
+        )
+    );
+
+    let had_system = system_user_present(&live, &request(&assertion("s0"))).await;
+    let (status, body) = token_answer(&app, &request(&assertion("s1"))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        (body["expires_in"].as_u64(), body["scope"].as_str()),
+        (Some(300), Some("system/Patient.rs")),
+        "user/ scopes are dropped"
+    );
+    assert!(body.get("refresh_token").is_none() && body.get("id_token").is_none());
+    let (status, body) = token_answer(&app, &request(&assertion("s1"))).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::BAD_REQUEST, Some("invalid_client")),
+        "an assertion is used once"
+    );
+    let (code, grant): (Option<String>, String) =
+        sqlx::query_as("SELECT code, grant_type FROM oauth_trusted_user WHERE client_id = $1")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("trusted user");
+    assert_eq!((code, grant.as_str()), (None, "client_credentials"));
+
+    forget_client(&pool, &id).await;
+    if !had_system {
+        sqlx::raw_sql("DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN (SELECT uuid FROM users WHERE id = 9451); DELETE FROM users WHERE id = 9451;")
+            .execute(&pool)
+            .await
+            .expect("cleanup");
+    }
+    live.finish().await;
+}
+
+/// Whether OpenEMR's system user was there; when not, the grant cannot
+/// issue (`AC4.130`), and a stand-in (id 9451) is added.
+async fn system_user_present(live: &Live, request: &str) -> bool {
+    let (pool, app) = (&live.pool, &live.app);
+    let had_system: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM users WHERE username = 'oe-system')")
+            .fetch_one(pool)
+            .await
+            .expect("system user");
+    if !had_system {
+        let (status, body) = token_answer(app, request).await;
+        assert_eq!(
+            (status, body["hint"].as_str()),
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Some("Server was not properly setup")
+            )
+        );
+        sqlx::query("INSERT INTO users (id, username, password, lname, authorized, active) VALUES (9451, 'oe-system', 'NoLogin', 'System Operation User', 0, 0)")
+            .execute(pool)
+            .await
+            .expect("system user");
+    }
+    had_system
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn an_ehr_launch_carries_its_context() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let launch = launch_token(&live, r#"{"p":"9a0e0000-0000-4000-8000-000000000001","e":"9a0e0000-0000-4000-8000-000000000002","i":"main.tab","apt":"9a0e0000-0000-4000-8000-000000000003","ctx":"tab=2"}"#).await;
+    let (jar, token, id, secret) = open_login_with(
+        &app,
+        "AC4 launch test",
+        "openid launch offline_access patient/Patient.rs",
+        &format!("openid launch offline_access patient/Patient.rs&aud=https%3A%2F%2Femr.example%2Fapis%2Fdefault%2Ffhir&launch={launch}"),
+        true,
+    )
+    .await;
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &signed);
+    let done = app
+        .clone()
+        .oneshot(consent_post(
+            &jar,
+            &format!("csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid&scope%5Blaunch%5D=launch&scope%5Boffline_access%5D=offline_access&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r"),
+        ))
+        .await
+        .expect("response");
+    let location = done.headers()["location"]
+        .to_str()
+        .expect("location")
+        .to_owned();
+    let code = location
+        .split("code=")
+        .nth(1)
+        .and_then(|c| c.split('&').next())
+        .expect("code")
+        .to_owned();
+    let secret = openemr_server::authorize::form_encode(&secret.expect("secret"));
+    let (status, body) = token_answer(
+        &app,
+        &format!("grant_type=authorization_code&code={code}&client_id={id}&client_secret={secret}&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        serde_json::json!([
+            body["patient"],
+            body["need_patient_banner"],
+            body["encounter"],
+            body["intent"],
+            body["appContext"],
+            body["smart_style_url"],
+            body["fhirContext"]
+        ]),
+        serde_json::json!([
+            "9a0e0000-0000-4000-8000-000000000001",
+            false,
+            "9a0e0000-0000-4000-8000-000000000002",
+            "main.tab",
+            "tab=2",
+            "https://emr.example/oauth2/default/smart/smart-style",
+            ["Appointment/9a0e0000-0000-4000-8000-000000000003"]
+        ])
+    );
+    let refresh = form_encode_test(body["refresh_token"].as_str().expect("refresh"));
+    let (status, again) = token_answer(
+        &app,
+        &format!(
+            "grant_type=refresh_token&refresh_token={refresh}&client_id={id}&client_secret={secret}"
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    for key in [
+        "patient",
+        "encounter",
+        "intent",
+        "fhirContext",
+        "appContext",
+        "need_patient_banner",
+        "smart_style_url",
+    ] {
+        assert_eq!(again[key], body[key], "{key} is kept");
+    }
+    introspection(&app, &id, &secret, &body, &again).await;
+    signed_out(&live, &id, &again).await;
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// A launch token as OpenEMR makes one (`AC4.168`), form-encoded.
+async fn launch_token(live: &Live, json: &str) -> String {
+    use base64::Engine as _;
+    use openemr_db::site_keys::SiteKeys;
+    let mut conn = live.pool.acquire().await.expect("conn");
+    let sealed = SiteKeys::new(live.site.path())
+        .encrypt_for_database(&mut conn, json, true)
+        .await
+        .expect("encrypt");
+    openemr_server::authorize::form_encode(
+        &base64::engine::general_purpose::STANDARD.encode(sealed),
+    )
+}
+
+/// Introspection (`AC4.136`–`AC4.141`): `first` was refreshed into `second`.
+async fn introspection(
+    app: &axum::Router,
+    id: &str,
+    secret: &str,
+    first: &serde_json::Value,
+    second: &serde_json::Value,
+) {
+    let ask = |form: String| async move {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::post("/oauth2/default/introspect")
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(Body::from(form))
+                    .expect("request"),
+            )
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        serde_json::from_str::<serde_json::Value>(&text(response).await).expect("json")
+    };
+    let access = second["access_token"].as_str().expect("access");
+    let refresh = form_encode_test(second["refresh_token"].as_str().expect("refresh"));
+    let active = ask(format!(
+        "token={access}&client_id={id}&client_secret={secret}"
+    ))
+    .await;
+    assert_eq!(
+        (&active["active"], &active["status"], &active["client_id"]),
+        (
+            &serde_json::json!(true),
+            &serde_json::json!("active"),
+            &serde_json::json!(id)
+        )
+    );
+    assert_eq!(
+        active["patient"], second["patient"],
+        "the launch context rides along"
+    );
+    assert!(
+        active["fhirUser"]
+            .as_str()
+            .is_some_and(|u| u.starts_with("https://emr.example/apis/default/fhir/"))
+    );
+    assert_eq!(
+        active["scope"],
+        "openid launch offline_access patient/Patient.r"
+    );
+    let refreshed = ask(format!(
+        "token={refresh}&client_id={id}&client_secret={secret}"
+    ))
+    .await;
+    assert_eq!(
+        (&refreshed["active"], &refreshed["scope"]),
+        (&serde_json::json!(true), &active["scope"])
+    );
+    assert!(refreshed["exp"].is_i64());
+    let first_access = first["access_token"].as_str().expect("access");
+    for form in [
+        format!("token={first_access}&client_id={id}&client_secret={secret}"),
+        format!("token={access}&client_id={id}&client_secret=wrong"),
+        format!("token={access}&client_id={id}&client_secret={secret}&token_type_hint=id_token"),
+        format!(
+            "token={access}&client_id={id}&client_secret={secret}&token_type_hint=refresh_token"
+        ),
+        format!("token={access}"),
+    ] {
+        assert_eq!(ask(form).await, serde_json::json!({"active": false}));
+    }
+}
+
+/// Logout (`AC4.142`–`AC4.145`) ends the trusted-user record, and with it
+/// the client's tokens.
+async fn signed_out(live: &Live, id: &str, tokens: &serde_json::Value) {
+    let app = &live.app;
+    let get = |query: String| async move {
+        let response = get_raw(app, &format!("/oauth2/default/logout?{query}")).await;
+        let status = response.status();
+        let location = response
+            .headers()
+            .get("location")
+            .map(|l| l.to_str().expect("location").to_owned());
+        (status, location, text(response).await)
+    };
+    let (status, _, body) = get(String::new()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body.contains("Id token missing from request"), "{body}");
+    let (status, _, body) = get("id_token_hint=nonsense".into()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body.contains("Id token hint could not be parsed"), "{body}");
+    let hint = tokens["id_token"].as_str().expect("id token");
+    let (status, location, body) = get(format!(
+        "id_token_hint={hint}&post_logout_redirect_uri=https%3A%2F%2Fapp.example%2Fbye&state=s1"
+    ))
+    .await;
+    assert_eq!(
+        (status, location, body.as_str()),
+        (StatusCode::OK, None, "You have been signed out. Thank you."),
+        "an unregistered URI is not followed"
+    );
+    let trusted: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM oauth_trusted_user WHERE client_id = $1")
+            .bind(id)
+            .fetch_one(&live.pool)
+            .await
+            .expect("count");
+    assert_eq!(trusted, 0);
+    let (status, _, _) = get(format!("id_token_hint={hint}")).await;
+    // The text is the framework's problem document until `W-06` decides
+    // whether `/oauth2/` answers are exempt from `W0.18`.
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    sqlx::query("UPDATE oauth_clients SET logout_redirect_uris = 'https://app.example/bye' WHERE client_id = $1")
+        .bind(id)
+        .execute(&live.pool)
+        .await
+        .expect("uris");
+    let (status, location, _) = get(format!(
+        "id_token_hint={hint}&post_logout_redirect_uri=https%3A%2F%2Fapp.example%2Fbye&state=s1"
+    ))
+    .await;
+    assert_eq!(
+        (status, location.as_deref()),
+        (
+            StatusCode::TEMPORARY_REDIRECT,
+            Some("https://app.example/bye?state=s1")
+        )
+    );
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_standalone_launch_chooses_its_patient() {
+    const PATIENT: &str = "9a0e0000-0000-4000-8000-0000000000aa";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::query("INSERT INTO patient_data (id, pid, uuid, fname, mname, lname, sex, dob) VALUES (9460, 9460, $1::uuid, 'Quinn', '', 'Zzyzx', 'Female', '1990-04-01')")
+        .bind(PATIENT)
+        .execute(&pool)
+        .await
+        .expect("patient");
+    let (jar, token, id, secret) = open_login_with(
+        &app,
+        "AC4 standalone test",
+        "openid launch/patient patient/Patient.rs",
+        "openid launch/patient patient/Patient.rs",
+        true,
+    )
+    .await;
+    let unsigned = get_raw(&app, "/oauth2/default/smart/patient-select").await;
+    assert_eq!(unsigned.status(), StatusCode::UNAUTHORIZED);
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    assert_eq!(
+        signed.headers()["location"],
+        "https://emr.example/oauth2/default/smart/patient-select"
+    );
+    let jar = merge_cookies(&jar, &signed);
+    select_page(&app, &jar, PATIENT).await;
+    let choose = |body: String| {
+        Request::post("/oauth2/default/smart/patient-select-confirm")
+            .header("cookie", &jar)
+            .header("content-type", "application/x-www-form-urlencoded")
+            .body(Body::from(body))
+            .expect("request")
+    };
+    let forged = app
+        .clone()
+        .oneshot(choose(format!("csrf_token=nope&patient_id={PATIENT}")))
+        .await
+        .expect("response");
+    assert_eq!(forged.status(), StatusCode::UNAUTHORIZED);
+    let unknown = app
+        .clone()
+        .oneshot(choose(format!(
+            "csrf_token={token}&patient_id=9a0e0000-0000-4000-8000-0000000000ab"
+        )))
+        .await
+        .expect("response");
+    assert!(
+        unknown.headers()["location"]
+            .to_str()
+            .expect("location")
+            .contains("smart/patient-select?error=")
+    );
+    let chosen = app
+        .clone()
+        .oneshot(choose(format!("csrf_token={token}&patient_id={PATIENT}")))
+        .await
+        .expect("response");
+    assert_eq!(
+        (
+            chosen.status(),
+            chosen.headers()["location"].to_str().expect("location")
+        ),
+        (
+            StatusCode::TEMPORARY_REDIRECT,
+            "https://emr.example/oauth2/default/scope-authorize-confirm"
+        )
+    );
+    let jar = merge_cookies(&jar, &chosen);
+    let body = consented_tokens(&app, &jar, &token, &id, secret).await;
+    assert_eq!(
+        (body["patient"].as_str(), &body["need_patient_banner"]),
+        (Some(PATIENT), &serde_json::json!(true))
+    );
+
+    forget_client(&pool, &id).await;
+    sqlx::query("DELETE FROM patient_data WHERE id = 9460")
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// Consent to `launch/patient` and `patient/Patient.r`, then exchange the
+/// code: the token response.
+async fn consented_tokens(
+    app: &axum::Router,
+    jar: &str,
+    token: &str,
+    id: &str,
+    secret: Option<String>,
+) -> serde_json::Value {
+    let done = app
+        .clone()
+        .oneshot(consent_post(
+            jar,
+            &format!("csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid&scope%5Blaunch%2Fpatient%5D=launch%2Fpatient&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r"),
+        ))
+        .await
+        .expect("response");
+    let location = done.headers()["location"]
+        .to_str()
+        .expect("location")
+        .to_owned();
+    let code = location
+        .split("code=")
+        .nth(1)
+        .and_then(|c| c.split('&').next())
+        .expect("code")
+        .to_owned();
+    let secret = openemr_server::authorize::form_encode(&secret.expect("secret"));
+    let (status, body) = token_answer(
+        app,
+        &format!("grant_type=authorization_code&code={code}&client_id={id}&client_secret={secret}&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    body
+}
+
+/// The selection page finds the patient (`AC4.171`).
+async fn select_page(app: &axum::Router, jar: &str, patient: &str) {
+    let page = text(
+        app.clone()
+            .oneshot(
+                Request::get("/oauth2/default/smart/patient-select?search%5Blname%5D=zyz")
+                    .header("cookie", jar)
+                    .body(Body::empty())
+                    .expect("request"),
+            )
+            .await
+            .expect("response"),
+    )
+    .await;
+    assert!(
+        page.contains("Quinn Zzyzx") && page.contains("1990-04-01") && page.contains(patient),
+        "{page}"
+    );
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn the_smart_style_is_an_object() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let response = get_raw(&live.app, "/oauth2/default/smart/smart-style").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let style: serde_json::Value = serde_json::from_str(&text(response).await).expect("json");
+    assert_eq!(style["color_highlight"], "#69b5ce");
+    assert!(
+        style["logo_primary"]
+            .as_str()
+            .is_some_and(|l| l.starts_with("https://emr.example/")
+                && l.contains("/images/logos/core/login/primary/logo.")),
+        "{style}"
+    );
+    live.finish().await;
+}
+
+/// A staff token for the standard API (`AP6.12`): the client's id and the
+/// access token, by the password grant.
+/// What [`api_token`]'s client registers; each token asks for some.
+const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read user/background_service.rs \
+     patient/patient.read user/list.read user/facility.read user/practitioner.read user/user.read";
+
+/// The scope the golden cases' staff token asks for (`golden/token.sh`).
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Fpractitioner.read%20user%2Fuser.read";
+
+async fn api_token(live: &Live, scope: &str) -> (String, String) {
+    let (_, _, registered) = post_json(
+        &live.app,
+        "/oauth2/default/registration",
+        &serde_json::json!({"client_name": "AP6 test", "redirect_uris": ["https://app.example/cb"], "application_type": "private", "scope": STAFF_SCOPES}),
+    )
+    .await;
+    let id = registered["client_id"].as_str().expect("id").to_owned();
+    grant_password(&live.pool, &id).await;
+    // user/ scopes wait for an administrator to enable the client (AC4.89).
+    exec(
+        &live.pool,
+        "UPDATE oauth_clients SET is_enabled = 1 WHERE client_id = $1",
+        &id,
+    )
+    .await;
+    let secret = openemr_server::authorize::form_encode(
+        registered["client_secret"].as_str().expect("secret"),
+    );
+    let (status, body) = token_answer(
+        &live.app,
+        &format!("grant_type=password&client_id={id}&client_secret={secret}&scope={scope}&username=ac4_oli&password=correct+horse&user_role=users"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    (id, body["access_token"].as_str().expect("token").to_owned())
+}
+
+async fn api_call(
+    app: &axum::Router,
+    token: Option<&str>,
+    method: &str,
+    path: &str,
+) -> (StatusCode, axum::http::HeaderMap, serde_json::Value) {
+    let mut request = Request::builder().method(method).uri(path);
+    if let Some(token) = token {
+        request = request.header("authorization", format!("Bearer {token}"));
+    }
+    send(app, request.body(Body::empty()).expect("request")).await
+}
+
+/// The refusal `(status, message, code)` of a call to `GET /api/version`.
+async fn api_refusal(app: &axum::Router, token: &str) -> (StatusCode, String, i64) {
+    let (status, _, body) = api_call(app, Some(token), "GET", "/apis/default/api/version").await;
+    assert_eq!(body["error"], "An error occurred", "{body}");
+    (
+        status,
+        body["message"].as_str().expect("message").to_owned(),
+        body["code"].as_i64().expect("code"),
+    )
+}
+
+async fn exec(pool: &sqlx::PgPool, sql: &'static str, id: &str) {
+    sqlx::query(sql).bind(id).execute(pool).await.expect("sql");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn staff_call_the_standard_api() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let (id, token) = api_token(&live, "openid%20offline_access%20api%3Aoemr").await;
+
+    let (status, _, body) = api_call(&app, Some(&token), "GET", "/apis/default/api/version").await;
+    let row: (i32, i32, String, i32) =
+        sqlx::query_as("SELECT v_major, v_minor, v_tag, v_database FROM version")
+            .fetch_one(&pool)
+            .await
+            .expect("version");
+    assert_eq!(status, StatusCode::OK, "AP6.22");
+    assert_eq!(
+        (
+            &body["v_major"],
+            &body["v_minor"],
+            &body["v_tag"],
+            &body["v_database"]
+        ),
+        (
+            &serde_json::json!(row.0),
+            &serde_json::json!(row.1),
+            &serde_json::json!(row.2),
+            &serde_json::json!(row.3)
+        )
+    );
+    let (status, _, body) = api_call(&app, Some(&token), "GET", "/apis/default/api/product").await;
+    assert_eq!(
+        (status, body),
+        (
+            StatusCode::OK,
+            serde_json::json!({"status": "UNREGISTERED"})
+        ),
+        "AP6.23"
+    );
+    let (status, _, body) = api_call(&app, Some(&token), "GET", "/apis/default/api/nothing").await;
+    assert_eq!(
+        (status, body["message"].as_str()),
+        (StatusCode::NOT_FOUND, Some("Route not found")),
+        "AP6.21"
+    );
+    let (status, _, _) = api_call(&app, Some(&token), "POST", "/apis/default/api/version").await;
+    assert_eq!(
+        status,
+        StatusCode::NOT_FOUND,
+        "AP6.21: a method the route does not take"
+    );
+    let (status, _, body) = api_call(&app, Some(&token), "GET", "/apis/default/api/patient").await;
+    assert_eq!(
+        (status, body["message"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("Unauthorized")),
+        "AP6.26: the token holds no user/patient scope"
+    );
+    let audited: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM log WHERE event = 'api' AND success = 1 \
+         AND convert_from(decode(comments, 'base64'), 'UTF8') LIKE $1",
+    )
+    .bind(format!(
+        "API success: %. Token successfully used for client[{id}] and user %."
+    ))
+    .fetch_one(&pool)
+    .await
+    .expect("audit");
+    assert!(audited >= 5, "AP6.17: each use is audited");
+
+    api_refusals(&live, &id, &token).await;
+    let user: uuid::Uuid = sqlx::query_scalar("SELECT uuid FROM users WHERE username = 'ac4_oli'")
+        .fetch_one(&pool)
+        .await
+        .expect("user");
+    let pattern = format!("% and user {user}.");
+    exec(
+        &pool,
+        "DELETE FROM log_comment_encrypt WHERE log_id IN (SELECT id FROM log WHERE event = 'api' \
+         AND convert_from(decode(comments, 'base64'), 'UTF8') LIKE $1)",
+        &pattern,
+    )
+    .await;
+    exec(
+        &pool,
+        "DELETE FROM log WHERE event = 'api' AND convert_from(decode(comments, 'base64'), 'UTF8') LIKE $1",
+        &pattern,
+    )
+    .await;
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn api_scopes_and_acl() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let mut clients = Vec::new();
+    let mut call = async |scope: &str, method: &str, path: &str| {
+        let (id, token) = api_token(&live, scope).await;
+        clients.push(id);
+        let (status, _, body) = api_call(&app, Some(&token), method, path).await;
+        (
+            status,
+            body["message"].as_str().unwrap_or_default().to_owned(),
+        )
+    };
+    let unauthorized = (StatusCode::UNAUTHORIZED, "Unauthorized".to_owned());
+    assert_eq!(
+        call("openid%20api%3Aoemr", "GET", "/apis/default/api/patient").await,
+        unauthorized,
+        "AP6.26: no user/patient scope"
+    );
+    let broad = "openid%20api%3Aoemr%20user%2Fpatient.read%20user%2Fbackground_service.rs";
+    assert_eq!(
+        call(broad, "GET", "/apis/default/api/patient").await,
+        (StatusCode::NOT_IMPLEMENTED, "Not implemented".to_owned()),
+        "AP6.21: scope and ACL pass (a physician has patients/demo)"
+    );
+    assert_eq!(
+        call(broad, "GET", "/apis/default/api/background_service").await,
+        (
+            StatusCode::FORBIDDEN,
+            "Organization policy does not have permit access resource".to_owned()
+        ),
+        "AP6.27: admin/super"
+    );
+    assert_eq!(
+        call(broad, "POST", "/apis/default/api/patient").await,
+        unauthorized,
+        "AP6.26: read does not hold user/patient.c"
+    );
+    assert_eq!(
+        call(broad, "GET", "/apis/default/api/patient/a.b").await.0,
+        StatusCode::NOT_FOUND,
+        "AP6.24"
+    );
+    assert_eq!(
+        call(
+            "openid%20api%3Aoemr%20patient%2Fpatient.read",
+            "GET",
+            "/apis/default/api/patient"
+        )
+        .await,
+        unauthorized,
+        "AP6.26: a patient request"
+    );
+    for id in &clients {
+        forget_staff(&pool, id).await;
+    }
+    live.finish().await;
+}
+
+/// Forget the staff client `id`, the API audit rows of `ac4_oli`, and the
+/// login fixture.
+async fn forget_staff(pool: &sqlx::PgPool, id: &str) {
+    let user: Option<uuid::Uuid> =
+        sqlx::query_scalar("SELECT uuid FROM users WHERE username = 'ac4_oli'")
+            .fetch_optional(pool)
+            .await
+            .expect("user");
+    if let Some(user) = user {
+        let pattern = format!("% and user {user}.");
+        exec(
+            pool,
+            "DELETE FROM log_comment_encrypt WHERE log_id IN (SELECT id FROM log WHERE event = 'api' \
+             AND convert_from(decode(comments, 'base64'), 'UTF8') LIKE $1)",
+            &pattern,
+        )
+        .await;
+        exec(
+            pool,
+            "DELETE FROM log WHERE event = 'api' AND convert_from(decode(comments, 'base64'), 'UTF8') LIKE $1",
+            &pattern,
+        )
+        .await;
+    }
+    forget_client(pool, id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(pool)
+        .await
+        .expect("cleanup");
+}
+
+/// Each refusal of the bearer check, in its order (`AP6.11`–`AP6.20`).
+async fn api_refusals(live: &Live, id: &str, token: &str) {
+    let (pool, app) = (&live.pool, &live.app);
+    let denied = |code| {
+        (
+            StatusCode::UNAUTHORIZED,
+            openemr_server::api::DENIED.to_owned(),
+            code,
+        )
+    };
+    let (status, _, body) = api_call(app, None, "GET", "/apis/default/api/version").await;
+    assert_eq!(
+        (status, body["code"].as_i64()),
+        (StatusCode::UNAUTHORIZED, Some(0)),
+        "AP6.12"
+    );
+    assert_eq!(api_refusal(app, "abc").await, denied(0), "AP6.12");
+
+    let (narrow_client, narrow) = api_token(live, "openid").await;
+    assert_eq!(
+        api_refusal(app, &narrow).await.0,
+        StatusCode::FORBIDDEN,
+        "AP6.19: without api:oemr"
+    );
+    forget_client(pool, &narrow_client).await;
+
+    exec(pool, "DELETE FROM groups WHERE \"user\" = $1", "ac4_oli").await;
+    assert_eq!(
+        api_refusal(app, token).await,
+        (StatusCode::UNAUTHORIZED, String::new(), 0),
+        "AP6.20"
+    );
+    exec(
+        pool,
+        "INSERT INTO groups (name, \"user\") VALUES ('Default', $1)",
+        "ac4_oli",
+    )
+    .await;
+
+    exec(
+        pool,
+        "UPDATE users SET active = 0 WHERE username = $1",
+        "ac4_oli",
+    )
+    .await;
+    assert_eq!(api_refusal(app, token).await, denied(9), "AP6.18: inactive");
+    exec(
+        pool,
+        "UPDATE users SET active = 1 WHERE username = $1",
+        "ac4_oli",
+    )
+    .await;
+
+    api_refusals_of_the_client(live, id, token).await;
+}
+
+/// The refusals that follow from the token's row and its client
+/// (`AP6.11`, `AP6.14`–`AP6.17`).
+async fn api_refusals_of_the_client(live: &Live, id: &str, token: &str) {
+    let (pool, app) = (&live.pool, &live.app);
+    let denied = |code| {
+        (
+            StatusCode::UNAUTHORIZED,
+            openemr_server::api::DENIED.to_owned(),
+            code,
+        )
+    };
+    exec(
+        pool,
+        "UPDATE api_token SET expiry = LOCALTIMESTAMP - interval '1 hour' WHERE client_id = $1",
+        id,
+    )
+    .await;
+    let (status, headers, body) =
+        api_call(app, Some(token), "GET", "/apis/default/api/version").await;
+    assert_eq!(
+        (
+            status,
+            body["message"].as_str(),
+            headers
+                .get("www-authenticate")
+                .and_then(|v| v.to_str().ok())
+        ),
+        (
+            StatusCode::UNAUTHORIZED,
+            Some("OpenEMR Error: API call failed due to invalid token or expired token."),
+            Some("Bearer")
+        ),
+        "AP6.17"
+    );
+    exec(
+        pool,
+        "UPDATE api_token SET expiry = LOCALTIMESTAMP + interval '1 hour' WHERE client_id = $1",
+        id,
+    )
+    .await;
+
+    exec(
+        pool,
+        "UPDATE oauth_clients SET is_enabled = 0 WHERE client_id = $1",
+        id,
+    )
+    .await;
+    assert_eq!(
+        api_refusal(app, token).await,
+        denied(9),
+        "AP6.14: disabled client"
+    );
+    exec(
+        pool,
+        "UPDATE oauth_clients SET is_enabled = 1 WHERE client_id = $1",
+        id,
+    )
+    .await;
+
+    exec(
+        pool,
+        "UPDATE oauth_clients SET address_book_uuid = gen_random_uuid() WHERE client_id = $1",
+        id,
+    )
+    .await;
+    assert_eq!(
+        api_refusal(app, token).await.0,
+        StatusCode::FORBIDDEN,
+        "AP6.15"
+    );
+    exec(
+        pool,
+        "UPDATE oauth_clients SET address_book_uuid = NULL WHERE client_id = $1",
+        id,
+    )
+    .await;
+
+    api_refusals_of_the_session(live, id, token).await;
+}
+
+/// The refusals once the client is in order: the API turned off, the
+/// trusted user gone, the token revoked (`AP6.11`, `AP6.14`, `AP6.16`).
+async fn api_refusals_of_the_session(live: &Live, id: &str, token: &str) {
+    let (pool, app) = (&live.pool, &live.app);
+    let denied = |code| {
+        (
+            StatusCode::UNAUTHORIZED,
+            openemr_server::api::DENIED.to_owned(),
+            code,
+        )
+    };
+    set(
+        pool,
+        &[
+            ("site_addr_oath", "https://emr.example"),
+            ("oauth_password_grant", "1"),
+        ],
+    )
+    .await;
+    let (status, _, _) = api_call(app, Some(token), "GET", "/apis/default/api/version").await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "AP6.11: rest_api off");
+    set(
+        pool,
+        &[
+            ("rest_api", "1"),
+            ("site_addr_oath", "https://emr.example"),
+            ("oauth_password_grant", "1"),
+        ],
+    )
+    .await;
+
+    exec(
+        pool,
+        "DELETE FROM oauth_trusted_user WHERE client_id = $1",
+        id,
+    )
+    .await;
+    assert_eq!(
+        api_refusal(app, token).await,
+        (
+            StatusCode::BAD_REQUEST,
+            "Refresh Token revoked or logged out".to_owned(),
+            0
+        ),
+        "AP6.16"
+    );
+    exec(
+        pool,
+        "UPDATE api_token SET revoked = 1 WHERE client_id = $1",
+        id,
+    )
+    .await;
+    assert_eq!(api_refusal(app, token).await, denied(9), "AP6.14: revoked");
+}
+
+// ---- The golden-response harness (tests/golden/README.md) ----
+
+/// A request recorded against PHP OpenEMR 8.6.0.
+#[derive(Debug, serde::Deserialize)]
+struct GoldenCase {
+    name: String,
+    method: String,
+    path: String,
+    form: Option<String>,
+    json: Option<serde_json::Value>,
+    raw_json: Option<String>,
+    #[serde(default)]
+    varies: Vec<String>,
+    /// Request headers beyond the body's content type.
+    #[serde(default)]
+    headers: std::collections::BTreeMap<String, String>,
+    /// `"staff"`: sent with a staff user's bearer token, from
+    /// `golden/token.sh` when recording and the password grant here.
+    auth: Option<String>,
+    /// The suite's directory, set when the cases are read.
+    #[serde(skip)]
+    dir: String,
+}
+
+/// The headers a case compares.
+const GOLDEN_HEADERS: [&str; 6] = [
+    "content-type",
+    "cache-control",
+    "pragma",
+    "www-authenticate",
+    "location",
+    "allow",
+];
+
+const GOLDEN_ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden");
+
+/// The suites, each a directory of `GOLDEN_ROOT`.
+const GOLDEN_SUITES: [&str; 2] = ["oauth", "api"];
+
+fn golden_cases() -> Vec<GoldenCase> {
+    let mut all = Vec::new();
+    for suite in GOLDEN_SUITES {
+        let dir = format!("{GOLDEN_ROOT}/{suite}");
+        let text = std::fs::read_to_string(format!("{dir}/cases.json")).expect("cases");
+        let cases: Vec<GoldenCase> = serde_json::from_str(&text).expect("cases json");
+        all.extend(cases.into_iter().map(|case| GoldenCase {
+            dir: dir.clone(),
+            ..case
+        }));
+    }
+    all
+}
+
+/// A response as recorded: status, the compared headers, the body (JSON
+/// when it is JSON, else `{"text": …}`), the varying members replaced.
+fn golden_answer(
+    case: &GoldenCase,
+    status: u16,
+    headers: &[(String, String)],
+    body: &[u8],
+) -> serde_json::Value {
+    let mut kept = serde_json::Map::new();
+    for (name, value) in headers {
+        let name = name.to_ascii_lowercase();
+        if GOLDEN_HEADERS.contains(&name.as_str()) {
+            let value = if name == "content-type" {
+                value.to_ascii_lowercase().replace(' ', "")
+            } else {
+                value.clone()
+            };
+            kept.insert(name, serde_json::Value::String(value));
+        }
+    }
+    let text = String::from_utf8_lossy(body).into_owned();
+    let mut body = serde_json::from_str::<serde_json::Value>(&text)
+        .unwrap_or_else(|_| serde_json::json!({ "text": text }));
+    for pointer in &case.varies {
+        golden_vary(&mut body, pointer);
+    }
+    serde_json::json!({"status": status, "headers": kept, "body": body})
+}
+
+/// Replace the member at the JSON pointer `pointer` with `"<varies>"`; a
+/// segment `*` stands for every element of an array.
+fn golden_vary(value: &mut serde_json::Value, pointer: &str) {
+    match pointer.split_once("/*") {
+        Some((head, rest)) => {
+            let target = if head.is_empty() {
+                Some(value)
+            } else {
+                value.pointer_mut(head)
+            };
+            if let Some(serde_json::Value::Array(items)) = target {
+                for item in items {
+                    golden_vary(item, rest);
+                }
+            }
+        }
+        None => {
+            if let Some(member) = value.pointer_mut(pointer) {
+                *member = serde_json::Value::String("<varies>".into());
+            }
+        }
+    }
+}
+
+/// `path` with each `{uuid:<table>}` replaced by the uuid of the table's
+/// first row, `{UUID:<table>}` by the same in capitals.
+fn golden_path(path: &str, mut uuid_of: impl FnMut(&str) -> String) -> String {
+    let mut out = String::new();
+    let mut rest = path;
+    while let Some(start) = rest.find('{') {
+        let end = rest[start..].find('}').expect("closing brace") + start;
+        let (kind, table) = rest[start + 1..end].split_once(':').expect("{uuid:table}");
+        let uuid = uuid_of(table);
+        out.push_str(&rest[..start]);
+        out.push_str(&if kind == "UUID" {
+            uuid.to_ascii_uppercase()
+        } else {
+            uuid
+        });
+        rest = &rest[end + 1..];
+    }
+    out + rest
+}
+
+/// The uuid of each table's first row here, for [`golden_path`]; missing
+/// uuids are made first, as OpenEMR's services make them. Also the ids of
+/// the facility rows that had none, for [`golden_uuids_back`].
+async fn golden_uuids(
+    pool: &sqlx::PgPool,
+) -> (std::collections::HashMap<String, String>, Vec<i32>) {
+    let unnamed: Vec<i32> = sqlx::query_scalar("SELECT id FROM facility WHERE uuid IS NULL")
+        .fetch_all(pool)
+        .await
+        .expect("facility");
+    let mut conn = pool.acquire().await.expect("conn");
+    openemr_db::records::fill_missing_uuids(&mut conn, openemr_db::records::Table::Facility)
+        .await
+        .expect("uuids");
+    let facility: String =
+        sqlx::query_scalar("SELECT uuid::text FROM facility ORDER BY id LIMIT 1")
+            .fetch_one(&mut *conn)
+            .await
+            .expect("facility");
+    (
+        std::collections::HashMap::from([("facility".to_owned(), facility)]),
+        unnamed,
+    )
+}
+
+/// Take back the uuids the replay gave the facility rows `unnamed`.
+async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
+    let taken: Vec<uuid::Uuid> =
+        sqlx::query_scalar("UPDATE facility f SET uuid = NULL FROM facility o WHERE f.id = o.id AND f.id = ANY($1) RETURNING o.uuid")
+            .bind(unnamed)
+            .fetch_all(pool)
+            .await
+            .expect("uuids back");
+    sqlx::query("DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid = ANY($1)")
+        .bind(&taken)
+        .execute(pool)
+        .await
+        .expect("registry");
+}
+
+fn golden_request(case: &GoldenCase) -> (Vec<(String, String)>, Vec<u8>) {
+    let (content, body) = golden_body(case);
+    let mut headers: Vec<(String, String)> = content
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v))
+        .collect();
+    headers.extend(case.headers.iter().map(|(k, v)| (k.clone(), v.clone())));
+    (headers, body)
+}
+
+fn golden_body(case: &GoldenCase) -> (Vec<(&'static str, String)>, Vec<u8>) {
+    match (&case.form, &case.json) {
+        (Some(form), _) => (
+            vec![(
+                "content-type",
+                "application/x-www-form-urlencoded".to_owned(),
+            )],
+            form.clone().into_bytes(),
+        ),
+        (None, Some(json)) => (
+            vec![("content-type", "application/json".to_owned())],
+            json.to_string().into_bytes(),
+        ),
+        (None, None) => case.raw_json.as_ref().map_or_else(
+            || (Vec::new(), Vec::new()),
+            |raw| {
+                (
+                    vec![("content-type", "application/json".to_owned())],
+                    raw.clone().into_bytes(),
+                )
+            },
+        ),
+    }
+}
+
+/// Record each case against PHP OpenEMR at `OPENEMR_GOLDEN_URL`
+/// (`golden/compose.yaml`), writing `<name>.json`.
+#[tokio::test]
+#[ignore = "needs OPENEMR_GOLDEN_URL, the golden OpenEMR"]
+async fn golden_record() {
+    use http_body_util::BodyExt as _;
+    // Skipped, as the live tests are, when there is no oracle to record.
+    let Ok(url) = std::env::var("OPENEMR_GOLDEN_URL") else {
+        return;
+    };
+    let authority = url
+        .strip_prefix("http://")
+        .expect("an http:// URL")
+        .trim_end_matches('/')
+        .to_owned();
+    let staff = golden_cases().iter().any(|c| c.auth.is_some()).then(|| {
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/token.sh");
+        let out = std::process::Command::new(script)
+            .output()
+            .expect("golden/token.sh");
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout)
+            .expect("token")
+            .trim()
+            .to_owned()
+    });
+    for case in golden_cases() {
+        let stream = tokio::net::TcpStream::connect(&authority)
+            .await
+            .expect("connect");
+        let (mut sender, connection) =
+            hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(stream))
+                .await
+                .expect("handshake");
+        tokio::spawn(connection);
+        let (headers, body) = golden_request(&case);
+        let path = golden_path(&case.path, |table| {
+            let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/uuid.sh");
+            let out = std::process::Command::new(script)
+                .arg(table)
+                .output()
+                .expect("golden/uuid.sh");
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            String::from_utf8(out.stdout)
+                .expect("uuid")
+                .trim()
+                .to_owned()
+        });
+        let mut request = hyper::Request::builder()
+            .method(case.method.as_str())
+            .uri(&path)
+            .header("host", &authority);
+        for (name, value) in headers {
+            request = request.header(name, value);
+        }
+        if let (Some(_), Some(token)) = (&case.auth, &staff) {
+            request = request.header("authorization", format!("Bearer {token}"));
+        }
+        let response = sender
+            .send_request(
+                request
+                    .body(http_body_util::Full::new(axum::body::Bytes::from(body)))
+                    .expect("request"),
+            )
+            .await
+            .expect("response");
+        let status = response.status().as_u16();
+        let headers: Vec<(String, String)> = response
+            .headers()
+            .iter()
+            .map(|(k, v)| {
+                (
+                    k.as_str().to_owned(),
+                    v.to_str().unwrap_or_default().to_owned(),
+                )
+            })
+            .collect();
+        let body = response
+            .into_body()
+            .collect()
+            .await
+            .expect("body")
+            .to_bytes();
+        let answer = golden_answer(&case, status, &headers, &body);
+        std::fs::write(
+            format!("{}/{}.json", case.dir, case.name),
+            serde_json::to_string_pretty(&answer).expect("json") + "\n",
+        )
+        .expect("write");
+    }
+}
+
+/// Every suite's documented differences, merged by case name.
+fn golden_documented() -> serde_json::Value {
+    let mut documented = serde_json::Map::new();
+    for suite in GOLDEN_SUITES {
+        let text = std::fs::read_to_string(format!("{GOLDEN_ROOT}/{suite}/differences.json"))
+            .unwrap_or_else(|_| "{}".into());
+        let serde_json::Value::Object(map) = serde_json::from_str(&text).expect("differences")
+        else {
+            panic!("differences.json is an object");
+        };
+        for (name, list) in map {
+            let entry = documented
+                .entry(name)
+                .or_insert_with(|| serde_json::json!([]));
+            if let (Some(all), Some(more)) = (entry.as_array_mut(), list.as_array()) {
+                all.extend(more.iter().cloned());
+            }
+        }
+    }
+    serde_json::Value::Object(documented)
+}
+
+/// The replay's staff token (`auth: "staff"`): the test user, made an
+/// administrator as `golden/token.sh`'s user is, by the password grant.
+async fn golden_staff(live: &Live) -> (String, String) {
+    // The password grant is on only while the staff token is made, as
+    // golden/token.sh does, so the discovery cases see it off.
+    login_fixture(&live.pool).await;
+    // An administrator, as golden/token.sh's user is (lists/default, AP6.28).
+    exec(
+        &live.pool,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) SELECT id, 9450 FROM gacl_aro_groups WHERE value = $1",
+        "admin",
+    )
+    .await;
+    let (staff_client, staff) = api_token(live, GOLDEN_STAFF_SCOPE).await;
+    sqlx::query("UPDATE globals SET gl_value = '0' WHERE gl_name = 'oauth_password_grant'")
+        .execute(&live.pool)
+        .await
+        .expect("grant off");
+    (staff_client, staff)
+}
+
+/// Replay each recorded case against this server: every difference MUST
+/// be one `differences.json` documents, and each documented one MUST
+/// still differ.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn golden_oauth_matches_openemr() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (staff_client, staff) = golden_staff(&live).await;
+    let (uuids, unnamed) = golden_uuids(&live.pool).await;
+    let documented = golden_documented();
+    let mut unexplained = Vec::new();
+    let mut stale = Vec::new();
+    for case in golden_cases() {
+        let Ok(text) = std::fs::read_to_string(format!("{}/{}.json", case.dir, case.name)) else {
+            continue;
+        };
+        let expected: serde_json::Value = serde_json::from_str(&text).expect("recorded");
+        let (headers, body) = golden_request(&case);
+        let path = golden_path(&case.path, |table| uuids[table].clone());
+        let mut request = Request::builder().method(case.method.as_str()).uri(&path);
+        for (name, value) in headers {
+            request = request.header(name, value);
+        }
+        if case.auth.is_some() {
+            request = request.header("authorization", format!("Bearer {staff}"));
+        }
+        let response = live
+            .app
+            .clone()
+            .oneshot(request.body(Body::from(body)).expect("request"))
+            .await
+            .expect("response");
+        let status = response.status().as_u16();
+        let headers: Vec<(String, String)> = response
+            .headers()
+            .iter()
+            .map(|(k, v)| {
+                (
+                    k.as_str().to_owned(),
+                    v.to_str().unwrap_or_default().to_owned(),
+                )
+            })
+            .collect();
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        let actual = golden_answer(&case, status, &headers, &body);
+        let allowed: Vec<String> = [&documented["*"], &documented[&case.name]]
+            .into_iter()
+            .filter_map(serde_json::Value::as_array)
+            .flatten()
+            .filter_map(|d| d["part"].as_str().map(str::to_owned))
+            .collect();
+        let mut parts: Vec<(String, bool)> = vec![
+            ("status".into(), expected["status"] != actual["status"]),
+            ("body".into(), expected["body"] != actual["body"]),
+        ];
+        for name in GOLDEN_HEADERS {
+            parts.push((
+                format!("header:{name}"),
+                expected["headers"][name] != actual["headers"][name],
+            ));
+        }
+        for (part, differs) in parts {
+            let documented_here = documented[&case.name]
+                .as_array()
+                .is_some_and(|list| list.iter().any(|d| d["part"] == part.as_str()));
+            match (differs, allowed.contains(&part)) {
+                (true, false) => {
+                    let pick = |v: &serde_json::Value| match part.strip_prefix("header:") {
+                        Some(name) => v["headers"][name].clone(),
+                        None => v[part.as_str()].clone(),
+                    };
+                    unexplained.push(format!(
+                        "{} {part}: OpenEMR {} / here {}",
+                        case.name,
+                        pick(&expected),
+                        pick(&actual)
+                    ));
+                }
+                (false, true) if documented_here => stale.push(format!("{} {part}", case.name)),
+                _ => {}
+            }
+        }
+    }
+    forget_staff(&live.pool, &staff_client).await;
+    golden_uuids_back(&live.pool, &unnamed).await;
+    live.finish().await;
+    assert!(
+        unexplained.is_empty(),
+        "undocumented differences:\n{}",
+        unexplained.join("\n")
+    );
+    assert!(
+        stale.is_empty(),
+        "documented differences that no longer differ: {stale:?}"
     );
 }

@@ -141,6 +141,7 @@ pub fn new_key_pair(passphrase: &str) -> Result<(Zeroizing<String>, String), Key
 #[derive(Clone)]
 pub struct Signer {
     key: SigningKey<Sha256>,
+    rs384: SigningKey<Sha384>,
 }
 
 impl std::fmt::Debug for Signer {
@@ -159,7 +160,8 @@ impl Signer {
         let key = PrivateKey::from_pkcs8_encrypted_pem(private_pem, passphrase.as_bytes())
             .map_err(|_| KeyError::Private)?;
         Ok(Self {
-            key: SigningKey::new(key),
+            key: SigningKey::new(key.clone()),
+            rs384: SigningKey::new(key),
         })
     }
 
@@ -167,6 +169,13 @@ impl Signer {
     #[must_use]
     pub fn sign_rs256(&self, message: &[u8]) -> Vec<u8> {
         self.key.sign(message).to_vec()
+    }
+
+    /// An RS384 (RSASSA-PKCS1-v1_5 with SHA-384) signature of `message`,
+    /// as a client signs its assertion (`AC4.117`).
+    #[must_use]
+    pub fn sign_rs384(&self, message: &[u8]) -> Vec<u8> {
+        self.rs384.sign(message).to_vec()
     }
 }
 
@@ -184,6 +193,20 @@ impl Verifier {
     /// [`KeyError::Public`].
     pub fn from_pem(public_pem: &str) -> Result<Self, KeyError> {
         let key = PublicKey::from_public_key_pem(public_pem).map_err(|_| KeyError::Public)?;
+        Ok(Self { key })
+    }
+
+    /// The RSA key of a JSON Web Key's `n` and `e` (big-endian bytes).
+    ///
+    /// # Errors
+    ///
+    /// [`KeyError::Public`] when they make no usable RSA key.
+    pub fn from_components(n: &[u8], e: &[u8]) -> Result<Self, KeyError> {
+        let bits =
+            |bytes: &[u8]| u32::try_from(bytes.len().max(8) * 8).map_err(|_| KeyError::Public);
+        let n = rsa::BoxedUint::from_be_slice(n, bits(n)?).map_err(|_| KeyError::Public)?;
+        let e = rsa::BoxedUint::from_be_slice(e, bits(e)?).map_err(|_| KeyError::Public)?;
+        let key = PublicKey::new(n, e).map_err(|_| KeyError::Public)?;
         Ok(Self { key })
     }
 

@@ -1,0 +1,235 @@
+[
+  {
+    "name": "api-version-without-token",
+    "method": "GET",
+    "path": "/apis/default/api/version"
+  },
+  {
+    "name": "api-product-without-token",
+    "method": "GET",
+    "path": "/apis/default/api/product"
+  },
+  {
+    "name": "api-patient-without-token",
+    "method": "GET",
+    "path": "/apis/default/api/patient"
+  },
+  {
+    "name": "api-unknown-route-without-token",
+    "method": "GET",
+    "path": "/apis/default/api/nothing"
+  },
+  {
+    "name": "api-unknown-site",
+    "method": "GET",
+    "path": "/apis/nosite/api/version"
+  },
+  {
+    "name": "api-bad-site-characters",
+    "method": "GET",
+    "path": "/apis/no_site/api/version"
+  },
+  {
+    "name": "api-garbage-token",
+    "method": "GET",
+    "path": "/apis/default/api/version",
+    "headers": {
+      "authorization": "Bearer abc"
+    }
+  },
+  {
+    "name": "api-three-part-token",
+    "method": "GET",
+    "path": "/apis/default/api/version",
+    "headers": {
+      "authorization": "Bearer a.b.c"
+    }
+  },
+  {
+    "name": "api-basic-credentials",
+    "method": "GET",
+    "path": "/apis/default/api/version",
+    "headers": {
+      "authorization": "Basic YTpi"
+    }
+  },
+  {
+    "name": "api-post-without-token",
+    "method": "POST",
+    "path": "/apis/default/api/patient",
+    "json": {}
+  },
+  {
+    "name": "api-list-yesno",
+    "method": "GET",
+    "path": "/apis/default/api/list/yesno",
+    "auth": "staff",
+    "varies": [
+      "/*/timestamp",
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-list-case-and-query",
+    "method": "GET",
+    "path": "/apis/default/api/list/YesNo?option_id=YES",
+    "auth": "staff",
+    "varies": [
+      "/*/timestamp",
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-list-equal-seq",
+    "method": "GET",
+    "path": "/apis/default/api/list/ethnicity",
+    "auth": "staff",
+    "varies": [
+      "/*/timestamp",
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-list-null-notes",
+    "method": "GET",
+    "path": "/apis/default/api/list/abook_type",
+    "auth": "staff",
+    "varies": [
+      "/*/timestamp",
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-list-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/list/nosuchlist",
+    "auth": "staff",
+    "varies": [
+      "/*/timestamp",
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-list-bad-name",
+    "method": "GET",
+    "path": "/apis/default/api/list/yes.no",
+    "auth": "staff",
+    "varies": [
+      "/*/timestamp",
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-list",
+    "method": "GET",
+    "path": "/apis/default/api/facility",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-search-name",
+    "method": "GET",
+    "path": "/apis/default/api/facility?name=Your%20Clinic%20Name%20Here",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-search-case",
+    "method": "GET",
+    "path": "/apis/default/api/facility?name=your%20clinic%20name%20here",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-search-none",
+    "method": "GET",
+    "path": "/apis/default/api/facility?name=nope&_count=5&city=x&bogus=1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-search-empty",
+    "method": "GET",
+    "path": "/apis/default/api/facility?name=",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-search-number",
+    "method": "GET",
+    "path": "/apis/default/api/facility?billing_location=1&service_location=1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-pagination",
+    "method": "GET",
+    "path": "/apis/default/api/facility?_offset=1&_limit=1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-one",
+    "method": "GET",
+    "path": "/apis/default/api/facility/{uuid:facility}",
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-one-upper",
+    "method": "GET",
+    "path": "/apis/default/api/facility/{UUID:facility}",
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/facility/notauuid",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-facility-unknown-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/facility/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  }
+]

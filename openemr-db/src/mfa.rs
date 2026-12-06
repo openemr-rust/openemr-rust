@@ -223,7 +223,11 @@ async fn blocked(
 
 /// `AuthUtils::recordFailedMfaChallenge`: count the failure for the user
 /// and the address, starting again at 1 when the window has passed.
-async fn record_failure(
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the database fails.
+pub async fn record_failure(
     conn: &mut PgConnection,
     username: Option<&str>,
     ip: &str,
@@ -356,6 +360,22 @@ pub async fn accepted(
     )
     .execute(&mut *conn)
     .await?;
+    reset_counters(conn, username, client, limits).await
+}
+
+/// `AuthUtils::resetMfaChallengeCounters`: the user's MFA failure counter
+/// cleared, and the address's too when `clear_ip_counter_on_auth_success`
+/// is on.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the database fails.
+pub async fn reset_counters(
+    conn: &mut PgConnection,
+    username: &str,
+    client: &Client,
+    limits: &Limits,
+) -> Result<(), Error> {
     if !username.is_empty() {
         sqlx::query!("UPDATE users_secure SET mfa_fail_counter = 0, mfa_last_fail = NULL WHERE username = $1", username)
             .execute(&mut *conn)

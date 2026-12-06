@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [],
+    "links": {
+      "first": "https://emr.example/apis/default/api/facility?name=nope&_count=5&city=x&bogus=1&_offset=0&_count=0"
+    }
+  }
+}

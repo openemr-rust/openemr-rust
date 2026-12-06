@@ -1,0 +1,13 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "unsupported_grant_type",
+    "error_description": "The authorization grant type is not supported by the authorization server.",
+    "hint": "Check that all required parameters have been provided",
+    "message": "The authorization grant type is not supported by the authorization server."
+  }
+}

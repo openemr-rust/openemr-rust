@@ -84,7 +84,7 @@ async fn an_app_route_gets_the_single_page_fallback() {
 async fn a_mistyped_api_path_is_a_problem_404_never_html() {
     let dir = build();
     for path in [
-        "/apis/default/api/nope",
+        "/apis/default/nope",
         "/oauth2/default/nope",
         "/_health/nope",
     ] {
@@ -93,6 +93,15 @@ async fn a_mistyped_api_path_is_a_problem_404_never_html() {
         assert_eq!(content_type, "application/problem+json", "{path}");
         assert!(!body.contains("<p>"), "{path}: {body}");
     }
+}
+
+#[tokio::test]
+async fn a_standard_api_path_is_json_never_html() {
+    // Under /apis/<site>/api/ the API answers OpenEMR's error bodies (AP6.5).
+    let dir = build();
+    let (_, content_type, _, body) = get(router(dir.path()), "/apis/default/api/nope").await;
+    assert_eq!(content_type, "application/json");
+    assert!(!body.contains("<p>"), "{body}");
 }
 
 #[tokio::test]

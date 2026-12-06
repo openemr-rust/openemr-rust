@@ -178,6 +178,24 @@ fn judge(
     Ok(())
 }
 
+/// The user's UUID, made and registered when missing
+/// (`AuthorizationController::getUserUuid`).
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the database fails.
+pub async fn user_uuid(conn: &mut PgConnection, id: i64) -> Result<sqlx::types::Uuid, Error> {
+    let found: Option<Option<sqlx::types::Uuid>> =
+        sqlx::query_scalar("SELECT uuid FROM users WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    match found.flatten() {
+        Some(uuid) => Ok(uuid),
+        None => backfill_uuid(conn, id).await,
+    }
+}
+
 /// `UuidRegistry::createMissingUuidForRow('users', 'id', id)`.
 async fn backfill_uuid(conn: &mut PgConnection, id: i64) -> Result<sqlx::types::Uuid, Error> {
     let uuid = comb_uuid();

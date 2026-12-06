@@ -229,7 +229,7 @@ fn english() -> i32 {
 }
 
 /// The session's language (`TR13.10`), 1 when none was chosen.
-fn session_language(session: &Session<SessionPgPool>) -> i32 {
+pub(crate) fn session_language(session: &Session<SessionPgPool>) -> i32 {
     openemr_db::translation::language_id(session.get::<i64>(LANG_KEY))
 }
 

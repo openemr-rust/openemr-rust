@@ -12,15 +12,15 @@ implemented; this document fixes the surface every route shares.
 
 - **AP6.1** Each route is served at `/apis/<site>/<path>`, `<site>` the
   site's directory name (`default` for a single site), `<path>` as in
-  `AP6.9`. A path parameter written `:name` matches one path segment.
-  Methods and paths are matched exactly; a path the table does not list is
-  `404`.
-- **AP6.2** Every route needs a bearer access token carrying the `api:oemr`
-  scope (OAuth 2, `AC4`, not yet specified). `GET /api/version` and `GET
+  `AP6.9`. A path parameter written `:name` matches one path segment
+  (`AP6.24` says which characters). Methods and paths are matched
+  exactly; a path the table does not list is `404`.
+- **AP6.2** Every route needs a bearer access token (`AP6.10`–`AP6.21`)
+  carrying the `api:oemr` scope. `GET /api/version` and `GET
   /api/product` need nothing more; every other route also needs the
-  resource scope OpenEMR's dispatcher derives from it, specified with OAuth
-  2. **Not yet implementable:** until the authorization server exists, no
-  route is served.
+  resource scope OpenEMR's dispatcher derives from it (`AP6.25`,
+  `AP6.26`). Amended 2026-12-06: the authorization server exists
+  (`AC4`), and the resource scope is specified.
 - **AP6.3** The session user of a request is the token's user, and each
   route's ACL check (`AP6.9`) is OpenEMR's `aclCheckCore` for that user
   (`AC4`), every listed check in turn. A refusal is `403` (`AP6.5`).
@@ -48,6 +48,191 @@ implemented; this document fixes the surface every route shares.
   format"]}}`.
 - **AP6.8** A route answered by `responseHandler` with no result answers
   `404` with an empty body.
+
+## Bearer tokens
+
+From `SiteSetupListener`, `AuthorizationListener`,
+`BearerTokenAuthorizationStrategy`, `UuidUserAccount`,
+`HttpRestRouteHandler`, and league/oauth2-server 8's
+`BearerTokenValidator`, for paths under `/apis/<site>/api/`; the FHIR and
+portal APIs are specified with them. Every refusal is an `AP6.5` body.
+"Denied" is the message "The resource owner or authorization server denied
+the request.". The checks run in the order written.
+
+- **AP6.10** A `<site>` that is empty, holds a character other than
+  `A-Z`, `a-z`, `0-9`, `-` and `.`, or is not a site this server
+  serves is `400` "OpenEMR Error: api site error, so forced exit.  Please
+  ensure that the site is set up correctly in the OpenEMR configuration."
+  (two spaces after the first full stop), code `0`, before the token is
+  read.
+- **AP6.11** When the global `rest_api` is off, every path is `404`
+  "Route not found", code `0`. **Differs from OpenEMR**, whose dispatcher
+  never reads `rest_api` (only its authorization server does, `AC4.75`),
+  so a token issued while the API was on keeps working after it is turned
+  off.
+- **AP6.12** The token is the `Authorization` header with a leading
+  `Bearer` and one whitespace character removed (after any leading
+  whitespace), then trimmed. It MUST be a JWT whose header `alg` is
+  `RS256`, signed by this server's key (`AC4.146`); whose `iat` and
+  `nbf`, where present, are no later than now plus 60 seconds; and whose
+  `exp`, where present, is later than now minus 60 seconds. A missing
+  header, or a token that is not such a JWT, is `401` denied, code `0`.
+- **AP6.13** The token's id is its `jti`, its user its `sub`, its
+  client its `aud` (a one-element list read as that element), and its
+  scopes its `scopes`. An empty `sub` or `jti` is `400` "OpenEMR Error:
+  userid or tokenid not available, so forced exit. Please ensure that the
+  access token is valid and contains the necessary attributes.", code `0`.
+- **AP6.14** Each of these is `401` denied with code `9` (league's
+  `access_denied`): the token's `api_token` row is revoked; the client
+  is not a non-empty string; the client is not registered, or not enabled.
+- **AP6.15** A client acting for an address book entry (its
+  `address_book_uuid` set) may call no route here: `403` "This client is
+  limited to its own Tasks and referrals.", code `0`.
+- **AP6.16** Without a trusted-user record for the client and user
+  (`AC4.112`), `400` "Refresh Token revoked or logged out", code `0`.
+- **AP6.17** The `api_token` row for the token's id, client, and user
+  MUST exist with an `expiry` later than now; otherwise `401` "OpenEMR
+  Error: API call failed due to invalid token or expired token.", code
+  `0`, with `WWW-Authenticate: Bearer`. Each outcome is audited
+  (`AU5.1`), event `api`, user and group empty, the caller's address as
+  `<ip>` (OpenEMR trusts no proxy header by default): "API failure: <ip>.
+  Token not found for client[<client>] and user <user>." or "… Token
+  expired for …", failure; "API success: <ip>. Token successfully used for
+  client[<client>] and user <user>.", success.
+- **AP6.18** The user is the staff user whose `uuid` is the token's user
+  (role `users`, or `system` when its username is `oe-system`), else
+  the patient whose `uuid` it is (role `patient`). None is `400` with an
+  empty message, code `0`; so is a user that is not a UUID, which cannot
+  occur in a token this server signed (OpenEMR would fail it with `500`). A `users`
+  user whose `active` is not `1` is `401` denied, code `9`.
+- **AP6.19** A path containing `/api/` needs `api:oemr` among the
+  token's scopes, and one containing `/portal/` needs `api:port`; and
+  only the `users` role may call a path containing `/api/`. Otherwise
+  `403` "OpenEMR Error: API call failed due to insufficient permissions
+  for the requested resource.", code `0`.
+- **AP6.20** A `users` user needs a group: a `groups` row whose `user`
+  is exactly their username. Without one, `401` with an empty message,
+  code `0`.
+- **AP6.21** A method and path that match no route of `AP6.9` are `404`
+  "Route not found", code `0`. **Interim:** a route of `AP6.9` not yet
+  implemented is `501` "Not implemented", code `0`, after its scope
+  (`AP6.26`) and ACL (`AP6.27`) checks pass; implemented so far:
+  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`.
+
+## Resource scopes and ACL
+
+From `HttpRestRouteHandler`, `HttpRestParsedRoute`,
+`AuthorizationListener::onRestApiSecurityCheck`, `HttpRestRequest`
+(`buildResourceScopeContexts`), and `RestConfig::authorization_check`.
+They run after `AP6.20`, for every route except `GET /api/version`
+and `GET /api/product`.
+
+- **AP6.24** A request takes the first route of `AP6.9`, in table order,
+  whose method equals the request's and whose path matches: literal
+  segments exactly, and each `:name` segment one or more of `A-Z`,
+  `a-z`, `0-9`, `-`, `_`, `$` and `:`. A segment with any other
+  character matches no route (`AP6.21`).
+- **AP6.25** A route's operation, instance, and resource come from its
+  path pattern: a last segment holding `$` is the operation, and is set
+  aside; then a last segment `:name` is the instance (its value in the
+  request), and is set aside; the last segment left, unless it is `api`,
+  is the resource. So `/api/patient/:puuid/encounter/:euuid` is resource
+  `encounter` with an instance, and
+  `/api/patient/:puuid/insurance/$swap-insurance` is resource `insurance`
+  with operation `$swap-insurance`.
+- **AP6.26** The route needs the scope `user/<resource>.<p>`, `<p>` its
+  operation, else by method: `GET` `r` with an instance (one that is
+  neither empty nor `0`) and `s` without, `POST` `c`, `PUT` `u`,
+  `DELETE` `d`. The token holds it when one of its scopes with the same
+  lookup key contains it (`AC4.155`): so `user/patient.read` holds
+  `user/patient.s` and `user/patient.r`. A resource the token's scopes
+  name only in the `patient` context (no `user` or `system` scope for
+  it) makes a patient request, which the standard API refuses. Either
+  refusal is `401` "Unauthorized", code `0`.
+- **AP6.27** Then each ACL check of the route (`AP6.9`), in order, is
+  `AC4`'s check for the token's user: with no return value, any kind of
+  access (`AC4.3`); with values, any one of them, decided together. The
+  first refused is `403` (`AP6.5`).
+
+## Version and product
+
+- **AP6.22** `GET /api/version` answers `200` with the `version` row
+  as an object, in this order: `v_major`, `v_minor`, `v_patch`,
+  `v_realpatch` (numbers), `v_tag` (a string), `v_database`, `v_acl`
+  (numbers). Without a row, `500` "Missing version entry in database",
+  code `0`.
+- **AP6.23** `GET /api/product` answers `200` with `{"status": <s>}`,
+  from the first `product_registration` row: `UNREGISTERED` when there
+  is none or its `opt_out` is null; else `REGISTERED` when its `email`
+  is neither empty nor `0` (PHP's `empty`); else `OPT_OUT` when
+  `opt_out` is `1`; else `UNKNOWN`.
+
+## Lists
+
+From `ListRestController::getOptions` and
+`ListService::getOptionsByListName`.
+
+- **AP6.28** `GET /api/list/:list_name` (ACL `lists/default`) answers
+  `200` with the `list_options` rows whose `list_id` equals the name
+  without regard to case or accents (`openemr_ci`, `SC2.23`), in `seq`
+  order, rows of equal `seq` by `option_id` (as MySQL returns them), as a
+  JSON array. Each row is an object of every column, in table order:
+  `list_id`, `option_id`, `title` (strings), `seq`, `is_default`
+  (numbers), `option_value` (a number; a whole one written as an
+  integer), `mapping` (a string), `notes` (a string or `null`), `codes`
+  (a string), `toggle_setting_1`, `toggle_setting_2`, `activity`
+  (numbers), `subtype` (a string), `edit_options` (a number),
+  `timestamp`, `last_updated` (`YYYY-MM-DD HH:MM:SS`, the session's
+  zone). Query parameters are ignored. No row is `404` with an empty body
+  (`RestControllerHelper::responseHandler`). **Differs from OpenEMR:**
+  that empty body is labelled `application/json`, not `text/html`
+  (`W0.42`).
+
+## Service answers
+
+From `RestControllerHelper::createProcessingResultResponse`,
+`ProcessingResult`, `QueryPagination`, `BaseService::search`, and
+`UuidRegistry`.
+
+- **AP6.29** A route answered by a service is `application/json`: an
+  object of `validationErrors` (`[]`, or an object of field to messages),
+  `internalErrors` (`[]`), `data`, and `links`, in that order. A
+  collection's `data` is an array of rows and its `links` `AP6.30`'s; a
+  single record's `data` is the row (`[]` when none) and its `links` `[]`.
+  A row is an object of every column of the table, in table order:
+  numbers, strings, and `null` as stored, timestamps as `YYYY-MM-DD
+  HH:MM:SS`, uuids as text. When the query bound no value (a collection
+  with no search field), every number is a string instead, as MySQL's text
+  protocol answers an unprepared query.
+- **AP6.30** A collection's `links` is `{"first": <u>}`, `<u>` being
+  `site_addr_oath`, the request path from `/apis`, `?`, the request's
+  query parameters except `_limit` and `_offset` (read as PHP reads them:
+  a repeated name keeps its first place and its last value), each
+  `name=value` encoded as PHP's `urlencode` and joined by `&`, then
+  `&_offset=0&_count=0`. Paging is not applied: every row is answered.
+- **AP6.33** Before reading a table that has uuids, its rows without one
+  (null or all zeros) each get a new COMB uuid (`AC4.52`), recorded in
+  `uuid_registry` with `table_id` `id`
+  (`UuidRegistry::createMissingUuidsForTables`).
+
+## Facilities
+
+From `FacilityRestController` and `FacilityService`.
+
+- **AP6.31** `GET /api/facility` (ACL `admin/users`) answers `200` with
+  the `facility` rows (`AP6.29`), by `id`. A query parameter named
+  `name`, `phone`, `fax`, `street`, `city`, `state`, `postal_code`,
+  `country_code`, `federal_ein`, `website`, `email`,
+  `domain_identifier`, `facility_npi`, `facility_taxonomy`,
+  `facility_code`, `billing_location`, or `accepts_assignment` keeps
+  only rows whose column, as text, equals its value exactly (case
+  matters; an empty value matches only an empty column); every one given
+  must hold. Other parameters are ignored.
+- **AP6.32** `GET /api/facility/:fuuid` (ACL `admin/users`) answers
+  `200` with the facility whose uuid is `fuuid` (any case). A `fuuid`
+  that is not a uuid, or names no facility, is `400` with
+  `validationErrors` `{"uuid": {"invalid or nonexisting value": "value
+  <fuuid>"}}` and `data` `[]`.
 
 ## Routes
 
@@ -162,7 +347,8 @@ implemented; this document fixes the surface every route shares.
 
 ## Not yet specified
 
-Per-route request and response fields, search parameters, and validation;
+The patient context a SMART launch token carries into a request; the
+local (in-EHR, `APICSRFTOKEN`) API; per-route request and response fields, search parameters, and validation;
 the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 `api_log_option`.
 
@@ -170,4 +356,10 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 
 | Id | Test |
 | --- | --- |
+| AP6.10, AP6.12 | golden `api` suite (`openemr-server/tests/golden/api`): unknown sites, no token, unparsable and foreign tokens, recorded against OpenEMR 8.6.0 |
+| AP6.11–AP6.23 | `openemr-server` `tests/oauth.rs` `staff_call_the_standard_api` and its helpers `api_refusals*`: each check in order, with a password-grant token |
+| AP6.29–AP6.33 | `openemr-server` `api_facility::tests` (`query_parameters_are_read_as_php_reads_them`, `links_drop_limit_and_offset_and_keep_count`, `an_unbound_query_answers_text`); golden cases `api-facility-*` (list, exact and case-sensitive search, empty value, numbers as text unbound, paging ignored, one by uuid in either case, not a uuid, unknown uuid) |
+| AP6.28 | `tests/oauth.rs` `golden_oauth_matches_openemr`, golden cases `api-list-*` (case and accents, query ignored, equal `seq`, `null` notes, unknown list, a name outside `AP6.24`'s characters) |
+| AP6.24–AP6.27 | `openemr-server` `api::tests` (`routes_resolve_in_table_order`, `the_scope_a_route_needs`, `patient_only_resources_are_patient_requests`) and `tests/oauth.rs` `api_scopes_and_acl` |
+| AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |
 | AP6.9 | `openemr-schema` `tests/api_routes.rs` `the_route_table_lists_openemrs_routes`: the table's rows, methods, paths, and ACLs equal those read from OpenEMR 8.6.0's route file, when that file is present |

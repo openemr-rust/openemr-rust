@@ -1,0 +1,170 @@
+[
+  {
+    "name": "discovery",
+    "method": "GET",
+    "path": "/oauth2/default/.well-known/openid-configuration"
+  },
+  {
+    "name": "jwk",
+    "method": "GET",
+    "path": "/oauth2/default/jwk",
+    "varies": [
+      "/keys/0/n",
+      "/keys/0/kid"
+    ]
+  },
+  {
+    "name": "token-without-grant",
+    "method": "POST",
+    "path": "/oauth2/default/token",
+    "form": ""
+  },
+  {
+    "name": "token-unknown-grant",
+    "method": "POST",
+    "path": "/oauth2/default/token",
+    "form": "grant_type=foo"
+  },
+  {
+    "name": "token-code-without-client",
+    "method": "POST",
+    "path": "/oauth2/default/token",
+    "form": "grant_type=authorization_code"
+  },
+  {
+    "name": "token-code-unknown-client",
+    "method": "POST",
+    "path": "/oauth2/default/token",
+    "form": "grant_type=authorization_code&client_id=nobody&code=x"
+  },
+  {
+    "name": "token-refresh-without-token",
+    "method": "POST",
+    "path": "/oauth2/default/token",
+    "form": "grant_type=refresh_token&client_id=nobody"
+  },
+  {
+    "name": "token-client-credentials-without-assertion",
+    "method": "POST",
+    "path": "/oauth2/default/token",
+    "form": "grant_type=client_credentials&client_id=nobody&client_secret=x"
+  },
+  {
+    "name": "token-password-disabled",
+    "method": "POST",
+    "path": "/oauth2/default/token",
+    "form": "grant_type=password&client_id=nobody&username=a&password=b&user_role=users"
+  },
+  {
+    "name": "introspect-empty",
+    "method": "POST",
+    "path": "/oauth2/default/introspect",
+    "form": ""
+  },
+  {
+    "name": "introspect-unknown-client",
+    "method": "POST",
+    "path": "/oauth2/default/introspect",
+    "form": "token=a.b.c&client_id=nobody&client_secret=x"
+  },
+  {
+    "name": "logout-without-hint",
+    "method": "GET",
+    "path": "/oauth2/default/logout"
+  },
+  {
+    "name": "logout-unparsed-hint",
+    "method": "GET",
+    "path": "/oauth2/default/logout?id_token_hint=nonsense"
+  },
+  {
+    "name": "authorize-without-parameters",
+    "method": "GET",
+    "path": "/oauth2/default/authorize"
+  },
+  {
+    "name": "authorize-unknown-client",
+    "method": "GET",
+    "path": "/oauth2/default/authorize?response_type=code&client_id=nobody&scope=openid&state=s1"
+  },
+  {
+    "name": "registration-empty",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "json": {}
+  },
+  {
+    "name": "registration-bad-redirect",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "json": {
+      "client_name": "golden",
+      "redirect_uris": [
+        "not a url"
+      ]
+    }
+  },
+  {
+    "name": "registration-unknown-scope",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "json": {
+      "client_name": "golden",
+      "redirect_uris": [
+        "https://app.example/cb"
+      ],
+      "scope": "openid nonsense/Thing.read"
+    }
+  },
+  {
+    "name": "smart-style",
+    "method": "GET",
+    "path": "/oauth2/default/smart/smart-style",
+    "varies": [
+      "/logo_primary"
+    ]
+  },
+  {
+    "name": "patient-select-unsigned",
+    "method": "GET",
+    "path": "/oauth2/default/smart/patient-select"
+  },
+  {
+    "name": "registration-empty-body",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "raw_json": ""
+  },
+  {
+    "name": "registration-json-array",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "raw_json": "[]"
+  },
+  {
+    "name": "registration-json-null",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "raw_json": "null"
+  },
+  {
+    "name": "registration-malformed",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "raw_json": "{"
+  },
+  {
+    "name": "registration-text",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "form": "a=b"
+  },
+  {
+    "name": "registration-only-scope",
+    "method": "POST",
+    "path": "/oauth2/default/registration",
+    "json": {
+      "scope": "openid"
+    }
+  }
+]

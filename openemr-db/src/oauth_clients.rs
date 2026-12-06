@@ -251,6 +251,127 @@ pub async fn dsi_attributes(
     .await?)
 }
 
+/// A client as the authorization request needs it (`AC4.95`).
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct Authorizing {
+    /// `client_id`.
+    pub client_id: String,
+    /// `client_role`.
+    pub client_role: Option<String>,
+    /// `client_name`.
+    pub client_name: String,
+    /// `redirect_uri`, `|`-joined.
+    pub redirect_uri: Option<String>,
+    /// `grant_types`, `|`-joined.
+    pub grant_types: Option<String>,
+    /// `is_confidential`.
+    pub is_confidential: i16,
+    /// `is_enabled`.
+    pub is_enabled: i16,
+    /// `client_secret`, encrypted (`AC4.56`).
+    pub client_secret: Option<String>,
+    /// `jwks_uri`.
+    pub jwks_uri: Option<String>,
+    /// `jwks`, JSON text.
+    pub jwks: Option<String>,
+}
+
+/// The client `client_id`, if registered.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn authorizing(
+    conn: &mut PgConnection,
+    client_id: &str,
+) -> Result<Option<Authorizing>, Error> {
+    Ok(sqlx::query_as::<_, Authorizing>(
+        "SELECT client_id, client_role, client_name, redirect_uri, grant_types, is_confidential, is_enabled, \
+         client_secret, jwks_uri, jwks FROM oauth_clients WHERE client_id = $1",
+    )
+    .bind(client_id)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
+/// A client's registered scopes and whether it is enabled.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn scope_and_enabled(
+    conn: &mut PgConnection,
+    client_id: &str,
+) -> Result<Option<(String, bool)>, Error> {
+    let row: Option<(Option<String>, i16)> =
+        sqlx::query_as("SELECT scope, is_enabled FROM oauth_clients WHERE client_id = $1")
+            .bind(client_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    Ok(row.map(|(scope, enabled)| (scope.unwrap_or_default(), enabled == 1)))
+}
+
+/// A trusted user (`TrustedUserService::saveTrustedUser`): the row for the
+/// client and user is replaced, else one is added; dated now.
+#[derive(Debug, Clone)]
+pub struct TrustedUser<'a> {
+    /// `client_id`.
+    pub client_id: &'a str,
+    /// `user_id`: the user's UUID as text.
+    pub user_id: &'a str,
+    /// `scope`.
+    pub scope: &'a str,
+    /// `persist_login`.
+    pub persist_login: bool,
+    /// `code`: none for the client credentials grant.
+    pub code: Option<&'a str>,
+    /// `session_cache`.
+    pub session_cache: &'a str,
+    /// `grant_type`.
+    pub grant_type: &'a str,
+}
+
+/// Save `trusted`; its row id.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the database fails.
+pub async fn save_trusted_user(
+    conn: &mut PgConnection,
+    trusted: &TrustedUser<'_>,
+) -> Result<i64, Error> {
+    let existing: Option<i64> = sqlx::query_scalar(
+        "SELECT id FROM oauth_trusted_user WHERE client_id = $1 AND user_id = $2 ORDER BY id LIMIT 1",
+    )
+    .bind(trusted.client_id)
+    .bind(trusted.user_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let query = match existing {
+        Some(_) => sqlx::query_scalar(
+            "UPDATE oauth_trusted_user SET user_id = $1, client_id = $2, scope = $3, persist_login = $4, \
+             time = CURRENT_TIMESTAMP(0), code = $5, session_cache = $6, grant_type = $7 WHERE id = $8 RETURNING id",
+        ),
+        None => sqlx::query_scalar(
+            "INSERT INTO oauth_trusted_user (user_id, client_id, scope, persist_login, time, code, session_cache, grant_type) \
+             VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP(0), $5, $6, $7) RETURNING id",
+        ),
+    };
+    let query = query
+        .bind(trusted.user_id)
+        .bind(trusted.client_id)
+        .bind(trusted.scope)
+        .bind(i16::from(trusted.persist_login))
+        .bind(trusted.code)
+        .bind(trusted.session_cache)
+        .bind(trusted.grant_type);
+    let query = match existing {
+        Some(id) => query.bind(id),
+        None => query,
+    };
+    Ok(query.fetch_one(&mut *conn).await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

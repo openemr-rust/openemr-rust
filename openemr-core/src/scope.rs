@@ -473,6 +473,15 @@ impl Groups {
         Self(groups)
     }
 
+    /// Whether the group of `scope`'s lookup key contains it
+    /// (`HttpRestRequest::requestHasScopeEntity`, `AC4.155`).
+    #[must_use]
+    pub fn contains(&self, scope: &Scope) -> bool {
+        self.0
+            .get(&scope.lookup_key())
+            .is_some_and(|g| g.contains(scope))
+    }
+
     /// Whether the group of `scope`'s lookup key grants it (`AC4.158`).
     #[must_use]
     pub fn grants(&self, scope: &Scope) -> bool {

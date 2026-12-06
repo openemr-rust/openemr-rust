@@ -6,6 +6,7 @@
 //! (`W0.17`).
 
 pub mod access;
+pub mod consent;
 pub mod oauth;
 pub mod parity;
 pub mod scope;

@@ -1,0 +1,318 @@
+//! Client assertions (`private_key_jwt`, RFC 7523; `AC4.115`–`AC4.118`),
+//! checked as OpenEMR's `JWTClientAuthenticationService` does over
+//! lcobucci/jwt. Pure: the caller fetches the key set and keeps the
+//! replay history.
+
+use base64::Engine as _;
+use base64::engine::general_purpose::GeneralPurpose;
+use base64::engine::{DecodePaddingMode, GeneralPurposeConfig};
+use openemr_auth::oauth_keys::Verifier;
+use serde_json::{Map, Value};
+
+/// The leeway of the time checks (`MAX_CLOCK_DRIFT_MINUTES`).
+pub const DRIFT_SECONDS: f64 = 60.0;
+/// How far ahead `exp` may be (`MAX_JWT_EXPIRATION_HOURS`).
+pub const MAX_LIFETIME_SECONDS: f64 = 24.0 * 3600.0;
+/// How old `iat` may be.
+pub const MAX_AGE_SECONDS: f64 = 300.0;
+
+const URL_SAFE_ANY_PAD: GeneralPurpose = GeneralPurpose::new(
+    &base64::alphabet::URL_SAFE,
+    GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
+);
+
+/// A parsed, unverified assertion.
+#[derive(Debug, Clone)]
+pub struct Assertion {
+    header: Map<String, Value>,
+    claims: Map<String, Value>,
+    input: String,
+    signature: Vec<u8>,
+}
+
+/// A refusal of an assertion.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Rejection {
+    /// league's `invalidClient` (401): unparsable, or no usable key.
+    Client,
+    /// `invalid_request` naming `client_assertion`, with this hint.
+    Request(&'static str),
+    /// A failed constraint: `invalid_client`, status 400.
+    Failed,
+}
+
+fn object(part: &str) -> Option<Map<String, Value>> {
+    match serde_json::from_slice(&URL_SAFE_ANY_PAD.decode(part).ok()?).ok()? {
+        Value::Object(map) => Some(map),
+        _ => None,
+    }
+}
+
+/// A date claim as lcobucci reads it: a number, or a numeric string.
+fn date(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(n) => n.as_f64(),
+        Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    }
+}
+
+/// Parse `jwt` (`Parser::parse`): three parts, a JSON object header
+/// without `enc`, a JSON object of claims whose dates are numbers.
+#[must_use]
+pub fn parse(jwt: &str) -> Option<Assertion> {
+    let parts: Vec<&str> = jwt.split('.').collect();
+    let [header, claims, signature] = parts.as_slice() else {
+        return None;
+    };
+    let header_map = object(header)?;
+    if header_map.contains_key("enc") {
+        return None;
+    }
+    let claims_map = object(claims)?;
+    for name in ["iat", "nbf", "exp"] {
+        if let Some(value) = claims_map.get(name) {
+            date(value)?;
+        }
+    }
+    Some(Assertion {
+        header: header_map,
+        claims: claims_map,
+        input: format!("{header}.{claims}"),
+        signature: URL_SAFE_ANY_PAD.decode(signature).ok()?,
+    })
+}
+
+impl Assertion {
+    /// `sub`, when a non-empty string: the client it names.
+    #[must_use]
+    pub fn subject(&self) -> Option<&str> {
+        self.claims
+            .get("sub")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+    }
+
+    fn text(&self, name: &str) -> Option<&str> {
+        self.claims.get(name).and_then(Value::as_str)
+    }
+
+    fn time(&self, name: &str) -> Option<f64> {
+        self.claims.get(name).and_then(date)
+    }
+
+    /// `performAdditionalValidations`.
+    fn additional(&self, client_id: &str, now: f64) -> Result<(), Rejection> {
+        if self.text("sub") != Some(client_id) {
+            return Err(Rejection::Request("Invalid subject claim"));
+        }
+        if self.text("iss") != Some(client_id) {
+            return Err(Rejection::Request("Invalid issuer claim"));
+        }
+        if self
+            .time("exp")
+            .is_some_and(|exp| exp > now + MAX_LIFETIME_SECONDS)
+        {
+            return Err(Rejection::Request(
+                "Token expiration exceeds maximum allowed time",
+            ));
+        }
+        if self
+            .time("iat")
+            .is_some_and(|iat| iat < now - MAX_AGE_SECONDS)
+        {
+            return Err(Rejection::Request("Token issued too far in the past"));
+        }
+        if !self.claims.contains_key("jti") {
+            return Err(Rejection::Request("Missing jti claim"));
+        }
+        Ok(())
+    }
+
+    fn audience_has(&self, url: &str) -> bool {
+        match self.claims.get("aud") {
+            Some(Value::String(aud)) => aud == url,
+            Some(Value::Array(auds)) => auds.iter().any(|a| a.as_str() == Some(url)),
+            _ => false,
+        }
+    }
+
+    /// `PermissiveValidAt` with a minute's leeway; `exp` required.
+    fn valid_at(&self, now: f64) -> bool {
+        let issued = self
+            .time("iat")
+            .is_none_or(|iat| iat <= now + DRIFT_SECONDS);
+        let usable = self
+            .time("nbf")
+            .is_none_or(|nbf| nbf <= now + DRIFT_SECONDS);
+        let unexpired = self
+            .time("exp")
+            .is_some_and(|exp| now - DRIFT_SECONDS < exp);
+        issued && usable && unexpired
+    }
+}
+
+/// The RSA keys of a key set (`JsonWebKeySet`).
+///
+/// # Errors
+///
+/// [`Rejection::Client`] when it is not JSON with a `keys` array.
+pub fn key_set(text: &str) -> Result<Vec<Map<String, Value>>, Rejection> {
+    let value: Value = serde_json::from_str(text).map_err(|_| Rejection::Client)?;
+    let keys = value
+        .get("keys")
+        .and_then(Value::as_array)
+        .ok_or(Rejection::Client)?;
+    Ok(keys.iter().filter_map(|k| k.as_object().cloned()).collect())
+}
+
+/// The key that checks an assertion: the RSA key whose `kid` is the
+/// header's, else the first RSA key when the header has none.
+fn key_for(keys: &[Map<String, Value>], kid: Option<&str>) -> Result<Verifier, Rejection> {
+    let key = keys
+        .iter()
+        .filter(|k| k.get("kty").and_then(Value::as_str) == Some("RSA"))
+        .find(|k| kid.is_none() || k.get("kid").and_then(Value::as_str) == kid)
+        .ok_or(Rejection::Client)?;
+    let part = |name: &str| {
+        key.get(name)
+            .and_then(Value::as_str)
+            .and_then(|s| URL_SAFE_ANY_PAD.decode(s).ok())
+            .ok_or(Rejection::Client)
+    };
+    Verifier::from_components(&part("n")?, &part("e")?).map_err(|_| Rejection::Client)
+}
+
+/// What an accepted assertion records (`AC4.118`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Accepted {
+    /// `jti`.
+    pub jti: String,
+    /// `exp`, seconds since the epoch.
+    pub exp: i64,
+}
+
+/// Check `assertion` from `client_id` against its key set, for the
+/// token URL `audience`, at `now` (`AC4.117`). The replay check is the
+/// caller's.
+///
+/// # Errors
+///
+/// The [`Rejection`].
+pub fn check(
+    assertion: &Assertion,
+    client_id: &str,
+    audience: &str,
+    keys: &[Map<String, Value>],
+    now: f64,
+) -> Result<Accepted, Rejection> {
+    assertion.additional(client_id, now)?;
+    let kid = assertion.header.get("kid").and_then(Value::as_str);
+    let verifier = key_for(keys, kid)?;
+    let signed = assertion.header.get("alg").and_then(Value::as_str) == Some("RS384")
+        && verifier.verify_rs384(assertion.input.as_bytes(), &assertion.signature);
+    let jti = assertion.text("jti").filter(|j| !j.is_empty());
+    let exp = assertion.time("exp");
+    if !(assertion.valid_at(now) && signed && assertion.audience_has(audience)) {
+        return Err(Rejection::Failed);
+    }
+    let (Some(jti), Some(exp)) = (jti, exp) else {
+        return Err(Rejection::Failed);
+    };
+    #[allow(clippy::cast_possible_truncation, reason = "a time in seconds")]
+    let exp = exp.floor() as i64;
+    Ok(Accepted {
+        jti: jti.to_owned(),
+        exp,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn part(value: &Value) -> String {
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(value.to_string())
+    }
+
+    fn jwt(claims: &Value) -> String {
+        format!(
+            "{}.{}.c2ln",
+            part(&serde_json::json!({"alg": "RS384"})),
+            part(claims)
+        )
+    }
+
+    #[test]
+    fn assertions_parse_as_lcobucci_reads_them() {
+        assert!(parse("a.b").is_none());
+        assert!(parse(&jwt(&serde_json::json!({"exp": "soon"}))).is_none());
+        assert!(
+            parse(&format!(
+                "{}.{}.",
+                part(&serde_json::json!({"enc": "x"})),
+                part(&serde_json::json!({}))
+            ))
+            .is_none()
+        );
+        let parsed =
+            parse(&jwt(&serde_json::json!({"sub": "c1", "exp": "1700000000"}))).expect("parsed");
+        assert_eq!(parsed.subject(), Some("c1"));
+        assert!(
+            parse(&jwt(&serde_json::json!({"sub": ""})))
+                .expect("parsed")
+                .subject()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn the_claims_are_checked_before_the_key() {
+        let now = 1_700_000_000.0;
+        let refused = |claims: Value| {
+            check(
+                &parse(&jwt(&claims)).expect("parsed"),
+                "c1",
+                "https://t",
+                &[],
+                now,
+            )
+        };
+        assert_eq!(
+            refused(serde_json::json!({"sub": "c2", "iss": "c1"})),
+            Err(Rejection::Request("Invalid subject claim"))
+        );
+        assert_eq!(
+            refused(serde_json::json!({"sub": "c1"})),
+            Err(Rejection::Request("Invalid issuer claim"))
+        );
+        assert_eq!(
+            refused(serde_json::json!({"sub": "c1", "iss": "c1", "exp": now + 90_000.0})),
+            Err(Rejection::Request(
+                "Token expiration exceeds maximum allowed time"
+            ))
+        );
+        assert_eq!(
+            refused(serde_json::json!({"sub": "c1", "iss": "c1", "iat": now - 301.0})),
+            Err(Rejection::Request("Token issued too far in the past"))
+        );
+        assert_eq!(
+            refused(serde_json::json!({"sub": "c1", "iss": "c1"})),
+            Err(Rejection::Request("Missing jti claim"))
+        );
+        assert_eq!(
+            refused(serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j"})),
+            Err(Rejection::Client),
+            "no key"
+        );
+    }
+
+    #[test]
+    fn key_sets_must_hold_a_keys_array() {
+        assert_eq!(key_set("[]"), Err(Rejection::Client));
+        assert_eq!(
+            key_set("{\"keys\": [{\"kty\": \"RSA\"}, 1]}").map(|k| k.len()),
+            Ok(1)
+        );
+    }
+}

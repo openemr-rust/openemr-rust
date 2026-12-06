@@ -1,0 +1,16 @@
+{
+  "*": [
+    {
+      "part": "header:cache-control",
+      "spec": "W0",
+      "reason": "Every answer here is Cache-Control: no-store; OpenEMR sends no-cache, private (and max-age=0, private, must-revalidate on 401)."
+    }
+  ],
+  "api-list-unknown": [
+    {
+      "part": "header:content-type",
+      "spec": "W0.42",
+      "reason": "OpenEMR labels its empty 404 text/html; this server labels the same empty body application/json, as the back end answers no HTML."
+    }
+  ]
+}
