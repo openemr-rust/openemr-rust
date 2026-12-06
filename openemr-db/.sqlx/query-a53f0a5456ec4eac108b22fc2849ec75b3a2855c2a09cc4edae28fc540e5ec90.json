@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users_secure SET\n                 mfa_fail_counter = CASE WHEN $1::int8 > 0 AND EXTRACT(EPOCH FROM LOCALTIMESTAMP(0) - mfa_last_fail) > $1::int8\n                                         THEN 1 ELSE mfa_fail_counter + 1 END,\n                 mfa_last_fail = LOCALTIMESTAMP(0)\n             WHERE username = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a53f0a5456ec4eac108b22fc2849ec75b3a2855c2a09cc4edae28fc540e5ec90"
+}

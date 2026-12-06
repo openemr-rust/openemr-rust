@@ -10,17 +10,154 @@ Triage: **P0** blocks everything. **P1** is the first useful release
 **P3** is the rest of parity. Size: S (hours), M (days), L (weeks), XL (a
 track).
 
+## Handoff — 2026-12-05
+
+Read this first. It is the state of the repository at `4be32b3` and what to
+do next. The rest of this file is the full task list.
+
+### Where things are
+
+- **Repository**: `~/git/openemr-rust/openemr-rust`, branch `main`, pushed
+  to all four remotes (`origin` has one fetch URL, GitHub, and push URLs for
+  GitHub, GitLab, Codeberg, Codefloe). Working tree clean.
+- **CI**: green on `4be32b3`, [run 47570937331](https://github.com/openemr-rust/openemr-rust/actions/runs/47570937331): web success; rust success; deny success. GitHub Actions only;
+  the other forges run no CI.
+- **Commits**: `ab74e12` plan, tasks, spec root; `4f80060` Lily under
+  GPL-3.0-only; `0f8a61f` workspace, server, PostgreSQL 19 checks,
+  openemr-web; `4be32b3` CI fix for pnpm.
+- **Uncommitted** (2026-12-05, `/loop continue backlog`): `spec/schema/`,
+  crate `openemr-schema` with the vendored `database.sql`, the first two
+  generated migrations (38 tables), `spec/access/` and the ACL check, `openemr-db/build.rs` and `tests/schema.rs`, the
+  handoff section, audit `W-03` closed and `W-04`, `W-05` added, and the
+  table-count corrections. All tests, clippy, `cargo deny`, and
+  `sqlx prepare --check` pass locally. Not yet run in CI.
+
+### Decisions made by the maintainer (do not reopen)
+
+| Decision | Where recorded |
+| --- | --- |
+| Rust, Axum, Axa, sqlx, PostgreSQL 19 | `plan.md` decisions 4–6, `W0.18`–`W0.20` |
+| One Cargo workspace plus one pnpm package | `W0.14` |
+| License GPL-3.0-or-later, the same as OpenEMR; `LICENSE` copied from OpenEMR | `plan.md` decision 1, `W0.36`–`W0.37` |
+| UI: SvelteKit 3, Svelte 5, `@lilydesignsystem`, taken under GPL-3.0-only | `plan.md` decision 10, `W0.38`–`W0.40` |
+| Parity target: OpenEMR 8.6.0, schema 589, ACL 15 | `W0.9`, `openemr-core/src/parity.rs` |
+
+### Still open for the maintainer
+
+1. Name and trademark position for "OpenEMR" (`TRADEMARKS.md`).
+2. Multi-site: one database per site, or one schema per site (`OS1.9`
+   onward).
+3. `W-01`: ask Axa for an `aws-lc-rs` TLS provider so `ring` can go.
+
+### What exists
+
+| Path | What | Evidence |
+| --- | --- | --- |
+| `plan.md` | goal, decisions, architecture, phases, comparison with openehr-rust | — |
+| `spec/index.md` | root spec, `W0.1`–`W0.40`, prefix register, parity ladder | — |
+| `spec/operations/index.md` | `OS1.1`–`OS1.8` with an evidence table | tests named there |
+| `spec/audit.md` | `W-01` open, `W-02` closed, `W-03` closed | — |
+| `spec/crypto-inventory.md` | derived from `Cargo.lock` and `cargo tree -i ring` | — |
+| `openemr-core` | parity constants; no dependencies (`W0.15`) | 1 unit test |
+| `openemr-db` | PostgreSQL ≥ 19 check, production `sslmode=verify-full` check, empty `MIGRATOR` | 5 unit, 3 live tests |
+| `openemr-server` | Axa app, health probes, serves `OPENEMR_WEB_DIR` | 4 unit, 6 integration (1 live) |
+| `openemr-auth` | OpenEMR-compatible password hashing and the login decision (`AC4.20`–`AC4.36`) | 16 (1 needs PHP) |
+| `openemr-schema` | MySQL `database.sql` → PostgreSQL DDL (`SC2`); `upstream/database.sql` vendored from OpenEMR `72d558ee` | 18 unit, 2 upstream |
+| `spec/schema/index.md` | `SC2.1`–`SC2.17` | tests named there |
+| `openemr-db/migrations/20261205000100_core_tables.sql` | six core tables, generated | live tests in `tests/schema.rs` |
+| `openemr-db/migrations/20261205000200_encounters_lists_logs.sql` | eight tables, generated | 3 more live tests in `tests/schema.rs` |
+| `openemr-web` | SvelteKit 3 static build, Lily `SkipLink` and `Header`, readiness status page | `svelte-check` clean, 3 vitest |
+| `.sqlx/` | offline query cache | `cargo sqlx prepare --workspace --check` in CI |
+| `compose.yaml` | PostgreSQL 19 on `127.0.0.1:55419` | — |
+
+### How to resume
+
+```sh
+cd ~/git/openemr-rust/openemr-rust
+podman compose up -d
+export DB_URL=postgres://openemr:openemr@127.0.0.1:55419/openemr
+export OPENEMR_TEST_DATABASE_URL=$DB_URL DATABASE_URL=$DB_URL
+RUSTFLAGS="-D warnings" cargo clippy --workspace --all-targets
+cargo test --workspace -- --include-ignored
+(cd openemr-web && pnpm install && pnpm run check && pnpm run test && pnpm run build)
+OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localhost:1241/
+```
+
+### Next, in order
+
+1. **Next schema batch** (`SC2`, done for the first six tables): see
+   "Migrate the remaining tables" under P1 for the command and the order.
+2. **`spec/migration/`** (`MG3`) and create `openemr-migrate` (MySQL 8 at
+   schema 589 → PostgreSQL 19, fail-closed verifier).
+3. **`spec/access/`** (`AC4`): ACL, defaults, passwords, and the login
+   decision done (`AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.67`).
+   Next: MFA (TOTP first; see "Login, sessions, MFA"), then the
+   first-user creation that `AC4.10` defers.
+4. **Golden-response harness**: PHP OpenEMR 8.6.0 in a container
+   (`openemr/openemr` image), record the standard API, replay against Rust.
+5. **TLS live test** for `OS1.4`: a PostgreSQL 19 container with a test CA;
+   trusted name passes, wrong name, unknown CA, plaintext-only fail.
+6. **Browser tests in CI**: Playwright plus axe-core against
+   `openemr-server` serving the build (`W0.40`).
+7. **CI checks still missing**: crypto inventory against `Cargo.lock`;
+   audit-register counts; docs claims.
+
+### Things that will trip you up
+
+- **Axa reads `DB_URL`**, not `DATABASE_URL`; it warns and ignores the
+  latter. `DATABASE_URL` is only for sqlx's compile-time macros and
+  `cargo sqlx prepare`.
+- **Axa's default port is 1241**, and it binds `localhost`, which may be
+  IPv6 `::1` only: use `curl http://localhost:1241`, not `127.0.0.1`.
+- **Axa installs `ring`** process-wide (`axa::tls::install_provider`); see
+  `W-01`. Do not add a second rustls provider without resolving it.
+- **SvelteKit 3 is not SvelteKit 2**: no `svelte.config.js` (configuration
+  goes in `sveltekit({...})` in `vite.config.ts`); `tsconfig.json` extends
+  `$app/tsconfig`; `$lib` is gone, use `#lib` from `package.json`
+  `imports` and import `.ts` files with their extension.
+- **TypeScript is pinned to 6**: 7.0 is outside svelte-check 4.7.9's peer
+  range.
+- **The static build's fallback is `200.html`**, not `index.html`
+  (adapter-static would overwrite the prerendered index).
+- **New queries need the cache**: after adding or changing a `query!`, run
+  `cargo sqlx prepare --workspace` with the database up, or CI fails.
+- **Pushing to Codeberg can hang** on SSH. If `git push` stalls, push each
+  forge on its own with
+  `GIT_SSH_COMMAND="ssh -o ConnectTimeout=20 -o ServerAliveInterval=10"`.
+- **`gh run list --commit` needs the full SHA**; a short one silently matches
+  nothing.
+- **Clippy `doc_markdown`**: proper names go in `clippy.toml`
+  `doc-valid-idents`, not in backticks.
+- **Never hand-edit a generated migration.** Regenerate it with
+  `openemr-schema`; the golden test fails otherwise (`SC2.1`). Write it
+  with a shell redirect: capturing the output in the REPL and writing it
+  back dropped the final newline.
+- **Never change a migration after it has been applied anywhere.** sqlx
+  stores each migration's checksum and refuses a changed one
+  (`migration … was previously applied but has been modified`). Add a new
+  migration instead. Locally, reset the disposable database with
+  `podman exec openemr-rust-pg19 psql -U openemr -d openemr -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"`.
+- **Count OpenEMR's tables with the parser, not `grep`**: two `CREATE
+  TABLE` statements are written irregularly (audit `W-05`).
+- **The shell eats backticks in REPL `$` templates**: search Markdown with
+  a script, not `grep` patterns containing backticks.
+- **`String.prototype.replace` expands `$` patterns in its replacement**:
+  a replacement containing `` `$2y$12$` `` inserted the text before the match,
+  three times, duplicating `spec/access/index.md` (found and rebuilt
+  2026-12-06). Insert text with `split`/`join`, slicing, or `edit`.
+
 ## P0 — foundation
 
 - [x] **Measure the source system** (S). OpenEMR `master` at `72d558ee`,
-      2026-12-05: 8.6.0, schema 589, ACL 15, 295 tables, 95 standard routes,
+      2026-12-05: 8.6.0, schema 589, ACL 15, 297 tables (first counted as 295, `W-05`), 100 standard routes (first counted as 95, `W-07`),
       127 FHIR routes, 36 FHIR controllers, 35 forms. Figures in
       `plan.md` §The source system.
 - [x] **Write `plan.md`, `tasks.md`, `spec/index.md`** (S). 2026-12-05.
 - [x] **Decide the license** (S). GPL-3.0-or-later, the same as OpenEMR,
       decided by the maintainer 2026-12-05 (`W0.36`). `LICENSE` is
       OpenEMR's file, copied unchanged.
-- [ ] **Apply the license to every crate** (S). `license =
+- [x] **Apply the license to every crate** (S). Done 2026-12-05: every
+      crate inherits it, `openemr-web` declares it. `license =
       "GPL-3.0-or-later"` in the workspace package table, inherited by every
       crate; `deny.toml` allows only GPL-3.0 compatible licenses (`W0.37`).
 - [ ] **Decide the name and trademark position** (S, maintainer). Record it
@@ -44,8 +181,12 @@ track).
       HTML, `/apis/…` is an RFC 9457 `404`; headless Chromium rendered the
       page with no console errors and read "The service is ready." from
       `/_health/ready`.
-- [ ] **Browser tests in CI** (M). Playwright and axe-core against
-      `openemr-server` serving the build (`W0.40`).
+- [x] **Browser tests in CI** (M). Playwright against `openemr-server`
+      serving the build (`AC4.66`, CI job `e2e`), and axe-core on every
+      page and state, signed out and signed in (`W0.40`,
+      `e2e/a11y.spec.ts`), 2026-12-06: no violations; a planted image
+      without alt text and an unlabelled input were caught, so the check is
+      live. A manual WCAG review is still owed.
 - [ ] **Decide multi-site layout** (S): database per site or schema per
       site. Specify as `OS1.9` onward.
 - [x] **Create the workspace** (M). 2026-12-05: `openemr-core`,
@@ -68,18 +209,27 @@ track).
       `200` on all three probes and an RFC 9457 `404` on an unknown route;
       in production with `sslmode=require` it refused to start (`OS1.4`).
       `openapi` and `tracing` features are added with the first API route.
-- [ ] **TLS to PostgreSQL** (S). Partly done 2026-12-05: production
-      requires one `sslmode=verify-full` (`OS1.4`, unit-tested). Not done:
-      the provider is Axa's `ring`, not `aws-lc-rs` (audit `W-01`), and
-      there is no live test yet against a TLS server (trusted name passes;
-      wrong name, unknown CA, and plaintext-only fail).
-- [ ] **CI** (M). `.github/workflows/ci.yml` written 2026-12-05: fmt,
-      clippy with `-D warnings`, tests including the live ones on a
-      `postgres:19` service, `sqlx prepare --check`, `cargo deny`, and the
-      `openemr-web` check, test, and build. **Never
-      run**: there is no remote (audit `W-03`). Still to add: a script that
-      checks `spec/crypto-inventory.md` against `Cargo.lock`, and the
-      docs-claims check.
+- [x] **TLS to PostgreSQL** (S). Production requires one
+      `sslmode=verify-full` (`OS1.4`, unit-tested, 2026-12-05). Live test
+      2026-12-06 (`OS1.10`): against `scripts/tls-postgres.sh` the trusted
+      name connects; the wrong name, an unknown CA, and a plaintext server
+      are refused, each for that reason; run in CI. The provider is still
+      Axa's `ring` (audit `W-01`, its own task).
+- [x] **CI** (M). `.github/workflows/ci.yml`: fmt, clippy with
+      `-D warnings`, tests including the live ones on a `postgres:19`
+      service, `sqlx prepare --check`, `cargo deny`, and the
+      `openemr-web` check, test, and build. Green on `4be32b3`,
+      [run 47570937331](https://github.com/openemr-rust/openemr-rust/actions/runs/47570937331)
+      (2026-12-05). The first run, on `0f8a61f`, failed in the web job:
+      `pnpm/action-setup` read the root `package.json`.
+- [x] **CI checks still missing** (S). 2026-12-06,
+      `openemr-schema/tests/repository.rs`, run by `cargo test` in CI: the
+      crypto inventory against `Cargo.lock` (it found 18 crates missing,
+      now listed); the audit register numbered without gaps, each status
+      `open` or `closed <date>`, every `W-<n>` named in the documents
+      present; and the spec register's "written" ranges equal to the ids
+      each spec file defines, `W0` without gaps. Each check was shown to
+      fail on a planted error.
 - [ ] **Repository documents** (M). README with the independence statement
       and "not certified, not in production"; SECURITY.md; CONTRIBUTING.md;
       CODE_OF_CONDUCT.md; GOVERNANCE.md; AI_STATEMENT.md; CLAUDE.md and
@@ -100,49 +250,230 @@ track).
 
 ### Specification first
 
-- [ ] **`spec/schema/`** (L). One mapping per OpenEMR table: MySQL type to
-      PostgreSQL type, keys, nullability, and the hazards in `plan.md`
-      §Data migration. Start with `patient_data`, `users`,
-      `users_secure`, `facility`, `form_encounter`, `forms`, `lists`,
-      `list_options`, `layout_options`, `uuid_registry`,
-      `uuid_mapping`, `globals`, `log`, `api_log`.
-- [ ] **`spec/migration/`** (M). Importer and verifier requirements:
+- [x] **`spec/schema/` rules and generator** (L). 2026-12-05:
+      `spec/schema/index.md` `SC2.1`–`SC2.17`; crate `openemr-schema`
+      (no dependencies) parses all 297 tables of the vendored
+      `openemr-schema/upstream/database.sql` and emits PostgreSQL DDL. The
+      whole output (297 tables, 592 indexes, 33 on-update triggers) applied
+      in one transaction to PostgreSQL 19.0 with `ON_ERROR_STOP`. 18 unit
+      tests and 2 upstream tests (`every_table_in_database_sql_translates`,
+      `the_core_tables_migration_is_generated`).
+- [x] **Migrate the remaining tables** (L). All 297 done 2026-12-06 (batch
+      6: `20261206001900_remaining_tables.sql`, its rows, the `version` row
+      `SC2.22`, and `erx_ttl_touch`; `every_table_in_database_sql_is_migrated`
+      fails if a table lacks a migration). Earlier: 173 of 297 (2026-12-06; the
+      24 `gacl_*` tables in `20261205000300_access_control.sql`, 2026-12-05).
+      Batch 3 done 2026-12-06: `20261206001300_documents_billing_forms.sql`
+      and its rows (`billing`, `categories`, `documents`, `immunizations`,
+      `prescriptions`, seven encounter forms); live test
+      `the_third_batch_exists_with_the_document_categories`. Batch 4 done
+      2026-12-06: `20261206001500_codes_insurance_history_forms.sql` and its
+      rows (50 tables: codes, ICD-10 mappings, insurance, history, notes,
+      every remaining `form_*`); live test
+      `the_fourth_batch_exists_with_its_seed_rows`. Batch 5 done 2026-12-06:
+      `20261206001700_scheduling_procedures_rules_portal.sql` and its rows
+      (62 tables); live test `the_fifth_batch_exists_with_its_seed_rows`.
+      Batch 2 done 2026-12-05:
+      `20261205000200_encounters_lists_logs.sql` (`form_encounter`,
+      `forms`, `lists`, `layout_options`, `uuid_mapping`, `globals`,
+      `log`, `api_log`); live tests `the_second_batch_exists`,
+      `an_enum_column_refuses_a_value_outside_its_list`,
+      `every_on_update_column_has_its_trigger`. For each batch: generate with
+      `cargo run -p openemr-schema -- openemr-schema/upstream/database.sql <tables…> > openemr-db/migrations/<timestamp>_<name>.sql`
+      (shell redirect, so the file ends in a newline), add the entry to
+      `MIGRATIONS` in `openemr-schema/tests/upstream.rs`, add it to the
+      table in `spec/schema/index.md`, and add live tests for any
+      table-specific behavior.
+- [x] **Seed data** (M). 2026-12-05: `SC2.18`–`SC2.21`;
+      `openemr-schema --rows`; all 5,949 `INSERT`s (7,093 rows, 53 tables)
+      applied to PostgreSQL 19 with matching per-table counts;
+      `20261205000400_seed_rows.sql` seeds the 38 migrated tables. From now
+      on each table batch needs two migrations: DDL, then
+      `cargo run -p openemr-schema -- --rows openemr-schema/upstream/database.sql <tables…>`
+      into the next migration, listed in `ROW_MIGRATIONS` in
+      `openemr-schema/tests/upstream.rs`. (The earlier count of 5,920 was a
+      line-based grep; the parser finds 5,949.)
+- [x] **Default ACL seed** (M). Done 2026-12-05: `AC4.8`–`AC4.10`,
+      `openemr-schema --acl`, migration `20261205000500_default_acl.sql`
+      (13 sections, 66 ACOs, 7 groups, 18 ACLs), live test of real default
+      permissions per group. Original note: The 13 ACO sections, 66 ACOs, 7 groups, and
+      their ACLs are created by PHP code (`Installer::install_gacl`), not by
+      `database.sql`, so a fresh database has no permissions. Vendor
+      `library/classes/Installer.class.php`, extract the `add_*` calls in
+      `install_gacl` strictly, and generate the seed with phpGACL's id
+      sequence (`*_seq` start at 9, so ids start at 10) and nested-set
+      numbering (`add_group`: root 1–2; each child inserted at the parent's
+      `rgt`). Skip only the install user (`$this->iuser`), which belongs
+      to user creation.
+- [~] **Case-insensitive search** (M). Audit `W-04`. 2026-12-06: the
+      `openemr_ci` collation (`SC2.23`), used by the sign-in menu. Left:
+      name it per column in each search's spec.
+- [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
-      documents. Fail closed.
-- [ ] **`spec/access/`** (M). The ACL model, every OpenEMR ACO section
-      listed, and the rule that migrated permissions are identical.
-- [ ] **`spec/api/`** (M). The 95 standard routes, each with method, path,
-      scope, request, response, and status codes.
+      documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the
+      canonical value form. Open: CouchDB documents, MariaDB-specific types.
+- [x] **`spec/access/` ACL decision** (M). 2026-12-05: `AC4.1`–`AC4.7`
+      from `AclMain::aclCheckCore` and phpGACL `acl_query`: nested-set
+      groups, deny wins, exact return values with no hierarchy, superuser
+      first, a failed query never grants.
+- [~] **`spec/access/` remainder** (M). `aclCheckAcoSpec` (`AC4.11`) and
+      the first user with `openemr-first-user` (`AC4.12`) done 2026-12-06,
+      with the installer's TOTP option (`--totp`, `AC4.70`).
+      `aclCheckForm`, `aclCheckIssue`, and the calendar
+      category ACO done 2026-12-06 (`AC4.71`–`AC4.73`). Left: OAuth 2, SMART.
+- [~] **`spec/api/`** (M). The standard routes, each with method, path,
+      scope, request, response, and status codes. 2026-12-06: the shared
+      surface and the route table (`AP6.1`–`AP6.9`): OpenEMR 8.6.0 has 100
+      standard routes, not 95 (five `$`-operation routes use single-quoted
+      keys); the table is tested against the route file. Open: per-route
+      fields, resource scopes, and the error-body decision (audit `W-06`).
 
 ### Build
 
-- [ ] **PostgreSQL schema for the P1 tables** (L). sqlx migrations, applied
-      twice cleanly in CI.
-- [ ] **`openemr-migrate`** (L). Reads MySQL 8 at schema 589 and writes
-      PostgreSQL 19. Refuses any other schema version by name.
-- [ ] **Verifier** (M). Per table: row count, normalized row digest,
-      foreign-key coverage. Zero discrepancies is the only pass.
-- [ ] **Import fixtures** (M). `sql/database.sql` plus
+- [~] **PostgreSQL schema for the P1 tables** (L). Started 2026-12-05:
+      `openemr-db/migrations/20261205000100_core_tables.sql` (generated)
+      holds `patient_data`, `users`, `users_secure`, `facility`,
+      `uuid_registry`, `list_options`. `openemr-db/tests/schema.rs` (5
+      live tests) checks lower-case columns, `uuid` and identity types, no
+      invented primary key on `patient_data`, the on-update trigger
+      (advances, keeps an explicit value, ignores a no-op update), and the
+      unique `uuid` index. `openemr-db/build.rs` makes Cargo rebuild when a
+      migration is added: without it, the first test run used the old,
+      empty, embedded set and four tests failed.
+- [~] **`openemr-migrate`** (L). Reads MySQL 8 at schema 589 and writes
+      PostgreSQL 19. Refuses any other schema version by name. 2026-12-06:
+      the crate, with the version check (`MG3.2`) and the value rules
+      (`MG3.7`–`MG3.12`), no I/O; then the MySQL reader (session, snapshot,
+      version, charset check, rows read as stored), live against MariaDB
+      (local: `mariadb-install-db` and `mariadbd` under
+      `target/mariadb-test`, port 55430; CI: a `mariadb:11` service).
+      Then the PostgreSQL writer (`jsonb_populate_recordset` batches, so
+      each value passes its column type's input function; identities
+      moved), live end to end. Then the run (`run::run`: version, charsets, unknown
+      source tables, target check against the seeded tables, every table in
+      one transaction) and its report. Live end to end into a freshly migrated
+      database (`tests/import_run.rs`). Then the command (`MG3.17`: URLs from the environment,
+      transport and target-schema checks, report on standard output). Then the verifier
+      (`MG3.16`, `openemr-migrate verify`), live. Then the document file checks
+      (`MG3.14`, OpenEMR's `path_depth` lookup, SHA-1 or SHA3-512), live.
+      The importer streams each table in batches of 1000. The verifier streams
+      too (an order-free digest per table, a second pass only where it
+      differs). Next: CouchDB documents. Driver: sqlx's
+      `mysql` feature at the workspace's sqlx version, without its `rsa`
+      feature (`rsa` 0.10 is a release candidate with the Marvin timing
+      advisory history); so the source connection uses TLS, which
+      `caching_sha2_password` then needs no RSA for. Check `cargo deny`
+      and the crypto inventory (`W0.28`) when adding it.
+- [x] **Verifier** (M). Per table: row count, normalized row digest.
+      Zero discrepancies is the only pass. 2026-12-06: `MG3.16`, under
+      `openemr-migrate` above. Foreign-key coverage dropped: OpenEMR 8.6.0
+      declares no foreign keys (the `references` in `database.sql` are
+      comments).
+- [~] **Import fixtures** (M). `sql/database.sql` plus
       `example_patient_data.sql` from OpenEMR 8.6.0, then a de-identified
-      real database.
-- [ ] **Password verification** (S). PHP `password_hash` bcrypt and
-      Argon2 verified as stored; rehash on login. Test vectors generated by
-      PHP 8.4.
-- [ ] **CryptoGen compatibility** (M). Decrypt OpenEMR-encrypted values and
-      documents with the site's keys. Test vectors generated by PHP OpenEMR.
-- [ ] **Login, sessions, MFA** (L). TOTP and WebAuthn, lockout,
-      password-expiration globals.
-- [ ] **ACL engine and gacl import** (L). Prove, for every migrated user and
-      every ACO, the same permission as in PHP OpenEMR.
-- [ ] **Audit log** (M). OpenEMR `log` and `api_log` semantics, plus the
-      hash chain from openehr-rust. Reads are audited too.
-- [ ] **OAuth 2 authorization server** (L). Client registration, auth code
+      real database. 2026-12-06: the first two, imported and verified live
+      (`openemr-migrate/tests/fixture_import.rs`, about a minute). Next: a
+      de-identified real database, which needs a source.
+- [x] **Password verification** (S). 2026-12-05: crate `openemr-auth`,
+      `AC4.20`–`AC4.24`: verify, needs-rehash, and hash, matching
+      `AuthHash` for bcrypt, Argon2i/id, and SHA-512 crypt. Vectors made by
+      PHP 8.6 (`php openemr-auth/tests/vectors.php > openemr-auth/tests/vectors.json`);
+      a round-trip test runs PHP (CI installs PHP 8.4). Hash crates are
+      built with `opt-level = 3` in dev (`Cargo.toml`), or the tests take a
+      minute.
+- [~] **CryptoGen compatibility** (M). Database values, drive and database
+      keys, key creation (`AC4.56`, `AC4.57`, `AC4.61`, 2026-12-05/06), and
+      `PasswordBasedCrypto` with the TOTP fallback (`AC4.68`, `AC4.69`,
+      2026-12-06), each against PHP OpenEMR. Not done: encrypted documents
+      on disk (`encryptForFilesystem`), with the documents feature.
+- [~] **Login, sessions, MFA** (L). 2026-12-05: the login decision
+      `openemr_auth::login::decide` (`AC4.30`–`AC4.36`, 12 tests): order,
+      counters, timing defence, lockout windows, expiry, rehash, exact log
+      text. Then `openemr_db::login::attempt` (`AC4.37`–`AC4.40`):
+      `groups` and `ip_tracking` migrated (`20261205000600_login_tables.sql`),
+      globals read with OpenEMR defaults, counters, rehash; live-tested.
+      Every attempt writes its `log` row and SHA3-512 checksum
+      (`openemr_db::audit`, `AU5.1`–`AU5.5`, checksums equal PHP's).
+      Then `/auth/login`, `/auth/session`, `/auth/logout` with signed,
+      encrypted PostgreSQL sessions (`AC4.41`–`AC4.46`, axa-web-session).
+      ACL on routes: `SignedIn` extractor, `permit`, and
+      `GET /auth/acl/{section}/{value}` (`AC4.47`, `AC4.48`).
+      Login page `/login` in `openemr-web` (`AC4.49`).
+      Block notices queued in `email_queue` (`AC4.50`).
+      Own password change `POST /auth/password` with OpenEMR's rules,
+      history, token revocation, and the expiry warning (`AC4.51`–`AC4.54`;
+      OpenEMR has no forced change, only the warning).
+      Change-password page `/password` (`AC4.55`), verified end to end.
+      `CryptoGen` values (`AC4.56`), for TOTP secrets.
+      Site keys from the `keys` table and drive key files (`AC4.57`),
+      checked against keys OpenEMR's own `CryptoGen` made.
+      TOTP codes checked as OpenEMR checks them, used once, with the MFA
+      failure counters (`AC4.58`, `AC4.59`).
+      The second sign-in step: a held sign-in, `POST /auth/mfa`, and the
+      code form on `/login` (`AC4.60`).
+      Missing site keys made as `CryptoGen` makes them, and values written
+      as `encryptForDatabase` writes them (`AC4.61`), read back by PHP.
+      TOTP enrolment and deletion at `/auth/mfa` and `/mfa` (`AC4.62`).
+      Verified end to end. Every request re-checks the session as
+      `authCheckSession` does, and sign-outs are logged (`AC4.63`).
+      Idle sessions time out through `session_tracker` (`AC4.64`).
+      The email queue is sent over SMTP (`AC4.65`; templated rows later).
+      Browser tests of `/login`, `/password`, and `/mfa` (`AC4.66`).
+      Sign-in with OpenEMR's U2F keys through WebAuthn (`AC4.67`).
+      `aclCheckAcoSpec` and the first user (`AC4.11`, `AC4.12`).
+      Next: decide how new security keys are stored so PHP OpenEMR still
+      demands them (see `AC4.67`), then register them.
+- [~] **ACL engine and gacl import** (L). Engine done 2026-12-05:
+      `openemr_core::access::decide` (6 unit tests) and
+      `openemr_db::access::{applicable_acls, check}` (compile-checked
+      `query!`, live test `openemr-db/tests/access.rs` covering group
+      inheritance, deny precedence, disabled and AXO ACLs, direct user ACLs,
+      superuser), now over the real defaults. Remaining: prove for every migrated
+      user and every ACO the same answer as PHP OpenEMR (golden harness).
+- [~] **Audit log** (M). OpenEMR `log` and `api_log` semantics, plus the
+      hash chain from openehr-rust. Reads are audited too. 2026-12-05:
+      `newEvent` rows with OpenEMR's SHA3-512 checksum (`spec/audit-log`,
+      `AU5.1`–`AU5.5`). 2026-12-06: `api_log` rows and `checksum_api`
+      (`AU5.6`, `AU5.7`, PHP golden) and the tamper report's verdicts
+      (`AU5.8`, live). The report's filters and sorting (`AU5.9`); SQL statement events and
+      categories against OpenEMR's own class (`AU5.10`–`AU5.12`); each
+      request logged (`AU5.13`); the report served to administrators
+      (`AU5.14`) and shown on its page (`AU5.15`). Next: the API
+      middleware that calls `record_api`; a link to the page for
+      administrators once there is a menu.
+- [~] **OAuth 2 authorization server** (L). Client registration, auth code
       with PKCE, refresh tokens, client credentials with JWT assertion,
-      introspection, pinned algorithms per client.
+      introspection, pinned algorithms per client. 2026-12-06: the spec's
+      first pass (`spec/access/oauth2.md`, `AC4.74`–`AC4.80`: endpoints,
+      grants and lifetimes, PKCE, discovery), then registration
+      (`AC4.81`–`AC4.91`), then the authorization request
+      (`AC4.92`–`AC4.99`), then the login (`AC4.100`–`AC4.106`),
+      then consent and the code (`AC4.107`–`AC4.113`), then the token
+      endpoint and client authentication (`AC4.114`–`AC4.121`), then the
+      password and refresh grants (`AC4.122`–`AC4.128`), then the tokens
+      (`AC4.129`–`AC4.135`), then introspection (`AC4.136`–`AC4.141`),
+      then logout and the keys (`AC4.142`–`AC4.149`), then the scope
+      grammar (`AC4.150`–`AC4.156`), then the server's scopes
+      (`AC4.157`–`AC4.162`), then the consent cards
+      (`AC4.163`–`AC4.167`), then the SMART paths
+      (`AC4.168`–`AC4.174`), then reading a registration
+      (`AC4.175`–`AC4.179`), and error bodies (`AC4.180`, pending `W-06`).
+      Implementation: the server's scope list (`openemr-core::oauth`,
+      `AC4.157`), tested against OpenEMR's `ServerScopeListEntity.php`;
+      discovery (`openemr-server::oauth`, `AC4.79`–`AC4.80`, `AC4.181`–`AC4.182`).
+      The key formats (`openemr-auth::oauth_keys`, rsa 0.10), tested against
+      keys PHP's OpenSSL made and read back by PHP; making, keeping and
+      remaking the four keys (`openemr-db::oauth_keys`, `AC4.148`) and
+      `GET jwk` (`AC4.149`); the scope grammar and groups
+      (`openemr-core::scope`, `AC4.150`–`AC4.156`, `AC4.158`), tested against
+      OpenEMR's own classes run in PHP; registration's checks
+      (`openemr-server::registration`, `AC4.81`–`AC4.88`). Next: storing the
+      client (`AC4.89`–`AC4.90`, with its decision support attributes) and
+      `POST registration` (`AC4.91`).
 - [ ] **Golden-response harness** (M). Record requests and responses
       against PHP OpenEMR 8.6.0 in a container; replay against Rust; diff
       with documented normalizations only.
-- [ ] **Standard API, 95 routes** (XL). Patient, encounter, vitals, SOAP,
+- [ ] **Standard API, 100 routes** (XL). Patient, encounter, vitals, SOAP,
       medical problem, allergy, medication, surgery, dental issue,
       appointment, immunization, prescription, procedure, drug, facility,
       practitioner, user, insurance, insurance company, list, document,
@@ -168,9 +499,11 @@ track).
       `layout_options`, documents, calendar (`svelte-calendar`), messages,
       patient flow board (`svelte-kanban-board`). Playwright and axe tests
       for each screen.
-- [ ] **Translations in the UI** (M). OpenEMR's `lang_*` tables served by
+- [x] **Translations in the UI** (M). OpenEMR's `lang_*` tables served by
       the API, plus Lily's `svelte-locale-translations` for component
-      labels.
+      labels. Done 2026-12-06 (`TR13.6`–`TR13.11`): the Lily components in
+      use carry no words of their own, so `svelte-locale-translations` is
+      not needed yet.
 - [ ] **Billing** (XL). Fee sheet, code types, fee schedules, claims, X12
       837P and 837I, 835 posting, 270 and 271, statements, CMS-1500 and UB-04.
       X12 output must match PHP OpenEMR byte for byte on the fixtures.
@@ -188,8 +521,13 @@ track).
       export, dashboard context, DORN.
 - [ ] **Reports** (L). The reports in `interface/reports/`, each with a
       golden output.
-- [ ] **Translations** (M). `lang_*` tables and the `xl()` lookup
-      semantics.
+- [~] **Translations** (M). `lang_*` tables and the `xl()` lookup
+      semantics. 2026-12-06: `xl`, `xlCleanup` (PHP golden), the `xl_*`
+      wrappers, and the direction (`spec/translation`, `TR13.1`–`TR13.5`).
+      Served by `/auth/translations` with a web `translator` (`TR13.6`,
+      `TR13.7`), the sign-in menu and the language kept in the session
+      (`TR13.8`–`TR13.10`), and every page translated, with its direction
+      (`TR13.11`, browser test). Next: a user's own language setting.
 - [ ] **Cut-over** (L). Backup and restore, upgrade path, rollback, and
       performance against PHP OpenEMR on the same hardware, published with
       the method.

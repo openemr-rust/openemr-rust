@@ -1,0 +1,602 @@
+//! The SMART scope grammar (`AC4.150`–`AC4.156`), as OpenEMR 8.6.0's
+//! `ScopeEntity`, `ScopePermissionObject` and `ResourceScopeEntityList`
+//! read scopes.
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// Contexts that may be written with `:` (`api:oemr`).
+const COLON_CONTEXTS: [&str; 2] = ["api", "site"];
+
+/// Contexts whose scopes carry permissions on a resource.
+const PERMISSION_CONTEXTS: [&str; 3] = ["patient", "user", "system"];
+
+/// Why a scope is invalid; the messages are OpenEMR's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScopeError {
+    /// The scope does not match the grammar.
+    Format(String),
+    /// A context other than `api` or `site` written with `:`.
+    Colon {
+        /// The scope.
+        scope: String,
+        /// Its context.
+        context: String,
+    },
+    /// The permission is not `read`, `write` or ordered `cruds` letters.
+    Permission(String),
+}
+
+impl fmt::Display for ScopeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Format(scope) => write!(f, "Invalid scope format: {scope}"),
+            Self::Colon { scope, context } => write!(
+                f,
+                "Scope '{scope}' uses the colon delimiter for context '{context}'; use the slash form ('{context}/...') instead."
+            ),
+            Self::Permission(permission) => write!(f, "Invalid permission string: {permission}"),
+        }
+    }
+}
+
+impl std::error::Error for ScopeError {}
+
+/// A constraint's value, as PHP's `parse_str` leaves it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConstraintValue {
+    /// `name=value`.
+    One(String),
+    /// `name[]=a&name[]=b`.
+    List(Vec<String>),
+    /// Anything nested (`name[key]=…`), which never compares the same.
+    Other,
+}
+
+/// A permission's constraints, by name (`AC4.153`).
+pub type Constraints = BTreeMap<String, ConstraintValue>;
+
+/// The permissions a scope holds (`AC4.152`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)]
+pub struct Permissions {
+    /// `c`.
+    pub create: bool,
+    /// `r`.
+    pub read: bool,
+    /// `u`.
+    pub update: bool,
+    /// `d`.
+    pub delete: bool,
+    /// `s`.
+    pub search: bool,
+    /// SMART 1 `read`.
+    pub v1_read: bool,
+    /// SMART 1 `write`.
+    pub v1_write: bool,
+}
+
+impl Permissions {
+    /// Whether any of create, read, update, delete or search is held.
+    #[must_use]
+    pub fn any(&self) -> bool {
+        self.create || self.read || self.update || self.delete || self.search
+    }
+}
+
+/// A parsed scope.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Scope {
+    identifier: String,
+    context: String,
+    resource: Option<String>,
+    operation: Option<String>,
+    permissions: Permissions,
+    constraints: Constraints,
+}
+
+/// PHP's `empty()` on a string.
+fn php_empty(s: &str) -> bool {
+    s.is_empty() || s == "0"
+}
+
+fn is_context_char(c: char) -> bool {
+    c.is_ascii_alphabetic() || c == '_'
+}
+
+fn is_resource_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '*' | '_' | '-')
+}
+
+impl Scope {
+    /// Parse `scope` (`AC4.150`).
+    ///
+    /// # Errors
+    ///
+    /// A [`ScopeError`] with OpenEMR's message.
+    pub fn parse(scope: &str) -> Result<Self, ScopeError> {
+        let format = || ScopeError::Format(scope.to_owned());
+        let context_len = scope.find(|c| !is_context_char(c)).unwrap_or(scope.len());
+        if context_len == 0 {
+            return Err(format());
+        }
+        let context = &scope[..context_len];
+        let mut rest = &scope[context_len..];
+        if let Some(after) = rest.strip_prefix(':')
+            && after.starts_with(is_resource_char)
+            && !COLON_CONTEXTS.contains(&context)
+        {
+            return Err(ScopeError::Colon {
+                scope: scope.to_owned(),
+                context: context.to_owned(),
+            });
+        }
+        let mut resource = None;
+        let mut part = "";
+        if let Some(after) = rest.strip_prefix('/').or_else(|| rest.strip_prefix(':')) {
+            let len = after.find(|c| !is_resource_char(c)).unwrap_or(after.len());
+            if len == 0 {
+                return Err(format());
+            }
+            resource = Some(after[..len].to_owned());
+            rest = &after[len..];
+            if let Some(after) = rest.strip_prefix('.') {
+                let len = after.find('?').unwrap_or(after.len());
+                if len == 0 {
+                    return Err(format());
+                }
+                part = &after[..len];
+                rest = &after[len..];
+            }
+        }
+        let query = match rest.strip_prefix('?') {
+            Some(query) => {
+                // PHP's preg_match gives a group that did not match as ""
+                // when a later group did: here, the query.
+                resource.get_or_insert_with(String::new);
+                query
+            }
+            None if rest.is_empty() => "",
+            None => return Err(format()),
+        };
+        let mut parsed = Self {
+            identifier: scope.to_owned(),
+            context: context.to_owned(),
+            resource,
+            operation: None,
+            permissions: Permissions::default(),
+            constraints: Constraints::new(),
+        };
+        if part.contains('$') {
+            parsed.operation = Some(part.to_owned());
+        } else if !php_empty(part) {
+            let query = if php_empty(query) { "" } else { query };
+            (parsed.permissions, parsed.constraints) = permissions(part, query)?;
+        }
+        Ok(parsed)
+    }
+
+    /// The scope as written.
+    #[must_use]
+    pub fn identifier(&self) -> &str {
+        &self.identifier
+    }
+
+    /// Its context.
+    #[must_use]
+    pub fn context(&self) -> &str {
+        &self.context
+    }
+
+    /// Its resource.
+    #[must_use]
+    pub fn resource(&self) -> Option<&str> {
+        self.resource.as_deref()
+    }
+
+    /// Its operation.
+    #[must_use]
+    pub fn operation(&self) -> Option<&str> {
+        self.operation.as_deref()
+    }
+
+    /// Its permissions.
+    #[must_use]
+    pub fn permissions(&self) -> Permissions {
+        self.permissions
+    }
+
+    /// Its constraints.
+    #[must_use]
+    pub fn constraints(&self) -> &Constraints {
+        &self.constraints
+    }
+
+    /// The lookup key (`AC4.154`).
+    #[must_use]
+    pub fn lookup_key(&self) -> String {
+        match self.resource.as_deref().filter(|r| !php_empty(r)) {
+            Some(resource) if !php_empty(&self.context) => format!("{}/{resource}", self.context),
+            _ if !php_empty(&self.context) => self.context.clone(),
+            _ => self.identifier.clone(),
+        }
+    }
+
+    /// Whether it is a resource permission scope (`AC4.154`).
+    #[must_use]
+    pub fn is_resource_permission(&self) -> bool {
+        PERMISSION_CONTEXTS.contains(&self.context.as_str())
+            && self.resource.as_deref().is_some_and(|r| !r.is_empty())
+            && self.operation.as_deref().is_none_or(str::is_empty)
+    }
+
+    /// Whether this scope contains `other` (`AC4.155`).
+    #[must_use]
+    pub fn contains(&self, other: &Self) -> bool {
+        if self.identifier == other.identifier {
+            return true;
+        }
+        if self.context != other.context
+            || self.resource != other.resource
+            || self.operation != other.operation
+        {
+            return false;
+        }
+        let (mine, theirs) = (self.permissions, other.permissions);
+        (!theirs.v1_read || mine.v1_read)
+            && (!theirs.v1_write || mine.v1_write)
+            && (!theirs.read || mine.read)
+            && (!theirs.create || mine.create)
+            && (!theirs.update || mine.update)
+            && (!theirs.delete || mine.delete)
+            && (!theirs.search || mine.search)
+    }
+
+    /// Whether the two have the same constraints (`AC4.153`).
+    #[must_use]
+    pub fn same_constraints(&self, other: &Self) -> bool {
+        match (normalize(&self.constraints), normalize(&other.constraints)) {
+            (Some(a), Some(b)) => a == b,
+            _ => false,
+        }
+    }
+}
+
+fn normalize(constraints: &Constraints) -> Option<BTreeMap<&str, Vec<&str>>> {
+    let mut out = BTreeMap::new();
+    for (name, value) in constraints {
+        let mut values: Vec<&str> = match value {
+            ConstraintValue::One(one) => vec![one.as_str()],
+            ConstraintValue::List(list) => list.iter().map(String::as_str).collect(),
+            ConstraintValue::Other => return None,
+        };
+        values.sort_unstable();
+        out.insert(name.as_str(), values);
+    }
+    Some(out)
+}
+
+/// `ScopePermissionObject::createFromString` (`AC4.152`).
+fn permissions(permission: &str, query: &str) -> Result<(Permissions, Constraints), ScopeError> {
+    let whole = || {
+        if query.is_empty() {
+            permission.to_owned()
+        } else {
+            format!("{permission}?{query}")
+        }
+    };
+    if query.is_empty() && permission == "read" {
+        return Ok((
+            Permissions {
+                read: true,
+                search: true,
+                v1_read: true,
+                ..Permissions::default()
+            },
+            Constraints::new(),
+        ));
+    }
+    if query.is_empty() && permission == "write" {
+        return Ok((
+            Permissions {
+                create: true,
+                update: true,
+                delete: true,
+                v1_write: true,
+                ..Permissions::default()
+            },
+            Constraints::new(),
+        ));
+    }
+    if !is_ordered_cruds(permission) {
+        return Err(ScopeError::Permission(whole()));
+    }
+    let has = |c| permission.contains(c);
+    let mut p = Permissions {
+        create: has('c'),
+        read: has('r'),
+        update: has('u'),
+        delete: has('d'),
+        search: has('s'),
+        ..Permissions::default()
+    };
+    p.v1_write = p.create && p.update && p.delete;
+    p.v1_read = p.read && p.search;
+    Ok((p, parse_str(query)))
+}
+
+/// Letters of `cruds`, each at most once, in that order (empty passes, as
+/// in OpenEMR; an empty permission never reaches here).
+fn is_ordered_cruds(input: &str) -> bool {
+    let mut last = None;
+    for c in input.chars() {
+        let Some(pos) = "cruds".find(c) else {
+            return false;
+        };
+        if last.is_some_and(|l| pos <= l) {
+            return false;
+        }
+        last = Some(pos);
+    }
+    true
+}
+
+/// PHP's `urldecode`: `+` is a space, `%XX` a byte.
+fn url_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < bytes.len() => {
+                let hex = |b: u8| (b as char).to_digit(16);
+                match (hex(bytes[i + 1]), hex(bytes[i + 2])) {
+                    (Some(h), Some(l)) => {
+                        out.push(u8::try_from(h * 16 + l).unwrap_or(b'?'));
+                        i += 2;
+                    }
+                    _ => out.push(b'%'),
+                }
+            }
+            b => out.push(b),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// PHP's `parse_str` as far as constraints need it (`AC4.153`).
+#[must_use]
+pub fn parse_str(query: &str) -> Constraints {
+    let mut out = Constraints::new();
+    for pair in query.split('&').filter(|p| !p.is_empty()) {
+        let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+        let name = url_decode(name);
+        let value = url_decode(value);
+        let (base, brackets) = match name.find('[') {
+            Some(i) if i > 0 && name[i..].contains(']') => (&name[..i], Some(&name[i..])),
+            _ => (name.as_str(), None),
+        };
+        if base.is_empty() {
+            continue;
+        }
+        let base: String = base
+            .chars()
+            .map(|c| if c == '.' || c == ' ' { '_' } else { c })
+            .collect();
+        match brackets {
+            None => {
+                out.insert(base, ConstraintValue::One(value));
+            }
+            Some("[]") => match out.get_mut(&base) {
+                Some(ConstraintValue::List(list)) => list.push(value),
+                Some(other) => *other = ConstraintValue::Other,
+                None => {
+                    out.insert(base, ConstraintValue::List(vec![value]));
+                }
+            },
+            Some(_) => {
+                out.insert(base, ConstraintValue::Other);
+            }
+        }
+    }
+    out
+}
+
+/// `ScopeEntity::scopeListHasContext`: whether any whitespace-separated
+/// scope of `list` parses with `context`.
+#[must_use]
+pub fn list_has_context(list: &str, context: &str) -> bool {
+    list.split_whitespace()
+        .filter_map(|s| Scope::parse(s).ok())
+        .any(|s| s.context == context)
+}
+
+/// A group of scopes with one lookup key (`ResourceScopeEntityList`).
+#[derive(Debug, Clone, Default)]
+pub struct Group(Vec<Scope>);
+
+impl Group {
+    /// Whether one of the group contains `scope` (`AC4.155`).
+    #[must_use]
+    pub fn contains(&self, scope: &Scope) -> bool {
+        self.0.iter().any(|s| s.contains(scope))
+    }
+
+    /// Whether the group grants `candidate` (`AC4.156`).
+    #[must_use]
+    pub fn grants(&self, candidate: &Scope) -> bool {
+        if !candidate.is_resource_permission() {
+            return self.contains(candidate);
+        }
+        let wanted = candidate.permissions;
+        if !candidate.constraints.is_empty() && (wanted.create || wanted.update || wanted.delete) {
+            return false;
+        }
+        let mut held = Permissions::default();
+        for item in &self.0 {
+            if !item.is_resource_permission()
+                || item.context != candidate.context
+                || item.resource != candidate.resource
+                || (!item.constraints.is_empty() && !item.same_constraints(candidate))
+            {
+                continue;
+            }
+            held.create |= item.permissions.create;
+            held.read |= item.permissions.read;
+            held.update |= item.permissions.update;
+            held.delete |= item.permissions.delete;
+            held.search |= item.permissions.search;
+        }
+        wanted.any()
+            && (!wanted.create || held.create)
+            && (!wanted.read || held.read)
+            && (!wanted.update || held.update)
+            && (!wanted.delete || held.delete)
+            && (!wanted.search || held.search)
+    }
+}
+
+/// Scopes grouped by lookup key (`ScopeValidatorFactory::buildScopeValidatorArray`).
+#[derive(Debug, Clone, Default)]
+pub struct Groups(BTreeMap<String, Group>);
+
+impl Groups {
+    /// Group `scopes`; one that does not parse is left out.
+    #[must_use]
+    pub fn new<'a>(scopes: impl IntoIterator<Item = &'a str>) -> Self {
+        let mut groups: BTreeMap<String, Group> = BTreeMap::new();
+        for scope in scopes.into_iter().filter_map(|s| Scope::parse(s).ok()) {
+            groups.entry(scope.lookup_key()).or_default().0.push(scope);
+        }
+        Self(groups)
+    }
+
+    /// Whether the group of `scope`'s lookup key grants it (`AC4.158`).
+    #[must_use]
+    pub fn grants(&self, scope: &Scope) -> bool {
+        self.0
+            .get(&scope.lookup_key())
+            .is_some_and(|g| g.grants(scope))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scope(s: &str) -> Scope {
+        Scope::parse(s).expect(s)
+    }
+
+    #[test]
+    fn the_parts_are_read() {
+        let s = scope("patient/Observation.rs?category=http://x|laboratory");
+        assert_eq!(s.context(), "patient");
+        assert_eq!(s.resource(), Some("Observation"));
+        assert!(s.permissions().read && s.permissions().search && s.permissions().v1_read);
+        assert_eq!(
+            s.constraints().get("category"),
+            Some(&ConstraintValue::One("http://x|laboratory".to_owned()))
+        );
+        assert_eq!(s.lookup_key(), "patient/Observation");
+        assert!(s.is_resource_permission());
+
+        let op = scope("system/*.$export");
+        assert_eq!(op.operation(), Some("$export"));
+        assert!(!op.is_resource_permission());
+        assert_eq!(scope("api:oemr").lookup_key(), "api/oemr");
+        assert_eq!(scope("openid").lookup_key(), "openid");
+        assert_eq!(scope("launch/patient").lookup_key(), "launch/patient");
+        let write = scope("user/Patient.write").permissions();
+        assert!(write.create && write.update && write.delete && write.v1_write && !write.read);
+    }
+
+    #[test]
+    fn bad_scopes_are_refused_with_openemrs_messages() {
+        assert_eq!(
+            Scope::parse("patient:Patient.read")
+                .unwrap_err()
+                .to_string(),
+            "Scope 'patient:Patient.read' uses the colon delimiter for context 'patient'; use the slash form ('patient/...') instead."
+        );
+        assert_eq!(
+            Scope::parse("patient/Patient.rc").unwrap_err().to_string(),
+            "Invalid permission string: rc"
+        );
+        assert_eq!(
+            Scope::parse("patient/Patient.rr").unwrap_err(),
+            ScopeError::Permission("rr".to_owned())
+        );
+        assert_eq!(
+            Scope::parse("read?x=1").map(|s| s.context().to_owned()),
+            Ok("read".to_owned()),
+            "a bare context with a query parses"
+        );
+        assert!(matches!(Scope::parse("9abc"), Err(ScopeError::Format(_))));
+        assert!(matches!(
+            Scope::parse("user/Patient!"),
+            Err(ScopeError::Format(_))
+        ));
+        assert!(matches!(
+            Scope::parse("user/Patient.read?x=1"),
+            Err(ScopeError::Permission(_))
+        ));
+    }
+
+    #[test]
+    fn containment_ignores_constraints() {
+        assert!(scope("user/Patient.cruds").contains(&scope("user/Patient.rs")));
+        assert!(
+            scope("user/Patient.rs").contains(&scope("user/Patient.read")),
+            "rs is SMART 1 read"
+        );
+        assert!(!scope("user/Patient.r").contains(&scope("user/Patient.read")));
+        assert!(scope("user/Patient.rs").contains(&scope("user/Patient.rs?category=a")));
+    }
+
+    #[test]
+    fn groups_grant_by_adding_permissions_and_matching_constraints() {
+        let groups = Groups::new(["patient/Observation.r", "patient/Observation.s"]);
+        assert!(groups.grants(&scope("patient/Observation.rs")));
+        assert!(!groups.grants(&scope("patient/Observation.c")));
+
+        let constrained = Groups::new(["user/Condition.rs?category=a|b"]);
+        assert!(constrained.grants(&scope("user/Condition.rs?category=a|b")));
+        assert!(!constrained.grants(&scope("user/Condition.rs")));
+        assert!(!constrained.grants(&scope("user/Condition.rs?category=a|c")));
+
+        let open = Groups::new(["user/Condition.cruds"]);
+        assert!(open.grants(&scope("user/Condition.rs?category=a|c")));
+        assert!(
+            !open.grants(&scope("user/Condition.c?category=a|c")),
+            "constrained writes never"
+        );
+
+        let known = Groups::new(
+            crate::oauth::server_scopes(false)
+                .iter()
+                .map(String::as_str),
+        );
+        assert!(known.grants(&scope("patient/Observation.r")));
+        assert!(known.grants(&scope("openid")));
+        assert!(known.grants(&scope("api:oemr")));
+        assert!(!known.grants(&scope("system/Patient.read")));
+        assert!(!known.grants(&scope("patient/Patient.cu")), "AC4.162");
+    }
+
+    #[test]
+    fn parse_str_reads_as_php_does() {
+        let c = parse_str("a.b=1&a.b=2&l[]=x&l[]=y&n[k]=v&s=%41+b");
+        assert_eq!(c.get("a_b"), Some(&ConstraintValue::One("2".to_owned())));
+        assert_eq!(
+            c.get("l"),
+            Some(&ConstraintValue::List(vec!["x".to_owned(), "y".to_owned()]))
+        );
+        assert_eq!(c.get("n"), Some(&ConstraintValue::Other));
+        assert_eq!(c.get("s"), Some(&ConstraintValue::One("A b".to_owned())));
+        assert!(list_has_context("openid  system/*.$export", "system"));
+        assert!(!list_has_context("openid patient/x.rs", "user"));
+    }
+}

@@ -1,0 +1,249 @@
+[
+ {
+  "event": "patient-record-select",
+  "category": "Patient Demographics",
+  "comments": "SELECT * FROM patient_data WHERE pid = ? ('7')",
+  "patient_id": 7,
+  "success": 1
+ },
+ {
+  "event": "patient-record-select",
+  "category": "Patient Demographics",
+  "comments": "select fname from patient_data where pid=? ('7')",
+  "patient_id": 12,
+  "success": 1
+ },
+ {
+  "event": "patient-record-update",
+  "category": "Patient Demographics",
+  "comments": "UPDATE patient_data SET fname = ? WHERE pid = ? ('Ann','')",
+  "patient_id": 5,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Problem List",
+  "comments": "INSERT INTO lists (type, title, pid) VALUES ('medical_problem', 'Asthma', 3)",
+  "patient_id": 3,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Allergy",
+  "comments": "INSERT INTO lists (type, title) VALUES (?, ?) ('allergy','Peanut')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-update",
+  "category": "Medication",
+  "comments": "UPDATE lists SET type = 'medication' WHERE id = 4",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Billing",
+  "comments": "insert into form_vitals (bps) values (120)",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Billing",
+  "comments": "INSERT INTO form_soap (subjective) VALUES ('x')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Encounter Form",
+  "comments": "INSERT INTO forms (form_name) VALUES ('Vitals')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-delete",
+  "category": "Billing",
+  "comments": "DELETE FROM billing WHERE id = 1",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "order-replace",
+  "category": "Medication",
+  "comments": "REPLACE INTO prescriptions (id, drug) VALUES (1, 'x')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "security-administration-update",
+  "category": "Security",
+  "comments": "UPDATE users SET fname = 'x' WHERE id = 1",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "security-administration-update",
+  "category": "Security",
+  "comments": "UPDATE users_secure SET password = ? WHERE id = ? ('h','1')",
+  "patient_id": 0,
+  "success": 1
+ },
+ null,
+ {
+  "event": "security-administration-update",
+  "category": "Security",
+  "comments": "UPDATE users SET fname = 'x' WHERE id = 1",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "scheduling-insert",
+  "category": "Scheduling",
+  "comments": "INSERT INTO openemr_postcalendar_events (pc_title) VALUES ('Visit')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "lab-order-insert",
+  "category": "Lab Order",
+  "comments": "INSERT INTO procedure_order (patient_id) VALUES (1)",
+  "patient_id": 0,
+  "success": 1
+ },
+ null,
+ {
+  "event": "lab-results-insert",
+  "category": "Lab Result",
+  "comments": "INSERT INTO procedure_result (result) VALUES ('5')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Referral",
+  "comments": "INSERT INTO transactions (title) VALUES ('LBTref')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "patient-record",
+  "comments": "INSERT INTO transactions (title) VALUES ('Other')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Clinical Mail",
+  "comments": "INSERT INTO pnotes (body) VALUES ('hi')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "other-update",
+  "category": "other",
+  "comments": "UPDATE globals SET gl_value = '1' WHERE gl_name = 'x'",
+  "patient_id": 0,
+  "success": 1
+ },
+ null,
+ null,
+ null,
+ null,
+ null,
+ null,
+ null,
+ null,
+ null,
+ null,
+ null,
+ null,
+ {
+  "event": "patient-record-update",
+  "category": "Patient Demographics",
+  "comments": "UPDATE patient_data SET fname = 'x'",
+  "patient_id": 0,
+  "success": 1
+ },
+ null,
+ null,
+ {
+  "event": "patient-record-select",
+  "category": "Patient Demographics",
+  "comments": "SELECT * FROM patient_data WHERE pid = 1",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-update",
+  "category": "Patient Demographics",
+  "comments": "UPDATE patient_data SET fname = 'x'",
+  "patient_id": 0,
+  "success": 0
+ },
+ {
+  "event": "patient-record-update",
+  "category": "Patient Demographics",
+  "comments": "UPDATE patient_data\nSET fname = 'x'\nWHERE pid = 1 ('1','','1.5','0')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-select",
+  "category": "Billing",
+  "comments": "SELECT p.fname, f.id FROM patient_data p JOIN form_encounter f ON f.pid = p.pid WHERE p.pid = 1",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "security-administration-select",
+  "category": "Security",
+  "comments": "SELECT * FROM insurance_companies WHERE name = 'patient_data'",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "other-update",
+  "category": "other",
+  "comments": "UPDATE x SET y = (SELECT 1 FROM patient_data)",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-select",
+  "category": "Patient Demographics",
+  "comments": "WITH t AS (SELECT 1) UPDATE patient_data SET fname = 'x'",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Patient Demographics",
+  "comments": "INSERT INTO employer_data (name) VALUES ('Acme')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-insert",
+  "category": "Amendments",
+  "comments": "INSERT INTO amendments (amendment_desc) VALUES ('x')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "security-administration-insert",
+  "category": "Security",
+  "comments": "INSERT INTO facility (name) VALUES ('x')",
+  "patient_id": 0,
+  "success": 1
+ },
+ {
+  "event": "patient-record-delete",
+  "category": "patient-record",
+  "comments": "delete from lists where id = 9",
+  "patient_id": 0,
+  "success": 1
+ }
+]

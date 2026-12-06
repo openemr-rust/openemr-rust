@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT mfa_fail_counter FROM users_secure WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mfa_fail_counter",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "mfa_fail_counter"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "0ce83c55f84828d7d883a7fa04f7cb86c08b8fbf6f18fb8f279103e4b6421933"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users (id, username, password, authorized, lname, fname, facility_id, calendar, cal_ui)\n         VALUES (1, $1, 'NoLongerUsed', 1, $2, $3, 3, 1, 3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Varchar",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be858648da269d03e9c9fbe5519cbd35e3a7243f0c5f9b39aaf8665c4a932d5a"
+}

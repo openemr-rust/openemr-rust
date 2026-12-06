@@ -30,8 +30,27 @@ async fn main() -> Result<()> {
     let web_dir = openemr_server::web_dir_from(&|name| std::env::var_os(name))
         .map_err(|message| axa::Error::string(&message))?;
 
+    let idle = openemr_server::auth::idle_seconds(&db).await?;
+    let options = openemr_server::auth::session_options(
+        &|name| std::env::var(name).ok(),
+        environment.is_production_like(),
+        idle,
+    )
+    .map_err(|message| axa::Error::string(&message))?;
+    let site_dir = std::env::var_os(openemr_server::auth::SITE_DIR_VAR).map_or_else(
+        || std::path::PathBuf::from("sites/default"),
+        std::path::PathBuf::from,
+    );
+    let site = openemr_db::site_keys::SiteKeys::new(&site_dir);
+    tokio::spawn(openemr_server::mail::every(
+        db.clone(),
+        site.clone(),
+        openemr_server::mail::INTERVAL,
+    ));
+    let sessions = openemr_server::auth::store(db.clone(), options, site).await?;
+
     let server_config = config.server.clone();
     let ctx = AppContext::new(environment, db, config);
-    let router = openemr_server::router(ctx, web_dir.as_deref())?;
+    let router = openemr_server::router(ctx, web_dir.as_deref(), Some(&sessions))?;
     server::serve(router, &server_config).await
 }

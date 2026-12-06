@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE login_mfa_registrations SET var1 = $1 WHERE user_id = $2 AND method = 'TOTP' AND name = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3588583e11c00553b4f0dbb8d88c00117182b4985d382b428bd775779e7cf544"
+}

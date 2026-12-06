@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO log (date, event, category, \"user\", groupname, comments, user_notes, patient_id,\n                            success, crt_user, log_from, menu_item_id, ccda_doc_id)\n           VALUES ($1::text::timestamp, $2, $3, $4, $5, $6, $7, $8, $9, '', $10, $11, $12)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "log",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Text",
+        "Text",
+        "Int8",
+        "Int2",
+        "Varchar",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b2ef3be67534ce3c9ae1c9035f1ddb2b218b9a43cc12fba09a67eed0658c07cc"
+}

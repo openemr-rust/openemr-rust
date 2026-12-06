@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users_secure SET last_challenge_response = LOCALTIMESTAMP(0) WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8972e440117d749e8a8716937196043f79464437405f7977f073af26b736c8f1"
+}

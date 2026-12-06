@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ll.lang_id,\n                  CASE WHEN length(ld.definition) > 0 THEN ld.definition\n                       ELSE ll.lang_description END AS label,\n                  ll.lang_description AS description\n           FROM lang_languages ll\n           LEFT JOIN lang_constants lc ON lc.constant_name = ll.lang_description\n           LEFT JOIN lang_definitions ld ON ld.cons_id = lc.cons_id AND ld.lang_id = $1\n           ORDER BY (CASE WHEN length(ld.definition) > 0 THEN ld.definition\n                          ELSE ll.lang_description END) COLLATE openemr_ci, ll.lang_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lang_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lang_languages",
+            "name": "lang_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "label",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "lang_languages",
+            "name": "lang_description"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      true
+    ]
+  },
+  "hash": "39324732c9979f4c42a9aca748386f05288d6005b43afb03c0c999d8a27c66e1"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT aco_spec FROM registry WHERE directory = $1 ORDER BY id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "aco_spec",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "registry",
+            "name": "aco_spec"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d9ec8627f1fccbd79352d1215d253655840d16f03d395635f22dc3dbc28f7d47"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ip_tracking SET ip_auto_block_emailed = 1 WHERE ip_string = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "10a08e4647fb8c9a2a8fe031b713ddd8af7a41d58e87abc9dab61e81d7ad5889"
+}

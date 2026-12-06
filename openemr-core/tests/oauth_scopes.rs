@@ -1,0 +1,165 @@
+//! The server's scope list (`AC4.157`) against OpenEMR 8.6.0's
+//! `ServerScopeListEntity.php` (`openemr-schema/upstream`).
+
+use openemr_core::oauth;
+
+const PHP: &str = include_str!("../../openemr-schema/upstream/ServerScopeListEntity.php");
+
+/// The text from `start` (searched after `after`) to the next `end`.
+fn block<'a>(after: &str, start: &str, end: &str) -> &'a str {
+    let from = PHP.find(after).unwrap_or_else(|| panic!("{after}"));
+    let rest = &PHP[from..];
+    let open = rest.find(start).unwrap_or_else(|| panic!("{start}")) + start.len();
+    let body = &rest[open..];
+    &body[..body.find(end).unwrap_or_else(|| panic!("{end}"))]
+}
+
+/// Every quoted literal, single or double, in order, outside comment
+/// lines.
+fn literals(text: &str) -> Vec<String> {
+    let code: String = text
+        .lines()
+        .filter(|line| {
+            let line = line.trim_start();
+            !(line.starts_with("//") || line.starts_with('*') || line.starts_with("/*"))
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut out = Vec::new();
+    let mut chars = code.chars();
+    while let Some(c) = chars.next() {
+        if c == '\'' || c == '"' {
+            out.push(chars.by_ref().take_while(|&d| d != c).collect());
+        }
+    }
+    out
+}
+
+fn same(rust: &[&str], php: &[String], what: &str) {
+    let rust: Vec<String> = rust.iter().map(|s| (*s).to_owned()).collect();
+    assert_eq!(rust, php, "{what}");
+}
+
+#[test]
+fn the_fixed_lists_match_openemr() {
+    same(
+        &oauth::OPENID_CONNECT,
+        &literals(block("getOpenIDConnectScopes", "return [", "];")),
+        "OpenID Connect",
+    );
+    same(
+        &oauth::REQUIRED_SMART,
+        &literals(block(
+            "requiredSmartOnFhirScopes",
+            "$requiredSmart = [",
+            "];",
+        )),
+        "required SMART",
+    );
+    let system: Vec<String> = literals(block(
+        "requiredSmartOnFhirScopes",
+        "systemScopesEnabled) {",
+        "}",
+    ))
+    .into_iter()
+    .collect();
+    same(
+        &oauth::REQUIRED_SMART_SYSTEM,
+        &system,
+        "required SMART system",
+    );
+    same(
+        &oauth::FHIR_V1_READ,
+        &literals(block(
+            "fhirResourceScopesV1",
+            "$fhirReadResources = [",
+            "];",
+        )),
+        "FHIR v1 read",
+    );
+    same(
+        &oauth::FHIR_V1_WRITE,
+        &literals(block(
+            "fhirResourceScopesV1",
+            "$fhirWriteResources = [",
+            "];",
+        )),
+        "FHIR v1 write",
+    );
+    same(
+        &oauth::FHIR_V2_READ,
+        &literals(block("fhirResourceScopesV2", "$resources = [", "];")),
+        "FHIR v2 read",
+    );
+    same(
+        &oauth::FHIR_V2_WRITE,
+        &literals(block("fhirResourceScopesV2", "$writeResources = [", "];")),
+        "FHIR v2 write",
+    );
+    same(
+        &oauth::API_V1,
+        &literals(block("function apiScopes", "$this->v1ApiScopes = [", "];")),
+        "API v1",
+    );
+}
+
+#[test]
+fn the_category_constraints_match_openemr() {
+    let php = literals(block(
+        "fhirResourceScopesV2",
+        "$restrictedScopes = [",
+        "            ];",
+    ));
+    let rust: Vec<String> = oauth::FHIR_V2_CATEGORIES
+        .iter()
+        .flat_map(|(resource, list)| {
+            std::iter::once((*resource).to_owned()).chain(list.iter().map(|s| (*s).to_owned()))
+        })
+        .collect();
+    assert_eq!(rust, php);
+}
+
+/// `'name' => ['c','r']` pairs, the letters joined.
+fn resources(text: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut lines = text.lines().filter(|l| l.contains("=>"));
+    for line in lines.by_ref() {
+        let parts = literals(line);
+        let (name, letters) = parts.split_first().expect("a resource");
+        out.push((name.clone(), letters.concat()));
+    }
+    assert!(!out.is_empty(), "no resources found");
+    out
+}
+
+#[test]
+fn the_api_v2_resources_and_operations_match_openemr() {
+    let user = resources(block("getV2ApiScopes", "$userResources = [", "];"));
+    let rust: Vec<(String, String)> = oauth::API_V2_USER
+        .iter()
+        .map(|(r, l)| ((*r).to_owned(), (*l).to_owned()))
+        .collect();
+    assert_eq!(rust, user, "user resources");
+    let patient = resources(block("getV2ApiScopes", "$patientResources = [", "];"));
+    let rust: Vec<(String, String)> = oauth::API_V2_PATIENT
+        .iter()
+        .map(|(r, l)| ((*r).to_owned(), (*l).to_owned()))
+        .collect();
+    assert_eq!(rust, patient, "patient resources");
+    let operations: Vec<String> =
+        block("getV2ApiScopes", "$userResources = [", "$patientResources")
+            .lines()
+            .filter(|l| l.contains("$scopes[] = '"))
+            .flat_map(literals)
+            .collect();
+    same(&oauth::API_V2_OPERATIONS, &operations, "operations");
+}
+
+#[test]
+fn the_merge_order_matches_openemr() {
+    let order = block("getAllSupportedScopesList", "array_merge(", ");");
+    assert_eq!(
+        order,
+        "$oidcScopes, $requiredSmartScopes, $resourceV1Scopes, $resourceV2Scopes, $standardApiScopes, $standardApiScopesV2"
+    );
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT mfa_login_fail_counter FROM ip_tracking WHERE ip_string = '192.0.2.77'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mfa_login_fail_counter",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ip_tracking",
+            "name": "mfa_login_fail_counter"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "d1f9948929a1ac17e53e9117ebb5daa46b45d8d940ce9f118249195488ea1d6f"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE email_queue SET sent = 0, datetime_sent = NULL, error = 1, error_message = $2,\n           datetime_error = date_trunc('second', localtimestamp) WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4aa096f124a97ec437db05d3d5f5043e2d47a1f425b72bdc6bc9598850e5b895"
+}

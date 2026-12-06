@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT aco_spec FROM openemr_postcalendar_categories WHERE pc_catid = $1 LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "aco_spec",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "openemr_postcalendar_categories",
+            "name": "aco_spec"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b9ae048a0941ea4883e94e93d9a61d6c163201074a04af063fa2f3bc5b837758"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO session_tracker (uuid, created, last_updated)\n         VALUES ($1, date_trunc('second', now()), date_trunc('second', now()))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "770dca2132e0d64e2e1f0e9b7f95fe4ce06672e55f2ec60ccf27f16907d8218d"
+}

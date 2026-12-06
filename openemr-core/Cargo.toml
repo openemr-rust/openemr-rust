@@ -10,5 +10,9 @@ publish.workspace = true
 # No dependencies, by rule: W0.15.
 [dependencies]
 
+# Tests only: reading the parity fixtures.
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users_secure SET total_login_fail_counter = total_login_fail_counter + 1,\n                     login_fail_counter = CASE WHEN $2::int8 > 0 AND trunc(EXTRACT(EPOCH FROM (LOCALTIMESTAMP(0) - last_login_fail)))::int8 > $2::int8\n                                          THEN 1 ELSE login_fail_counter + 1 END,\n                     auto_block_emailed = CASE WHEN $2::int8 > 0 AND trunc(EXTRACT(EPOCH FROM (LOCALTIMESTAMP(0) - last_login_fail)))::int8 > $2::int8\n                                          THEN 0 ELSE auto_block_emailed END,\n                     last_login_fail = LOCALTIMESTAMP(0)\n                   WHERE username = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0f53b25fd3a64b65ec1ad7dcaff3d92881595aca52695b8b7cd860e4b0d9ddb0"
+}

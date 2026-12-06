@@ -1,3 +1,6 @@
 node_modules/
 .svelte-kit/
 build/
+# Playwright output (AC4.66).
+/test-results/
+/playwright-report/

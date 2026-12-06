@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ip_login_fail_counter, ip_auto_block_emailed, ip_force_block, ip_no_prevent_timing_attack,\n                  trunc(EXTRACT(EPOCH FROM (LOCALTIMESTAMP(0) - ip_last_login_fail)))::int8 AS seconds\n           FROM ip_tracking WHERE ip_string = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ip_login_fail_counter",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ip_tracking",
+            "name": "ip_login_fail_counter"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ip_auto_block_emailed",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ip_tracking",
+            "name": "ip_auto_block_emailed"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "ip_force_block",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ip_tracking",
+            "name": "ip_force_block"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "ip_no_prevent_timing_attack",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ip_tracking",
+            "name": "ip_no_prevent_timing_attack"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "seconds",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "fd235a4a4bdaba7a051a805e4c2704f6beda38cbdc1326c9d3f6fc5586e7b433"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT last_used_step FROM login_mfa_registrations WHERE user_id = $1 AND name = 'phone'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last_used_step",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "login_mfa_registrations",
+            "name": "last_used_step"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "481df085078062171ce8a6adab1059ff27a3b66dd5fa7a8cde521dfb8617f4b1"
+}

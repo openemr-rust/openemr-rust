@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE login_mfa_registrations SET var1 = $1 WHERE user_id = $2 AND method = 'U2F' AND name = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3f0d4cb8e2b3ccadbc0a03829648bda27a6f56d0651598fba1c4fc859ce4656f"
+}

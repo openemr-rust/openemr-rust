@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO log_comment_encrypt (log_id, encrypt, checksum, checksum_api, version) VALUES ($1, 'No', $2, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text",
+        "Text",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "48a6f219638a7f3a8199fbc93994daf8e83bd53958ab0925b1ae74d597ef2d99"
+}

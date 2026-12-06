@@ -30,6 +30,13 @@ migrations, and serving the user interface. Multi-site layout is still open
   does not quote the connection string. This is stricter than Axa, which
   accepts `require` and `verify-ca`; neither verifies the host name
   (audit `W-02`).
+- **OS1.10** With `sslmode=verify-full` the service MUST reach a server
+  only when the server's certificate chains to the trusted root
+  (`sslrootcert`) and names the host connected to. A certificate for
+  another name, one from another CA, and a server without TLS MUST each
+  fail to connect. Proved live through Axa's own `connect` against a
+  PostgreSQL 19 started by `scripts/tls-postgres.sh` (a throwaway CA, a
+  second CA, and a certificate for `localhost` only).
 - **OS1.7** The rustls crypto provider is the one Axa installs for the
   process, `ring`. This is a recorded exception to `W0.28`
   ([crypto inventory](../crypto-inventory.md), audit `W-01`), not a choice.
@@ -56,7 +63,7 @@ migrations, and serving the user interface. Multi-site layout is still open
   middleware stack so the same security headers apply. A path that names no
   file MUST be answered with the build's `200.html`, so the single-page app
   handles its own routes, **except** under the reserved prefixes `/apis`,
-  `/oauth2`, and `/_health`, which MUST answer an RFC 9457 `404`. An API
+  `/oauth2`, `/_health`, `/auth` (`AC4.41`), and `/audit` (`AU5.14`), which MUST answer an RFC 9457 `404`. An API
   client MUST never receive HTML for a mistyped API path. `OPENEMR_WEB_DIR`
   set but empty, naming no directory, or naming one without `200.html` MUST
   stop the start, naming the variable. Unset serves no interface.
@@ -68,6 +75,7 @@ migrations, and serving the user interface. Multi-site layout is still open
 | OS1.1 | `openemr-db` unit tests `postgresql_19_0_and_later_are_accepted`, `postgresql_18_is_refused_naming_the_version`; live `the_server_is_postgresql_19_or_later` |
 | OS1.2 | `openemr-server/tests/health.rs` |
 | OS1.4 | `openemr-db` unit tests `production_accepts_only_one_verify_full`, `a_transport_refusal_never_quotes_the_password` |
+| OS1.10 | live `openemr-server/tests/tls.rs` `only_a_verified_server_is_reached`: the trusted name connects with `pg_stat_ssl.ssl` true; refused with "certificate not valid for name" for `127.0.0.1`, "UnknownIssuer" for the other CA, "server does not support TLS" for the plain server (2026-12-06); in CI after `scripts/tls-postgres.sh` |
 | OS1.5 | live `migrations_apply_and_apply_again` |
 | OS1.6 | `Cargo.lock` holds one `sqlx` |
 | OS1.8 | `openemr-server/tests/web.rs`; `openemr-server` unit tests for `web_dir_from` |

@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT mfa_login_fail_counter, mfa_last_login_fail,\n                      EXTRACT(EPOCH FROM LOCALTIMESTAMP(0) - mfa_last_login_fail)::int8 AS seconds\n               FROM ip_tracking WHERE ip_string = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mfa_login_fail_counter",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ip_tracking",
+            "name": "mfa_login_fail_counter"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "mfa_last_login_fail",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "ip_tracking",
+            "name": "mfa_last_login_fail"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "seconds",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "f646c1fdeddae59a3d02ad8da05c677e3645683af46ef93c32453df39f26957d"
+}

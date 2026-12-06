@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users_secure SET mfa_fail_counter = 0, mfa_last_fail = NULL WHERE username = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "96dc470b532c16193775a837e553794f7fa8a37b9cff946ea8a1ca5cdbb3ad59"
+}

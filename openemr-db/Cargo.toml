@@ -8,15 +8,31 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# The audit log checksum and stored comment (AU5.2, AU5.3).
+base64.workspace = true
+sha3 = "0.11"
+# Recomputing legacy SHA-1 audit checksums in the tamper report (AU5.8).
+sha1 = "0.11"
+openemr-auth.workspace = true
+openemr-core.workspace = true
 sqlx.workspace = true
+# Timestamp-first COMB uuids, as OpenEMR makes (AC4.52).
+uuid.workspace = true
 thiserror.workspace = true
+serde.workspace = true
+# OpenEMR's U2F registrations are JSON (AC4.67).
+serde_json.workspace = true
+# New site keys (AC4.61).
+getrandom = "0.3"
 
 [dev-dependencies]
+base64.workspace = true
 tokio.workspace = true
 uuid.workspace = true
 serde_json.workspace = true
 time.workspace = true
 rust_decimal.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

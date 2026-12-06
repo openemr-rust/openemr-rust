@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE api_token SET revoked = 1 WHERE user_id = $1 AND revoked = 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e1ee9324846c1fd953f71e1eb5f6f7c9c669421801819e7720568802038772c4"
+}

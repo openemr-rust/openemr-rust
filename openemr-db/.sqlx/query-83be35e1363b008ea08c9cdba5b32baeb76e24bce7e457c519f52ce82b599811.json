@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.password, s.password_history1, s.password_history2,\n                  s.password_history3, s.password_history4, u.uuid\n           FROM users_secure s JOIN users u ON u.id = s.id\n           WHERE s.username = $1 ORDER BY s.id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "password",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "password"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "password_history1",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "password_history1"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "password_history2",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "password_history2"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "password_history3",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "password_history3"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "password_history4",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "password_history4"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "uuid",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "uuid"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "83be35e1363b008ea08c9cdba5b32baeb76e24bce7e457c519f52ce82b599811"
+}

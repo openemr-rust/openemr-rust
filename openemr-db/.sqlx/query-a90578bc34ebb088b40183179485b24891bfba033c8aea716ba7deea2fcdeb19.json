@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users_secure SET mfa_last_fail = LOCALTIMESTAMP(0) - interval '901 seconds' WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a90578bc34ebb088b40183179485b24891bfba033c8aea716ba7deea2fcdeb19"
+}

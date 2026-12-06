@@ -1,0 +1,36 @@
+[package]
+name = "openemr-auth"
+description = "Password hashing compatible with OpenEMR's AuthHash (AC4.20 onward)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bcrypt = "0.19"
+argon2 = "0.6"
+sha-crypt = "0.6"
+getrandom = "0.3"
+thiserror.workspace = true
+cbc = { version = "0.2", features = ["alloc"] }
+aes = "0.9"
+hmac = "0.13"
+sha2 = "0.11"
+base64.workspace = true
+sha1 = "0.11"
+# U2F signatures (AC4.67): ECDSA P-256 verification only.
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
+serde.workspace = true
+serde_json.workspace = true
+pbkdf2 = "0.13"
+hkdf = "0.13"
+# The OAuth 2 server's RSA signing keys (AC4.146): OpenEMR's encrypted
+# PKCS#8 files (`pkcs5`), RS256 signatures and RS384 checks (`pkcs1v15`).
+rsa = { version = "0.10", features = ["pkcs5", "pkcs1v15"] }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

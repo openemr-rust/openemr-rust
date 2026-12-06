@@ -11,6 +11,8 @@ allow = [
   "Zlib",
   "Unicode-3.0",
   "CDLA-Permissive-2.0",
+  # quoted_printable, from lettre (AC4.65): public-domain-like, GPL-compatible.
+  "0BSD",
 ]
 confidence-threshold = 0.9
 

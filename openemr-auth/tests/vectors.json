@@ -1,0 +1,2946 @@
+{
+    "php": "8.6.0",
+    "verify": [
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+            "valid": false
+        },
+        {
+            "password": "pässwörd ✓",
+            "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+            "valid": true
+        },
+        {
+            "password": "pässwörd ✓x",
+            "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+            "valid": false
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+            "valid": false
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+            "valid": false
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+            "valid": false
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+            "valid": false
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+            "valid": false
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAIL",
+            "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+            "valid": true
+        },
+        {
+            "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaTAILx",
+            "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+            "valid": false
+        },
+        {
+            "password": "0",
+            "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+            "valid": false
+        },
+        {
+            "password": "0x",
+            "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+            "valid": false
+        },
+        {
+            "password": "correct horse battery staple",
+            "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+            "valid": true
+        },
+        {
+            "password": "correct horse battery staplex",
+            "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+            "valid": false
+        },
+        {
+            "password": "",
+            "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+            "valid": false
+        },
+        {
+            "password": "x",
+            "hash": "",
+            "valid": false
+        },
+        {
+            "password": "secret",
+            "hash": "$2a$05$abcdefghijklmnopqrstu.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "valid": false
+        },
+        {
+            "password": "x",
+            "hash": "not a hash",
+            "valid": false
+        },
+        {
+            "password": "x",
+            "hash": "*0",
+            "valid": false
+        }
+    ],
+    "rehash": [
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "DEFAULT",
+                "gbl_auth_bcrypt_hash_cost": "DEFAULT",
+                "gbl_auth_argon_hash_memory_cost": "DEFAULT",
+                "gbl_auth_argon_hash_time_cost": "DEFAULT",
+                "gbl_auth_argon_hash_thread_cost": "DEFAULT",
+                "gbl_auth_sha512_rounds": "100000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": true
+                }
+            ]
+        },
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "BCRYPT",
+                "gbl_auth_bcrypt_hash_cost": "DEFAULT",
+                "gbl_auth_argon_hash_memory_cost": "DEFAULT",
+                "gbl_auth_argon_hash_time_cost": "DEFAULT",
+                "gbl_auth_argon_hash_thread_cost": "DEFAULT",
+                "gbl_auth_sha512_rounds": "100000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": true
+                }
+            ]
+        },
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "BCRYPT",
+                "gbl_auth_bcrypt_hash_cost": "10",
+                "gbl_auth_argon_hash_memory_cost": "DEFAULT",
+                "gbl_auth_argon_hash_time_cost": "DEFAULT",
+                "gbl_auth_argon_hash_thread_cost": "DEFAULT",
+                "gbl_auth_sha512_rounds": "100000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": true
+                }
+            ]
+        },
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "BCRYPT",
+                "gbl_auth_bcrypt_hash_cost": "4",
+                "gbl_auth_argon_hash_memory_cost": "DEFAULT",
+                "gbl_auth_argon_hash_time_cost": "DEFAULT",
+                "gbl_auth_argon_hash_thread_cost": "DEFAULT",
+                "gbl_auth_sha512_rounds": "100000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": true
+                }
+            ]
+        },
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "ARGON2ID",
+                "gbl_auth_bcrypt_hash_cost": "DEFAULT",
+                "gbl_auth_argon_hash_memory_cost": "DEFAULT",
+                "gbl_auth_argon_hash_time_cost": "DEFAULT",
+                "gbl_auth_argon_hash_thread_cost": "DEFAULT",
+                "gbl_auth_sha512_rounds": "100000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": true
+                }
+            ]
+        },
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "ARGON2ID",
+                "gbl_auth_bcrypt_hash_cost": "DEFAULT",
+                "gbl_auth_argon_hash_memory_cost": "1024",
+                "gbl_auth_argon_hash_time_cost": "2",
+                "gbl_auth_argon_hash_thread_cost": "1",
+                "gbl_auth_sha512_rounds": "100000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": true
+                }
+            ]
+        },
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "ARGON2I",
+                "gbl_auth_bcrypt_hash_cost": "DEFAULT",
+                "gbl_auth_argon_hash_memory_cost": "1024",
+                "gbl_auth_argon_hash_time_cost": "1",
+                "gbl_auth_argon_hash_thread_cost": "1",
+                "gbl_auth_sha512_rounds": "100000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": true
+                }
+            ]
+        },
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "SHA512HASH",
+                "gbl_auth_bcrypt_hash_cost": "DEFAULT",
+                "gbl_auth_argon_hash_memory_cost": "DEFAULT",
+                "gbl_auth_argon_hash_time_cost": "DEFAULT",
+                "gbl_auth_argon_hash_thread_cost": "DEFAULT",
+                "gbl_auth_sha512_rounds": "1000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": false
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": true
+                }
+            ]
+        },
+        {
+            "globals": {
+                "gbl_auth_hash_algo": "SHA512HASH",
+                "gbl_auth_bcrypt_hash_cost": "DEFAULT",
+                "gbl_auth_argon_hash_memory_cost": "DEFAULT",
+                "gbl_auth_argon_hash_time_cost": "DEFAULT",
+                "gbl_auth_argon_hash_thread_cost": "DEFAULT",
+                "gbl_auth_sha512_rounds": "100000"
+            },
+            "cases": [
+                {
+                    "hash": "$2y$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$bupltuaEXbb5CNaJ13JhT.f8o3vFy.ywc0OE34bwZnLU1w9x1NcM6",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$LrgOQVrlorgd/wbN8.HnhujfjflZYyKtUBEN16DhUUO6rJyJ6LYfu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$vUVnRMJkZDhifyO9LS3wPOe2krZlYB2p166hM9my6zajAVa5kBp3i",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$QUtPbXFEWk01Y1RIbHl2OA$YFyETRhEcJ+40gUO2z09eDgiOkBo0khgHyrifnjHJ9E",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$SS5obnpyYkM4bnFYeXRzbQ$Ataa7YUVZyBQSqAoNkL3kTx54v0SUYwYtzZSIrPUHAA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$OVNUa1VvMkZCSXZoT2x6Uw$qnYTXyNj+V4YgvR86ay8r7kfMcbjCaqtxnmYAgjvBQQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$0hk5NbbTS27lNmWY$ysCkcG5xnlyfTdcx3mEyMeBa/8A.vNdAxhRvajDHmVhZ2wOGlpW6hYArCsv7NtbYCItTysznPsZZnOrTSwCqX0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K9nw7vwvNP8EI285$gYxPBoyLgQ/KaLF/B1gB.zxXbvJ5.khFqcYi6bn07ucECRcs9CfHbKZ0aFbmtnUdZcL4gRv/XgdTpY626rct./",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$hQ9YgAdcRyqyLwu8$GWD7hkd.WQZtZlOk78g7SKOj8g3ITmtK8RHsiDwhOT7HlTTMBWG8cYphMuFOTfZPviWYXb3oh2oH5S7dsIuNr1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$dxhUiznn.brQ279xfQMZdOHEPpui5EC.4mW/ixE8JeEYZiryYv5Gu",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$f6WGa9fXU3CLCk1.dt6ms.IgDRhOak2yAUZY1ZHZmbcbWo50v4aOK",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$V14pXRsiJUbLAjP4vZNDs.RIBmOo/oPNvo8bZ.r5O.LVSYZEMzroi",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$ZUlNbjZRSFdqLjVyZTdRaw$rGs/IlNRWhiLRfoVNWiasNe+muqHXyZly2pxAGAw8JM",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$bUU4ZC5pdXpoWGY4Lm9oVA$rLlX3P/bdc5rMYWO/nTE5sqphtZxzlrlnLqhznkii4w",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$YWFhRmlFeFlWYkc2SE1pZQ$DhMOfzgX3KGJ0cJWK70uJghWjaINqxGzuw4WnQ8Q4TY",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$DJ6f9U4o0XwrTuho$VX2lUA98slBeW4zc9kTfgi/eU0WgMPCM/U6UZST3w2SDi5jQCbV9wLwlFqDJ0SLVFaZu74WAzwDDCZXvoVdHE0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$K87VI9xRngQet2KJ$H/gqFXB7T3cQGs5z3oCEriLsv0GprhMJp2zTuciB3vbPbMSNOEeM/d/m4J9nBsq.ZsYQx6JnYVoAbea5ijhRt0",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$q46nP8BcUvBlilYH$QDz/UvePM.VTfZtkNSsoLp3m158Bg9Kka3FQlfp/3xrVpE3DFp8dwu/1baCBjhWwHFzmtFK6x.UrPdNv6m0GJ/",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$h2VVBao.DK2RRiWLfDuWiu61m8zlqgQnYcOxb77rkcIRJHylGl.ru",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$MgI7Q7z29XswKIml1WvMBuL7vBBXJX03QCfmW4RaRH8KJKdAIhtaq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$CGdcHzaoQsOuOMyCgCluMuoA6wRQSK6OnqLYTwaWPUdio/WuVmWHq",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$MURoc3ZqbnpoYmhnNGFrRA$/n51K80W7XY5NnMSmTryz/08EBTgiqDFXQsB7XQkDuI",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$Tm9ZTExFdm5PaDZaQVZ6Nw$rJGYqqLbW1QxK/16YH1zybRkhhuIL2mCwjWANw9R/7o",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$TFlTVFM3bG1IMkdQbllGMw$3BotASW5DtYkJMTxZmZIxCBaJXiDaGUkfygbt3+HSnQ",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$JkkLuSZkLoT8oKnV$mXJv1/Px.GJdJAoo33ZYAxzsqLKvGD/a/nj3vNi8YF51w3gHUSiSg9y26K.mPWvEUMJW8c5AD5kTtg/xzTZeo.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$tKqtWyKN19yu22Gz$/XpKeuVi6AHVo2bVslcJks6m1UoZleTy9nEDwWo2oXbyUb3ObjAhlM3tazyXosIeWjeV1bjZ5uLGUb/Wpv8WZ1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$c6IJxlOYYYHfOXUU$tKDeLVIDM26NU3bNKzjE9.Hgg33Mhck5Dlnx4MSTi7NEbI/YDFZ0Fx9HWwmOZiWGRsAHUedaIzbVRZzrJbEgP1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$04$KHvSB3AtzpFeS7VDJAn.5eBM4FDPpX.QV6bpnwpCQBYYo4ergdD8q",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$10$3rSeciJCb7E6lgz9F8IGieJ0vw4KQCvqPZ1yU8Ie4RnsjkswbXq7K",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2y$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2a$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$2b$12$Wv8QtKwC/45Aypuiw/94P.b5PHOp.TOK9vddbmdE.BhrB91aClVGO",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2i$v=19$m=1024,t=1,p=1$bUwwNzdTN3hUU1BsWHE3Qw$ZS03HI8iTg9O6WSEfnLeS2Am+jZhDGJpP7PeHYLlfaA",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=1024,t=2,p=1$a0NDTTMxS2lvUkRYZVJtWQ$9ViXr8exjO0PRmfTIGi8CkraT7UQrJWA7zJ+rOFvhG4",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$argon2id$v=19$m=65536,t=4,p=1$NFpTcllUcXkvVVN6Wi9pcw$Mg1Drtl0sKkjhjCiFbFtr8zo9iDlMoYHS0DLf+NiB90",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=1000$t5BbfEkzDE1MdoDZ$JfSpp8A3X/InBLrNNDZFyJXriiAmdQfPIvQGfmaZ.hJXPfNxvkeU5WZGL7I.TPeLT36aA.41CTlkpJQ88PYWv1",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=5000$mjBazqKhEukhMytK$t9It2.K0n87H8k6ecrnkns/q8J98MiX2g40oqtxTIHBwntKsGBif324.9RrBz7LH2yMFJPcjj.B1WaVG25.E71",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$TSQy8dzydrHA7p1i$P3Y07PxOQYbZ72eQ4TJu3hmlyJIj15v5uwwMVa6NVPWiQrNtwUIRcSZs9LheX0hSN/B0DbD.bPk/yuRgzNJaI.",
+                    "needs_rehash": true
+                },
+                {
+                    "hash": "$6$rounds=100000$dQd7B9IB6qvvqV9p$MiTMqs0kLVRb5NE5G4GWbXhE1kzImTzsjAGRh0wnkBDsFkCdbW684zR497waPzx//f5H/fm77wjETypfbgL4y0",
+                    "needs_rehash": false
+                }
+            ]
+        }
+    ]
+}

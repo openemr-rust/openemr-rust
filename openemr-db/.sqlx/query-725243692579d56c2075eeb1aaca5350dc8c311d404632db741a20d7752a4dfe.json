@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users_secure (id, username, password, last_update_password)\n         VALUES (1, $1, $2, LOCALTIMESTAMP(0))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "725243692579d56c2075eeb1aaca5350dc8c311d404632db741a20d7752a4dfe"
+}

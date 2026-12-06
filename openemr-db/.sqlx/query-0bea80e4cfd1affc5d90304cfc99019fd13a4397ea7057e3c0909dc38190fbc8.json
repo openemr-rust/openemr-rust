@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO groups (id, name, \"user\") VALUES (1, $1, $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0bea80e4cfd1affc5d90304cfc99019fd13a4397ea7057e3c0909dc38190fbc8"
+}

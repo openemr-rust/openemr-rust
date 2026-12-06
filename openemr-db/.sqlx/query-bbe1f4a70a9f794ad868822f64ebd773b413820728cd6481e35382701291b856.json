@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (c.constant_name) c.constant_name AS \"name!\", d.definition AS \"definition!\"\n               FROM lang_definitions d JOIN lang_constants c USING (cons_id)\n               WHERE d.lang_id = $1 AND c.constant_name IS NOT NULL AND d.definition IS NOT NULL\n               ORDER BY c.constant_name, d.def_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lang_constants",
+            "name": "constant_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "definition!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lang_definitions",
+            "name": "definition"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "bbe1f4a70a9f794ad868822f64ebd773b413820728cd6481e35382701291b856"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users_secure (id, username) VALUES ($1, 'mfa_mo')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f9ed0040a57caff3d1b5361c39b076242aca6743f81ee3d83e29307e2e429abf"
+}

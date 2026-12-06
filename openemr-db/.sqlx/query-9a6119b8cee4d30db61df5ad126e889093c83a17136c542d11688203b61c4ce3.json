@@ -1,0 +1,307 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT * FROM (SELECT DISTINCT\n                  coalesce(l.id::text, '') AS \"id!\", el.log_id AS \"log_id_hash!\",\n                  coalesce(to_char(l.date, $3), '') AS \"date!\", coalesce(l.event, '') AS \"event!\",\n                  coalesce(l.category, '') AS \"category!\", coalesce(l.\"user\", '') AS \"user!\",\n                  coalesce(l.groupname, '') AS \"groupname!\", coalesce(l.comments, '') AS \"comments!\",\n                  coalesce(l.user_notes, '') AS \"user_notes!\", coalesce(l.patient_id::text, '') AS \"patient_id!\",\n                  coalesce(l.success::text, '') AS \"success!\", coalesce(l.crt_user, '') AS \"crt_user!\",\n                  coalesce(l.log_from, '') AS \"log_from!\", coalesce(l.menu_item_id::text, '') AS \"menu_item_id!\",\n                  coalesce(l.ccda_doc_id::text, '') AS \"ccda_doc_id!\",\n                  coalesce(el.checksum, '') AS \"checksum!\", coalesce(el.checksum_api, '') AS \"checksum_api!\",\n                  coalesce(al.log_id::text, '') AS \"a_log_id!\", coalesce(al.user_id::text, '') AS \"a_user_id!\",\n                  coalesce(al.client_id, '') AS \"a_client_id!\", coalesce(al.patient_id::text, '') AS \"a_patient_id!\",\n                  coalesce(al.ip_address, '') AS \"a_ip_address!\", coalesce(al.method, '') AS \"a_method!\",\n                  coalesce(al.request, '') AS \"a_request!\", coalesce(al.request_url, '') AS \"a_request_url!\",\n                  coalesce(al.request_body, '') AS \"a_request_body!\", coalesce(al.response, '') AS \"a_response!\",\n                  coalesce(to_char(al.created_time, $3), '') AS \"a_created_time!\",\n                  l.date AS s_date, l.event AS s_event, l.\"user\" AS s_user, l.groupname AS s_groupname,\n                  l.patient_id AS s_patient_id, l.success AS s_success, l.comments AS s_comments\n             FROM log_comment_encrypt el\n             LEFT JOIN log l ON el.log_id = l.id\n             LEFT JOIN api_log al ON el.log_id = al.log_id\n            WHERE (l.date IS NULL OR (l.date >= $1::text::timestamp AND l.date <= $2::text::timestamp))\n              AND ($4::text IS NULL OR l.\"user\" LIKE $4 COLLATE openemr_ci)\n              AND ($5::text IS NULL OR l.patient_id::text LIKE $5 COLLATE openemr_ci)\n              AND ($6::text IS NULL OR l.event LIKE $6 || '%' COLLATE openemr_ci)\n            ) r\n            ORDER BY\n              CASE WHEN $7 = 'date' THEN r.s_date END NULLS FIRST,\n              CASE WHEN $7 = 'event' THEN r.s_event END COLLATE openemr_ci NULLS FIRST,\n              CASE WHEN $7 = 'user' THEN r.s_user END COLLATE openemr_ci NULLS FIRST,\n              CASE WHEN $7 = 'groupname' THEN r.s_groupname END COLLATE openemr_ci NULLS FIRST,\n              CASE WHEN $7 = 'patient_id' THEN r.s_patient_id END NULLS FIRST,\n              CASE WHEN $7 = 'success' THEN r.s_success END NULLS FIRST,\n              CASE WHEN $7 = 'comments' THEN r.s_comments END COLLATE openemr_ci NULLS FIRST,\n              CASE WHEN $7 = 'checksum' THEN r.\"checksum!\" END COLLATE openemr_ci NULLS FIRST,\n              r.\"log_id_hash!\" DESC\n            LIMIT 5000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "log_id_hash!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "log_comment_encrypt",
+            "name": "log_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "event!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "category!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "user!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "groupname!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "comments!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "user_notes!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "patient_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "success!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "crt_user!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "log_from!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "menu_item_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "ccda_doc_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "checksum!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "checksum_api!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "a_log_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "a_user_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 19,
+        "name": "a_client_id!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 20,
+        "name": "a_patient_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 21,
+        "name": "a_ip_address!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 22,
+        "name": "a_method!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 23,
+        "name": "a_request!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 24,
+        "name": "a_request_url!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 25,
+        "name": "a_request_body!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 26,
+        "name": "a_response!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 27,
+        "name": "a_created_time!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 28,
+        "name": "s_date",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "log",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 29,
+        "name": "s_event",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "log",
+            "name": "event"
+          }
+        }
+      },
+      {
+        "ordinal": 30,
+        "name": "s_user",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "log",
+            "name": "user"
+          }
+        }
+      },
+      {
+        "ordinal": 31,
+        "name": "s_groupname",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "log",
+            "name": "groupname"
+          }
+        }
+      },
+      {
+        "ordinal": 32,
+        "name": "s_patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "log",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 33,
+        "name": "s_success",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "log",
+            "name": "success"
+          }
+        }
+      },
+      {
+        "ordinal": 34,
+        "name": "s_comments",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "log",
+            "name": "comments"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "9a6119b8cee4d30db61df5ad126e889093c83a17136c542d11688203b61c4ce3"
+}

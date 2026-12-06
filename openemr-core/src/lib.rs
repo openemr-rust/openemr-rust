@@ -5,4 +5,7 @@
 //! here applies equally to the API, the UI, the importer, and background jobs
 //! (`W0.17`).
 
+pub mod access;
+pub mod oauth;
 pub mod parity;
+pub mod scope;

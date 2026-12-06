@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT password, login_fail_counter, auto_block_emailed,\n                  trunc(EXTRACT(EPOCH FROM (LOCALTIMESTAMP(0) - last_login_fail)))::int8 AS seconds,\n                  (CURRENT_DATE - last_update_password::date) AS days\n           FROM users_secure WHERE username = $1 ORDER BY id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "password",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "password"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "login_fail_counter",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "login_fail_counter"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "auto_block_emailed",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "users_secure",
+            "name": "auto_block_emailed"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "seconds",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "days",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "d49b3c847604a282c38c7ef639e90879bf903f5cc93e3346ec30c0694d516f7b"
+}

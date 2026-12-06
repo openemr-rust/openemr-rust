@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM \"keys\" WHERE \"name\" IN ('sevena', 'sevenb')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "d5647a39ab91c2ac34109f7bc790cd31944ee19c4f391765adada466df366c57"
+}

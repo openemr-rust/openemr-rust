@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE session_tracker SET last_updated = date_trunc('second', now()) WHERE uuid = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e15cad3f173e3ad9339205a7f94a9a6e63bcdaa6bf97678b12dde2298bc26c8"
+}

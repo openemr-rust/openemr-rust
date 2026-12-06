@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.definition FROM lang_definitions d JOIN lang_constants c USING (cons_id)\n         WHERE d.lang_id = $1 AND c.constant_name = $2\n         ORDER BY d.def_id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "definition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lang_definitions",
+            "name": "definition"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "4bb8b60234ad5f3f902b7aa2ef483d08c0b4f9c46bf86d5587a94f84cbbfcc1e"
+}

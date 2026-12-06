@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, var1 FROM login_mfa_registrations WHERE user_id = $1 AND method = 'U2F' ORDER BY name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "login_mfa_registrations",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "var1",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "login_mfa_registrations",
+            "name": "var1"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "87a79338a6c3d267225ba5c8f037737d9aa6a27e1fa9a247a2d0add07d905c25"
+}

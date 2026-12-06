@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT a.allow AS \"allow!\", a.return_value\n        FROM gacl_acl a\n        WHERE a.enabled = 1\n          AND EXISTS (SELECT 1 FROM gacl_aco_map ac\n                      WHERE ac.acl_id = a.id AND ac.section_value = $2 AND ac.value = $3)\n          AND NOT EXISTS (SELECT 1 FROM gacl_axo_map ax WHERE ax.acl_id = a.id)\n          AND NOT EXISTS (SELECT 1 FROM gacl_axo_groups_map axg WHERE axg.acl_id = a.id)\n          AND (\n            EXISTS (SELECT 1 FROM gacl_aro_map ar\n                    WHERE ar.acl_id = a.id AND ar.section_value = $4 AND ar.value = $1)\n            OR EXISTS (\n              SELECT 1\n              FROM gacl_aro_groups_map arg\n              JOIN gacl_aro_groups g2 ON g2.id = arg.group_id\n              JOIN gacl_aro_groups g1 ON g2.lft <= g1.lft AND g2.rgt >= g1.rgt\n              JOIN gacl_groups_aro_map gm ON gm.group_id = g1.id\n              JOIN gacl_aro o ON o.id = gm.aro_id\n              WHERE arg.acl_id = a.id AND o.section_value = $4 AND o.value = $1\n            )\n          )\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "allow!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "gacl_acl",
+            "name": "allow"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "return_value",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "gacl_acl",
+            "name": "return_value"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "dad1c5064b8ec93f7a49035c63e85db4c2632286790b8b690705122d10fdc5fb"
+}

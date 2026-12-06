@@ -14,8 +14,12 @@ fn router(dir: &std::path::Path) -> axum::Router {
     let pool = PgPoolOptions::new()
         .connect_lazy("postgres://openemr:unused@127.0.0.1:1/openemr_test")
         .expect("lazy pool");
-    openemr_server::router(AppContext::new(Environment::Test, pool, config), Some(dir))
-        .expect("router")
+    openemr_server::router(
+        AppContext::new(Environment::Test, pool, config),
+        Some(dir),
+        None,
+    )
+    .expect("router")
 }
 
 fn build() -> tempfile::TempDir {

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO gacl_aro (id, section_value, value, order_value, name, hidden)\n         VALUES ($1, 'users', $2, 10, $3, 0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Varchar",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bf7ed2565264e2a1914fd140ec77a4721848d425f6de96774ec9b0ada62f0f35"
+}

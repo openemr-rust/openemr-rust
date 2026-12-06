@@ -26,9 +26,9 @@ them (`W0.3`).
 | --- | --- | --- |
 | Release | 8.6.0, database schema version 589, ACL version 15 | `version.php` |
 | Language and runtime | PHP 8.4, Laminas, Symfony components, Twig and Smarty, Doctrine DBAL over MySQL | `composer.json`, `AGENTS.md` |
-| Tables | 295 `CREATE TABLE` statements, all InnoDB | `sql/database.sql` (15,887 lines) |
+| Tables | 297 `CREATE TABLE` statements, all InnoDB (295 at first; corrected 2026-12-05, audit `W-05`) | `sql/database.sql` (15,887 lines) |
 | Schema upgrades | 41 `*_upgrade.sql` files, from 2.6.0 through 8.6.0 | `sql/` |
-| Standard REST routes | 95 | `apis/routes/_rest_routes_standard.inc.php` |
+| Standard REST routes | 100 (95 at first; corrected 2026-12-06, audit `W-07`) | `apis/routes/_rest_routes_standard.inc.php` |
 | FHIR R4 routes | 127 (US Core 3.1.0 profile set, plus SMART on FHIR) | `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` |
 | FHIR resource controllers | 36 | `src/RestControllers/FHIR/` |
 | Patient-portal routes | 5 | `apis/routes/_rest_routes_portal.inc.php` |
@@ -89,8 +89,8 @@ code depends on them.
    That refusal cannot hold here. Instead, pin the allowed algorithms per
    client and never read the algorithm from the token alone. PASETO stays
    available for internal service-to-service tokens.
-9. **Authorization: replace phpGACL.** OpenEMR stores access control in 28
-   `gacl_*` tables. Rebuild it as a role- and section-based model that
+9. **Authorization: replace phpGACL.** OpenEMR stores access control in 24
+   `gacl_*` tables (28 at first; corrected 2026-12-05, audit `W-05`). Rebuild it as a role- and section-based model that
    reproduces OpenEMR's ACO sections (`admin`, `patients`, `encounters`,
    `acct`, `sensitivities`, …) exactly. Migrate each existing grant, and
    test that every migrated user has the same permission on every ACO as
@@ -141,6 +141,7 @@ openemr-rust/
 ├── spec/                      normative specification (spec/index.md)
 ├── openemr-core/              domain types and rules; no I/O, no async
 ├── openemr-db/                sqlx repositories, migrations, .sqlx cache
+├── openemr-schema/            database.sql → PostgreSQL DDL generator (SC2)
 ├── openemr-auth/              users, MFA, password hashing, ACL, OAuth 2/OIDC, SMART
 ├── openemr-audit/             audit log, tamper evidence, ATNA export
 ├── openemr-api/               standard REST API (/apis/{site}/api/…)
@@ -172,7 +173,7 @@ Rules (normative in `spec/index.md`):
 ## Data migration
 
 The PostgreSQL schema keeps OpenEMR's table and column names wherever the
-meaning is unchanged. A shared vocabulary reduces mistakes in a 295-table
+meaning is unchanged. A shared vocabulary reduces mistakes in a 297-table
 mapping. Each table's mapping is written in `spec/schema/` before its
 migration exists.
 
@@ -216,7 +217,7 @@ summarized here; the tasks are in `tasks.md`.
 | **0. Foundation** | Repository, license decision, spec tree, workspace, CI, PostgreSQL 19 in CI, Axa skeleton serving `/_health/*` | CI green on a pushed head; a readiness probe that fails when the database is down |
 | **1. Schema and import** | PostgreSQL schema for the core clinical tables, `openemr-migrate` and its verifier | The `example_patient_data.sql` fixture and a de-identified real database import and verify with zero discrepancies |
 | **2. Identity and access** | Login, MFA (TOTP, U2F/WebAuthn), password verification, the ACL model, sessions, audit log | Every migrated user has the same permissions on every ACO as in PHP OpenEMR |
-| **3. Standard API** | The 95 standard routes, response for response | A golden-response suite recorded against PHP OpenEMR 8.6.0 passes against Rust |
+| **3. Standard API** | The 100 standard routes, response for response | A golden-response suite recorded against PHP OpenEMR 8.6.0 passes against Rust |
 | **4. FHIR and SMART** | The 127 FHIR routes, US Core 3.1.0 profiles (plan for US Core 6.1/7.0 under USCDI v3), SMART App Launch, Bulk Data export | Inferno (ONC g(10)) test kit passes; FHIR validator clean on every resource returned |
 | **5. Clinical UI (SvelteKit 3 + Svelte 5 + Lily)** | Patient demographics, encounters, issues (problems, allergies, medications), vitals, SOAP, LBF, documents, calendar, messages | Clinician walkthroughs scripted with Playwright |
 | **6. Billing** | Fee sheet, code systems, claims, X12 837P/837I, 835 ERA posting, 270/271 eligibility, statements, UB-04 and CMS-1500 PDFs | X12 output byte-identical to PHP OpenEMR for the fixture set |

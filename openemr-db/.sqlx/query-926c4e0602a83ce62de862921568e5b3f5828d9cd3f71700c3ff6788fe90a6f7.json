@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ip_tracking SET total_ip_login_fail_counter = total_ip_login_fail_counter + 1,\n                     ip_login_fail_counter = CASE WHEN $2::int8 > 0 AND trunc(EXTRACT(EPOCH FROM (LOCALTIMESTAMP(0) - ip_last_login_fail)))::int8 > $2::int8\n                                             THEN 1 ELSE ip_login_fail_counter + 1 END,\n                     ip_auto_block_emailed = CASE WHEN $2::int8 > 0 AND trunc(EXTRACT(EPOCH FROM (LOCALTIMESTAMP(0) - ip_last_login_fail)))::int8 > $2::int8\n                                             THEN 0 ELSE ip_auto_block_emailed END,\n                     ip_last_login_fail = LOCALTIMESTAMP(0)\n                   WHERE ip_string = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "926c4e0602a83ce62de862921568e5b3f5828d9cd3f71700c3ff6788fe90a6f7"
+}

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO api_log (log_id, user_id, client_id, patient_id, ip_address, method, request,\n                                   request_url, request_body, response, created_time)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text::timestamp)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int8",
+        "Varchar",
+        "Int8",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "01982a07edc512a17561d67b419fb23e1a944205e2425ed2213413e0566a6f1f"
+}

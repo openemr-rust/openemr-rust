@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM gacl_aro aro\n             JOIN gacl_groups_aro_map map ON aro.id = map.aro_id\n             JOIN gacl_aro_groups grp ON map.group_id = grp.id\n            WHERE grp.value = 'breakglass' AND aro.value = $1) AS \"found!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "found!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b755c61b5fc754b4619c13ed1313f786a0d6b0ba6092dc8f560b98876d8650a1"
+}

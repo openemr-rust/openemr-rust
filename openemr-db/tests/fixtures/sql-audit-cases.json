@@ -1,0 +1,1191 @@
+[
+ {
+  "statement": "SELECT * FROM patient_data WHERE pid = ?",
+  "binds": [
+   "7"
+  ],
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 7
+ },
+ {
+  "statement": "  select fname from patient_data where pid=?",
+  "binds": [
+   7
+  ],
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": "12"
+ },
+ {
+  "statement": "UPDATE patient_data SET fname = ? WHERE pid = ?",
+  "binds": [
+   "Ann",
+   null
+  ],
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 5
+ },
+ {
+  "statement": "INSERT INTO lists (type, title, pid) VALUES ('medical_problem', 'Asthma', 3)",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 3
+ },
+ {
+  "statement": "INSERT INTO lists (type, title) VALUES (?, ?)",
+  "binds": [
+   "allergy",
+   "Peanut"
+  ],
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE lists SET type = 'medication' WHERE id = 4",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "insert into form_vitals (bps) values (120)",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO form_soap (subjective) VALUES ('x')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO forms (form_name) VALUES ('Vitals')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "DELETE FROM billing WHERE id = 1",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "REPLACE INTO prescriptions (id, drug) VALUES (1, 'x')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE users SET fname = 'x' WHERE id = 1",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE users_secure SET password = ? WHERE id = ?",
+  "binds": [
+   "h",
+   1
+  ],
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT * FROM users WHERE id = 1",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": false,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE users SET fname = 'x' WHERE id = 1",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": false,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO openemr_postcalendar_events (pc_title) VALUES ('Visit')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO procedure_order (patient_id) VALUES (1)",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO procedure_order (patient_id) VALUES (1)",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": false,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO procedure_result (result) VALUES ('5')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO transactions (title) VALUES ('LBTref')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO transactions (title) VALUES ('Other')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO pnotes (body) VALUES ('hi')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE globals SET gl_value = '1' WHERE gl_name = 'x'",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT * FROM globals",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT count(*) FROM patient_data",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "select count(*) from patient_data",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "BEGIN",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "start transaction",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "COMMIT",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "set autocommit = 0",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "SAVEPOINT a",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO log (event) VALUES ('x')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT * FROM log WHERE id = 1",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE sequences SET id = 2",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE patient_data SET fname = 'x'",
+  "binds": null,
+  "config": {
+   "enabled": false,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE patient_data SET fname = 'x'",
+  "binds": null,
+  "config": {
+   "enabled": false,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "bg_user",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT * FROM globals",
+  "binds": null,
+  "config": {
+   "enabled": false,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "bg_user",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT * FROM patient_data WHERE pid = 1",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": false,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT * FROM patient_data WHERE pid = 1",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": false,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "bg_user",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE patient_data SET fname = 'x'",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": false,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE patient_data\nSET fname = 'x'\nWHERE pid = 1",
+  "binds": [
+   true,
+   false,
+   1.5,
+   0
+  ],
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT p.fname, f.id FROM patient_data p JOIN form_encounter f ON f.pid = p.pid WHERE p.pid = 1",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "SELECT * FROM insurance_companies WHERE name = 'patient_data'",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "UPDATE x SET y = (SELECT 1 FROM patient_data)",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "WITH t AS (SELECT 1) UPDATE patient_data SET fname = 'x'",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO employer_data (name) VALUES ('Acme')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO amendments (amendment_desc) VALUES ('x')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "INSERT INTO facility (name) VALUES ('x')",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ },
+ {
+  "statement": "delete from lists where id = 9",
+  "binds": null,
+  "config": {
+   "enabled": true,
+   "force_breakglass": true,
+   "query_events": true,
+   "categories": [
+    "patient-record",
+    "scheduling",
+    "order",
+    "lab-order",
+    "lab-results",
+    "security-administration",
+    "other"
+   ],
+   "breakglass_users": [
+    "bg_user"
+   ]
+  },
+  "outcome": true,
+  "user": "alice",
+  "session_pid": 0
+ }
+]

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO login_mfa_registrations (user_id, method, name, var1, var2, last_used_step)\n         VALUES ($1, 'TOTP', $2, $3, '', $4) ON CONFLICT (user_id, name) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Varchar",
+        "Varchar",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fa118176ae85e74a2464804f7cf53f5fd1779fd3ba95e6b981cce019bde0ae51"
+}

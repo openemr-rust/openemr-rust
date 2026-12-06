@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"keys\" (\"name\", \"value\") VALUES ($1, $2) ON CONFLICT (\"name\") DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b02502de267dac3fe859c37f725db5a8aa83e3afa444da71990527367f795113"
+}

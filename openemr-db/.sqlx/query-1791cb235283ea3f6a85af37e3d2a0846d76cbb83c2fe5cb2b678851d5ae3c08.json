@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT aco_spec FROM issue_types WHERE active = 1 AND category = $1 AND type = $2\n         ORDER BY ordering DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "aco_spec",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "issue_types",
+            "name": "aco_spec"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1791cb235283ea3f6a85af37e3d2a0846d76cbb83c2fe5cb2b678851d5ae3c08"
+}

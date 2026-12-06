@@ -17,7 +17,7 @@ fn router_with_unreachable_database() -> axum::Router {
         .connect_lazy("postgres://openemr:unused@127.0.0.1:1/openemr_test")
         .expect("lazy pool");
     let ctx = AppContext::new(Environment::Test, pool, config);
-    openemr_server::router(ctx, None).expect("router")
+    openemr_server::router(ctx, None, None).expect("router")
 }
 
 async fn status(router: axum::Router, path: &str) -> StatusCode {
@@ -54,7 +54,8 @@ async fn readiness_passes_with_a_live_postgresql_19() {
     openemr_db::check_server(&pool)
         .await
         .expect("PostgreSQL 19");
-    let router = openemr_server::router(AppContext::new(Environment::Test, pool, config), None)
-        .expect("router");
+    let router =
+        openemr_server::router(AppContext::new(Environment::Test, pool, config), None, None)
+            .expect("router");
     assert_eq!(status(router, "/_health/ready").await, StatusCode::OK);
 }

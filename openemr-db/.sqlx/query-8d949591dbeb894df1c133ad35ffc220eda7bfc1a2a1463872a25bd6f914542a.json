@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, var1 FROM login_mfa_registrations WHERE user_id = $1 AND method = 'TOTP' ORDER BY name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "login_mfa_registrations",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "var1",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "login_mfa_registrations",
+            "name": "var1"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8d949591dbeb894df1c133ad35ffc220eda7bfc1a2a1463872a25bd6f914542a"
+}

@@ -1,0 +1,30 @@
+[package]
+name = "openemr-migrate"
+description = "Copies an OpenEMR 8.6.0 MySQL database into PostgreSQL 19, and verifies the copy (spec/migration, MG3)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+openemr-schema = { path = "../openemr-schema" }
+# The workspace's sqlx with its MySQL driver, without `mysql-rsa`: the
+# source connection uses TLS (tasks.md, openemr-migrate).
+sqlx = { workspace = true, features = ["mysql"] }
+futures-util = { version = "0.3", default-features = false }
+openemr-db.workspace = true
+serde_json.workspace = true
+# MG3.14: the document digests OpenEMR stores.
+sha1 = "0.11"
+# MG3.16: the verifier's row hashes.
+sha2 = "0.11"
+sha3 = "0.11"
+tokio.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

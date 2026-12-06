@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO gacl_aro_seq (id) VALUES (10)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "59756b2369ebd5a03055f94775fd385ce6623eaaf4c829f20207a6075d32409b"
+}

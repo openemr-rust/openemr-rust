@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT lang_id, lang_description AS \"description!\" FROM lang_languages\n           WHERE lang_description = $1 ORDER BY lang_id LIMIT 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lang_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lang_languages",
+            "name": "lang_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description!",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "lang_languages",
+            "name": "lang_description"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "25057ec1813bcfdc934f2b7798312b044ce89e64369902151504a1d239767cf6"
+}

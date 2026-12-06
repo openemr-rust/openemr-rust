@@ -5,6 +5,13 @@
 //! (`OS1.2`), and RFC 9457 problem documents for every error. With a web
 //! directory, it also serves the `openemr-web` build (`OS1.8`).
 
+pub mod audit;
+pub mod auth;
+pub mod mail;
+pub mod mfa;
+pub mod oauth;
+pub mod registration;
+
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -31,7 +38,7 @@ pub const SPA_FALLBACK: &str = "200.html";
 
 /// Path prefixes that belong to the service, never to the web app
 /// (`OS1.8`).
-pub const RESERVED_PREFIXES: [&str; 3] = ["/apis", "/oauth2", "/_health"];
+pub const RESERVED_PREFIXES: [&str; 5] = ["/apis", "/oauth2", "/_health", "/auth", "/audit"];
 
 /// This service's Axa defaults.
 #[must_use]
@@ -43,18 +50,35 @@ pub fn defaults() -> Defaults {
 }
 
 /// The service's router: Axa's health probes, the API routes as they are
-/// specified, and, when `web_dir` is given, the web app (`OS1.8`).
+/// specified, sign-in under `/auth` when `sessions` is given (`AC4.41`),
+/// and, when `web_dir` is given, the web app (`OS1.8`).
 ///
 /// # Errors
 ///
 /// When Axa cannot assemble the application from `ctx`'s configuration.
-pub fn router(ctx: AppContext, web_dir: Option<&Path>) -> Result<Router> {
+pub fn router(
+    ctx: AppContext,
+    web_dir: Option<&Path>,
+    sessions: Option<&auth::Sessions>,
+) -> Result<Router> {
     let web = web_dir.map(|dir| {
         ServeDir::new(dir)
             .append_index_html_on_directories(true)
             .fallback(ServeFile::new(dir.join(SPA_FALLBACK)))
     });
-    AppRoutes::with_default_routes().into_app_with(ctx, move |router| {
+    let mut app_routes = AppRoutes::with_default_routes().add_route(oauth::routes());
+    if sessions.is_some() {
+        app_routes = app_routes.add_route(auth::routes());
+        app_routes = app_routes.add_route(audit::routes());
+    }
+    let sessions = sessions.cloned();
+    let audit_ctx = ctx.clone();
+    app_routes.into_app_with(ctx, move |router| {
+        let router = match &sessions {
+            Some(sessions) => auth::layer(router, sessions, audit_ctx.clone())
+                .layer(axum::Extension(oauth::Keys::new(sessions.site.clone()))),
+            None => router,
+        };
         Ok(match web {
             None => router,
             Some(web) => router.fallback(move |request: Request| {
@@ -127,10 +151,19 @@ mod tests {
             "/apis/default/api/patient",
             "/oauth2/default/token",
             "/_health/live",
+            "/audit/tamper",
         ] {
             assert!(is_reserved(path), "{path}");
         }
-        for path in ["/", "/apisx", "/patients/1", "/oauth2x", "/_healthy"] {
+        for path in [
+            "/",
+            "/apisx",
+            "/patients/1",
+            "/oauth2x",
+            "/_healthy",
+            "/auditx",
+            "/reports/audit-tamper",
+        ] {
             assert!(!is_reserved(path), "{path}");
         }
     }

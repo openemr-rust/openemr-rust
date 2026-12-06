@@ -43,18 +43,19 @@ Requirement prefix for this document: `W0`.
 | Prefix | Domain | Document | Status |
 | --- | --- | --- | --- |
 | `W0` | repository | this file | written |
-| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.7` |
-| `SC2` | schema: one mapping per OpenEMR table | `schema/index.md` | planned |
-| `MG3` | migration: MySQL import and verifier | `migration/index.md` | planned |
-| `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | `access/index.md` | planned |
-| `AU5` | audit: logs, hash chain, ATNA | `audit-log/index.md` | planned |
-| `AP6` | standard REST API | `api/index.md` | planned |
+| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.8`, `OS1.10` |
+| `SC2` | schema: MySQL to PostgreSQL generation rules | [`schema/index.md`](schema/index.md) | written: `SC2.1`–`SC2.23` |
+| `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.17` |
+| `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.182` |
+| `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page written: `AU5.1`–`AU5.15` |
+| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface and route table written: `AP6.1`–`AP6.9` |
 | `FH7` | FHIR R4, US Core, Bulk Data | `fhir/index.md` | planned |
 | `UI8` | user interface | `ui/index.md` | planned |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
 | `IO10` | C-CDA, QRDA, HL7 v2, Direct | `interop/index.md` | planned |
 | `CQ11` | CDR, CQM, AMC | `quality/index.md` | planned |
 | `PT12` | patient portal | `portal/index.md` | planned |
+| `TR13` | translation: `xl()` and language direction | [`translation/index.md`](translation/index.md) | written: `TR13.1`–`TR13.11` |
 | `RV` | Rust toolchain and MSRV | `rust-msrv/index.md` | planned |
 | `W-` | repository audit findings | [`audit.md`](audit.md) | written |
 
@@ -117,6 +118,11 @@ Requirement prefix for this document: `W0`.
   data access.
 - **W0.40** Every screen MUST meet WCAG 2.2 AA, checked by automated tests in
   CI. Lily targets AAA; a screen that falls short of AAA MUST say where.
+  The automated check is axe-core (`openemr-web/e2e/a11y.spec.ts`, rules
+  tagged WCAG 2.0, 2.1, and 2.2 A and AA) on every page in each of its
+  states, signed out and signed in; a new page MUST be added to it. axe
+  finds only part of what WCAG asks, so it does not by itself show a
+  screen meets AA, and AAA is not yet checked.
 
 ## Clinical safety
 
@@ -174,3 +180,27 @@ Requirement prefix for this document: `W0`.
 | 2026-12-05 | Created: `W0.1`–`W0.35`, prefix register, parity ladder. |
 | 2026-12-05 | Added `W0.36`–`W0.37`: license matches OpenEMR. |
 | 2026-12-05 | Added `W0.38`–`W0.40`: SvelteKit 3, Svelte 5, and Lily Design System UI. |
+| 2026-12-06 | `W0.40`: names the axe-core check and its limits. |
+| 2026-12-06 | Registered `TR13`, translation. |
+| 2026-12-06 | `AP6` written: the standard API's surface and its 100 routes. |
+| 2026-12-06 | `MG3` written: the importer's run, values, files, report, and verifier. |
+| 2026-12-06 | `MG3.17` added: the importer's command (environment, transport, target schema, exit status); `MG3.4` names a row without a primary key by its identity column; `MG3.8` refuses non-UTF-8 character sets; `MG3.14` follows OpenEMR's `path_depth` file lookup, skips deleted and expired documents, and fails on CouchDB documents; `MG3.16` defines its canonical value form. |
+| 2026-12-06 | `AC4.74`–`AC4.80` written in `access/oauth2.md`: the OAuth 2 server's endpoints, grants and lifetimes, PKCE, and discovery, each difference from OpenEMR marked. |
+| 2026-12-06 | `AC4.81`–`AC4.91`: dynamic client registration; `post_logout_redirect_uris` validated, unlike OpenEMR. |
+| 2026-12-06 | `AC4.92`–`AC4.99`: the authorization request; a disabled client refused at `authorize`, and no exception text in a 500, unlike OpenEMR; `AC4.74` corrected to `provider/login` and `client/<path>`. |
+| 2026-12-06 | `AC4.100`–`AC4.106`: the OAuth 2 login, with the second factor for staff; patient (portal) login refused until `PT12`. |
+| 2026-12-06 | `AC4.107`–`AC4.113`: consent, denial, scope narrowing, the code, and the trusted-user record. |
+| 2026-12-06 | `AC4.114`–`AC4.121`: the token endpoint, client secrets, `private_key_jwt` assertions (RS384 only), replay records per client (unlike OpenEMR), and the code exchange. |
+| 2026-12-06 | `AC4.122`–`AC4.128`: the password grant with its TOTP step, refresh rotation; patient password grant refused until `PT12`. |
+| 2026-12-06 | `AC4.129`–`AC4.135`: the access token, the token response, launch context, and the ID token; no unverified `email_verified` claims, unlike OpenEMR. |
+| 2026-12-06 | `AC4.136`–`AC4.141`: token introspection; nothing disclosed about an inactive token, a string `scope`, and the no-store headers sent, unlike OpenEMR. |
+| 2026-12-06 | `AC4.142`–`AC4.149`: logout, and the site's OAuth 2 keys kept as OpenEMR keeps them so its tokens survive migration; the JWK document. |
+| 2026-12-06 | `AC4.150`–`AC4.156`: the scope grammar, permissions and constraints, and when a set of scopes grants one. |
+| 2026-12-06 | `AC4.157`–`AC4.162`: the server's scope list, scope validation and narrowing, descriptions; no module scopes, and patient write scopes held until `FH7`. `AC4.116` and `AC4.146` cite `AC4.56` for database encryption. |
+| 2026-12-06 | `AC4.163`–`AC4.167`: the consent cards, their categories, and how a consent form narrows the request. |
+| 2026-12-06 | `AC4.168`–`AC4.174`: SMART launch tokens, EHR launch without screens, patient selection, and the style object; an unknown patient refused and the style served as an object, unlike OpenEMR. |
+| 2026-12-06 | `AC4.175`–`AC4.179`: reading a registration, token rotation, and decision support source attributes. |
+| 2026-12-06 | `AC4.180`: OAuth 2 error bodies are RFC 6749 objects; the conflict with `W0.18` added to `W-06`. |
+| 2026-12-06 | `AC4.181`–`AC4.182`: the site, the base URL and the system-scopes setting; `AC4.74`'s 404 is a `W0.18` problem document; `AC4.157` cites `AC4.182`, not `AC4.85`. |
+| 2026-12-06 | `AC4.148`: the keys are checked once per process, not per request, and the file modes are set whatever the umask. |
+| 2026-12-06 | `AC4.84`: metadata of the wrong JSON type is an OAuth 2 error, unlike OpenEMR. |

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM gacl_groups_aro_map gm JOIN gacl_aro o ON o.id = gm.aro_id\n           WHERE o.section_value = 'users' AND o.value = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5436197bdcc87d43a01086beb432ca0571c0e361f449cad6fb0e0b393b20598c"
+}

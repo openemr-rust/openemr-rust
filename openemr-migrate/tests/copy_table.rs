@@ -1,0 +1,140 @@
+//! One table copied end to end (`MG3.3`–`MG3.12`): read from a live
+//! MySQL or MariaDB, converted, and written into the PostgreSQL table the
+//! schema generator makes for it, in a transaction rolled back at the end.
+
+use openemr_migrate::convert::{Counted, Target, convert};
+use openemr_migrate::{mysql, postgres, schema};
+use sqlx::Connection as _;
+
+const DDL: &str = "
+CREATE TABLE mg3_copy (
+  id bigint(20) NOT NULL auto_increment,
+  name varchar(5) DEFAULT NULL,
+  data longblob,
+  `uuid` binary(16) DEFAULT NULL,
+  born date DEFAULT NULL,
+  stamped timestamp NULL DEFAULT NULL,
+  price decimal(6,2) DEFAULT NULL,
+  ratio double DEFAULT NULL,
+  at_time time DEFAULT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB;
+";
+
+/// One row read back: id, then each column as text (`ratio` as a number).
+type Copied = (
+    i64,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<f64>,
+    Option<String>,
+);
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
+async fn a_table_is_copied_value_for_value() {
+    let my_url = std::env::var("OPENEMR_TEST_MYSQL_URL").expect("OPENEMR_TEST_MYSQL_URL");
+    let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
+    let mut setup = mysql::connect(&my_url).await.expect("mysql");
+    sqlx::raw_sql(
+        "SET SESSION sql_mode = ''; SET time_zone = '+02:00'; DROP TABLE IF EXISTS mg3_copy;",
+    )
+    .execute(&mut setup)
+    .await
+    .expect("session");
+    sqlx::raw_sql(DDL).execute(&mut setup).await.expect("table");
+    sqlx::raw_sql(
+        "INSERT INTO mg3_copy (id, name, data, `uuid`, born, stamped, price, ratio, at_time) VALUES
+           (5, 'çaö', UNHEX('00FF10'), UNHEX('0102030405060708090A0B0C0D0E0F10'), '2024-02-29', '2026-12-06 12:00:00', 12.5, 0.1, '23:59:59'),
+           (9, NULL, NULL, UNHEX('00000000000000000000000000000000'), '0000-00-00', NULL, NULL, NULL, NULL);",
+    )
+    .execute(&mut setup)
+    .await
+    .expect("rows");
+
+    let table = &openemr_schema::parse_tables(DDL).expect("parse")[0];
+    let columns = schema::columns(table).expect("columns");
+    let kinds: Vec<_> = columns.iter().map(|c| c.kind.clone()).collect();
+    let mut source = mysql::connect(&my_url).await.expect("mysql");
+    mysql::snapshot(&mut source).await.expect("snapshot");
+    let read = mysql::rows(&mut source, table, &kinds).await.expect("rows");
+    drop(source);
+    let mut counted = Vec::new();
+    let rows: Vec<Vec<Target>> = read
+        .into_iter()
+        .map(|row| {
+            row.into_iter()
+                .zip(&columns)
+                .map(|(v, c)| {
+                    let (t, n) = convert(c, v).expect("converts");
+                    counted.extend(n);
+                    t
+                })
+                .collect()
+        })
+        .collect();
+    assert_eq!(counted, vec![Counted::ZeroUuid, Counted::ZeroDate]);
+
+    let mut pg = sqlx::PgConnection::connect(&pg_url)
+        .await
+        .expect("postgres");
+    let mut tx = pg.begin().await.expect("begin");
+    // Not UTC, so a timestamp written without its zone would shift.
+    sqlx::raw_sql("SET LOCAL TimeZone = 'America/New_York'")
+        .execute(&mut *tx)
+        .await
+        .expect("zone");
+    let ddl = openemr_schema::to_postgresql(std::slice::from_ref(table)).expect("ddl");
+    sqlx::raw_sql(sqlx::AssertSqlSafe(ddl))
+        .execute(&mut *tx)
+        .await
+        .expect("create");
+    assert_eq!(
+        postgres::insert(&mut tx, table, &rows)
+            .await
+            .expect("insert"),
+        2
+    );
+    postgres::move_identities(&mut tx, table)
+        .await
+        .expect("identities");
+
+    let got: Vec<Copied> = sqlx::query_as(
+        "SELECT id, name, encode(data, 'hex'), \"uuid\"::text, born::text,
+                to_char(stamped AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), price::text, ratio, at_time::text
+           FROM mg3_copy ORDER BY id",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .expect("read back");
+    assert_eq!(
+        got[0],
+        (
+            5,
+            Some("çaö".into()),
+            Some("00ff10".into()),
+            Some("01020304-0506-0708-090a-0b0c0d0e0f10".into()),
+            Some("2024-02-29".into()),
+            Some("2026-12-06 10:00:00".into()),
+            Some("12.50".into()),
+            Some(0.1),
+            Some("23:59:59".into())
+        )
+    );
+    assert_eq!(got[1], (9, None, None, None, None, None, None, None, None));
+    // MG3.6: the next row gets an id past the copied ones.
+    let next: i64 = sqlx::query_scalar("INSERT INTO mg3_copy (name) VALUES ('new') RETURNING id")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("next");
+    assert_eq!(next, 10);
+    tx.rollback().await.expect("rollback");
+    sqlx::raw_sql("DROP TABLE mg3_copy")
+        .execute(&mut setup)
+        .await
+        .expect("drop");
+}

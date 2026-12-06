@@ -1,0 +1,1959 @@
+{
+    "parsed": {
+        "openid": {
+            "ok": true,
+            "context": "openid",
+            "resource": null,
+            "operation": null,
+            "key": "openid",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "api:oemr": {
+            "ok": true,
+            "context": "api",
+            "resource": "oemr",
+            "operation": null,
+            "key": "api/oemr",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "api:fhir": {
+            "ok": true,
+            "context": "api",
+            "resource": "fhir",
+            "operation": null,
+            "key": "api/fhir",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "site:default": {
+            "ok": true,
+            "context": "site",
+            "resource": "default",
+            "operation": null,
+            "key": "site/default",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "launch/patient": {
+            "ok": true,
+            "context": "launch",
+            "resource": "patient",
+            "operation": null,
+            "key": "launch/patient",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "fhirUser": {
+            "ok": true,
+            "context": "fhirUser",
+            "resource": null,
+            "operation": null,
+            "key": "fhirUser",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "patient/Observation.rs": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "patient/Observation.read": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "user/Patient.write": {
+            "ok": true,
+            "context": "user",
+            "resource": "Patient",
+            "operation": null,
+            "key": "user/Patient",
+            "rps": true,
+            "perm": {
+                "create": true,
+                "read": false,
+                "update": true,
+                "delete": true,
+                "search": false,
+                "v1Read": false,
+                "v1Write": true
+            },
+            "hasConstraints": false
+        },
+        "user/Patient.cruds": {
+            "ok": true,
+            "context": "user",
+            "resource": "Patient",
+            "operation": null,
+            "key": "user/Patient",
+            "rps": true,
+            "perm": {
+                "create": true,
+                "read": true,
+                "update": true,
+                "delete": true,
+                "search": true,
+                "v1Read": true,
+                "v1Write": true
+            },
+            "hasConstraints": false
+        },
+        "system/*.$export": {
+            "ok": true,
+            "context": "system",
+            "resource": "*",
+            "operation": "$export",
+            "key": "system/*",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "system/Patient.$export": {
+            "ok": true,
+            "context": "system",
+            "resource": "Patient",
+            "operation": "$export",
+            "key": "system/Patient",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "patient/DocumentReference.$docref": {
+            "ok": true,
+            "context": "patient",
+            "resource": "DocumentReference",
+            "operation": "$docref",
+            "key": "patient/DocumentReference",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item": {
+            "ok": true,
+            "context": "user",
+            "resource": "Condition",
+            "operation": null,
+            "key": "user/Condition",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": true
+        },
+        "patient/Observation.rs?category=a&category=b": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": true
+        },
+        "patient/Observation.rs?category[]=a&category[]=b": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": true
+        },
+        "patient/Observation.rs?x[k]=v": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": true
+        },
+        "patient/Observation.rs?a.b=1": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": true
+        },
+        "patient/Observation.rs?s=%41+b": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": true
+        },
+        "patient:Patient.read": {
+            "ok": false,
+            "error": "Scope 'patient:Patient.read' uses the colon delimiter for context 'patient'; use the slash form ('patient/...') instead."
+        },
+        "user:Patient.rs": {
+            "ok": false,
+            "error": "Scope 'user:Patient.rs' uses the colon delimiter for context 'user'; use the slash form ('user/...') instead."
+        },
+        "patient/Patient.rc": {
+            "ok": false,
+            "error": "Invalid permission string: rc"
+        },
+        "patient/Patient.rr": {
+            "ok": false,
+            "error": "Invalid permission string: rr"
+        },
+        "patient/Patient.": {
+            "ok": false,
+            "error": "Invalid scope format: patient/Patient."
+        },
+        "user/Patient.read?x=1": {
+            "ok": false,
+            "error": "Invalid permission string: read?x=1"
+        },
+        "read?x=1": {
+            "ok": true,
+            "context": "read",
+            "resource": "",
+            "operation": null,
+            "key": "read",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "9abc": {
+            "ok": false,
+            "error": "Invalid scope format: 9abc"
+        },
+        "user/Patient!": {
+            "ok": false,
+            "error": "Invalid scope format: user/Patient!"
+        },
+        "user/Pat-ient_1.s": {
+            "ok": true,
+            "context": "user",
+            "resource": "Pat-ient_1",
+            "operation": null,
+            "key": "user/Pat-ient_1",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "patient/Patient.0": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Patient",
+            "operation": null,
+            "key": "patient/Patient",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "patient/Patient.rs?0": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Patient",
+            "operation": null,
+            "key": "patient/Patient",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "user/*.rs": {
+            "ok": true,
+            "context": "user",
+            "resource": "*",
+            "operation": null,
+            "key": "user/*",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "x": {
+            "ok": true,
+            "context": "x",
+            "resource": null,
+            "operation": null,
+            "key": "x",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "_": {
+            "ok": true,
+            "context": "_",
+            "resource": null,
+            "operation": null,
+            "key": "_",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "patient/Observation.rs?": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": false,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "user/Patient.$swap.x": {
+            "ok": true,
+            "context": "user",
+            "resource": "Patient",
+            "operation": "$swap.x",
+            "key": "user/Patient",
+            "rps": false,
+            "perm": {
+                "create": false,
+                "read": false,
+                "update": false,
+                "delete": false,
+                "search": false,
+                "v1Read": false,
+                "v1Write": false
+            },
+            "hasConstraints": false
+        },
+        "user/a.cud?c=1": {
+            "ok": true,
+            "context": "user",
+            "resource": "a",
+            "operation": null,
+            "key": "user/a",
+            "rps": true,
+            "perm": {
+                "create": true,
+                "read": false,
+                "update": true,
+                "delete": true,
+                "search": false,
+                "v1Read": false,
+                "v1Write": true
+            },
+            "hasConstraints": true
+        },
+        "patient/Observation.crs?category=a": {
+            "ok": true,
+            "context": "patient",
+            "resource": "Observation",
+            "operation": null,
+            "key": "patient/Observation",
+            "rps": true,
+            "perm": {
+                "create": true,
+                "read": true,
+                "update": false,
+                "delete": false,
+                "search": true,
+                "v1Read": true,
+                "v1Write": false
+            },
+            "hasConstraints": true
+        }
+    },
+    "groups": [
+        [
+            "patient/Observation.r",
+            "patient/Observation.s"
+        ],
+        [
+            "user/Condition.rs?category=a|b"
+        ],
+        [
+            "user/Condition.cruds"
+        ],
+        [
+            "patient/Observation.read"
+        ],
+        [
+            "user/Patient.write"
+        ],
+        [
+            "system/*.$export"
+        ],
+        [
+            "api:oemr",
+            "openid"
+        ],
+        [
+            "patient/Observation.rs?category=a&category=b"
+        ],
+        [
+            "patient/Observation.rs?category[]=b&category[]=a"
+        ]
+    ],
+    "grants": [
+        [
+            0,
+            "openid",
+            false
+        ],
+        [
+            0,
+            "api:oemr",
+            false
+        ],
+        [
+            0,
+            "api:fhir",
+            false
+        ],
+        [
+            0,
+            "site:default",
+            false
+        ],
+        [
+            0,
+            "launch/patient",
+            false
+        ],
+        [
+            0,
+            "fhirUser",
+            false
+        ],
+        [
+            0,
+            "patient/Observation.rs",
+            true
+        ],
+        [
+            0,
+            "patient/Observation.read",
+            true
+        ],
+        [
+            0,
+            "user/Patient.write",
+            false
+        ],
+        [
+            0,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            0,
+            "system/*.$export",
+            false
+        ],
+        [
+            0,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            0,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            0,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            false
+        ],
+        [
+            0,
+            "patient/Observation.rs?category=a&category=b",
+            true
+        ],
+        [
+            0,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            true
+        ],
+        [
+            0,
+            "patient/Observation.rs?x[k]=v",
+            true
+        ],
+        [
+            0,
+            "patient/Observation.rs?a.b=1",
+            true
+        ],
+        [
+            0,
+            "patient/Observation.rs?s=%41+b",
+            true
+        ],
+        [
+            0,
+            "read?x=1",
+            false
+        ],
+        [
+            0,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            0,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            0,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            0,
+            "user/*.rs",
+            false
+        ],
+        [
+            0,
+            "x",
+            false
+        ],
+        [
+            0,
+            "_",
+            false
+        ],
+        [
+            0,
+            "patient/Observation.rs?",
+            true
+        ],
+        [
+            0,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            0,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            0,
+            "patient/Observation.crs?category=a",
+            false
+        ],
+        [
+            1,
+            "openid",
+            false
+        ],
+        [
+            1,
+            "api:oemr",
+            false
+        ],
+        [
+            1,
+            "api:fhir",
+            false
+        ],
+        [
+            1,
+            "site:default",
+            false
+        ],
+        [
+            1,
+            "launch/patient",
+            false
+        ],
+        [
+            1,
+            "fhirUser",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.rs",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.read",
+            false
+        ],
+        [
+            1,
+            "user/Patient.write",
+            false
+        ],
+        [
+            1,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            1,
+            "system/*.$export",
+            false
+        ],
+        [
+            1,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            1,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            1,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.rs?category=a&category=b",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.rs?x[k]=v",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.rs?a.b=1",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.rs?s=%41+b",
+            false
+        ],
+        [
+            1,
+            "read?x=1",
+            false
+        ],
+        [
+            1,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            1,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            1,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            1,
+            "user/*.rs",
+            false
+        ],
+        [
+            1,
+            "x",
+            false
+        ],
+        [
+            1,
+            "_",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.rs?",
+            false
+        ],
+        [
+            1,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            1,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            1,
+            "patient/Observation.crs?category=a",
+            false
+        ],
+        [
+            2,
+            "openid",
+            false
+        ],
+        [
+            2,
+            "api:oemr",
+            false
+        ],
+        [
+            2,
+            "api:fhir",
+            false
+        ],
+        [
+            2,
+            "site:default",
+            false
+        ],
+        [
+            2,
+            "launch/patient",
+            false
+        ],
+        [
+            2,
+            "fhirUser",
+            false
+        ],
+        [
+            2,
+            "patient/Observation.rs",
+            false
+        ],
+        [
+            2,
+            "patient/Observation.read",
+            false
+        ],
+        [
+            2,
+            "user/Patient.write",
+            false
+        ],
+        [
+            2,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            2,
+            "system/*.$export",
+            false
+        ],
+        [
+            2,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            2,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            2,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            true
+        ],
+        [
+            2,
+            "patient/Observation.rs?category=a&category=b",
+            false
+        ],
+        [
+            2,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            false
+        ],
+        [
+            2,
+            "patient/Observation.rs?x[k]=v",
+            false
+        ],
+        [
+            2,
+            "patient/Observation.rs?a.b=1",
+            false
+        ],
+        [
+            2,
+            "patient/Observation.rs?s=%41+b",
+            false
+        ],
+        [
+            2,
+            "read?x=1",
+            false
+        ],
+        [
+            2,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            2,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            2,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            2,
+            "user/*.rs",
+            false
+        ],
+        [
+            2,
+            "x",
+            false
+        ],
+        [
+            2,
+            "_",
+            false
+        ],
+        [
+            2,
+            "patient/Observation.rs?",
+            false
+        ],
+        [
+            2,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            2,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            2,
+            "patient/Observation.crs?category=a",
+            false
+        ],
+        [
+            3,
+            "openid",
+            false
+        ],
+        [
+            3,
+            "api:oemr",
+            false
+        ],
+        [
+            3,
+            "api:fhir",
+            false
+        ],
+        [
+            3,
+            "site:default",
+            false
+        ],
+        [
+            3,
+            "launch/patient",
+            false
+        ],
+        [
+            3,
+            "fhirUser",
+            false
+        ],
+        [
+            3,
+            "patient/Observation.rs",
+            true
+        ],
+        [
+            3,
+            "patient/Observation.read",
+            true
+        ],
+        [
+            3,
+            "user/Patient.write",
+            false
+        ],
+        [
+            3,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            3,
+            "system/*.$export",
+            false
+        ],
+        [
+            3,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            3,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            3,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            false
+        ],
+        [
+            3,
+            "patient/Observation.rs?category=a&category=b",
+            true
+        ],
+        [
+            3,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            true
+        ],
+        [
+            3,
+            "patient/Observation.rs?x[k]=v",
+            true
+        ],
+        [
+            3,
+            "patient/Observation.rs?a.b=1",
+            true
+        ],
+        [
+            3,
+            "patient/Observation.rs?s=%41+b",
+            true
+        ],
+        [
+            3,
+            "read?x=1",
+            false
+        ],
+        [
+            3,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            3,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            3,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            3,
+            "user/*.rs",
+            false
+        ],
+        [
+            3,
+            "x",
+            false
+        ],
+        [
+            3,
+            "_",
+            false
+        ],
+        [
+            3,
+            "patient/Observation.rs?",
+            true
+        ],
+        [
+            3,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            3,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            3,
+            "patient/Observation.crs?category=a",
+            false
+        ],
+        [
+            4,
+            "openid",
+            false
+        ],
+        [
+            4,
+            "api:oemr",
+            false
+        ],
+        [
+            4,
+            "api:fhir",
+            false
+        ],
+        [
+            4,
+            "site:default",
+            false
+        ],
+        [
+            4,
+            "launch/patient",
+            false
+        ],
+        [
+            4,
+            "fhirUser",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.rs",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.read",
+            false
+        ],
+        [
+            4,
+            "user/Patient.write",
+            true
+        ],
+        [
+            4,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            4,
+            "system/*.$export",
+            false
+        ],
+        [
+            4,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            4,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            4,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.rs?category=a&category=b",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.rs?x[k]=v",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.rs?a.b=1",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.rs?s=%41+b",
+            false
+        ],
+        [
+            4,
+            "read?x=1",
+            false
+        ],
+        [
+            4,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            4,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            4,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            4,
+            "user/*.rs",
+            false
+        ],
+        [
+            4,
+            "x",
+            false
+        ],
+        [
+            4,
+            "_",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.rs?",
+            false
+        ],
+        [
+            4,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            4,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            4,
+            "patient/Observation.crs?category=a",
+            false
+        ],
+        [
+            5,
+            "openid",
+            false
+        ],
+        [
+            5,
+            "api:oemr",
+            false
+        ],
+        [
+            5,
+            "api:fhir",
+            false
+        ],
+        [
+            5,
+            "site:default",
+            false
+        ],
+        [
+            5,
+            "launch/patient",
+            false
+        ],
+        [
+            5,
+            "fhirUser",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.rs",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.read",
+            false
+        ],
+        [
+            5,
+            "user/Patient.write",
+            false
+        ],
+        [
+            5,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            5,
+            "system/*.$export",
+            true
+        ],
+        [
+            5,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            5,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            5,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.rs?category=a&category=b",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.rs?x[k]=v",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.rs?a.b=1",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.rs?s=%41+b",
+            false
+        ],
+        [
+            5,
+            "read?x=1",
+            false
+        ],
+        [
+            5,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            5,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            5,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            5,
+            "user/*.rs",
+            false
+        ],
+        [
+            5,
+            "x",
+            false
+        ],
+        [
+            5,
+            "_",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.rs?",
+            false
+        ],
+        [
+            5,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            5,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            5,
+            "patient/Observation.crs?category=a",
+            false
+        ],
+        [
+            6,
+            "openid",
+            true
+        ],
+        [
+            6,
+            "api:oemr",
+            true
+        ],
+        [
+            6,
+            "api:fhir",
+            false
+        ],
+        [
+            6,
+            "site:default",
+            false
+        ],
+        [
+            6,
+            "launch/patient",
+            false
+        ],
+        [
+            6,
+            "fhirUser",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.rs",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.read",
+            false
+        ],
+        [
+            6,
+            "user/Patient.write",
+            false
+        ],
+        [
+            6,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            6,
+            "system/*.$export",
+            false
+        ],
+        [
+            6,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            6,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            6,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.rs?category=a&category=b",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.rs?x[k]=v",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.rs?a.b=1",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.rs?s=%41+b",
+            false
+        ],
+        [
+            6,
+            "read?x=1",
+            false
+        ],
+        [
+            6,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            6,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            6,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            6,
+            "user/*.rs",
+            false
+        ],
+        [
+            6,
+            "x",
+            false
+        ],
+        [
+            6,
+            "_",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.rs?",
+            false
+        ],
+        [
+            6,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            6,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            6,
+            "patient/Observation.crs?category=a",
+            false
+        ],
+        [
+            7,
+            "openid",
+            false
+        ],
+        [
+            7,
+            "api:oemr",
+            false
+        ],
+        [
+            7,
+            "api:fhir",
+            false
+        ],
+        [
+            7,
+            "site:default",
+            false
+        ],
+        [
+            7,
+            "launch/patient",
+            false
+        ],
+        [
+            7,
+            "fhirUser",
+            false
+        ],
+        [
+            7,
+            "patient/Observation.rs",
+            false
+        ],
+        [
+            7,
+            "patient/Observation.read",
+            false
+        ],
+        [
+            7,
+            "user/Patient.write",
+            false
+        ],
+        [
+            7,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            7,
+            "system/*.$export",
+            false
+        ],
+        [
+            7,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            7,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            7,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            false
+        ],
+        [
+            7,
+            "patient/Observation.rs?category=a&category=b",
+            true
+        ],
+        [
+            7,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            false
+        ],
+        [
+            7,
+            "patient/Observation.rs?x[k]=v",
+            false
+        ],
+        [
+            7,
+            "patient/Observation.rs?a.b=1",
+            false
+        ],
+        [
+            7,
+            "patient/Observation.rs?s=%41+b",
+            false
+        ],
+        [
+            7,
+            "read?x=1",
+            false
+        ],
+        [
+            7,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            7,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            7,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            7,
+            "user/*.rs",
+            false
+        ],
+        [
+            7,
+            "x",
+            false
+        ],
+        [
+            7,
+            "_",
+            false
+        ],
+        [
+            7,
+            "patient/Observation.rs?",
+            false
+        ],
+        [
+            7,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            7,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            7,
+            "patient/Observation.crs?category=a",
+            false
+        ],
+        [
+            8,
+            "openid",
+            false
+        ],
+        [
+            8,
+            "api:oemr",
+            false
+        ],
+        [
+            8,
+            "api:fhir",
+            false
+        ],
+        [
+            8,
+            "site:default",
+            false
+        ],
+        [
+            8,
+            "launch/patient",
+            false
+        ],
+        [
+            8,
+            "fhirUser",
+            false
+        ],
+        [
+            8,
+            "patient/Observation.rs",
+            false
+        ],
+        [
+            8,
+            "patient/Observation.read",
+            false
+        ],
+        [
+            8,
+            "user/Patient.write",
+            false
+        ],
+        [
+            8,
+            "user/Patient.cruds",
+            false
+        ],
+        [
+            8,
+            "system/*.$export",
+            false
+        ],
+        [
+            8,
+            "system/Patient.$export",
+            false
+        ],
+        [
+            8,
+            "patient/DocumentReference.$docref",
+            false
+        ],
+        [
+            8,
+            "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+            false
+        ],
+        [
+            8,
+            "patient/Observation.rs?category=a&category=b",
+            false
+        ],
+        [
+            8,
+            "patient/Observation.rs?category[]=a&category[]=b",
+            true
+        ],
+        [
+            8,
+            "patient/Observation.rs?x[k]=v",
+            false
+        ],
+        [
+            8,
+            "patient/Observation.rs?a.b=1",
+            false
+        ],
+        [
+            8,
+            "patient/Observation.rs?s=%41+b",
+            false
+        ],
+        [
+            8,
+            "read?x=1",
+            false
+        ],
+        [
+            8,
+            "user/Pat-ient_1.s",
+            false
+        ],
+        [
+            8,
+            "patient/Patient.0",
+            false
+        ],
+        [
+            8,
+            "patient/Patient.rs?0",
+            false
+        ],
+        [
+            8,
+            "user/*.rs",
+            false
+        ],
+        [
+            8,
+            "x",
+            false
+        ],
+        [
+            8,
+            "_",
+            false
+        ],
+        [
+            8,
+            "patient/Observation.rs?",
+            false
+        ],
+        [
+            8,
+            "user/Patient.$swap.x",
+            false
+        ],
+        [
+            8,
+            "user/a.cud?c=1",
+            false
+        ],
+        [
+            8,
+            "patient/Observation.crs?category=a",
+            false
+        ]
+    ]
+}

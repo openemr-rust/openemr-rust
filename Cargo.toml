@@ -2,7 +2,7 @@
 # `openemr-web`, is a pnpm package and is not a member.
 [workspace]
 resolver = "3"
-members = ["openemr-core", "openemr-db", "openemr-server"]
+members = ["openemr-auth", "openemr-core", "openemr-db", "openemr-migrate", "openemr-schema", "openemr-server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [workspace.dependencies]
+openemr-auth = { path = "openemr-auth" }
 openemr-core = { path = "openemr-core" }
 openemr-db = { path = "openemr-db" }
 # The service shell (W0.18). `postgres-sqlx` makes `AppContext::db` a sqlx
@@ -34,6 +35,10 @@ tracing = "0.1"
 # The version Axa uses; `fs` serves the openemr-web build (OS1.8).
 tower-http = { version = "0.7", features = ["fs"] }
 tempfile = "3"
+# Signed, encrypted sessions in PostgreSQL (AC4.42), from Axa's family.
+axa-web-session = { version = "0.3.2", features = ["postgres"] }
+serde = { version = "1", features = ["derive"] }
+base64 = "0.22"
 
 [workspace.lints.rust]
 missing_docs = "deny"
@@ -51,3 +56,20 @@ result_large_err = "allow"
 # detectable, instead of wrapping, which is not.
 [profile.release]
 overflow-checks = true
+
+# Password hashing is deliberately slow; unoptimised it makes the
+# openemr-auth tests take a minute (AC4.20 onward).
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.dev.package.blowfish]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.sha-crypt]
+opt-level = 3

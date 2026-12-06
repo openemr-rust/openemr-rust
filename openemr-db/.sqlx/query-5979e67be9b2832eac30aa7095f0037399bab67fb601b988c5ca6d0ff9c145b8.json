@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users_secure SET auto_block_emailed = 1 WHERE username = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5979e67be9b2832eac30aa7095f0037399bab67fb601b988c5ca6d0ff9c145b8"
+}

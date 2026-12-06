@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT lang_is_rtl FROM lang_languages WHERE lang_id = $1 LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lang_is_rtl",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "lang_languages",
+            "name": "lang_is_rtl"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "6138d214e0e0486ad9fd8b750a24b75cc6a0d107f773d2ea460ac5483dcfe847"
+}

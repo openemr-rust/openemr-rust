@@ -6,8 +6,16 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+# `cargo run -p openemr-server` runs the server, not openemr-first-user.
+default-run = "openemr-server"
 
 [dependencies]
+# The sign-in's language may come as a number or a string (TR13.10).
+serde_json.workspace = true
+openemr-auth.workspace = true
+axa-web-session.workspace = true
+base64.workspace = true
+serde.workspace = true
 openemr-core.workspace = true
 openemr-db.workspace = true
 axa.workspace = true
@@ -17,9 +25,23 @@ tokio.workspace = true
 tracing.workspace = true
 tower.workspace = true
 tower-http.workspace = true
+uuid.workspace = true
+# The QR code for TOTP enrolment (AC4.62), as SVG only.
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
+# Sending the email queue (AC4.65): SMTP over rustls with ring and the
+# webpki roots, the TLS stack sqlx and Axa already use.
+lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1-rustls", "ring", "webpki-roots"] }
 
 [dev-dependencies]
+axa-web-session.workspace = true
+openemr-auth.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
+uuid.workspace = true
+base64.workspace = true
+# A software security key for the U2F test (AC4.67).
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
+sha2 = "0.11"
 
 [lints]
 workspace = true

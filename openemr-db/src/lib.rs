@@ -3,6 +3,19 @@
 //! The runtime database is PostgreSQL 19 or later (`W0.20`, `OS1.1`), reached
 //! through sqlx at the version Axa depends on (`W0.19`, `OS1.6`).
 
+pub mod access;
+pub mod audit;
+pub mod email_queue;
+pub mod first_user;
+pub mod login;
+pub mod mfa;
+pub mod oauth_keys;
+pub mod password;
+pub mod session_tracker;
+pub mod site_keys;
+pub mod sql_audit;
+pub mod translation;
+
 use sqlx::PgPool;
 use sqlx::migrate::Migrator;
 

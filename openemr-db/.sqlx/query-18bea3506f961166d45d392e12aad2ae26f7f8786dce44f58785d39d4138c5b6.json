@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT var1 FROM login_mfa_registrations WHERE user_id = $1 AND name = 'App Based 2FA'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "var1",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "login_mfa_registrations",
+            "name": "var1"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "18bea3506f961166d45d392e12aad2ae26f7f8786dce44f58785d39d4138c5b6"
+}
