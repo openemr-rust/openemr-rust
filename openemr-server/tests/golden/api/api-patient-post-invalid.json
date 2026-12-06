@@ -1,0 +1,32 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "fname": {
+        "NotEmpty::EMPTY_VALUE": "First Name must not be empty"
+      },
+      "lname": {
+        "LengthBetween::TOO_SHORT": "Last Name must be 2 characters or longer"
+      },
+      "sex": {
+        "LengthBetween::TOO_SHORT": "Gender must be 4 characters or longer"
+      },
+      "DOB": {
+        "DateTime::INVALID_VALUE": "Date of Birth must be a valid date"
+      },
+      "email": {
+        "email": "Email is not a valid email"
+      },
+      "email_direct": {
+        "IsString::NOT_A_STRING": "Trusted Email must be a string"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

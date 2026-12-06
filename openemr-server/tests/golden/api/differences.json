@@ -72,5 +72,29 @@
       "spec": "AP6.43",
       "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error."
     }
+  ],
+  "api-patient-search-postal-contact": [
+    {
+      "part": "status",
+      "spec": "AP6.44",
+      "reason": "postal_contact names no patient_data column, so MySQL refuses OpenEMR's query and PHP answers 500 with the SQL text; this server leaves the parameter out."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.44",
+      "reason": "As for status: the patients without that condition, not the SQL text."
+    }
+  ],
+  "api-encounter-put-nothing": [
+    {
+      "part": "body",
+      "spec": "AP6.55",
+      "reason": "A PUT whose fields set no column: OpenEMR builds UPDATE form_encounter SET with nothing to set, and its SQL error page comes back as text/html with status 200; this server changes nothing and answers the encounter."
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.55",
+      "reason": "A PUT whose fields set no column: OpenEMR builds UPDATE form_encounter SET with nothing to set, and its SQL error page comes back as text/html with status 200; this server changes nothing and answers the encounter."
+    }
   ]
 }

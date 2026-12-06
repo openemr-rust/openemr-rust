@@ -1,0 +1,20 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "DOB": {
+        "DateTime::INVALID_VALUE": "Date of Birth must be a valid date"
+      },
+      "email": {
+        "IsString::NOT_A_STRING": "Email must be a string"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

@@ -16,6 +16,14 @@ pub enum Table {
     Facility,
     /// `users`.
     Users,
+    /// `patient_data`.
+    PatientData,
+    /// `form_encounter`.
+    FormEncounter,
+    /// `forms`.
+    Forms,
+    /// `form_soap`.
+    FormSoap,
 }
 
 impl Table {
@@ -25,6 +33,10 @@ impl Table {
         match self {
             Self::Facility => "facility",
             Self::Users => "users",
+            Self::PatientData => "patient_data",
+            Self::FormEncounter => "form_encounter",
+            Self::Forms => "forms",
+            Self::FormSoap => "form_soap",
         }
     }
 }
@@ -77,17 +89,35 @@ pub struct Filter {
 }
 
 /// A value bound to a query.
-enum Bind {
+pub(crate) enum Bind {
     /// Text.
     Text(String),
     /// A uuid.
     Uuid(Uuid),
+    /// A number.
+    Int(i64),
+    /// A float.
+    Float(f64),
+    /// Numbers, as an array.
+    Ints(Vec<i64>),
+}
+
+/// The name OpenEMR's schema gives `column` of `table`, where it is not
+/// all lower case (this schema folds it).
+const fn upstream_name(table: Table, column: &str) -> &str {
+    match (table, column.as_bytes()) {
+        (Table::PatientData, b"dob") => "DOB",
+        (Table::PatientData, b"referrerid") => "referrerID",
+        (Table::PatientData, b"providerid") => "providerID",
+        (Table::PatientData, b"ref_providerid") => "ref_providerID",
+        _ => column,
+    }
 }
 
 /// Every column of `table` as the select list of alias `t`, in table
 /// order: timestamps as `YYYY-MM-DD HH:MM:SS`, dates as `YYYY-MM-DD`,
 /// uuids as text.
-async fn columns(conn: &mut PgConnection, table: Table) -> Result<Vec<String>, Error> {
+pub(crate) async fn columns(conn: &mut PgConnection, table: Table) -> Result<Vec<String>, Error> {
     let columns: Vec<(String, String)> = sqlx::query_as(
         "SELECT column_name::text, data_type::text FROM information_schema.columns \
           WHERE table_schema = current_schema() AND table_name = $1 ORDER BY ordinal_position",
@@ -99,13 +129,14 @@ async fn columns(conn: &mut PgConnection, table: Table) -> Result<Vec<String>, E
         .iter()
         .map(|(column, kind)| {
             let quoted = format!("\"{}\"", column.replace('"', "\"\""));
+            let name = format!("\"{}\"", upstream_name(table, column).replace('"', "\"\""));
             match kind.as_str() {
                 "timestamp without time zone" | "timestamp with time zone" => {
-                    format!("to_char(t.{quoted}, 'YYYY-MM-DD HH24:MI:SS') AS {quoted}")
+                    format!("to_char(t.{quoted}, 'YYYY-MM-DD HH24:MI:SS') AS {name}")
                 }
-                "date" => format!("to_char(t.{quoted}, 'YYYY-MM-DD') AS {quoted}"),
-                "uuid" => format!("t.{quoted}::text AS {quoted}"),
-                _ => format!("t.{quoted}"),
+                "date" => format!("to_char(t.{quoted}, 'YYYY-MM-DD') AS {name}"),
+                "uuid" => format!("t.{quoted}::text AS {name}"),
+                _ => format!("t.{quoted} AS {name}"),
             }
         })
         .collect())
@@ -113,7 +144,7 @@ async fn columns(conn: &mut PgConnection, table: Table) -> Result<Vec<String>, E
 
 /// Run `select` (a query whose rows are objects) with `binds` as `$1`… and
 /// answer its rows.
-async fn objects(
+pub(crate) async fn objects(
     conn: &mut PgConnection,
     select: String,
     binds: Vec<Bind>,
@@ -127,6 +158,9 @@ async fn objects(
         query = match bind {
             Bind::Text(text) => query.bind(text),
             Bind::Uuid(uuid) => query.bind(uuid),
+            Bind::Int(n) => query.bind(n),
+            Bind::Float(n) => query.bind(n),
+            Bind::Ints(ns) => query.bind(ns),
         };
     }
     let texts = query.fetch_all(&mut *conn).await?;
@@ -309,7 +343,7 @@ pub async fn users(
 /// non-strict conversions would: into a number column, empty text is `0`
 /// and other text is rounded to the column's kind; into a date, empty text
 /// is null; into text of a given length, the text is cut to it.
-async fn stored(
+pub(crate) async fn stored(
     conn: &mut PgConnection,
     table: Table,
     column: &str,

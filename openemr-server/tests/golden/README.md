@@ -14,6 +14,10 @@ Answers recorded from PHP OpenEMR 8.6.0, the oracle for this server.
   database when replaying; `{uuid:<table>:<id>}` names the row `id`. The
   rows the cases read beyond a fresh install are `golden/fixtures.sql`,
   loaded by `golden/configure.sh` and by the replay.
+- `newer` lists JSON pointers of members OpenEMR's source (the
+  reference) has that the recorded image, `openemr/openemr:8.6.0`,
+  predates, such as `form_encounter.provider_taxonomy`: they are taken
+  out of this server's answer before it is compared.
 - `oauth/<name>.json`: the recorded status, the compared headers and the
   body.
 - `oauth/differences.json`: every place this server knowingly differs,

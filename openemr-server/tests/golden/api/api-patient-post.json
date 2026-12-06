@@ -1,0 +1,16 @@
+{
+  "status": 201,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "pid": 9806,
+      "uuid": "<varies>"
+    },
+    "links": []
+  }
+}

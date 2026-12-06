@@ -1,0 +1,18 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "puuid": {
+        "Callback::INVALID_VALUE": "Patient UUID is invalid",
+        "Uuid::INVALID_UUID": "Patient UUID must be a valid UUID (valid format)"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

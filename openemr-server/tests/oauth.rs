@@ -2529,10 +2529,12 @@ async fn the_smart_style_is_an_object() {
 /// What [`api_token`]'s client registers; each token asks for some.
 const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read user/background_service.rs \
      patient/patient.read user/list.read user/facility.read user/facility.write user/practitioner.read \
-     user/practitioner.write user/user.read";
+     user/practitioner.write user/user.read user/patient.read user/patient.write \
+     user/encounter.read user/encounter.write user/soap_note.read user/soap_note.write \
+     user/vital.read user/vital.write";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -2720,8 +2722,8 @@ async fn api_scopes_and_acl() {
     let broad = "openid%20api%3Aoemr%20user%2Fpatient.read%20user%2Fbackground_service.rs";
     assert_eq!(
         call(broad, "GET", "/apis/default/api/patient").await,
-        (StatusCode::NOT_IMPLEMENTED, "Not implemented".to_owned()),
-        "AP6.21: scope and ACL pass (a physician has patients/demo)"
+        (StatusCode::OK, String::new()),
+        "AP6.44: scope and ACL pass (a physician has patients/demo)"
     );
     assert_eq!(
         call(broad, "GET", "/apis/default/api/background_service").await,
@@ -2995,6 +2997,11 @@ struct GoldenCase {
     /// Request headers beyond the body's content type.
     #[serde(default)]
     headers: std::collections::BTreeMap<String, String>,
+    /// JSON pointers (a segment `*` for every element) of members OpenEMR's
+    /// source has that the recorded image predates: taken out of this
+    /// server's answer before it is compared.
+    #[serde(default)]
+    newer: Vec<String>,
     /// `"staff"`: sent with a staff user's bearer token, from
     /// `golden/token.sh` when recording and the password grant here.
     auth: Option<String>,
@@ -3061,6 +3068,32 @@ fn golden_answer(
     serde_json::json!({"status": status, "headers": kept, "body": body})
 }
 
+/// Take out the member at the JSON pointer `pointer`; a segment `*`
+/// stands for every element of an array.
+fn golden_omit(value: &mut serde_json::Value, pointer: &str) {
+    if let Some((head, rest)) = pointer.split_once("/*") {
+        let target = if head.is_empty() {
+            Some(value)
+        } else {
+            value.pointer_mut(head)
+        };
+        if let Some(serde_json::Value::Array(items)) = target {
+            for item in items {
+                golden_omit(item, rest);
+            }
+        }
+    } else if let Some((parent, key)) = pointer.rsplit_once('/') {
+        let target = if parent.is_empty() {
+            Some(value)
+        } else {
+            value.pointer_mut(parent)
+        };
+        if let Some(serde_json::Value::Object(map)) = target {
+            map.shift_remove(key);
+        }
+    }
+}
+
 /// Replace the member at the JSON pointer `pointer` with `"<varies>"`; a
 /// segment `*` stands for every element of an array.
 fn golden_vary(value: &mut serde_json::Value, pointer: &str) {
@@ -3122,6 +3155,22 @@ const GOLDEN_ROWS: [&str; 5] = [
 /// Load the fixtures and answer the uuid of each of [`GOLDEN_ROWS`]; missing
 /// uuids are made first, as OpenEMR's services make them. Also the ids of
 /// the facility rows that had none, for [`golden_uuids_back`].
+/// The patient fixtures' uuids and address uses, as `golden/configure.sh`
+/// sets them in OpenEMR.
+const GOLDEN_PATIENT_UUIDS: &str = "\
+    UPDATE patient_data SET uuid = ('00000000-0000-4000-8000-' || lpad(pid::text, 12, '0'))::uuid \
+     WHERE pid BETWEEN 9801 AND 9809; \
+    UPDATE patient_history SET uuid = ('00000000-0000-4000-9000-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE pid BETWEEN 9801 AND 9809; \
+    UPDATE form_encounter SET uuid = ('00000000-0000-4000-a000-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE pid BETWEEN 9801 AND 9809; \
+    SELECT setval(pg_get_serial_sequence('form_encounter', 'id'), (SELECT max(id) FROM form_encounter)); \
+    SELECT setval(pg_get_serial_sequence('forms', 'id'), (SELECT max(id) FROM forms)); \
+    SELECT setval(pg_get_serial_sequence('form_soap', 'id'), (SELECT max(id) FROM form_soap)); \
+    UPDATE contact_address SET \"use\" = 'old' WHERE id = 9801; \
+    UPDATE contact_address SET \"use\" = 'home' WHERE id IN (9802, 9803, 9804); \
+    SELECT setval(pg_get_serial_sequence('patient_data', 'id'), (SELECT max(id) FROM patient_data));";
+
 async fn golden_uuids(
     pool: &sqlx::PgPool,
 ) -> (std::collections::HashMap<String, String>, Vec<i32>) {
@@ -3134,6 +3183,10 @@ async fn golden_uuids(
         .fetch_all(pool)
         .await
         .expect("facility");
+    sqlx::raw_sql(GOLDEN_PATIENT_UUIDS)
+        .execute(pool)
+        .await
+        .expect("patient uuids");
     let mut conn = pool.acquire().await.expect("conn");
     for table in [Table::Facility, Table::Users] {
         fill_missing_uuids(&mut conn, table).await.expect("uuids");
@@ -3188,7 +3241,19 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
          DELETE FROM users WHERE id BETWEEN 9601 AND 9604; \
          DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid IN \
            (SELECT uuid FROM facility WHERE id > 3); \
-         DELETE FROM facility WHERE id > 3;",
+         DELETE FROM facility WHERE id > 3; \
+         DELETE FROM uuid_registry WHERE table_name = 'form_encounter' AND uuid IN \
+           (SELECT uuid FROM form_encounter WHERE pid BETWEEN 9801 AND 9809); \
+         DELETE FROM form_encounter WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM forms WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM form_soap WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809; \
+         DELETE FROM contact WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM addresses WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM uuid_registry WHERE table_name = 'patient_data' AND uuid IN \
+           (SELECT uuid FROM patient_data WHERE pid BETWEEN 9801 AND 9809); \
+         DELETE FROM patient_data WHERE pid BETWEEN 9801 AND 9809;",
     )
     .execute(pool)
     .await
@@ -3441,7 +3506,10 @@ async fn golden_oauth_matches_openemr() {
         let body = axum::body::to_bytes(response.into_body(), usize::MAX)
             .await
             .expect("body");
-        let actual = golden_answer(&case, status, &headers, &body);
+        let mut actual = golden_answer(&case, status, &headers, &body);
+        for pointer in &case.newer {
+            golden_omit(&mut actual["body"], pointer);
+        }
         let allowed: Vec<String> = [&documented["*"], &documented[&case.name]]
             .into_iter()
             .filter_map(serde_json::Value::as_array)

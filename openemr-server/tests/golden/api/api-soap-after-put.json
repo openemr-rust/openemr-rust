@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": 9801,
+    "date": "<varies>",
+    "pid": 9801,
+    "user": null,
+    "groupname": "Default",
+    "authorized": 1,
+    "activity": 1,
+    "subjective": "New",
+    "objective": null,
+    "assessment": null,
+    "plan": "12"
+  }
+}

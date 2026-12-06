@@ -1,0 +1,20 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "pc_catid": {
+        "NotEmpty::EMPTY_VALUE": "pc catid must not be empty"
+      },
+      "class_code": {
+        "NotEmpty::EMPTY_VALUE": "class code must not be empty"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

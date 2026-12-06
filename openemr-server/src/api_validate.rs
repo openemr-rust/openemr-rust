@@ -120,6 +120,20 @@ pub fn is_email(text: &str) -> bool {
     text.len() <= 254 && local_ok && domain_ok
 }
 
+/// PHP's `FILTER_VALIDATE_EMAIL` with `FILTER_FLAG_EMAIL_UNICODE`: as
+/// [`is_email`], and a local part may also hold characters beyond ASCII.
+#[must_use]
+pub fn is_email_unicode(text: &str) -> bool {
+    let Some((local, domain)) = text.rsplit_once('@') else {
+        return false;
+    };
+    let ascii: String = local
+        .chars()
+        .map(|c| if c.is_ascii() { c } else { 'a' })
+        .collect();
+    is_email(&format!("{ascii}@{domain}"))
+}
+
 /// PHP's `FILTER_VALIDATE_URL`, for its common forms: a scheme, then a
 /// host (letters, digits, hyphens, and dots, or an IPv6 literal) unless
 /// the scheme is `mailto`, `news`, or `file`; no spaces or controls.
@@ -172,7 +186,7 @@ pub fn is_url(text: &str) -> bool {
 }
 
 /// A rule after a chain's presence and emptiness checks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Rule {
     /// `lengthBetween(min, max)`: the byte length.
     LengthBetween(usize, usize),
@@ -186,6 +200,14 @@ pub enum Rule {
     Uuid,
     /// `callback(...)`, already decided: whether it answered `true`.
     Callback(bool),
+    /// `callback(...)` that refuses by throwing `InvalidValueException`,
+    /// already decided: whether it passed, and the reason and message it
+    /// throws when not.
+    Thrown(bool, String, String),
+    /// `string()`: a JSON string; a failure ends the chain.
+    IsString,
+    /// `datetime('Y-m-d')`: `YYYY-MM-DD`, a real date.
+    Date,
 }
 
 /// A field held an array or object, which PHP cannot read as text.
@@ -251,10 +273,114 @@ fn is_uuid_format(text: &str) -> bool {
             .all(|(p, n)| p.len() == n && p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
+/// Whether `text` is `YYYY-MM-DD` naming a real date, as PHP's
+/// `date_create_from_format('Y-m-d')` reads it back unchanged.
+#[must_use]
+pub fn is_ymd(text: &str) -> bool {
+    let b = text.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return false;
+    }
+    let digits = |r: std::ops::Range<usize>| -> Option<u32> {
+        let s = &text[r];
+        s.bytes()
+            .all(|c| c.is_ascii_digit())
+            .then(|| s.parse().ok())
+            .flatten()
+    };
+    let (Some(y), Some(m), Some(d)) = (digits(0..4), digits(5..7), digits(8..10)) else {
+        return false;
+    };
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    y > 0 && (1..=days).contains(&d)
+}
+
+/// A failure's reason and message when `failed`.
+fn unless(
+    passed: bool,
+    reason: &str,
+    message: impl FnOnce() -> String,
+) -> Option<(String, String)> {
+    (!passed).then(|| (reason.to_owned(), message()))
+}
+
+/// A rule that reads `value` as text over it: its failure, if any.
+fn check_text(
+    rule: &Rule,
+    name: &str,
+    value: &Value,
+) -> Result<Option<(String, String)>, Unreadable> {
+    let text = php_string(value).ok_or(Unreadable)?;
+    Ok(match rule {
+        Rule::LengthBetween(min, _) if text.len() < *min => Some((
+            "LengthBetween::TOO_SHORT".to_owned(),
+            format!("{name} must be {min} characters or longer"),
+        )),
+        Rule::LengthBetween(_, max) => {
+            unless(text.len() <= *max, "LengthBetween::TOO_LONG", || {
+                format!("{name} must be {max} characters or shorter")
+            })
+        }
+        Rule::Numeric => unless(
+            value.is_number() || is_numeric(&text),
+            "Numeric::NOT_NUMERIC",
+            || format!("{name} must be numeric"),
+        ),
+        Rule::Email => unless(is_email(&text), "Email::INVALID_VALUE", || {
+            format!("{name} must be a valid email address")
+        }),
+        Rule::Url => unless(is_url(&text), "Url::INVALID_URL", || {
+            format!("{name} must be a valid URL")
+        }),
+        Rule::Uuid => unless(is_uuid_format(&text), "Uuid::INVALID_UUID", || {
+            format!("{name} must be a valid UUID (valid format)")
+        }),
+        Rule::Date => unless(is_ymd(&text), "DateTime::INVALID_VALUE", || {
+            format!("{name} must be a valid date")
+        }),
+        Rule::Callback(_) | Rule::Thrown(..) | Rule::IsString => None,
+    })
+}
+
+/// One rule over a present, non-empty `value`: its failure, if any, and
+/// whether the chain ends.
+fn check(
+    rule: &Rule,
+    name: &str,
+    value: &Value,
+) -> Result<(Option<(String, String)>, bool), Unreadable> {
+    Ok(match rule {
+        Rule::Callback(passed) => (
+            unless(*passed, "Callback::INVALID_VALUE", || {
+                format!("{name} is invalid")
+            }),
+            false,
+        ),
+        Rule::Thrown(passed, reason, message) => {
+            (unless(*passed, reason, || message.clone()), false)
+        }
+        Rule::IsString => {
+            let failure = unless(value.is_string(), "IsString::NOT_A_STRING", || {
+                format!("{name} must be a string")
+            });
+            let stop = failure.is_some();
+            (failure, stop)
+        }
+        _ => (check_text(rule, name, value)?, false),
+    })
+}
+
 /// Run `chains` over `fields` as Particle does, answering its messages:
 /// `{key: {"Rule::REASON": message}}`, empty when valid. `Err` when a
-/// value cannot be read as text (an array or object), which OpenEMR
-/// answers with an internal error.
+/// value cannot be read as text (an array or object) by a rule that reads
+/// it, which OpenEMR answers with an internal error.
 ///
 /// # Errors
 ///
@@ -269,74 +395,36 @@ pub fn validate(
             .name
             .map_or_else(|| chain.key.replace('_', " "), str::to_owned);
         let mut failures = Map::new();
-        let mut fail = |reason: &str, message: String| {
-            failures.insert(reason.to_owned(), json!(message));
-        };
         match fields.get(chain.key) {
-            None => {
-                if chain.required {
-                    fail(
-                        "Required::NON_EXISTENT_KEY",
-                        format!("{} must be provided, but does not exist", chain.key),
-                    );
-                }
+            None if chain.required => {
+                failures.insert(
+                    "Required::NON_EXISTENT_KEY".to_owned(),
+                    json!(format!(
+                        "{} must be provided, but does not exist",
+                        chain.key
+                    )),
+                );
             }
+            None => {}
             Some(value) => {
                 let empty = matches!(value, Value::Null)
                     || value.as_str().is_some_and(str::is_empty)
                     || value.as_array().is_some_and(Vec::is_empty);
                 if empty {
                     if !chain.allow_empty {
-                        fail("NotEmpty::EMPTY_VALUE", format!("{name} must not be empty"));
+                        failures.insert(
+                            "NotEmpty::EMPTY_VALUE".to_owned(),
+                            json!(format!("{name} must not be empty")),
+                        );
                     }
                 } else {
-                    let text = php_string(value).ok_or(Unreadable)?;
                     for rule in &chain.rules {
-                        match *rule {
-                            Rule::LengthBetween(min, max) => {
-                                if text.len() < min {
-                                    fail(
-                                        "LengthBetween::TOO_SHORT",
-                                        format!("{name} must be {min} characters or longer"),
-                                    );
-                                } else if text.len() > max {
-                                    fail(
-                                        "LengthBetween::TOO_LONG",
-                                        format!("{name} must be {max} characters or shorter"),
-                                    );
-                                }
-                            }
-                            Rule::Numeric => {
-                                if !(value.is_number() || is_numeric(&text)) {
-                                    fail("Numeric::NOT_NUMERIC", format!("{name} must be numeric"));
-                                }
-                            }
-                            Rule::Email => {
-                                if !is_email(&text) {
-                                    fail(
-                                        "Email::INVALID_VALUE",
-                                        format!("{name} must be a valid email address"),
-                                    );
-                                }
-                            }
-                            Rule::Url => {
-                                if !is_url(&text) {
-                                    fail("Url::INVALID_URL", format!("{name} must be a valid URL"));
-                                }
-                            }
-                            Rule::Uuid => {
-                                if !is_uuid_format(&text) {
-                                    fail(
-                                        "Uuid::INVALID_UUID",
-                                        format!("{name} must be a valid UUID (valid format)"),
-                                    );
-                                }
-                            }
-                            Rule::Callback(passed) => {
-                                if !passed {
-                                    fail("Callback::INVALID_VALUE", format!("{name} is invalid"));
-                                }
-                            }
+                        let (failure, stop) = check(rule, &name, value)?;
+                        if let Some((reason, message)) = failure {
+                            failures.insert(reason, json!(message));
+                        }
+                        if stop {
+                            break;
                         }
                     }
                 }
@@ -369,6 +457,25 @@ mod tests {
         assert!((mysql_number("3e0") - 3.0).abs() < f64::EPSILON);
         assert!((mysql_number("1.5x") - 1.5).abs() < f64::EPSILON);
         assert!(mysql_number("abc").abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn dates_are_real_and_written_in_full() {
+        assert!(is_ymd("1980-02-03"));
+        assert!(is_ymd("2024-02-29"));
+        for no in [
+            "1980-2-3",
+            "2021-02-30",
+            "2023-02-29",
+            "1980-13-01",
+            "0000-01-01",
+            "19800203",
+            "1980-02-03 ",
+        ] {
+            assert!(!is_ymd(no), "{no}");
+        }
+        assert!(is_email_unicode("jörg@example.org"));
+        assert!(!is_email("jörg@example.org"));
     }
 
     #[test]

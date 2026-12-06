@@ -117,7 +117,7 @@ the request.". The checks run in the order written.
   "Route not found", code `0`. **Interim:** a route of `AP6.9` not yet
   implemented is `501` "Not implemented", code `0`, after its scope
   (`AP6.26`) and ACL (`AP6.27`) checks pass; implemented so far:
-  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.43`.
+  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.58`.
 
 ## Resource scopes and ACL
 
@@ -383,6 +383,260 @@ From `PractitionerRestController::post` and `patch`,
   `AP6.35` for the user. **Differs from OpenEMR** as `AP6.40` with no
   fields.
 
+## Patients
+
+From `PatientRestController::getAll` and `getOne`, `PatientService::getAll`,
+`search`, `hydrateSearchResultsFromQueryResource`,
+`parseSuffixForPatientRecord`, `SearchQueryConfig`,
+`SearchConfigClauseBuilder`, `QueryPagination`, `ProcessingResult::addData`,
+`PatientNameHistoryService::formatPreviousName`, and
+`RestControllerHelper::createProcessingResultResponse`.
+
+- **AP6.44** `GET /api/patient` (ACL `patients/demo`) answers `200` with
+  a page of patients (`AP6.29`, numbers as numbers). A query parameter
+  `fname`, `lname`, `street`, `postal_code`, `city`, or `state` keeps
+  patients whose column contains its value, without regard to case or
+  accents (`%` and `_` in the value are wildcards); `ss`, `phone_home`,
+  `phone_biz`, `phone_cell`, `sex`, `country_code`, `email`, or `DOB`
+  keeps those whose column, as text, equals it exactly (`AP6.31`). Other
+  parameters are not searched. Patients without a uuid are never found.
+  The page: `_maxresults`, else `_limit`, read as PHP's `intval`, at most
+  `200`, `0` (or absent) for all; `_offset` likewise, `0` when absent. A
+  negative offset is `500` "Offset Id must be greater than or equal to
+  0", else a negative limit `500` "Limit must be greater than or equal
+  to 0", code `0` (`AP6.5`). `_sort`, unless empty or `0`, is fields
+  separated by `,`, each descending when it begins with `-`; only `id`,
+  `pid`, `pubpid`, `title`, `fname`, `lname`, `mname`, `DOB`, `sex`,
+  `street`, `city`, `state`, `postal_code`, `country_code`, `phone_home`,
+  `phone_cell`, `phone_biz`, `email`, `status`, `date`, `regdate`, and
+  `last_updated` count, in order, text without regard to case, nulls
+  first when ascending and last when descending; then by uuid. `links`
+  has `first`, `<site_addr_oath>/apis/<site><path>?<q>&_offset=0&_count=<limit>`
+  with `<q>` as `AP6.30`; `previous`, offset `max(0, offset − limit)`,
+  when the offset is more than `0`; and `next`, offset `offset + limit`,
+  when more patients follow the page. When no patient is found, or the
+  page is past the last, `data` is `[]` and `links` only `first` with
+  `_count=0`. **Differs from OpenEMR:** `postal_contact`, which OpenEMR
+  also searches, names no `patient_data` column, so MySQL refuses the
+  query and PHP answers `500` with the SQL text; here it is not
+  searched.
+- **AP6.45** A patient is every `patient_data` column, in table order
+  (`DOB`, `referrerID`, `providerID`, `ref_providerID` so named, dates
+  `YYYY-MM-DD`, timestamps `YYYY-MM-DD HH:MM:SS`, uuid as text), with:
+  `suffix`, when empty (PHP's `empty`), the first of `Jr.`, ` Jr`,
+  `Sr.`, ` Sr`, `II`, `III`, `IV` that `lname` contains without regard to
+  case, else `null`; then `provider_uuid`, the uuid of the user
+  `providerID` names when that user's `npi` is neither null nor empty,
+  else `null`; `previous_names`; and `addresses`. OpenEMR joins each
+  patient's `patient_history` rows (by `id`, any `history_type_key`; one
+  empty row when none) with its active addresses (`contact` rows for
+  `patient_data` and the patient's `pid`, their `contact_address` rows
+  with `status` `A`, by `id`, and their `addresses` row; one empty row
+  when none), and walks the joined rows in that order. `previous_names`
+  takes a row's history when its `history_type_key` is `name_history`
+  and its uuid is null or not yet taken: `previous_name_first`,
+  `previous_name_prefix`, `previous_name_middle`, `previous_name_last`,
+  `previous_name_suffix`, `previous_name_enddate`, and `formatted_name`:
+  the prefix and a space when not empty (PHP's `empty`), the first name,
+  the middle name between spaces when not empty else a space, the last
+  name, a space and the suffix when not empty, and a space and the end
+  date (`date_display_format` `1` `mm/dd/yyyy`, `2` `dd/mm/yyyy`, else
+  `yyyy-mm-dd`) when it is not empty or `0000-00-00`, with `&`, `<`, `>`
+  escaped as HTML. `addresses` begins with the patient's own: `id`,
+  `contact_id`, `contact_address_id` `null`, `period_start` the patient's
+  `date`, `period_end` `null`, `type` `both`, `use` `home`, `priority`
+  `0`, `line1` `street`, `line2` `street_line_2`, `city`, `district`
+  `county`, `state`, `postal_code`, `country_code` (each `""` when null);
+  then, for every joined row with an address, so repeated once per
+  history row: the address's `id`, its contact's `id`, its
+  `contact_address` `id`, `period_start` (today at `00:00:00` when null),
+  `period_end`, `type` (`both` when null), `use` (`home` when null),
+  `priority` `0`, `line1`, `line2`, `city`, `district`, `state`,
+  `postal_code` (its `zip`), `country_code` (its `country`), each `""`
+  when null.
+- **AP6.46** `GET /api/patient/:puuid` (ACL `patients/demo`) answers
+  `200` with the patient (`AP6.45`) whose uuid is `puuid` (any case) as a
+  single record, `links` `[]`. None, or a `puuid` that is not a uuid, is
+  `400` with `validationErrors` `{"uuid": {"invalid or nonexisting value":
+  " value <puuid>"}}` (with the leading space) and `data` `[]`.
+
+## Patient writes
+
+From `PatientRestController::post` and `put`, `PatientService::insert`,
+`databaseInsert`, `update`, `databaseUpdate`, `getFreshPid`, and
+`backfillPortalLoginUsername`, `PatientValidator`, `PatientActiveStatus`,
+`ValidationUtils::isValidEmail`, `BaseService::buildInsertColumns` and
+`buildUpdateColumns`, and the Particle validator (`Datetime`, `IsString`,
+`Callback`'s `InvalidValueException`).
+
+- **AP6.47** A patient write's body is read as `AP6.38` (every field kept)
+  and checked in this order, each check of a field run even after one
+  fails, except that a failed string check ends its field's checks:
+  `fname` ("First Name", required, 1–255 bytes); `lname` ("Last Name",
+  required, 2–255); `sex` ("Gender", required, 4–30); `DOB` ("Date of
+  Birth", required, "Date of Birth must be a valid date"
+  (`DateTime::INVALID_VALUE`) unless `YYYY-MM-DD` naming a real date);
+  `email` ("Email", optional: "Email must be a string"
+  (`IsString::NOT_A_STRING`) unless a JSON string, then "Email is not a
+  valid email" with reason `email` unless an email address whose local
+  part may hold characters beyond ASCII); `email_direct` ("Trusted
+  Email", likewise, reason `email_direct`). Messages and the `400` are as
+  `AP6.38`. The patient's active status is then settled when the fields
+  name `active`, `inactive_reason`, `inactive_date`, or `deceased_date`:
+  the death date is the field's, else the stored one, when it begins with
+  a real `YYYY-MM-DD`; the patient was active when new or stored active;
+  is active as the field `active` reads (`true`, a non-zero integer, or
+  text other than `""`, `0`, `false`, `no`, `off` after trimming and
+  without regard to case), else as it was, and never with a death date;
+  `active` is stored `1` or `0`. Active: `inactive_reason` `""` and
+  `inactive_date` null. Inactive: the reason is the field's, else `""` for
+  a patient going inactive, else the stored one, trimmed, and `deceased`
+  when empty with a death date; the date is the field's, else none for a
+  patient going inactive, else the stored one, as a real `YYYY-MM-DD`,
+  else the death date, else today.
+- **AP6.48** `POST /api/patient` (ACL `patients/demo`, `write` or
+  `addonly`) checks the body (`AP6.47`), then inserts a patient: `pid`
+  one more than the largest (`1` when none), a new uuid recorded in
+  `uuid_registry`, `date` and `regdate` now, `created_by` and
+  `updated_by` the token's user, `pubpid` the `pid` when the field is
+  empty (PHP's `empty`); every other field that names a `patient_data`
+  column under OpenEMR's spelling (`DOB`, not `dob`), except `id` and
+  `uuid`, stored as `AP6.39`, and null when empty in a column whose name
+  holds `date`. It answers `201` with `data` `{"pid": <pid>, "uuid":
+  <uuid>}`. Interim: OpenEMR also maps the new patient's FHIR
+  observation uuids (`UuidMappingEventsSubscriber`); that waits for the
+  FHIR API.
+- **AP6.49** `PUT /api/patient/:puuid` (ACL `patients/demo`, `write`)
+  checks the body as `AP6.47` with no field required, then `uuid` (the
+  path's value): "UUID <puuid> does not exist", with the reason `<puuid>`,
+  unless a patient has it. Then it sets, on that patient, `date` now,
+  `updated_by` the token's user, and each field naming a column, except
+  `id`, `uuid`, and `pid`: `null` and `false` skipped unless the column's
+  name holds `date` (then null), `"YYYY-MM-DD"`, `"MM/DD/YYYY"`, and
+  `true` as empty, empty in a `date` column as null, stored as `AP6.39`.
+  When the field `allow_patient_portal` is `YES`, an empty
+  `patient_access_onsite.portal_login_username` of the patient becomes its
+  `portal_username`. It answers `200` as `AP6.46`.
+
+## Encounters
+
+From `EncounterRestController::getAll` and `getOne`, `EncounterService::search`
+and `getEncounter`, `EncounterValidator::validateId`,
+`TokenSearchValue::setCode` and `RestControllerHelper::handleProcessingResult`.
+
+- **AP6.50** An encounter is, from `form_encounter`: `eid` (its
+  `encounter`), `euuid` (its uuid), `date`, `reason`, `onset_date`,
+  `sensitivity`, `billing_note`, `pc_catid`, `last_level_billed`,
+  `last_level_closed`, `last_stmt_date`, `stmt_count`, `supervisor_id`,
+  `invoice_refno`, `referral_source`, `billing_facility`, `external_id`,
+  `last_update`, `pos_code`, `class_code`; `class_title` (the `notes` of
+  any list's option whose id is the class code), `pc_catname` (its
+  calendar category); `pid` and `puuid` (its patient); `facility_id`,
+  `facility_uuid`, `facility_name` and `facility_location_uuid` (its
+  facility, null when none, and that facility's `Location` uuid mapping);
+  the same four `billing_` members for its billing facility;
+  `provider_id`, `referring_provider_id`, `ordering_provider_id`,
+  `provider_taxonomy`; `provider_uuid`, `provider_username`,
+  `referrer_uuid`, `referrer_username` (the user, only with a non-empty
+  NPI); `discharge_disposition` and `discharge_disposition_text` (its
+  `discharge-disposition` option's title). Times are
+  `YYYY-MM-DD HH:MM:SS`, `last_stmt_date` `YYYY-MM-DD`, numbers numbers.
+- **AP6.51** `GET /api/patient/:puuid/encounter` (ACL `encounters/auth_a`)
+  answers `200` with the patient's encounters (`AP6.50`), largest `eid`
+  first; every query parameter is ignored, and `links` is `first` only,
+  the query (without `_limit` and `_offset`, with `site` set to the
+  site) then `_offset=0&_count=0`. A `puuid` that is not a uuid or names
+  no patient is `400` with `validationErrors` `{"uuid": {"invalid or
+  nonexisting value": "value <puuid>"}}` (no leading space); a patient
+  without encounters is `404` with `data` `[]`, `links` `[]`.
+- **AP6.52** `GET /api/patient/:puuid/encounter/:euuid` (ACL
+  `encounters/auth_a`) answers `200` with the patient's encounter whose
+  uuid is `euuid` (any case) as a single record, `links` `[]`. A `euuid`
+  that is not a uuid is first `500` with `{"error": "An error occurred",
+  "message": "UUID columns must be a valid UUID string", "code": 0}`; then
+  the patient is checked as `AP6.51`; no such encounter of that patient is
+  `404` as `AP6.51`.
+
+## Encounter writes
+
+From `EncounterRestController::post` and `put`, `EncounterService::insertEncounter`,
+`updateEncounter` and `resolveEncounterTaxonomy`, `EncounterValidator`,
+`BaseValidator::validateId` and `validateCode`, `UserTaxonomyService`,
+`FormService::addForm`, `FacilityService::getById`, ADOdb's `GenID`, and the
+Particle validator (`Callback` passes only on `true`).
+
+- **AP6.53** `POST /api/patient/:puuid/encounter` (ACL `encounters/auth_a`,
+  `write` or `addonly`) reads the body as `AP6.38` and checks, in order:
+  `pc_catid` required; `class_code` required and an `_ActEncounterCode`
+  option (`class code is invalid`); `puuid` (named `Patient UUID`) a
+  patient's (`Patient UUID is invalid`) and a uuid (`Uuid::INVALID_UUID`,
+  `… (valid format)`). Failures are `400` as `AP6.38`.
+- **AP6.54** It then takes the next encounter number (`sequences.id` plus
+  one, stored back), a new uuid (with its `uuid_registry` row), `date`
+  today (`YYYY-MM-DD`) when empty, and the patient's `pid`; a given
+  `provider_taxonomy` becomes the code when it is, upper-cased and trimmed,
+  a taxonomy code (`NNNXXXXXXX`, ten characters ending `X`) among the
+  provider's additional codes (`users_taxonomy`) and not its primary
+  (`users.taxonomy`), else `""`. It inserts the body's `form_encounter`
+  columns as `AP6.48`, then a `forms` row: the date, the number,
+  `New Patient Encounter`, the new row's id, the `pid`, the user's
+  username and group (`groups.name`), `authorized` the given
+  `provider_id` (clamped to a `tinyint`), `newpatient`. It answers
+  `201` with the encounter (`AP6.50`) and `encounter`, its number.
+- **AP6.55** `PUT /api/patient/:puuid/encounter/:euuid` (ACL
+  `encounters/auth_a`, `write`) checks, in order: `pc_catid` not empty
+  when given; `class_code` an `_ActEncounterCode` option when given and
+  not empty; `puuid` as `AP6.53`; `euuid` (`Encounter UUID`) an
+  encounter's and a uuid; `user` (`Encounter Author`) required, a
+  user's username, a string; `group` (`Encounter Provider Group`)
+  required, a string. The `user` and `group` come only from the body. It
+  then sets `facility` to the name of the facility `facility_id` when
+  there is one; drops `date` without the ACL `encounters/date_a`; answers
+  `500` when the encounter's sensitivity is set and the user lacks the
+  ACL `sensitivities/<it>`; resolves a given `provider_taxonomy` as
+  `AP6.54` (against the given, else the stored, provider), and without
+  one clears it when a given `provider_id` differs from the stored one (as
+  integers); and updates the columns as `AP6.49` on the encounter's number
+  and the patient's `pid`. It answers `200` with the patient's encounter
+  `euuid` (`AP6.50`), or `data` `[]` when the encounter is another
+  patient's. No column to set changes nothing (OpenEMR fails on its empty
+  `SET`).
+
+## SOAP notes
+
+From `EncounterRestController::getSoapNotes`, `getSoapNote`, `postSoapNote`
+and `putSoapNote`, `EncounterService::getSoapNotes`, `getSoapNote`,
+`insertSoapNote`, `updateSoapNote` and `validateSoapNote`, and
+`RestControllerHelper::responseHandler` and `validationHandler`. The path's
+`pid`, `eid` and `sid` are compared as the numbers MySQL reads from them
+(`9801abc` is `9801`); a value with characters beyond letters, digits,
+`-`, `_`, `$` and `:` matches no route (`AP6.24`).
+
+- **AP6.56** `GET /api/patient/:pid/encounter/:eid/soap_note` (ACL
+  `encounters/notes`) answers `200` with the bare JSON array of the
+  patient's `form_soap` rows (every column, in table order) that a
+  `forms` row of encounter `eid` names by `form_id`, whatever its
+  `formdir` or `deleted`, one per such form, by form; none is `404` with
+  an empty `text/html;charset=utf-8` body. `…/soap_note/:sid` answers the
+  first such row with id `sid` as a bare object, or the same `404`.
+- **AP6.57** `POST /api/patient/:pid/encounter/:eid/soap_note` (ACL
+  `encounters/notes`, `write` or `addonly`) checks `subjective`,
+  `objective`, `assessment` and `plan`, each optional and, when not
+  empty, 2 to 65535 bytes; failures are `400` with the messages alone as
+  the body (`AP6.38`'s form). A non-empty array or an object there is
+  `500` with `strlen(): Argument #1 ($string) must be of type string,
+  array given` (`stdClass` for an object). It inserts the note (dated
+  now, `activity` 1, the `pid`, the four fields, absent ones null) and a
+  `forms` row (dated now, the encounter, `SOAP`, `authorized` 1, the
+  note's id, the `pid`, `soap`), and answers `201` with
+  `{"sid": <note id>, "fid": <form id>}`. Neither the patient nor the
+  encounter need exist.
+- **AP6.58** `PUT /api/patient/:pid/encounter/:eid/soap_note/:sid` (ACL
+  `encounters/notes`, `write`) checks as `AP6.57`; a note `AP6.56` does
+  not find is `404` as there; else it sets the four fields (absent ones
+  null), the date now and `activity` 1 on the note through its `soap`
+  form, and answers `200` with `{"sid": "<sid>"}`, the path's text.
+
 ## Routes
 
 - **AP6.9** The standard API is these 100 routes, in OpenEMR's order. ACL is
@@ -507,6 +761,11 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | --- | --- |
 | AP6.10, AP6.12 | golden `api` suite (`openemr-server/tests/golden/api`): unknown sites, no token, unparsable and foreign tokens, recorded against OpenEMR 8.6.0 |
 | AP6.11–AP6.23 | `openemr-server` `tests/oauth.rs` `staff_call_the_standard_api` and its helpers `api_refusals*`: each check in order, with a password-grant token |
+| AP6.56–AP6.58 | `api_soap::tests` (path numbers, the checks); golden cases `api-soap-*` (lists, none, text ids, one, nulls, another encounter, unknown, creates, invalid, an array, not JSON, the created rows, an update, another encounter, invalid, dotted ids, the updated row) |
+| AP6.53–AP6.55 | `api_encounters::tests` (integers, empty, taxonomy codes); golden cases `api-encounter-post*`, `api-encounter-put*`, `api-encounter-after-p*` (valid, minimal, missing, a bad or empty class, unknown and not-uuid patients, not JSON, the created rows, no user, an update, a facility, bad fields, unknown encounter, another patient's, nothing to set, the updated row) |
+| AP6.50–AP6.52 | golden cases `api-encounter-*` with `golden/fixtures.sql` (a list, query parameters, unknown codes and missing facilities, none, not a uuid, unknown patient, one, upper case, another patient's, unknown, a bad patient); `newer` drops `provider_taxonomy`, which the recorded image predates |
+| AP6.47–AP6.49 | `api_validate::tests::dates_are_real_and_written_in_full`; `api_patients::tests::values_are_stored_as_openemr_builds_its_columns`; `openemr-db` `patients::tests::the_active_status_is_settled_as_openemr_settles_it`; golden cases `api-patient-post*`, `api-patient-put*`, `api-patient-after-post` (valid, missing, invalid, types, not JSON, inactive, the created rows, an update with a death date, no fields, invalid, not a uuid, unknown uuid, reactivating the dead) |
+| AP6.44–AP6.46 | `api_patients::tests` (pages, sorts, links); `openemr-db` `patients::tests` (suffixes, formatted names, the join's repetitions); golden cases `api-patient-*` with `golden/fixtures.sql` (the list, contains and exact searches, case, wildcards, unknown parameters, limits, offsets, `_maxresults`, sorts, negative pages, one with name history and addresses, suffixes, not a uuid, unknown uuid) |
 | AP6.41–AP6.43 | `api_validate::tests::mysql_reads_the_number_text_begins_with`; golden cases `api-practitioner-post*`, `api-practitioner-put*`, `api-practitioner-after-put` (valid, missing, invalid, an unknown facility, a facility id as text with a space, an update and its read back, no fields, not a uuid, unknown uuid) |
 | AP6.38–AP6.40 | `api_validate::tests` (PHP's `is_numeric`, email and URL filters, Particle's messages, bodies that are not objects); golden cases `api-facility-post*`, `api-facility-put*`, `api-facility-after-put` (valid, missing, invalid, empty, not JSON, typed values and unknown fields, an update and its read back, no fields, not a uuid, unknown uuid) |
 | AP6.36, AP6.37 | `api_records::tests` (`site_is_set_in_place_or_last`, `an_unbound_query_answers_text`); golden cases `api-user-*` (a field, `id`, `username`, `title`, `notes`, case, unknown parameters, one in either case, not a uuid, unknown uuid) |

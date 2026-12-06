@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "text/html;charset=utf-8"
+  },
+  "body": {
+    "text": "SQL Statement failed on preparation:  UPDATE form_encounter SET  WHERE encounter = ? AND pid = ?'\n<h2><font color='red'>Query Error</font></h2><p><font color='red'>ERROR:</font> query failed:  UPDATE form_encounter SET  WHERE encounter = ? AND pid = ?</p><p>Error: <font color='red'>You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'WHERE encounter = ? AND pid = ?' at line 1</font></p><br />/var/www/localhost/htdocs/openemr/src/Services/EncounterService.php at 506:sqlStatement<br />/var/www/localhost/htdocs/openemr/src/RestControllers/EncounterRestController.php at 319:updateEncounter(string, string, array)<br />/var/www/localhost/htdocs/openemr/apis/routes/_rest_routes_standard.inc.php at 123:put(string, string, array)<br />/var/www/localhost/htdocs/openemr/src/Common/Http/HttpRestRouteHandler.php at 94:{closure:/var/www/localhost/htdocs/openemr/apis/routes/_rest_routes_standard.inc.php:120}(string, string, OpenEMR\\Common\\Http\\HttpRestRequest, OpenEMR\\Core\\OEGlobalsBag)<br />/var/www/localhost/htdocs/openemr/vendor/symfony/http-kernel/HttpKernel.php at 195:{closure:OpenEMR\\Common\\Http\\HttpRestRouteHandler::dispatch():94}()<br />/var/www/localhost/htdocs/openemr/vendor/symfony/http-kernel/HttpKernel.php at 77:handleRaw(OpenEMR\\Common\\Http\\HttpRestRequest, int)<br />/var/www/localhost/htdocs/openemr/src/RestControllers/ApiApplication.php at 121:handle(OpenEMR\\Common\\Http\\HttpRestRequest)<br />/var/www/localhost/htdocs/openemr/apis/dispatch.php at 38:run(OpenEMR\\Common\\Http\\HttpRestRequest)"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": 9801,
+    "date": "2025-01-02 10:30:00",
+    "pid": 9801,
+    "user": null,
+    "groupname": "Default",
+    "authorized": 1,
+    "activity": 1,
+    "subjective": "Feels fine",
+    "objective": "Looks fine",
+    "assessment": "Fine",
+    "plan": "Rest"
+  }
+}

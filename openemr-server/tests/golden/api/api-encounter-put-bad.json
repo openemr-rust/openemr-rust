@@ -1,0 +1,26 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "pc_catid": {
+        "NotEmpty::EMPTY_VALUE": "pc catid must not be empty"
+      },
+      "class_code": {
+        "Callback::INVALID_VALUE": "class code is invalid"
+      },
+      "user": {
+        "Callback::INVALID_VALUE": "Encounter Author is invalid"
+      },
+      "group": {
+        "IsString::NOT_A_STRING": "Encounter Provider Group must be a string"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

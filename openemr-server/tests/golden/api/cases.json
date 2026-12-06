@@ -758,5 +758,1306 @@
       "/data/date_created",
       "/data/last_updated"
     ]
+  },
+  {
+    "name": "api-patient-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-lname",
+    "method": "GET",
+    "path": "/apis/default/api/patient?lname=goldpat",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-fname-city",
+    "method": "GET",
+    "path": "/apis/default/api/patient?fname=a&city=lake",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-wildcard",
+    "method": "GET",
+    "path": "/apis/default/api/patient?lname=Goldpat_",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-dob",
+    "method": "GET",
+    "path": "/apis/default/api/patient?DOB=1980-02-03",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-dob-short",
+    "method": "GET",
+    "path": "/apis/default/api/patient?DOB=1980-2-3",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-sex-case",
+    "method": "GET",
+    "path": "/apis/default/api/patient?sex=female",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-postal-contact",
+    "method": "GET",
+    "path": "/apis/default/api/patient?postal_contact=x",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient?foo=bar&uuid=x&lname=Goldpat",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-search-empty",
+    "method": "GET",
+    "path": "/apis/default/api/patient?fname=",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-limit",
+    "method": "GET",
+    "path": "/apis/default/api/patient?_limit=2",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-offset",
+    "method": "GET",
+    "path": "/apis/default/api/patient?_limit=2&_offset=2&lname=o",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-maxresults",
+    "method": "GET",
+    "path": "/apis/default/api/patient?_maxresults=1&_limit=3",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-sort",
+    "method": "GET",
+    "path": "/apis/default/api/patient?_sort=-fname,lname,bogus",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-sort-dob",
+    "method": "GET",
+    "path": "/apis/default/api/patient?_sort=DOB,-pid&_limit=3",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-limit-negative",
+    "method": "GET",
+    "path": "/apis/default/api/patient?_limit=-1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-offset-negative",
+    "method": "GET",
+    "path": "/apis/default/api/patient?_offset=-1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/last_updated",
+      "/data/*/provider_uuid",
+      "/data/0/addresses/2/period_start",
+      "/data/0/addresses/4/period_start",
+      "/data/0/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/addresses/2/period_start",
+      "/data/addresses/4/period_start",
+      "/data/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-one-upper",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/addresses/2/period_start",
+      "/data/addresses/4/period_start",
+      "/data/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-one-jr",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/addresses/2/period_start",
+      "/data/addresses/4/period_start",
+      "/data/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-one-suffix",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/addresses/2/period_start",
+      "/data/addresses/4/period_start",
+      "/data/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-one-iv",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/addresses/2/period_start",
+      "/data/addresses/4/period_start",
+      "/data/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/nope",
+    "auth": "staff",
+    "varies": [
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/addresses/2/period_start",
+      "/data/addresses/4/period_start",
+      "/data/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-unknown-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "varies": [
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/addresses/2/period_start",
+      "/data/addresses/4/period_start",
+      "/data/addresses/6/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient",
+    "json": {
+      "fname": "New",
+      "lname": "Postpat",
+      "sex": "Female",
+      "DOB": "1999-12-31",
+      "email": "new@example.org",
+      "title": "Ms.",
+      "pubpid": "",
+      "bogus": 1,
+      "dob": "x",
+      "phone_home": "555",
+      "pharmacy_id": "",
+      "deceased_date": "",
+      "country_code": null
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-patient-post-missing",
+    "method": "POST",
+    "path": "/apis/default/api/patient",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-patient-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient",
+    "json": {
+      "fname": "",
+      "lname": "A",
+      "sex": "M",
+      "DOB": "2021-02-30",
+      "email": "bad",
+      "email_direct": 5
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-patient-post-types",
+    "method": "POST",
+    "path": "/apis/default/api/patient",
+    "json": {
+      "fname": 7,
+      "lname": "Bb",
+      "sex": "Male",
+      "DOB": "1980-2-3",
+      "email": false,
+      "email_direct": "jörg@example.org"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-patient-post-not-json",
+    "method": "POST",
+    "path": "/apis/default/api/patient",
+    "raw_json": "nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-patient-post-inactive",
+    "method": "POST",
+    "path": "/apis/default/api/patient",
+    "json": {
+      "fname": "In",
+      "lname": "Postpat",
+      "sex": "Male",
+      "DOB": "1970-01-01",
+      "active": "no",
+      "inactive_reason": " moved ",
+      "pubpid": "P-1"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-patient-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient?lname=Postpat",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date",
+      "/data/*/regdate",
+      "/data/*/last_updated",
+      "/data/*/created_by",
+      "/data/*/updated_by",
+      "/data/*/inactive_date",
+      "/data/*/addresses/0/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802",
+    "json": {
+      "fname": "Robert",
+      "phone_home": null,
+      "deceased_date": "2025-03-04",
+      "uuid": "ignored",
+      "pid": 1,
+      "mname": false,
+      "street": "YYYY-MM-DD"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/date",
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/updated_by",
+      "/data/addresses/0/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-put-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803",
+    "json": {},
+    "auth": "staff",
+    "varies": [
+      "/data/date",
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/updated_by",
+      "/data/addresses/0/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-put-invalid",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803",
+    "json": {
+      "fname": "",
+      "DOB": "x",
+      "email": []
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/date",
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/updated_by",
+      "/data/addresses/0/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/nope",
+    "json": {
+      "fname": "Abc"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/date",
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/updated_by",
+      "/data/addresses/0/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-put-unknown-uuid",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/90000000-0000-4000-8000-000000000000",
+    "json": {
+      "fname": "Abc"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/date",
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/updated_by",
+      "/data/addresses/0/period_start"
+    ]
+  },
+  {
+    "name": "api-patient-put-reactivate",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802",
+    "json": {
+      "active": 1
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/date",
+      "/data/last_updated",
+      "/data/provider_uuid",
+      "/data/updated_by",
+      "/data/addresses/0/period_start"
+    ]
+  },
+  {
+    "name": "api-encounter-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/encounter",
+    "auth": "staff",
+    "varies": [
+      "/data/*/facility_uuid",
+      "/data/*/billing_facility_uuid",
+      "/data/*/provider_uuid",
+      "/data/*/referrer_uuid",
+      "/data/*/last_update"
+    ],
+    "newer": [
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-list-query",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/encounter?x=1&_limit=1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/facility_uuid",
+      "/data/*/billing_facility_uuid",
+      "/data/*/provider_uuid",
+      "/data/*/referrer_uuid",
+      "/data/*/last_update"
+    ],
+    "newer": [
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-list-unknown-codes",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter",
+    "auth": "staff",
+    "varies": [
+      "/data/*/facility_uuid",
+      "/data/*/billing_facility_uuid",
+      "/data/*/provider_uuid",
+      "/data/*/referrer_uuid",
+      "/data/*/last_update"
+    ],
+    "newer": [
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-list-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",
+    "auth": "staff",
+    "varies": [
+      "/data/*/facility_uuid",
+      "/data/*/billing_facility_uuid",
+      "/data/*/provider_uuid",
+      "/data/*/referrer_uuid",
+      "/data/*/last_update"
+    ],
+    "newer": []
+  },
+  {
+    "name": "api-encounter-list-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/nope/encounter",
+    "auth": "staff",
+    "varies": [
+      "/data/*/facility_uuid",
+      "/data/*/billing_facility_uuid",
+      "/data/*/provider_uuid",
+      "/data/*/referrer_uuid",
+      "/data/*/last_update"
+    ],
+    "newer": []
+  },
+  {
+    "name": "api-encounter-list-unknown-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/90000000-0000-4000-8000-000000000000/encounter",
+    "auth": "staff",
+    "varies": [
+      "/data/*/facility_uuid",
+      "/data/*/billing_facility_uuid",
+      "/data/*/provider_uuid",
+      "/data/*/referrer_uuid",
+      "/data/*/last_update"
+    ],
+    "newer": []
+  },
+  {
+    "name": "api-encounter-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid",
+      "/data/last_update"
+    ],
+    "newer": [
+      "/data/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-one-upper",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/encounter/00000000-0000-4000-A000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid",
+      "/data/last_update"
+    ],
+    "newer": [
+      "/data/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-one-other-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid",
+      "/data/last_update"
+    ],
+    "newer": []
+  },
+  {
+    "name": "api-encounter-one-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/encounter/nope",
+    "auth": "staff",
+    "varies": [
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid",
+      "/data/last_update"
+    ],
+    "newer": []
+  },
+  {
+    "name": "api-encounter-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/encounter/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "varies": [
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid",
+      "/data/last_update"
+    ],
+    "newer": []
+  },
+  {
+    "name": "api-encounter-one-bad-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/nope/encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid",
+      "/data/last_update"
+    ],
+    "newer": []
+  },
+  {
+    "name": "api-soap-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note",
+    "auth": "staff"
+  },
+  {
+    "name": "api-soap-list-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/encounter/98011/soap_note",
+    "auth": "staff"
+  },
+  {
+    "name": "api-soap-list-text",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801abc/encounter/98011x/soap_note",
+    "auth": "staff"
+  },
+  {
+    "name": "api-soap-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note/9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-soap-one-nulls",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98012/soap_note/9802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-soap-one-wrong-encounter",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98012/soap_note/9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-soap-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note/1",
+    "auth": "staff"
+  },
+  {
+    "name": "api-soap-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note",
+    "json": {
+      "subjective": "Sub",
+      "objective": "Obj",
+      "assessment": "Ass",
+      "plan": "Plan",
+      "pid": 1,
+      "id": 5
+    },
+    "auth": "staff",
+    "varies": [
+      "/sid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-soap-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9803/encounter/98031/soap_note",
+    "json": {},
+    "auth": "staff",
+    "varies": [
+      "/sid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-soap-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note",
+    "json": {
+      "subjective": "x",
+      "objective": "",
+      "plan": 5,
+      "assessment": [
+        "a"
+      ]
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-soap-post-not-json",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9803/encounter/98031/soap_note",
+    "raw_json": "nope",
+    "auth": "staff",
+    "varies": [
+      "/sid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-soap-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note",
+    "auth": "staff",
+    "varies": [
+      "/*/id",
+      "/*/date"
+    ]
+  },
+  {
+    "name": "api-soap-after-post-empty",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/encounter/98031/soap_note",
+    "auth": "staff",
+    "varies": [
+      "/*/id",
+      "/*/date"
+    ]
+  },
+  {
+    "name": "api-soap-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note/9801",
+    "json": {
+      "subjective": "New",
+      "plan": 12
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-soap-put-wrong-encounter",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/encounter/98012/soap_note/9801",
+    "json": {
+      "subjective": "No"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-soap-put-invalid",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note/9801",
+    "json": {
+      "objective": "y"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-soap-put-text",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801x/encounter/98011.0/soap_note/9801abc",
+    "json": {
+      "assessment": "Text ids"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-soap-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/soap_note/9801",
+    "auth": "staff",
+    "varies": [
+      "/date"
+    ]
+  },
+  {
+    "name": "api-encounter-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",
+    "json": {
+      "pc_catid": "5",
+      "class_code": "AMB",
+      "reason": "New visit",
+      "date": "2025-05-06 07:00:00",
+      "onset_date": "",
+      "facility_id": "3",
+      "billing_facility": 3,
+      "provider_id": "9601",
+      "sensitivity": "normal",
+      "pos_code": "11",
+      "nonsense": "x",
+      "eid": 5,
+      "id": 7
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",
+    "json": {
+      "pc_catid": 9,
+      "class_code": "IMP"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid",
+      "/data/date"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-post-missing",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",
+    "json": {
+      "reason": "x"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-post-bad-class",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",
+    "json": {
+      "pc_catid": "5",
+      "class_code": "home"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-post-empty-class",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",
+    "json": {
+      "pc_catid": "",
+      "class_code": ""
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/90000000-0000-4000-8000-000000000000/encounter",
+    "json": {
+      "pc_catid": "5",
+      "class_code": "AMB"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-post-not-uuid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/nope/encounter",
+    "json": {
+      "pc_catid": "5",
+      "class_code": "AMB"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-post-not-json",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",
+    "raw_json": "nope",
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",
+    "auth": "staff",
+    "varies": [
+      "/data/*/eid",
+      "/data/*/euuid",
+      "/data/*/last_update",
+      "/data/*/facility_uuid",
+      "/data/*/billing_facility_uuid",
+      "/data/*/provider_uuid",
+      "/data/*/referrer_uuid",
+      "/data/*/date"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-put-no-user",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/00000000-0000-4000-a000-000000009803",
+    "json": {
+      "reason": "Changed"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/00000000-0000-4000-a000-000000009803",
+    "json": {
+      "reason": "Changed",
+      "user": "gold_prac",
+      "group": "Default",
+      "class_code": "AMB",
+      "sensitivity": "high",
+      "nonsense": 1,
+      "onset_date": ""
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-put-facility",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/00000000-0000-4000-a000-000000009803",
+    "json": {
+      "user": "gold_prac",
+      "group": "Default",
+      "facility_id": "3",
+      "provider_id": 9601
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-put-bad",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/00000000-0000-4000-a000-000000009803",
+    "json": {
+      "user": "nobody",
+      "group": 5,
+      "class_code": "XYZ",
+      "pc_catid": ""
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/90000000-0000-4000-8000-000000000000",
+    "json": {
+      "user": "gold_prac",
+      "group": "Default"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/encounter/00000000-0000-4000-a000-000000009803",
+    "json": {
+      "user": "gold_prac",
+      "group": "Default",
+      "reason": "Other"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-put-nothing",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/00000000-0000-4000-a000-000000009803",
+    "json": {
+      "user": "gold_prac",
+      "group": "Default"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-put-not-json",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/00000000-0000-4000-a000-000000009803",
+    "raw_json": "nope",
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
+  },
+  {
+    "name": "api-encounter-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/encounter/00000000-0000-4000-a000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/data/eid",
+      "/data/euuid",
+      "/data/encounter",
+      "/data/last_update",
+      "/data/facility_uuid",
+      "/data/billing_facility_uuid",
+      "/data/provider_uuid",
+      "/data/referrer_uuid"
+    ],
+    "newer": [
+      "/data/provider_taxonomy",
+      "/data/*/provider_taxonomy"
+    ]
   }
 ]

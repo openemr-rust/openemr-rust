@@ -8,7 +8,7 @@ use axa::routes::Routes;
 use axum::Json;
 use axum::extract::{Extension, Path, State};
 
-use crate::api_records;
+use crate::{api_encounters, api_patients, api_records, api_soap};
 use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::any;
@@ -381,6 +381,7 @@ async fn dispatch(
             site: &site,
             query,
             body: &body,
+            username: &caller.username,
         };
         route(&mut conn, &caller, &call).await
     }
@@ -439,6 +440,19 @@ async fn route(
             ));
         }
     }
+    answer(conn, call, pattern, &params).await
+}
+
+/// The answer of the route `pattern` with path parameters `params`, once
+/// its checks pass.
+async fn answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let (method, path) = (call.method, call.path);
+    let db = |_| server_error();
     match pattern {
         "/api/list/:list_name" => list(conn, params[0]).await,
         "/api/facility" if method == Method::POST => api_records::create_facility(conn, call.body)
@@ -477,12 +491,87 @@ async fn route(
                 .map_err(db)
         }
         "/api/user/:uuid" => api_records::user(conn, params[0]).await.map_err(db),
+        "/api/patient" if method == Method::POST => {
+            api_patients::create(conn, call.username, call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/patient" => {
+            let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+            let base = format!("{site_address}/apis/{}{path}", call.site);
+            api_patients::list(conn, &base, call.query)
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:puuid" if method == Method::PUT => {
+            api_patients::update(conn, call.username, params[0], call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:puuid" => api_patients::one(conn, params[0]).await.map_err(db),
         "/api/practitioner/:pruuid" if method == Method::PUT => {
             api_records::update_practitioner(conn, params[0], call.body)
                 .await
                 .map_err(db)
         }
         "/api/practitioner/:pruuid" => api_records::practitioner(conn, params[0]).await.map_err(db),
+        p if p.starts_with("/api/patient/:p") && p.contains("/encounter") => {
+            encounter_answer(conn, call, pattern, params).await
+        }
+        _ => Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
+    }
+}
+
+/// The answer of an encounter route (`AP6.50`–`AP6.58`), as [`answer`].
+async fn encounter_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let (method, path) = (call.method, call.path);
+    let db = |_| server_error();
+    match pattern {
+        "/api/patient/:puuid/encounter" if method == Method::GET => {
+            let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+            let base = format!("{site_address}/apis/{}{path}", call.site);
+            api_encounters::list(conn, &base, call.site, call.query, params[0])
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:puuid/encounter" if method == Method::POST => {
+            api_encounters::create(conn, call.username, params[0], call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:puuid/encounter/:euuid" if method == Method::PUT => {
+            api_encounters::update(conn, call.username, (params[0], params[1]), call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:pid/encounter/:eid/soap_note" if method == Method::GET => {
+            api_soap::list(conn, params[0], params[1]).await.map_err(db)
+        }
+        "/api/patient/:pid/encounter/:eid/soap_note" if method == Method::POST => {
+            api_soap::create(conn, params[0], params[1], call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:pid/encounter/:eid/soap_note/:sid" if method == Method::GET => {
+            api_soap::one(conn, params[0], params[1], params[2])
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:pid/encounter/:eid/soap_note/:sid" if method == Method::PUT => {
+            api_soap::update(conn, (params[0], params[1], params[2]), call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:puuid/encounter/:euuid" if method == Method::GET => {
+            api_encounters::one(conn, params[0], params[1])
+                .await
+                .map_err(db)
+        }
         _ => Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
 }
@@ -623,6 +712,8 @@ struct Call<'a> {
     query: Option<&'a str>,
     /// The body.
     body: &'a [u8],
+    /// The token's user.
+    username: &'a str,
 }
 
 /// The token's user and scopes, once the bearer check passes.

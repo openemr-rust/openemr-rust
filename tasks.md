@@ -516,8 +516,13 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`golden/token.sh`); the facility reads (`AP6.29`–`AP6.33`), with
       `{uuid:<table>}` in golden paths (`golden/uuid.sh`). The practitioner reads (`AP6.34`,
       `AP6.35`), with `golden/fixtures.sql`. The user reads (`AP6.36`, `AP6.37`). The facility writes (`AP6.38`–`AP6.40`). The practitioner
-      writes (`AP6.41`–`AP6.43`). Next: the routes, simplest first (the
-      patient reads)
+      writes (`AP6.41`–`AP6.43`). The patient reads (`AP6.44`–`AP6.46`). The patient writes
+      (`AP6.47`–`AP6.49`). The encounter reads (`AP6.50`–`AP6.52`). The encounter
+      writes (`AP6.53`–`AP6.55`). The SOAP notes (`AP6.56`–`AP6.58`). Next: the
+      vitals. Owed: the FHIR uuid mappings of a new patient
+      (`AP6.48`, with the FHIR API); an import must set each identity
+      sequence past the largest imported id, as MySQL's `AUTO_INCREMENT`
+      continues from it
       (facility, practitioner, user, list); golden cases with a PHP token
       (password grant on in `golden/configure.sh`).
 
