@@ -1,0 +1,47 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "id": 9814,
+      "uuid": "00000000-0000-4000-c000-000000009814",
+      "date": "2025-02-04 10:00:00",
+      "type": "dental",
+      "subtype": "",
+      "title": "Cavity",
+      "udi": null,
+      "udi_data": null,
+      "begdate": null,
+      "enddate": null,
+      "returndate": null,
+      "occurrence": 0,
+      "classification": 0,
+      "referredby": null,
+      "extrainfo": null,
+      "diagnosis": "",
+      "activity": 1,
+      "comments": null,
+      "pid": 9803,
+      "user": null,
+      "groupname": null,
+      "outcome": 0,
+      "destination": null,
+      "reinjury_id": 0,
+      "injury_part": "",
+      "injury_type": "",
+      "injury_grade": "",
+      "reaction": "",
+      "verification": "",
+      "external_allergyid": null,
+      "erx_source": "0",
+      "erx_uploaded": "0",
+      "modifydate": "2025-02-04 10:05:00",
+      "severity_al": null,
+      "external_id": null,
+      "list_option_id": null
+    }
+  ]
+}

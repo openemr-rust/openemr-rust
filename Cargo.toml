@@ -2,7 +2,7 @@
 # `openemr-web`, is a pnpm package and is not a member.
 [workspace]
 resolver = "3"
-members = ["openemr-auth", "openemr-core", "openemr-db", "openemr-migrate", "openemr-schema", "openemr-server"]
+members = ["openemr", "openemr-auth", "openemr-core", "openemr-db", "openemr-migrate", "openemr-schema", "openemr-server"]
 
 [workspace.package]
 version = "0.1.0"

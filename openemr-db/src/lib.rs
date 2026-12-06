@@ -6,9 +6,12 @@
 pub mod access;
 pub mod api_access;
 pub mod audit;
+pub mod codes;
+pub mod conditions;
 pub mod email_queue;
 pub mod encounters;
 pub mod first_user;
+pub mod issues;
 pub mod lists;
 pub mod login;
 pub mod mfa;
@@ -24,6 +27,7 @@ pub mod site_keys;
 pub mod soap_notes;
 pub mod sql_audit;
 pub mod translation;
+pub mod vitals;
 
 use sqlx::PgPool;
 use sqlx::migrate::Migrator;

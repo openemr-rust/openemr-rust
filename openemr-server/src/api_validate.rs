@@ -208,6 +208,8 @@ pub enum Rule {
     IsString,
     /// `datetime('Y-m-d')`: `YYYY-MM-DD`, a real date.
     Date,
+    /// `datetime('Y-m-d H:i:s')`: `YYYY-MM-DD HH:MM:SS`, a real date and time.
+    DateTime,
 }
 
 /// A field held an array or object, which PHP cannot read as text.
@@ -302,6 +304,30 @@ pub fn is_ymd(text: &str) -> bool {
     y > 0 && (1..=days).contains(&d)
 }
 
+/// Whether `text` is `YYYY-MM-DD HH:MM:SS` naming a real date and time, as
+/// `date_create_from_format('Y-m-d H:i:s')` reads it back unchanged.
+#[must_use]
+pub fn is_ymd_his(text: &str) -> bool {
+    let Some((date, time)) = text.split_once(' ') else {
+        return false;
+    };
+    let t = time.as_bytes();
+    if !is_ymd(date) || t.len() != 8 || t[2] != b':' || t[5] != b':' {
+        return false;
+    }
+    let part = |r: std::ops::Range<usize>| -> Option<u32> {
+        let s = &time[r];
+        s.bytes()
+            .all(|c| c.is_ascii_digit())
+            .then(|| s.parse().ok())
+            .flatten()
+    };
+    matches!(
+        (part(0..2), part(3..5), part(6..8)),
+        (Some(h), Some(m), Some(s)) if h < 24 && m < 60 && s < 60
+    )
+}
+
 /// A failure's reason and message when `failed`.
 fn unless(
     passed: bool,
@@ -329,7 +355,7 @@ fn check_text(
             })
         }
         Rule::Numeric => unless(
-            value.is_number() || is_numeric(&text),
+            value.is_number() || (!value.is_boolean() && is_numeric(&text)),
             "Numeric::NOT_NUMERIC",
             || format!("{name} must be numeric"),
         ),
@@ -343,6 +369,9 @@ fn check_text(
             format!("{name} must be a valid UUID (valid format)")
         }),
         Rule::Date => unless(is_ymd(&text), "DateTime::INVALID_VALUE", || {
+            format!("{name} must be a valid date")
+        }),
+        Rule::DateTime => unless(is_ymd_his(&text), "DateTime::INVALID_VALUE", || {
             format!("{name} must be a valid date")
         }),
         Rule::Callback(_) | Rule::Thrown(..) | Rule::IsString => None,
@@ -439,6 +468,15 @@ pub fn validate(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn date_times_are_read_as_php_reads_y_m_d_h_i_s() {
+        use super::is_ymd_his;
+        assert!(is_ymd_his("2020-02-29 23:59:59"));
+        assert!(!is_ymd_his("2021-02-29 00:00:00"));
+        assert!(!is_ymd_his("2020-01-01"));
+        assert!(!is_ymd_his("2020-01-01 24:00:00"));
+        assert!(!is_ymd_his("2020-01-01 1:00:00"));
+    }
     use super::*;
 
     #[test]

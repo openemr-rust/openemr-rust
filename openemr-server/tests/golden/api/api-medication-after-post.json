@@ -1,0 +1,47 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "id": "<varies>",
+      "uuid": "<varies>",
+      "date": "<varies>",
+      "type": "medication",
+      "subtype": "",
+      "title": "Aspirin",
+      "udi": null,
+      "udi_data": null,
+      "begdate": "2020-01-01 00:00:00",
+      "enddate": "0000-00-00 00:00:00",
+      "returndate": null,
+      "occurrence": 0,
+      "classification": 0,
+      "referredby": null,
+      "extrainfo": null,
+      "diagnosis": "RXCUI:1191",
+      "activity": 1,
+      "comments": null,
+      "pid": 9802,
+      "user": null,
+      "groupname": null,
+      "outcome": 0,
+      "destination": null,
+      "reinjury_id": 0,
+      "injury_part": "",
+      "injury_type": "",
+      "injury_grade": "",
+      "reaction": "",
+      "verification": "",
+      "external_allergyid": null,
+      "erx_source": "0",
+      "erx_uploaded": "0",
+      "modifydate": "<varies>",
+      "severity_al": null,
+      "external_id": null,
+      "list_option_id": null
+    }
+  ]
+}

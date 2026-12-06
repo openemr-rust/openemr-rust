@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [],
+    "links": {
+      "first": "https://emr.example/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem?site=default&_offset=0&_count=0"
+    }
+  }
+}

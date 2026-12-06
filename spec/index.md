@@ -48,7 +48,7 @@ Requirement prefix for this document: `W0`.
 | `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.17` |
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.182` |
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page written: `AU5.1`–`AU5.15` |
-| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes written: `AP6.1`–`AP6.58` |
+| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues written: `AP6.1`–`AP6.72` |
 | `FH7` | FHIR R4, US Core, Bulk Data | `fhir/index.md` | planned |
 | `UI8` | user interface | `ui/index.md` | planned |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
@@ -264,3 +264,9 @@ Requirement prefix for this document: `W0`.
 | 2026-12-06 | `AP6.21` amended; `AP6.50`–`AP6.52` written: the encounter record, `GET /api/patient/:puuid/encounter`, `GET /api/patient/:puuid/encounter/:euuid`. |
 | 2026-12-06 | `AP6.21` amended; `AP6.53`–`AP6.55` written: `POST /api/patient/:puuid/encounter`, `PUT /api/patient/:puuid/encounter/:euuid`. |
 | 2026-12-06 | `AP6.21` amended; `AP6.56`–`AP6.58` written: the SOAP note reads, `POST` and `PUT`. |
+| 2026-12-06 | `AP6.21` amended; `AP6.59` written: the vitals reads. |
+| 2026-12-06 | `AP6.21` amended; `AP6.60`, `AP6.61` written: the vitals `POST` and `PUT`. |
+| 2026-12-06 | `AP6.21` amended; `AP6.62`–`AP6.65` written: the medical problem reads and diagnosis coding. |
+| 2026-12-06 | `AP6.21` amended; `AP6.66`–`AP6.68` written: the medical problem writes. |
+| 2026-12-06 | `AP6.21` amended; `AP6.69`, `AP6.70` written: the allergies. |
+| 2026-12-06 | `AP6.21` amended; `AP6.71`, `AP6.72` written: the medications, surgeries and dental issues. |

@@ -2531,10 +2531,13 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      patient/patient.read user/list.read user/facility.read user/facility.write user/practitioner.read \
      user/practitioner.write user/user.read user/patient.read user/patient.write \
      user/encounter.read user/encounter.write user/soap_note.read user/soap_note.write \
-     user/vital.read user/vital.write";
+     user/vital.read user/vital.write user/medical_problem.read user/medical_problem.write \
+     user/allergy.read user/allergy.write user/medication.read user/medication.write \
+     user/surgery.read user/surgery.write user/dental_issue.read user/dental_issue.write \
+     user/appointment.read user/appointment.write";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -3167,6 +3170,22 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     SELECT setval(pg_get_serial_sequence('form_encounter', 'id'), (SELECT max(id) FROM form_encounter)); \
     SELECT setval(pg_get_serial_sequence('forms', 'id'), (SELECT max(id) FROM forms)); \
     SELECT setval(pg_get_serial_sequence('form_soap', 'id'), (SELECT max(id) FROM form_soap)); \
+    UPDATE form_vitals SET uuid = ('00000000-0000-4000-b000-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE pid BETWEEN 9801 AND 9809; \
+    SELECT setval(pg_get_serial_sequence('form_vitals', 'id'), (SELECT max(id) FROM form_vitals)); \
+    SELECT setval(pg_get_serial_sequence('form_vital_details', 'id'), (SELECT max(id) FROM form_vital_details)); \
+    UPDATE lists SET uuid = ('00000000-0000-4000-c000-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE pid BETWEEN 9801 AND 9809; \
+    UPDATE lists SET \"user\" = 'gold_prac' WHERE id = 9801; \
+    UPDATE lists SET \"user\" = 'nobody' WHERE id = 9804; \
+    UPDATE lists SET \"user\" = 'gold_prac' WHERE id = 9805; \
+    UPDATE lists SET \"user\" = '' WHERE id = 9807; \
+    UPDATE lists SET reaction = 'nausea' WHERE id = 9803; \
+    UPDATE openemr_postcalendar_events SET uuid = ('00000000-0000-4000-d000-' || lpad(pc_eid::text, 12, '0'))::uuid \
+     WHERE pc_eid BETWEEN 9801 AND 9899; \
+    SELECT setval(pg_get_serial_sequence('openemr_postcalendar_events', 'pc_eid'), (SELECT max(pc_eid) FROM openemr_postcalendar_events)); \
+    UPDATE lists SET modifydate = \"date\" + interval '5 minutes' WHERE pid BETWEEN 9801 AND 9809; \
+    SELECT setval(pg_get_serial_sequence('lists', 'id'), (SELECT max(id) FROM lists)); \
     UPDATE contact_address SET \"use\" = 'old' WHERE id = 9801; \
     UPDATE contact_address SET \"use\" = 'home' WHERE id IN (9802, 9803, 9804); \
     SELECT setval(pg_get_serial_sequence('patient_data', 'id'), (SELECT max(id) FROM patient_data));";
@@ -3247,6 +3266,18 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
          DELETE FROM form_encounter WHERE pid BETWEEN 9801 AND 9809; \
          DELETE FROM forms WHERE pid BETWEEN 9801 AND 9809; \
          DELETE FROM form_soap WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM uuid_registry WHERE table_name = 'form_vitals' AND uuid IN \
+           (SELECT uuid FROM form_vitals WHERE pid BETWEEN 9801 AND 9809); \
+         DELETE FROM form_vital_details WHERE form_id IN \
+           (SELECT id FROM form_vitals WHERE pid BETWEEN 9801 AND 9809); \
+         DELETE FROM form_vitals WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM uuid_registry WHERE table_name = 'lists' AND uuid IN \
+           (SELECT uuid FROM lists WHERE pid BETWEEN 9801 AND 9809); \
+         DELETE FROM issue_encounter WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM lists WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM uuid_registry WHERE uuid IN \
+           (SELECT uuid FROM openemr_postcalendar_events WHERE pc_eid > 9800); \
+         DELETE FROM openemr_postcalendar_events WHERE pc_eid > 9800; \
          DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809; \
          DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809; \
          DELETE FROM contact WHERE id BETWEEN 9801 AND 9809; \

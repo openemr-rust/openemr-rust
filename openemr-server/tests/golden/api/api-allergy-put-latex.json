@@ -1,0 +1,68 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "id": 9806,
+      "uuid": "00000000-0000-4000-c000-000000009806",
+      "date": "2025-01-07 10:00:00",
+      "type": "allergy",
+      "subtype": "",
+      "title": "Latex",
+      "udi": null,
+      "udi_data": null,
+      "begdate": "2010-10-10 00:00:00",
+      "enddate": "2016-06-06 00:00:00",
+      "returndate": null,
+      "occurrence": 0,
+      "classification": 0,
+      "referredby": null,
+      "extrainfo": null,
+      "diagnosis": {
+        "Z91.040": {
+          "code": "Z91.040",
+          "description": "",
+          "code_type": "ICD10",
+          "system": "http://hl7.org/fhir/sid/icd-10-cm"
+        }
+      },
+      "activity": 0,
+      "comments": null,
+      "pid": 9803,
+      "user": null,
+      "groupname": null,
+      "outcome": 0,
+      "destination": null,
+      "reinjury_id": 0,
+      "injury_part": "",
+      "injury_type": "",
+      "injury_grade": "",
+      "reaction": "sneezing",
+      "verification": "unconfirmed",
+      "external_allergyid": null,
+      "erx_source": "0",
+      "erx_uploaded": "0",
+      "modifydate": "<varies>",
+      "severity_al": null,
+      "external_id": null,
+      "list_option_id": null,
+      "patient_id": 9803,
+      "practitioner": null,
+      "practitioner_npi": null,
+      "practitioner_uuid": null,
+      "organization": null,
+      "organization_uuid": null,
+      "puuid": "00000000-0000-4000-8000-000000009803",
+      "patient_uuid": "00000000-0000-4000-8000-000000009803",
+      "reaction_title": null,
+      "reaction_codes": null,
+      "verification_title": "Unconfirmed"
+    },
+    "links": []
+  }
+}

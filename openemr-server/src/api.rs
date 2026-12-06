@@ -8,7 +8,9 @@ use axa::routes::Routes;
 use axum::Json;
 use axum::extract::{Extension, Path, State};
 
-use crate::{api_encounters, api_patients, api_records, api_soap};
+use crate::{
+    api_conditions, api_encounters, api_issues, api_patients, api_records, api_soap, api_vitals,
+};
 use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::any;
@@ -17,6 +19,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use openemr_core::access::Wanted;
 use openemr_core::scope::{Groups, Scope};
 use openemr_db::api_access::{self, Account};
+use openemr_db::conditions::Issue;
 use openemr_db::login::{global, php_bool};
 use openemr_db::oauth_keys::OauthKeys;
 use serde_json::{Map, Value, json};
@@ -518,6 +521,12 @@ async fn answer(
         p if p.starts_with("/api/patient/:p") && p.contains("/encounter") => {
             encounter_answer(conn, call, pattern, params).await
         }
+        p if p.contains("/medication") || p.contains("/surgery") || p.contains("/dental_issue") => {
+            issue_answer(conn, call, pattern, params).await
+        }
+        p if p.contains("/medical_problem") || p.contains("/allergy") => {
+            problem_answer(conn, call, pattern, params).await
+        }
         _ => Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
 }
@@ -549,6 +558,26 @@ async fn encounter_answer(
                 .await
                 .map_err(db)
         }
+        "/api/patient/:pid/encounter/:eid/vital" if method == Method::GET => {
+            api_vitals::list(conn, params[0], params[1])
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:pid/encounter/:eid/vital" if method == Method::POST => {
+            api_vitals::create(conn, call.username, (params[0], params[1]), call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:pid/encounter/:eid/vital/:vid" if method == Method::PUT => {
+            api_vitals::update(conn, (params[0], params[1], params[2]), call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/patient/:pid/encounter/:eid/vital/:vid" if method == Method::GET => {
+            api_vitals::one(conn, params[0], params[1], params[2])
+                .await
+                .map_err(db)
+        }
         "/api/patient/:pid/encounter/:eid/soap_note" if method == Method::GET => {
             api_soap::list(conn, params[0], params[1]).await.map_err(db)
         }
@@ -574,6 +603,69 @@ async fn encounter_answer(
         }
         _ => Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
+}
+
+/// The answer of a medication, surgery or dental issue route (`AP6.71`,
+/// `AP6.72`), as [`answer`].
+async fn issue_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let kind = if pattern.contains("/medication") {
+        "medication"
+    } else if pattern.contains("/surgery") {
+        "surgery"
+    } else {
+        "dental"
+    };
+    let (pid, id) = (params[0], params.get(1).copied());
+    match (call.method.as_str(), id) {
+        ("GET", None) => api_issues::list(conn, kind, pid).await,
+        ("GET", Some(id)) => api_issues::one(conn, kind, pid, id).await,
+        ("POST", None) => api_issues::create(conn, kind, pid, call.body).await,
+        ("PUT", Some(id)) => api_issues::update(conn, kind, (pid, id), call.body).await,
+        ("DELETE", Some(id)) => api_issues::delete(conn, kind, pid, id).await,
+        _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
+    }
+    .map_err(|_| server_error())
+}
+
+/// The answer of a medical problem or allergy route (`AP6.62`–`AP6.70`), as
+/// [`answer`].
+async fn problem_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let (method, path) = (call.method, call.path);
+    let db = |_| server_error();
+    let issue = if pattern.contains("/allergy") {
+        Issue::Allergy
+    } else {
+        Issue::MedicalProblem
+    };
+    let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+    let base = format!("{site_address}/apis/{}{path}", call.site);
+    let page = (base.as_str(), call.site, call.query);
+    let patient = pattern.starts_with("/api/patient/");
+    match (method.as_str(), patient, params.len()) {
+        ("GET", false, 0) => api_conditions::list(conn, issue, page, None, None).await,
+        ("GET", false, _) => api_conditions::one(conn, issue, params[0]).await,
+        ("GET", true, 1) => api_conditions::list(conn, issue, page, Some(params[0]), None).await,
+        ("GET", true, _) => {
+            api_conditions::list(conn, issue, page, Some(params[0]), Some(params[1])).await
+        }
+        ("POST", true, 1) => api_conditions::create(conn, issue, params[0], call.body).await,
+        ("PUT", true, 2) => {
+            api_conditions::update(conn, issue, params[0], params[1], call.body).await
+        }
+        ("DELETE", true, 2) => api_conditions::delete(conn, issue, params[0], params[1]).await,
+        _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
+    }
+    .map_err(db)
 }
 
 /// `GET /api/list/:list_name` (`AP6.28`).

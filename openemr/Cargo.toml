@@ -1,0 +1,14 @@
+[package]
+name = "openemr"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.98"
+license = "GPL-3.0-or-later"
+description = "Placeholder for openemr-rust, a Rust rewrite of OpenEMR; the work is in the repository."
+repository = "https://github.com/openemr-rust/openemr-rust"
+readme = "README.md"
+keywords = ["openemr", "emr", "ehr", "healthcare"]
+categories = ["science"]
+
+[lints]
+workspace = true

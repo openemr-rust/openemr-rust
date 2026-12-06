@@ -167,7 +167,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       the JSON endpoints they need, build the pages in `openemr-web`, keep
       the golden replay's status and redirects, and remove the HTML.
 - [ ] **Decide the name and trademark position** (S, maintainer). Record it
-      in `TRADEMARKS.md`.
+      in `TRADEMARKS.md`. The crate name `openemr` is held on crates.io by a
+      placeholder, `openemr` 0.0.1 (`openemr/`), published 2026-12-06 at the
+      maintainer's request.
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
@@ -518,8 +520,31 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `AP6.35`), with `golden/fixtures.sql`. The user reads (`AP6.36`, `AP6.37`). The facility writes (`AP6.38`–`AP6.40`). The practitioner
       writes (`AP6.41`–`AP6.43`). The patient reads (`AP6.44`–`AP6.46`). The patient writes
       (`AP6.47`–`AP6.49`). The encounter reads (`AP6.50`–`AP6.52`). The encounter
-      writes (`AP6.53`–`AP6.55`). The SOAP notes (`AP6.56`–`AP6.58`). Next: the
-      vitals. Owed: the FHIR uuid mappings of a new patient
+      writes (`AP6.53`–`AP6.55`). The SOAP notes (`AP6.56`–`AP6.58`). The vitals
+      (`AP6.59`–`AP6.61`). The medical problems (`AP6.62`–`AP6.68`). The allergies (`AP6.69`, `AP6.70`). The medications, surgeries and
+      dental issues (`AP6.71`, `AP6.72`). Next: the appointments (`AP6.73`+), in
+      progress: `AppointmentRestController` and `AppointmentService`
+      (`getAppointmentsForPatient`, `getAppointment`, `validate`, `insert`,
+      `deleteAppointmentRecord`). Done: fixtures (events 9801–9804), uuids,
+      counters, cleanup, scopes. The 24 cases were recorded and are parked in
+      `golden/pending/appointment-cases.json`: move them back into
+      `cases.json` and record again. What the recording showed:
+      `GET /api/appointment` (no binds) answers every value as text; the
+      others answer numbers as numbers. The pid joins (`pd.pid = pc_pid`,
+      `users.id = pc_aid`) compare text with a number as MySQL does. The
+      patient list matches `pc_pid` as text after `calendarPid` (`09801`
+      → `9801`) and needs the patient to exist; none answers `200 []`. One
+      appointment adds `pc_duration`, `pc_room` and `pc_hometext`; a loose
+      eid matches, and a miss answers 404 with an empty html body. The scoped
+      GET and DELETE answer 404 `{"message":"record not found"}`. DELETE
+      answers 200 `{"message":"record deleted"}`. POST answers 200
+      `{"id": n}`, with Particle's messages: underscores in names become
+      spaces, and `Length(5)` says "… is too short and must be 5 characters
+      long" (a new `Rule::Length`). The `pc_aid` and `pid` callbacks throw
+      "pc_aid must be for a valid user" and "pid must be for a valid patient".
+      The insert sets `pc_multiple` 0 (MySQL's implicit default), and the end
+      time is the start plus `pc_duration` seconds. Owed: a live test of
+      `codes::lookup_description` against a populated code set; the FHIR uuid mappings of a new patient
       (`AP6.48`, with the FHIR API); an import must set each identity
       sequence past the largest imported id, as MySQL's `AUTO_INCREMENT`
       continues from it

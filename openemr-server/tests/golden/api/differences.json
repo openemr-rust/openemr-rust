@@ -96,5 +96,12 @@
       "spec": "AP6.55",
       "reason": "A PUT whose fields set no column: OpenEMR builds UPDATE form_encounter SET with nothing to set, and its SQL error page comes back as text/html with status 200; this server changes nothing and answers the encounter."
     }
+  ],
+  "api-medication-after-post": [
+    {
+      "part": "body",
+      "spec": "AP6.72",
+      "reason": "An empty begdate or enddate: OpenEMR binds the empty string to a DATETIME column and MySQL, not in strict mode, stores its zero date 0000-00-00 00:00:00; PostgreSQL has no zero date, so this server stores null."
+    }
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "status": 500,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "An error occurred",
+    "message": "strlen(): Argument #1 ($string) must be of type string, stdClass given",
+    "code": 0
+  }
+}

@@ -117,7 +117,7 @@ the request.". The checks run in the order written.
   "Route not found", code `0`. **Interim:** a route of `AP6.9` not yet
   implemented is `501` "Not implemented", code `0`, after its scope
   (`AP6.26`) and ACL (`AP6.27`) checks pass; implemented so far:
-  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.58`.
+  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.72`.
 
 ## Resource scopes and ACL
 
@@ -637,6 +637,201 @@ and `putSoapNote`, `EncounterService::getSoapNotes`, `getSoapNote`,
   null), the date now and `activity` 1 on the note through its `soap`
   form, and answers `200` with `{"sid": "<sid>"}`, the path's text.
 
+## Vitals
+
+From `EncounterRestController::getVitals` and `getVital`,
+`EncounterService::getVitals` and `getVital`, `VitalsService::search`,
+`createResultRecordFromDatabaseResult`, `getVitalsForPatientEncounter` and
+`getVitalsForForm`, `MeasurementUtils`, and
+`SearchFieldStatementResolver::resolveStringSearchField` (`BINARY` matches).
+
+- **AP6.59** `GET /api/patient/:pid/encounter/:eid/vital` (ACL
+  `encounters/notes`) answers `200` with the bare JSON array of the vitals
+  whose `forms` row is `vitals` and not deleted, whose patient's `pid`
+  and encounter number are written exactly `pid` and `eid` (`9801x` and
+  `09801` match nothing), by encounter date and then vitals date, newest
+  first; none is `404` as `AP6.56`. A vitals record is `pid`, `puuid`,
+  `eid`, `euuid`, `user_uuid` and `user_npi` (the user whose username is
+  the vitals' `user`), `id`, `form_id`, `uuid`, `date`, `external_id`,
+  `note`, the measurements (decimals as text at their column's scale),
+  `temp_method`, `BMI_status`, `last_updated`, `date_created` (the form's
+  date), then each measurement's unit as `<name>_unit`, then `details`
+  when it has any: each `form_vital_details` row by its `vitals_column`
+  (the last of a column kept), with `interpretation_codes`,
+  `interpretation_title`, `vitals_column`, `interpretation_list_id`,
+  `interpretation_option_id`, `reason_code`, `reason_status`,
+  `reason_description`, `id`. With the global `units_of_measurement` `2` or
+  `4`, weight is converted to kilograms, height and the circumferences to
+  centimetres, temperature to Celsius (zero as null, others as
+  `number_format(…, 6)`, with thousands commas), and the units are metric.
+  `…/vital/:vid` answers the record of the vitals written exactly `vid`
+  when its `eid` and `pid` equal the path's as PHP's `==` compares a
+  number and a string, as a bare object; else `404` as `AP6.56`.
+
+- **AP6.60** `POST /api/patient/:pid/encounter/:eid/vital` (ACL
+  `encounters/notes`, `write` or `addonly`) checks `temp_method`, `note`
+  and `BMI_status` (each optional, 1 to 255 bytes when not empty), then
+  `bps`, `bpd`, `weight`, `height`, `temperature`, `pulse`, `respiration`,
+  `BMI`, `waist_circ`, `head_circ` and `oxygen_saturation` (each optional,
+  numeric when not empty; a boolean is not), answering failures as
+  `AP6.57`. A non-empty `uuid` that is not 8-4-4-4-12 hex (after taking
+  out `urn:`, `uuid:` and braces) is `500` with `Invalid UUID string:
+  <it>`. It inserts vitals with a new uuid (and its `uuid_registry` row):
+  each body field whose name matches a column in any case and whose value
+  is numeric or not empty (the later of two such names wins) sets it as
+  `FormVitals`'s setter does: the measurements above only when numeric;
+  `oxygen_flow_rate`, `inhaled_oxygen_concentration` and the `ped_` columns
+  `0` when not numeric; `note`, `user` and `groupname` when not empty;
+  `temp_method` and `BMI_status` as given; `activity` when a non-zero
+  number (else `1`); `date` without `-`, `:` and spaces, padded with `0` to
+  `YYYYMMDDHHMMSS` (null when that is no date and time, where MySQL stores
+  its zero date; now when not given); `pid` the path's when numeric. Every
+  other column is null. It then adds a `forms` row (now, the encounter,
+  `Vitals`, the vitals id, the `pid`, the user and group, `authorized`
+  1, `vitals`) and answers `201` with `{"vid": <id>, "fid": <form id>}`.
+  Non-empty `details` are then `500` (`Insert failed. SQL error Column
+  'vitals_column' cannot be null …`), the vitals and form kept. Neither
+  the patient nor the encounter need exist.
+- **AP6.61** `PUT /api/patient/:pid/encounter/:eid/vital/:vid` (ACL
+  `encounters/notes`, `write`) checks as `AP6.60`; vitals `AP6.59`'s
+  `…/vital/:vid` does not answer are `404` as `AP6.56`; else it sets every
+  column `AP6.60` sets, from the body alone (absent ones null, `user` and
+  `groupname` too), with the date now, `activity` 1 and the path's `pid`,
+  keeping the uuid, and answers `200` with `{"vid": "<vid>"}`; non-empty
+  `details` then end as in `AP6.60`.
+
+- **AP6.62** `GET /api/medical_problem` (ACL `encounters/notes`) and
+  `GET /api/patient/:puuid/medical_problem[/:muuid]` (ACL
+  `encounters/notes`; with `:muuid` `patients/med`) answer, as
+  `ConditionService::getAll` and `search` give them
+  (`src/Services/ConditionService.php`), the medical problems: `lists`
+  rows of type `medical_problem` whose `pid` is a patient's (missing
+  `lists`, `patient_data` and `form_encounter` uuids made first), one row
+  for each encounter linked to it through `issue_encounter` (else one),
+  by id and then by link. Each is every `lists` column in table order
+  (dates as `AP6.29`), then `patient_id` (the `pid`), `encounter_uuid`,
+  `puuid`, `patient_uuid`, `condition_uuid`, `last_updated_time` (the
+  `modifydate`), `verification_title` (the `condition-verification`
+  option's title) and `provider_id`, `provider_npi`, `provider_uuid` and
+  `provider_username` (the user whose username is `user`, in any case);
+  a `diagnosis` other than null and `""` becomes `AP6.64`'s coding. The
+  global list takes no filters: query parameters only go into its links.
+  `:puuid` not a patient's uuid, or `:muuid` not any `lists` row's, is
+  `400` with `{"uuid": {"invalid or nonexisting value": "value <it>"}}`
+  in `validationErrors`. Otherwise the answer is `200` with the rows in
+  `data` (perhaps none) and `links` as `AP6.29`'s, `first` only.
+- **AP6.63** `GET /api/medical_problem/:muuid` (ACL `encounters/notes`)
+  answers `AP6.62`'s first row of the problem `:muuid` as a bare `data`
+  object with `links` `[]`, else `404` with `data` and `links` `[]`;
+  `:muuid` not a uuid is `500` with `UUID columns must be a valid UUID
+  string`.
+- **AP6.64** `BaseService::addCoding` (`src/Services/BaseService.php`)
+  makes `""`'s and `"0"`'s coding `[]`; else, for each `;`-separated
+  `TYPE:CODE…` (or a bare `CODE`, its type null), an entry keyed by the
+  code (as a PHP array key: a canonical decimal integer becomes one, and a
+  repeated key keeps its first place with the last entry) of `code`,
+  `description`, `code_type` and `system`, encoded as a JSON list when
+  the keys are `0`, `1`, … and an object otherwise. The `system` is
+  `CodeTypesService::getSystemForCodeType`'s FHIR URL for the type, else
+  its `CODE_TYPE_OID` entry, else null.
+- **AP6.65** A code's `description` is
+  `CodeTypesService::lookup_code_description`'s (`custom/code_types.inc.php`
+  `lookup_code_descriptions`): for an active `code_types` entry whose
+  `ct_key` is the type, the first row of its `ct_external` code set whose
+  code matches in any case (and the modifier, when a third part is given
+  and not `0`), as `define_external_table` orders and filters it, giving
+  its long description, or, when that is empty, its short one. A set whose
+  table this schema does not have (the SNOMED sets before an import) gives
+  none, where OpenEMR fails.
+
+- **AP6.66** `POST /api/patient/:puuid/medical_problem` (ACL
+  `patients/med`, `write` or `addonly`) takes only `title`, `begdate`,
+  `enddate` and `diagnosis` from the body (`ConditionRestController::post`)
+  and checks, as `ConditionValidator`'s insert context
+  (`src/Validators/ConditionValidator.php`) does: `title` (required, 2 to
+  255 bytes), `begdate` (required, `YYYY-MM-DD`), `diagnosis` (optional, 2
+  to 255 bytes), `enddate` (optional, `YYYY-MM-DD`) and `puuid` (the
+  path's, `Patient UUID is invalid` unless a patient's uuid). Failures are
+  `400` with the messages in `validationErrors`; an array or object to
+  check is `500` with PHP's `strlen()` (or, for a date,
+  `date_create_from_format()`) argument error. It inserts a `lists` row
+  (now, `activity` 1, `medical_problem`, the patient's `pid`, a new uuid
+  and its `uuid_registry` row) with the four fields as
+  `buildInsertColumns` stores them (`AP6.48`; an empty date null) and
+  answers `201` with `{"id": <id>, "uuid": "<uuid>"}` in `data`.
+- **AP6.67** `PUT /api/patient/:puuid/medical_problem/:muuid` (ACL
+  `patients/med`, `write`) takes the same four fields. `:puuid` not a
+  patient's uuid is `400` with `{"uuid": "Condition not found"}`; then no
+  fields is `500` with `count(): Argument #1 ($value) must be of type
+  Countable|array, string given`; then it checks as `AP6.66` with every
+  field optional (`title` and `begdate` still not empty when given) and
+  `uuid` the path's `:muuid` (`Condition UUID is invalid` unless any
+  `lists` row's, and `must be a valid UUID (valid format)`). A `:muuid`
+  that is not a medical problem of the patient is then `400` as above.
+  Else it sets the fields as `buildUpdateColumns` does (`AP6.49`) and
+  answers `200` with `AP6.63`'s row in `data`.
+- **AP6.68** `DELETE /api/patient/:puuid/medical_problem/:muuid` (ACL
+  `patients/med`, `write`): `:muuid` not any `lists` row's uuid or
+  `:puuid` not a patient's is `400` with `{"UUID": ["invalid or
+  nonexisting value"]}`; else it deletes the patient's medical problem
+  `:muuid`, if it is one, and answers `200` with `{"uuid": "<muuid>"}` in
+  `data` either way.
+
+- **AP6.69** `GET /api/allergy`, `GET /api/allergy/:auuid` and `GET
+  /api/patient/:puuid/allergy[/:auuid]` (ACL `patients/med`) answer as
+  `AP6.62` and `AP6.63` do, for the `lists` rows of type `allergy`, as
+  `AllergyIntoleranceService::search` gives them
+  (`src/Services/AllergyIntoleranceService.php`; missing `lists`,
+  `patient_data`, `users` and `facility` uuids made first): each row once
+  (the first, by id and then by user and facility id), every `lists`
+  column, then `patient_id`, `practitioner` and `practitioner_uuid` (the
+  uuid of the user whose username is `user`, in any case), `practitioner_npi`,
+  `organization` and `organization_uuid` (the facility named as that
+  user's `facility`), `puuid`, `patient_uuid`, `reaction_title` and
+  `reaction_codes` (the `reaction` list's option) and `verification_title`
+  (the `allergyintolerance-verification` option's). A `diagnosis` other
+  than null and `""`, and a `reaction` whose option has codes (both not
+  PHP-empty), become `AP6.64`'s coding. OpenEMR leaves `practitioner_uuid`
+  and `organization_uuid` as the uuid's 16 bytes, so an answer holding one
+  that is not UTF-8 (almost every one) is `500` with `Malformed UTF-8
+  characters, possibly incorrectly encoded`; one that is gives those bytes
+  as text.
+- **AP6.70** `POST /api/patient/:puuid/allergy` (ACL `patients/med`,
+  `write` or `addonly`), `PUT /api/patient/:puuid/allergy/:auuid` and
+  `DELETE /api/patient/:puuid/allergy/:auuid` (ACL `patients/med`,
+  `write`) are `AP6.66`–`AP6.68` for allergies
+  (`AllergyIntoleranceRestController`, `AllergyIntoleranceValidator`):
+  `comments` is taken too (optional, unchecked), `begdate` is optional,
+  the rows are of type `allergy`, the uuid check is named `Allergy UUID`,
+  the not-found message is `Allergy not found`, and `PUT` answers
+  `AP6.69`'s row (so `500` as there).
+
+- **AP6.71** `GET /api/patient/:pid/medication[/:mid]`,
+  `…/surgery[/:sid]` and `…/dental_issue[/:did]` (ACL `patients/med`)
+  answer, as `ListService::getAll` and `getOne` read them
+  (`src/Services/ListService.php`), the `lists` rows of type
+  `medication`, `surgery` or `dental` whose `pid` (and `id`) equal the
+  path's as MySQL compares a number with text (`AP6.56`; no patient check):
+  every column in table order (dates as `AP6.29`), newest `date` first
+  (then the larger id). The list is a bare JSON array, `[]` when none;
+  one row is a bare object, else `404` as `AP6.56`.
+- **AP6.72** `POST /api/patient/:pid/…` (ACL `patients/med`, `write` or
+  `addonly`), `PUT …/:id` and `DELETE …/:id` (ACL `patients/med`,
+  `write`), as `ListRestController` gives them: the body with the path's
+  `type` and `pid` (and `id`) is checked as `ListService::validate` does:
+  `title` (required, 2 to 255 bytes), `type`, `pid` (required, numeric),
+  `diagnosis` (optional, 2 to 255 bytes), `begdate` and `enddate`
+  (optional, `YYYY-MM-DD HH:MM:SS`); failures are `400` with the messages
+  bare, an array or object `500` as `AP6.66`. `POST` inserts a row (now,
+  `activity` 1, the path's `pid` and type, a new uuid and its
+  `uuid_registry` row, and the four fields; absent ones null) and answers
+  `201` with `{"id": <id>}`. `PUT` sets the four fields (absent ones null)
+  on the row `id` of that patient and type and answers `200` with
+  `{"id": "<id>"}`, or `404` as `AP6.56` when there is none. `DELETE`
+  deletes that row, if any, and answers `200` with `true`. An empty
+  `begdate` or `enddate` is stored null, where OpenEMR's MySQL stores its
+  zero date.
+
 ## Routes
 
 - **AP6.9** The standard API is these 100 routes, in OpenEMR's order. ACL is
@@ -761,6 +956,12 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | --- | --- |
 | AP6.10, AP6.12 | golden `api` suite (`openemr-server/tests/golden/api`): unknown sites, no token, unparsable and foreign tokens, recorded against OpenEMR 8.6.0 |
 | AP6.11–AP6.23 | `openemr-server` `tests/oauth.rs` `staff_call_the_standard_api` and its helpers `api_refusals*`: each check in order, with a password-grant token |
+| AP6.71, AP6.72 | `api_validate::tests` (date and time); golden cases `api-medication-*`, `api-surgery-*`, `api-dental-*` (lists, none, a loose pid, one, a loose id, another patient's, another type's; posts, invalid, empty, a bad pid, the created row; puts, another patient's, invalid; deletes, another patient's, none) |
+| AP6.69, AP6.70 | `api_conditions::tests` (binary uuids); golden cases `api-allergy-*` (lists, one, a reaction's coding, a problem's uuid, bad uuids, a patient's, none, one of a patient's, another patient's, unknown; the 500s of a user and of a blank user; posts, minimal, invalid, missing, an unknown patient, the created rows; puts, nothing, blank, a problem, another patient's, an unknown patient or uuid, a bad uuid; deletes) |
+| AP6.66–AP6.68 | golden cases `api-problem-post*`, `api-problem-put*`, `api-problem-delete*`, `api-problem-after-*` (all fields, minimal, invalid, missing, types, an array, an object, empty, an unknown or bad patient, not JSON, the created rows; an update, nothing, unlisted fields, invalid, blank, another patient's, an unknown or bad patient, an allergy, an unknown or bad uuid; deletes of an allergy, another patient's, unknown, a bad patient, a problem, and what is left) |
+| AP6.62–AP6.65 | `api_conditions::tests` (array keys); `codes::tests` (systems); golden cases `api-problem-*` (the global list with and without query parameters, one, an allergy's uuid, a bad uuid, a patient's, none, an unknown or bad patient, one of a patient's, another patient's, an unknown or bad problem) |
+| AP6.60, AP6.61 | `api_vitals::tests` (dates, uuids, saved values); golden cases `api-vital-post*`, `api-vital-put*`, `api-vital-after-p*` (all fields, empty, invalid, not JSON, unknown patient, details, a bad uuid, a boolean, odd values, the created rows, an update, another encounter, deleted, invalid, the updated row) |
+| AP6.59 | `openemr-db` `vitals::tests` (number formats, records, units, details); `api_vitals::tests`; golden cases `api-vital-*` (a list, another encounter, none, text ids, one with details, zeros, deleted, another encounter, unknown) |
 | AP6.56–AP6.58 | `api_soap::tests` (path numbers, the checks); golden cases `api-soap-*` (lists, none, text ids, one, nulls, another encounter, unknown, creates, invalid, an array, not JSON, the created rows, an update, another encounter, invalid, dotted ids, the updated row) |
 | AP6.53–AP6.55 | `api_encounters::tests` (integers, empty, taxonomy codes); golden cases `api-encounter-post*`, `api-encounter-put*`, `api-encounter-after-p*` (valid, minimal, missing, a bad or empty class, unknown and not-uuid patients, not JSON, the created rows, no user, an update, a facility, bad fields, unknown encounter, another patient's, nothing to set, the updated row) |
 | AP6.50–AP6.52 | golden cases `api-encounter-*` with `golden/fixtures.sql` (a list, query parameters, unknown codes and missing facilities, none, not a uuid, unknown patient, one, upper case, another patient's, unknown, a bad patient); `newer` drops `provider_taxonomy`, which the recorded image predates |

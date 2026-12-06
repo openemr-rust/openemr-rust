@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "uuid": "Allergy not found"
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

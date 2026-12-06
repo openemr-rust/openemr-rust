@@ -1,0 +1,12 @@
+{
+  "status": 500,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "An error occurred",
+    "message": "Insert failed. SQL error Column 'vitals_column' cannot be null Query: INSERT INTO form_vital_details SET `form_id` = ?,`vitals_column` = ?,`interpretation_list_id` = ?,`interpretation_option_id` = ?,`interpretation_codes` = ?,`interpretation_title` = ?,`reason_code` = ?,`reason_description` = ?,`reason_status` = ?",
+    "code": 0
+  }
+}

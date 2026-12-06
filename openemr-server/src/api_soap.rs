@@ -106,7 +106,7 @@ fn checked(body: &[u8]) -> Result<Fields, Response> {
 
 /// The integer MySQL stores from the path value `text`.
 #[allow(clippy::cast_possible_truncation)]
-fn stored_int(text: &str) -> i64 {
+pub(crate) fn stored_int(text: &str) -> i64 {
     mysql_number(text).trunc() as i64
 }
 

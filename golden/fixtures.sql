@@ -54,3 +54,48 @@ INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, auth
 VALUES
   (9801, '2025-01-02 10:30:00', 98011, 'SOAP', 9801, 9801, 'Default', 1, 0, 'soap'),
   (9802, '2025-02-03 09:30:00', 98012, 'SOAP', 9802, 9801, 'Default', 1, 0, 'soap');
+DELETE FROM form_vital_details WHERE form_id BETWEEN 9801 AND 9809;
+DELETE FROM form_vitals WHERE pid BETWEEN 9801 AND 9809;
+INSERT INTO form_vitals (id, date, pid, groupname, authorized, activity, bps, bpd, weight, height, temperature, temp_method, pulse, respiration, note, BMI, BMI_status, waist_circ, head_circ, oxygen_saturation, oxygen_flow_rate, external_id, ped_weight_height, ped_bmi, ped_head_circ, inhaled_oxygen_concentration, last_updated)
+VALUES
+  (9801, '2025-01-02 10:15:00', 9801, 'Default', 1, 1, '120', '80', 150.5, 68, 98.6, 'Oral', 72, 16, 'Calm', 22.9, 'Normal', 32, 0, 98, 0, 'V1', 0, 0, 0, 21, '2025-01-02 10:20:00'),
+  (9802, '2025-02-03 09:15:00', 9801, NULL, 0, 0, NULL, NULL, NULL, 0, 0, NULL, 0, 0, NULL, 0, NULL, 0, 0, 0, 0, NULL, 0, 0, 0, 0, '2025-02-03 09:20:00'),
+  (9803, '2025-01-02 11:15:00', 9801, NULL, 0, 1, '130', '85', 151, 68, 0, NULL, 70, 0, 'Later', 0, NULL, 0, 0, 0, 0, NULL, 0, 0, 0, 0, '2025-01-02 11:20:00'),
+  (9804, '2025-01-02 12:15:00', 9801, NULL, 0, 1, '140', '90', 0, 0, 0, NULL, 0, 0, 'Deleted', 0, NULL, 0, 0, 0, 0, NULL, 0, 0, 0, 0, '2025-01-02 12:20:00');
+INSERT INTO form_vital_details (id, form_id, vitals_column, interpretation_list_id, interpretation_option_id, interpretation_codes, interpretation_title, reason_code, reason_description, reason_status)
+VALUES
+  (9801, 9801, 'bps', 'observation_interpretation', 'H', 'H', 'High', NULL, NULL, NULL),
+  (9802, 9801, 'pulse', NULL, NULL, NULL, NULL, 'SNOMED-CT:1', 'Checked', 'completed');
+INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, authorized, deleted, formdir)
+VALUES
+  (9803, '2025-01-02 10:15:00', 98011, 'Vitals', 9801, 9801, 'Default', 1, 0, 'vitals'),
+  (9804, '2025-02-03 09:15:00', 98012, 'Vitals', 9802, 9801, 'Default', 1, 0, 'vitals'),
+  (9805, '2025-01-02 11:15:00', 98011, 'Vitals', 9803, 9801, 'Default', 1, 0, 'vitals'),
+  (9806, '2025-01-02 12:15:00', 98011, 'Vitals', 9804, 9801, 'Default', 1, 1, 'vitals');
+DELETE FROM issue_encounter WHERE pid BETWEEN 9801 AND 9809;
+DELETE FROM lists WHERE pid BETWEEN 9801 AND 9809;
+INSERT INTO lists (id, date, type, title, begdate, enddate, diagnosis, activity, comments, pid, groupname, verification, modifydate, external_id)
+VALUES
+  (9801, '2025-01-02 10:00:00', 'medical_problem', 'Dermatochalasis', '2010-10-13 00:00:00', NULL, 'ICD10:H02.839', 1, 'Upper lids', 9801, 'Default', 'confirmed', '2025-01-02 10:05:00', 'M1'),
+  (9802, '2025-01-03 10:00:00', 'medical_problem', 'Two codes', '2011-01-01 00:00:00', '2012-02-02 00:00:00', 'ICD10:E11.9;SNOMED-CT:44054006', 0, NULL, 9801, NULL, '', '2025-01-03 10:05:00', NULL),
+  (9803, '2025-01-04 10:00:00', 'allergy', 'Peanuts', '2012-01-01 00:00:00', NULL, '', 1, NULL, 9801, NULL, '', '2025-01-04 10:05:00', NULL),
+  (9804, '2025-01-05 10:00:00', 'medical_problem', 'Carol problem', NULL, NULL, '', 1, NULL, 9803, NULL, 'unconfirmed', '2025-01-05 10:05:00', NULL);
+INSERT INTO lists (id, date, type, title, begdate, enddate, diagnosis, activity, comments, pid, groupname, verification, reaction, modifydate)
+VALUES
+  (9805, '2025-01-06 10:00:00', 'allergy', 'Penicillin', '2015-05-05 00:00:00', NULL, 'SNOMED-CT:91936005', 1, 'Rash', 9801, 'Default', 'confirmed', 'hives', '2025-01-06 10:05:00'),
+  (9806, '2025-01-07 10:00:00', 'allergy', 'Latex', NULL, '2016-06-06 00:00:00', '', 0, NULL, 9803, NULL, 'unconfirmed', 'sneezing', '2025-01-07 10:05:00'),
+  (9807, '2025-01-08 10:00:00', 'allergy', 'Dust', NULL, NULL, '', 1, NULL, 9805, NULL, '', '', '2025-01-08 10:05:00');
+INSERT INTO lists (id, date, type, title, begdate, enddate, diagnosis, activity, comments, pid, modifydate)
+VALUES
+  (9811, '2025-02-01 10:00:00', 'medication', 'Metformin', '2019-01-01 00:00:00', NULL, 'RXCUI:860975', 1, 'Daily', 9801, '2025-02-01 10:05:00'),
+  (9812, '2025-02-02 10:00:00', 'medication', 'Lisinopril', NULL, '2021-01-01 08:30:00', '', 0, NULL, 9801, '2025-02-02 10:05:00'),
+  (9813, '2025-02-03 10:00:00', 'surgery', 'Appendectomy', '2000-05-05 00:00:00', NULL, NULL, 1, NULL, 9801, '2025-02-03 10:05:00'),
+  (9814, '2025-02-04 10:00:00', 'dental', 'Cavity', NULL, NULL, '', 1, NULL, 9803, '2025-02-04 10:05:00');
+INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES (9801, 9801, 9801, 98011, 0), (9802, 9801, 9801, 98012, 1);
+DELETE FROM openemr_postcalendar_events WHERE pc_eid BETWEEN 9801 AND 9899;
+INSERT INTO openemr_postcalendar_events (pc_eid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_hometext, pc_informant, pc_eventDate, pc_duration, pc_startTime, pc_endTime, pc_website, pc_eventstatus, pc_sharing, pc_apptstatus, pc_facility, pc_billing_location, pc_room)
+VALUES
+  (9801, 5, 0, '9601', '9801', 'Office Visit', '2025-03-01 08:00:00', 'Checkup', '1', '2025-03-10', 900, '09:00:00', '09:15:00', NULL, 1, 1, '-', 3, 3, 'Room 1'),
+  (9802, 10, 0, '', '09801', 'Follow Up', '2025-03-02 08:00:00', '', '1', '2025-03-11', 1800, '10:30:00', '11:00:00', 'https://example.org', 1, 1, '@', 0, 0, ''),
+  (9803, 5, 0, '9604', '9803', 'Carol', NULL, NULL, NULL, '2025-03-12', 0, NULL, NULL, NULL, 0, 0, '-', 9701, 3, ''),
+  (9804, 5, 0, NULL, '9809', 'Nobody', NULL, NULL, NULL, '2025-03-13', 0, NULL, NULL, NULL, 0, 0, '-', 3, 3, '');

@@ -1623,6 +1623,1319 @@
     ]
   },
   {
+    "name": "api-vital-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital",
+    "auth": "staff",
+    "varies": [
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-list-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98012/vital",
+    "auth": "staff",
+    "varies": [
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-list-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/encounter/98011/vital",
+    "auth": "staff",
+    "varies": [
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-list-text",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801x/encounter/98011/vital",
+    "auth": "staff",
+    "varies": [
+      "/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital/9801",
+    "auth": "staff",
+    "varies": [
+      "/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-one-zeros",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98012/vital/9802",
+    "auth": "staff",
+    "varies": [
+      "/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-one-deleted",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital/9804",
+    "auth": "staff",
+    "varies": [
+      "/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-one-wrong-encounter",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98012/vital/9801",
+    "auth": "staff",
+    "varies": [
+      "/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-one-text",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital/9801abc",
+    "auth": "staff",
+    "varies": [
+      "/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital/1",
+    "auth": "staff",
+    "varies": [
+      "/last_updated"
+    ]
+  },
+  {
+    "name": "api-vital-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/encounter/98012/vital",
+    "json": {
+      "bps": "125",
+      "bpd": 85,
+      "weight": "160.25",
+      "height": 70,
+      "temperature": 98.4,
+      "temp_method": "Oral",
+      "pulse": "66",
+      "respiration": 14,
+      "note": "Post",
+      "BMI": "23.1",
+      "BMI_status": "Normal",
+      "waist_circ": 33,
+      "head_circ": 0,
+      "oxygen_saturation": 97,
+      "inhaled_oxygen_concentration": 21,
+      "date": "2025-03-01 08:00",
+      "user": "gold_prac",
+      "groupname": "G",
+      "id": 5,
+      "uuid": "",
+      "external_id": "E9",
+      "pid": 1,
+      "activity": 0,
+      "nonsense": 1
+    },
+    "auth": "staff",
+    "varies": [
+      "/vid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-vital-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/encounter/98012/vital",
+    "json": {},
+    "auth": "staff",
+    "varies": [
+      "/vid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-vital-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/encounter/98012/vital",
+    "json": {
+      "bps": "high",
+      "note": "",
+      "temp_method": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "pulse": null
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-vital-post-not-json",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9803/encounter/98031/vital",
+    "raw_json": "nope",
+    "auth": "staff",
+    "varies": [
+      "/vid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-vital-post-unknown",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9809/encounter/1/vital",
+    "json": {
+      "pulse": 1
+    },
+    "auth": "staff",
+    "varies": [
+      "/vid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-vital-post-details",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/encounter/98011/vital",
+    "json": {
+      "pulse": 2,
+      "details": {
+        "pulse": {
+          "reason_code": "X"
+        }
+      }
+    },
+    "auth": "staff",
+    "varies": [
+      "/vid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-vital-post-bad-uuid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/encounter/98011/vital",
+    "json": {
+      "pulse": 3,
+      "uuid": "nope"
+    },
+    "auth": "staff",
+    "varies": [
+      "/vid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-vital-post-bool",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9803/encounter/98031/vital",
+    "json": {
+      "pulse": true
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-vital-post-odd",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9803/encounter/98031/vital",
+    "json": {
+      "bps": 120.5,
+      "BMI_status": 5,
+      "note": "0",
+      "activity": 2,
+      "date": "2025-03-01T08:00",
+      "ped_bmi": "",
+      "oxygen_flow_rate": "1e1"
+    },
+    "auth": "staff",
+    "varies": [
+      "/vid",
+      "/fid"
+    ]
+  },
+  {
+    "name": "api-vital-after-post-odd",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/encounter/98031/vital",
+    "auth": "staff",
+    "varies": [
+      "/*/id",
+      "/*/form_id",
+      "/*/uuid",
+      "/*/last_updated",
+      "/*/date_created",
+      "/*/date"
+    ]
+  },
+  {
+    "name": "api-vital-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98012/vital",
+    "auth": "staff",
+    "varies": [
+      "/*/id",
+      "/*/form_id",
+      "/*/uuid",
+      "/*/last_updated",
+      "/*/date_created",
+      "/*/date",
+      "/*/user_uuid"
+    ]
+  },
+  {
+    "name": "api-vital-after-post-not-json",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/encounter/98031/vital",
+    "auth": "staff",
+    "varies": [
+      "/*/id",
+      "/*/form_id",
+      "/*/uuid",
+      "/*/last_updated",
+      "/*/date_created",
+      "/*/date"
+    ]
+  },
+  {
+    "name": "api-vital-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital/9803",
+    "json": {
+      "pulse": 75,
+      "note": "Changed",
+      "date": "2025-01-02 11:16:00"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-vital-put-wrong-encounter",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/encounter/98012/vital/9803",
+    "json": {
+      "pulse": 1
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-vital-put-deleted",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital/9804",
+    "json": {
+      "pulse": 1
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-vital-put-invalid",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital/9803",
+    "json": {
+      "weight": "heavy"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-vital-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/encounter/98011/vital/9803",
+    "auth": "staff",
+    "varies": [
+      "/last_updated",
+      "/date"
+    ]
+  },
+  {
+    "name": "api-problem-list",
+    "method": "GET",
+    "path": "/apis/default/api/medical_problem",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-list-title",
+    "method": "GET",
+    "path": "/apis/default/api/medical_problem?title=Two%20codes",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-list-puuid",
+    "method": "GET",
+    "path": "/apis/default/api/medical_problem?puuid=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-list-unknown-field",
+    "method": "GET",
+    "path": "/apis/default/api/medical_problem?nonsense=1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-one",
+    "method": "GET",
+    "path": "/apis/default/api/medical_problem/00000000-0000-4000-c000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-one-allergy",
+    "method": "GET",
+    "path": "/apis/default/api/medical_problem/00000000-0000-4000-c000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-one-bad",
+    "method": "GET",
+    "path": "/apis/default/api/medical_problem/nope",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-patient-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-patient-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/medical_problem",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-patient-bad",
+    "method": "GET",
+    "path": "/apis/default/api/patient/nope/medical_problem",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-patient-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-patient-one-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-patient-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009899",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-patient-one-bad",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/nope",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "json": {
+      "title": "New problem",
+      "begdate": "2020-01-01",
+      "enddate": "2020-02-02",
+      "diagnosis": "ICD10:I10",
+      "comments": "ignored",
+      "pid": 1,
+      "uuid": "x"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/id",
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-problem-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "json": {
+      "title": "Mi",
+      "begdate": "2021-03-04",
+      "diagnosis": "",
+      "enddate": ""
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/id",
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-problem-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "json": {
+      "title": "x",
+      "begdate": "2020-13-01",
+      "enddate": "nope",
+      "diagnosis": "y"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-post-missing",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-post-types",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "json": {
+      "title": 12,
+      "begdate": 20200101,
+      "diagnosis": null
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-post-array-date",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "json": {
+      "title": "Ok",
+      "begdate": [
+        "2020-01-01"
+      ]
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-post-object-title",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "json": {
+      "title": {
+        "a": 1
+      },
+      "begdate": "2020-01-01"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-post-empty-title",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "json": {
+      "title": "",
+      "begdate": ""
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/medical_problem",
+    "json": {
+      "title": "Mi",
+      "begdate": "2021-03-04"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-post-bad-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/nope/medical_problem",
+    "json": {
+      "title": "Mi",
+      "begdate": "2021-03-04"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-post-not-json",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "raw_json": "nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/medical_problem",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/condition_uuid",
+      "/data/*/date",
+      "/data/*/modifydate",
+      "/data/*/last_updated_time",
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-problem-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009802",
+    "json": {
+      "title": "Renamed",
+      "enddate": "",
+      "begdate": "2011-01-02",
+      "comments": "no",
+      "pid": 9803
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/modifydate",
+      "/data/last_updated_time"
+    ]
+  },
+  {
+    "name": "api-problem-put-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009802",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-unlisted",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009802",
+    "json": {
+      "comments": "x"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-invalid",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009802",
+    "json": {
+      "begdate": "bad",
+      "title": "y"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-blank",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009802",
+    "json": {
+      "title": "",
+      "diagnosis": ""
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009804",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-unknown-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/medical_problem/00000000-0000-4000-c000-000000009802",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-bad-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/nope/medical_problem/00000000-0000-4000-c000-000000009802",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-allergy",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009803",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009899",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-put-bad",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/nope",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-delete-allergy",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009803",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-delete-other-patient",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009804",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-delete-unknown",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-delete-bad-patient",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/nope/medical_problem/00000000-0000-4000-c000-000000009801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/medical_problem/00000000-0000-4000-c000-000000009801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-problem-after-delete",
+    "method": "GET",
+    "path": "/apis/default/api/medical_problem",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/condition_uuid",
+      "/data/*/date",
+      "/data/*/modifydate",
+      "/data/*/last_updated_time",
+      "/data/*/provider_uuid"
+    ]
+  },
+  {
+    "name": "api-allergy-list",
+    "method": "GET",
+    "path": "/apis/default/api/allergy?title=Latex",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-one",
+    "method": "GET",
+    "path": "/apis/default/api/allergy/00000000-0000-4000-c000-000000009805",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-one-peanuts",
+    "method": "GET",
+    "path": "/apis/default/api/allergy/00000000-0000-4000-c000-000000009803",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-one-problem",
+    "method": "GET",
+    "path": "/apis/default/api/allergy/00000000-0000-4000-c000-000000009802",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-one-bad",
+    "method": "GET",
+    "path": "/apis/default/api/allergy/nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-patient-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/allergy",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-patient-bad",
+    "method": "GET",
+    "path": "/apis/default/api/patient/nope/allergy",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-patient-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/allergy/00000000-0000-4000-c000-000000009806",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-patient-one-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009806",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-patient-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/allergy",
+    "json": {
+      "title": "Bees",
+      "begdate": "",
+      "enddate": "2020-02-02",
+      "diagnosis": "SNOMED-CT:1",
+      "comments": "Stings",
+      "reaction": "hives",
+      "pid": 1
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/id",
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-allergy-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/allergy",
+    "json": {
+      "title": "Mo",
+      "comments": ""
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/id",
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-allergy-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/allergy",
+    "json": {
+      "title": "",
+      "begdate": "2020-02-30",
+      "comments": [
+        "x"
+      ]
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-post-missing",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/allergy",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/allergy",
+    "json": {
+      "title": "Mo"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/allergy",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/date",
+      "/data/*/modifydate"
+    ]
+  },
+  {
+    "name": "api-allergy-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009805",
+    "json": {
+      "comments": "Bad rash",
+      "enddate": "2024-04-04",
+      "title": "Penicillin G"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/modifydate"
+    ]
+  },
+  {
+    "name": "api-allergy-put-latex",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/allergy/00000000-0000-4000-c000-000000009806",
+    "json": {
+      "begdate": "2010-10-10",
+      "diagnosis": "ICD10:Z91.040"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/modifydate"
+    ]
+  },
+  {
+    "name": "api-allergy-patient-blank-user",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/allergy",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-patient-latex",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009803/allergy",
+    "auth": "staff",
+    "varies": [
+      "/data/*/modifydate"
+    ]
+  },
+  {
+    "name": "api-allergy-put-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009805",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-put-blank",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009805",
+    "json": {
+      "title": "",
+      "begdate": ""
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-put-problem",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009802",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009806",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-put-unknown-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/allergy/00000000-0000-4000-c000-000000009805",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009899",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-put-bad",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/nope",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-delete-problem",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009802",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-delete-unknown",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/allergy/00000000-0000-4000-c000-000000009803",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-allergy-after-delete",
+    "method": "GET",
+    "path": "/apis/default/api/allergy",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/date",
+      "/data/*/modifydate"
+    ]
+  },
+  {
+    "name": "api-medication-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/medication",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-list-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/medication",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-list-loose",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801abc/medication",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/medication/9811",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-one-loose",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/medication/9811x",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-one-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/medication/9811",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-one-problem",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/medication/9802",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-surgery-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/surgery",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-surgery-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/surgery/9813",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-dental-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/dental_issue",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-dental-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/dental_issue/9814",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/medication",
+    "json": {
+      "title": "Aspirin",
+      "begdate": "2020-01-01 00:00:00",
+      "enddate": "",
+      "diagnosis": "RXCUI:1191",
+      "comments": "x",
+      "type": "surgery",
+      "pid": 1
+    },
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-medication-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/medication",
+    "json": {
+      "title": "A",
+      "begdate": "2020-01-01",
+      "diagnosis": "Z"
+    },
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-medication-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/medication",
+    "json": {},
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-medication-post-bad-pid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/abc/medication",
+    "json": {
+      "title": "Aspirin"
+    },
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-medication-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/medication",
+    "auth": "staff",
+    "varies": [
+      "/*/id",
+      "/*/uuid",
+      "/*/date",
+      "/*/modifydate"
+    ]
+  },
+  {
+    "name": "api-medication-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/medication/9811",
+    "json": {
+      "title": "Metformin XR",
+      "enddate": "2024-01-01 00:00:00"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-put-other",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9803/medication/9811",
+    "json": {
+      "title": "Stolen"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-put-invalid",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/medication/9812",
+    "json": {
+      "begdate": "nope"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/medication",
+    "auth": "staff",
+    "varies": [
+      "/*/modifydate"
+    ]
+  },
+  {
+    "name": "api-medication-delete-other",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9803/medication/9812",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-delete-none",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/medication/9899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/medication/9812",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-medication-after-delete",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/medication",
+    "auth": "staff",
+    "varies": [
+      "/*/modifydate"
+    ]
+  },
+  {
+    "name": "api-surgery-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/surgery",
+    "json": {
+      "title": "Tonsils"
+    },
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-dental-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9803/dental_issue/9814",
+    "auth": "staff",
+    "varies": []
+  },
+  {
     "name": "api-encounter-post",
     "method": "POST",
     "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/encounter",

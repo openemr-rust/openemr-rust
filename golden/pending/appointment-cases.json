@@ -1,0 +1,280 @@
+[
+  {
+    "name": "api-appointment-list",
+    "method": "GET",
+    "path": "/apis/default/api/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-one",
+    "method": "GET",
+    "path": "/apis/default/api/appointment/9801",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-one-loose",
+    "method": "GET",
+    "path": "/apis/default/api/appointment/9802x",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-one-none",
+    "method": "GET",
+    "path": "/apis/default/api/appointment/9899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-patient-zero",
+    "method": "GET",
+    "path": "/apis/default/api/patient/09801/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-patient-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9809/appointment",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient-text",
+    "method": "GET",
+    "path": "/apis/default/api/patient/abc/appointment",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/appointment/9802",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-patient-one-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/appointment/9801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient-one-loose",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801.0/appointment/9801",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "json": {
+      "pc_catid": "5",
+      "pc_title": "New Visit",
+      "pc_duration": "900",
+      "pc_hometext": "Hello",
+      "pc_apptstatus": "-",
+      "pc_eventDate": "2025-04-01",
+      "pc_startTime": "09:30",
+      "pc_facility": "3",
+      "pc_billing_location": "3",
+      "pc_aid": "9601",
+      "pc_website": "w",
+      "pc_room": "ignored"
+    },
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-appointment-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/api/patient/009802/appointment",
+    "json": {
+      "pc_catid": 5,
+      "pc_title": "Mi",
+      "pc_duration": 60,
+      "pc_hometext": "",
+      "pc_apptstatus": "",
+      "pc_eventDate": "2025-04-02",
+      "pc_startTime": "23:59",
+      "pc_facility": 0,
+      "pc_billing_location": 0
+    },
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-appointment-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "json": {
+      "pc_catid": "x",
+      "pc_title": "M",
+      "pc_duration": "y",
+      "pc_hometext": 1,
+      "pc_apptstatus": 2,
+      "pc_eventDate": "2025-02-30",
+      "pc_startTime": "9:30",
+      "pc_facility": "z",
+      "pc_billing_location": "",
+      "pc_aid": "99999",
+      "pc_website": 3
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9809/appointment",
+    "json": {
+      "pc_catid": "5",
+      "pc_title": "New Visit",
+      "pc_duration": "900",
+      "pc_hometext": "Hello",
+      "pc_apptstatus": "-",
+      "pc_eventDate": "2025-04-01",
+      "pc_startTime": "09:30",
+      "pc_facility": "3",
+      "pc_billing_location": "3",
+      "pc_aid": "9601",
+      "pc_website": "w",
+      "pc_room": "ignored"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-post-text-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802x/appointment",
+    "json": {
+      "pc_catid": "5",
+      "pc_title": "New Visit",
+      "pc_duration": "900",
+      "pc_hometext": "Hello",
+      "pc_apptstatus": "-",
+      "pc_eventDate": "2025-04-01",
+      "pc_startTime": "09:30",
+      "pc_facility": "3",
+      "pc_billing_location": "3",
+      "pc_aid": "9601",
+      "pc_website": "w",
+      "pc_room": "ignored"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/pc_eid",
+      "/*/pc_uuid",
+      "/*/pc_time",
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-delete-other",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9803/appointment/9801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-delete-none",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/appointment/9899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-delete-text",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/abc/appointment/9801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/appointment/9802",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-after-delete",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  }
+]

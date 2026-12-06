@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "temp_method": {
+      "LengthBetween::TOO_LONG": "temp method must be 255 characters or shorter"
+    },
+    "bps": {
+      "Numeric::NOT_NUMERIC": "bps must be numeric"
+    }
+  }
+}

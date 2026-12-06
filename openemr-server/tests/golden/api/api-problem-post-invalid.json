@@ -1,0 +1,26 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "title": {
+        "LengthBetween::TOO_SHORT": "title must be 2 characters or longer"
+      },
+      "begdate": {
+        "DateTime::INVALID_VALUE": "begdate must be a valid date"
+      },
+      "diagnosis": {
+        "LengthBetween::TOO_SHORT": "diagnosis must be 2 characters or longer"
+      },
+      "enddate": {
+        "DateTime::INVALID_VALUE": "enddate must be a valid date"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

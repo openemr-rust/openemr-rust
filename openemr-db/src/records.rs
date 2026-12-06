@@ -24,6 +24,10 @@ pub enum Table {
     Forms,
     /// `form_soap`.
     FormSoap,
+    /// `form_vitals`.
+    FormVitals,
+    /// `lists`.
+    Lists,
 }
 
 impl Table {
@@ -37,6 +41,8 @@ impl Table {
             Self::FormEncounter => "form_encounter",
             Self::Forms => "forms",
             Self::FormSoap => "form_soap",
+            Self::FormVitals => "form_vitals",
+            Self::Lists => "lists",
         }
     }
 }
