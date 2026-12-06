@@ -7,4 +7,5 @@ $compose exec -T mariadb mariadb -uroot -pgolden-root openemr <<'SQL'
 UPDATE globals SET gl_value = '1' WHERE gl_name IN ('rest_api', 'rest_fhir_api');
 UPDATE globals SET gl_value = 'https://emr.example' WHERE gl_name = 'site_addr_oath';
 SQL
+$compose exec -T mariadb mariadb -uroot -pgolden-root openemr < "$(dirname "$0")/fixtures.sql"
 echo "configured"

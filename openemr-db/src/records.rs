@@ -14,6 +14,8 @@ use crate::password::comb_uuid;
 pub enum Table {
     /// `facility`.
     Facility,
+    /// `users`.
+    Users,
 }
 
 impl Table {
@@ -22,6 +24,7 @@ impl Table {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Facility => "facility",
+            Self::Users => "users",
         }
     }
 }
@@ -73,6 +76,93 @@ pub struct Filter {
     pub uuid: Option<Uuid>,
 }
 
+/// A value bound to a query.
+enum Bind {
+    /// Text.
+    Text(String),
+    /// A uuid.
+    Uuid(Uuid),
+}
+
+/// Every column of `table` as the select list of alias `t`, in table
+/// order: timestamps as `YYYY-MM-DD HH:MM:SS`, dates as `YYYY-MM-DD`,
+/// uuids as text.
+async fn columns(conn: &mut PgConnection, table: Table) -> Result<Vec<String>, Error> {
+    let columns: Vec<(String, String)> = sqlx::query_as(
+        "SELECT column_name::text, data_type::text FROM information_schema.columns \
+          WHERE table_schema = current_schema() AND table_name = $1 ORDER BY ordinal_position",
+    )
+    .bind(table.name())
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(columns
+        .iter()
+        .map(|(column, kind)| {
+            let quoted = format!("\"{}\"", column.replace('"', "\"\""));
+            match kind.as_str() {
+                "timestamp without time zone" | "timestamp with time zone" => {
+                    format!("to_char(t.{quoted}, 'YYYY-MM-DD HH24:MI:SS') AS {quoted}")
+                }
+                "date" => format!("to_char(t.{quoted}, 'YYYY-MM-DD') AS {quoted}"),
+                "uuid" => format!("t.{quoted}::text AS {quoted}"),
+                _ => format!("t.{quoted}"),
+            }
+        })
+        .collect())
+}
+
+/// Run `select` (a query whose rows are objects) with `binds` as `$1`… and
+/// answer its rows.
+async fn objects(
+    conn: &mut PgConnection,
+    select: String,
+    binds: Vec<Bind>,
+) -> Result<Vec<Map<String, Value>>, Error> {
+    // Safe: every caller builds `select` from constants and catalogue
+    // names, quoted; values are bound.
+    let mut query = sqlx::query_scalar::<_, String>(AssertSqlSafe(format!(
+        "SELECT row_to_json(r)::text FROM ({select}) r"
+    )));
+    for bind in binds {
+        query = match bind {
+            Bind::Text(text) => query.bind(text),
+            Bind::Uuid(uuid) => query.bind(uuid),
+        };
+    }
+    let texts = query.fetch_all(&mut *conn).await?;
+    Ok(texts
+        .iter()
+        .filter_map(|t| match serde_json::from_str(t) {
+            Ok(Value::Object(map)) => Some(map),
+            _ => None,
+        })
+        .collect())
+}
+
+/// `filter`'s conditions on alias `t`, numbered from `$1`, and their values.
+fn conditions(filter: &Filter) -> (Vec<String>, Vec<Bind>) {
+    let mut conditions = Vec::new();
+    let mut binds = Vec::new();
+    for (column, value) in &filter.equal {
+        binds.push(Bind::Text(value.clone()));
+        conditions.push(format!("t.\"{column}\"::text = ${}", binds.len()));
+    }
+    if let Some(uuid) = filter.uuid {
+        binds.push(Bind::Uuid(uuid));
+        conditions.push(format!("t.uuid = ${}", binds.len()));
+    }
+    (conditions, binds)
+}
+
+/// ` WHERE …` for `conditions`, or nothing.
+fn where_clause(conditions: &[String]) -> String {
+    if conditions.is_empty() {
+        String::new()
+    } else {
+        format!(" WHERE {}", conditions.join(" AND "))
+    }
+}
+
 /// The rows of `table` that `filter` selects, by `id`, each an object of
 /// every column in table order: timestamps as `YYYY-MM-DD HH:MM:SS`, dates
 /// as `YYYY-MM-DD`, uuids as text.
@@ -85,59 +175,284 @@ pub async fn rows(
     table: Table,
     filter: &Filter,
 ) -> Result<Vec<Map<String, Value>>, Error> {
-    let name = table.name();
-    let columns: Vec<(String, String)> = sqlx::query_as(
-        "SELECT column_name::text, data_type::text FROM information_schema.columns \
-          WHERE table_schema = current_schema() AND table_name = $1 ORDER BY ordinal_position",
-    )
-    .bind(name)
-    .fetch_all(&mut *conn)
-    .await?;
-    let select: Vec<String> = columns
+    let select = columns(conn, table).await?;
+    let (conditions, binds) = conditions(filter);
+    let sql = format!(
+        "SELECT {} FROM {} t{} ORDER BY t.id",
+        select.join(", "),
+        table.name(),
+        where_clause(&conditions)
+    );
+    objects(conn, sql, binds).await
+}
+
+/// The address book types whose entries are practitioners without a
+/// username (`PractitionerService::search`).
+const PRACTITIONER_BOOKS: &str = "'ord_lab', 'spe', 'external_provider'";
+
+/// The practitioners `filter` selects (`PractitionerService::search`,
+/// `AP6.34`): users with an `npi` and either a username or an address
+/// book type of [`PRACTITIONER_BOOKS`], with the titles of their address
+/// book and physician types. An `npi` or `username` in `filter`, even
+/// empty, replaces that test with an exact match (the username's still
+/// or'd with the address book types).
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn practitioners(
+    conn: &mut PgConnection,
+    filter: &Filter,
+) -> Result<Vec<Map<String, Value>>, Error> {
+    let mut select = columns(conn, Table::Users).await?;
+    select.extend([
+        "abook.title AS abook_title".to_owned(),
+        "physician.title AS physician_title".to_owned(),
+        "physician.codes AS physician_code".to_owned(),
+    ]);
+    let given = |name: &str| filter.equal.iter().any(|(column, _)| *column == name);
+    let (mut conditions, binds) = conditions(filter);
+    if !given("npi") {
+        conditions.push("(t.npi IS NOT NULL AND btrim(t.npi, ' ') <> '')".to_owned());
+    }
+    let books = format!("t.abook_type COLLATE openemr_ci IN ({PRACTITIONER_BOOKS})");
+    match conditions
         .iter()
-        .map(|(column, kind)| {
-            let quoted = format!("\"{}\"", column.replace('"', "\"\""));
-            match kind.as_str() {
-                "timestamp without time zone" | "timestamp with time zone" => {
-                    format!("to_char({quoted}, 'YYYY-MM-DD HH24:MI:SS') AS {quoted}")
-                }
-                "date" => format!("to_char({quoted}, 'YYYY-MM-DD') AS {quoted}"),
-                "uuid" => format!("{quoted}::text AS {quoted}"),
-                _ => quoted,
-            }
+        .position(|c| c.starts_with("t.\"username\""))
+    {
+        Some(at) => conditions[at] = format!("({} OR {books})", conditions[at]),
+        None => conditions.push(format!(
+            "((t.username IS NOT NULL AND btrim(t.username, ' ') <> '') OR {books})"
+        )),
+    }
+    let sql = format!(
+        "SELECT {} FROM users t \
+           LEFT JOIN list_options abook ON t.abook_type = abook.option_id COLLATE openemr_ci \
+           LEFT JOIN list_options physician ON t.physician_type = physician.option_id COLLATE openemr_ci{} \
+          ORDER BY t.id",
+        select.join(", "),
+        where_clause(&conditions)
+    );
+    objects(conn, sql, binds).await
+}
+
+/// The `users` columns `UserService::search` answers, in its order; the
+/// address book title is added after `state_license_number`.
+const USER_COLUMNS: [&str; 31] = [
+    "id",
+    "uuid",
+    "title",
+    "fname",
+    "lname",
+    "mname",
+    "federaltaxid",
+    "federaldrugid",
+    "upin",
+    "facility_id",
+    "facility",
+    "npi",
+    "email",
+    "active",
+    "specialty",
+    "billname",
+    "url",
+    "assistant",
+    "organization",
+    "valedictory",
+    "street",
+    "streetb",
+    "city",
+    "state",
+    "zip",
+    "phone",
+    "fax",
+    "phonew1",
+    "phonecell",
+    "notes",
+    "state_license_number",
+];
+
+/// The users `filter` selects, by `id` (`UserService::search`,
+/// `AP6.36`): [`USER_COLUMNS`], then `abook_title` (the title of the
+/// `abook_type` list's option for the user's `abook_type`) and
+/// `last_updated`.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn users(
+    conn: &mut PgConnection,
+    filter: &Filter,
+) -> Result<Vec<Map<String, Value>>, Error> {
+    let mut select: Vec<String> = USER_COLUMNS
+        .iter()
+        .map(|c| match *c {
+            "uuid" => "t.uuid::text AS uuid".to_owned(),
+            c => format!("t.\"{c}\""),
         })
         .collect();
-    let mut conditions = Vec::new();
-    for (index, (column, _)) in filter.equal.iter().enumerate() {
-        conditions.push(format!("\"{column}\"::text = ${}", index + 1));
-    }
-    if filter.uuid.is_some() {
-        conditions.push(format!("uuid = ${}", filter.equal.len() + 1));
-    }
-    let condition = if conditions.is_empty() {
-        String::new()
-    } else {
-        format!(" WHERE {}", conditions.join(" AND "))
-    };
+    select.push("abook.title AS abook_title".to_owned());
+    select.push("to_char(t.last_updated, 'YYYY-MM-DD HH24:MI:SS') AS last_updated".to_owned());
+    let (conditions, binds) = conditions(filter);
     let sql = format!(
-        "SELECT row_to_json(r)::text FROM (SELECT {} FROM {name}{condition} ORDER BY id) r",
-        select.join(", ")
+        "SELECT {} FROM users t \
+           LEFT JOIN list_options abook ON abook.list_id = 'abook_type' \
+            AND abook.option_id = t.abook_type COLLATE openemr_ci{} \
+          ORDER BY t.id",
+        select.join(", "),
+        where_clause(&conditions)
     );
-    // Safe: the table and filter columns are constants, the other column
-    // names come from the catalogue and are quoted, and values are bound.
-    let mut query = sqlx::query_scalar::<_, String>(AssertSqlSafe(sql));
-    for (_, value) in &filter.equal {
-        query = query.bind(value);
+    objects(conn, sql, binds).await
+}
+
+/// The SQL expression that stores the text `$${n}` in `column` as MySQL's
+/// non-strict conversions would: into a number column, empty text is `0`
+/// and other text is rounded to the column's kind; into a date, empty text
+/// is null; into text of a given length, the text is cut to it.
+async fn stored(
+    conn: &mut PgConnection,
+    table: Table,
+    column: &str,
+    n: usize,
+) -> Result<String, Error> {
+    let kind: Option<String> = sqlx::query_scalar(
+        "SELECT format_type(a.atttypid, a.atttypmod) FROM pg_attribute a \
+          WHERE a.attrelid = to_regclass($1) AND a.attname = $2 AND NOT a.attisdropped",
+    )
+    .bind(table.name())
+    .bind(column)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let kind = kind.unwrap_or_else(|| "text".to_owned());
+    let value = format!("(${n}::text)");
+    Ok(match kind.as_str() {
+        "smallint" | "integer" | "bigint" => {
+            format!(
+                "(CASE WHEN btrim({value}) = '' THEN 0 ELSE round({value}::numeric) END)::{kind}"
+            )
+        }
+        k if k.starts_with("numeric") || k == "real" || k == "double precision" => {
+            format!("(CASE WHEN btrim({value}) = '' THEN 0 ELSE {value}::numeric END)::{kind}")
+        }
+        k if k.starts_with("date") || k.starts_with("timestamp") || k.starts_with("time") => {
+            format!("NULLIF({value}, '')::{kind}")
+        }
+        _ => format!("{value}::{kind}"),
+    })
+}
+
+/// Insert a row of `table` with `values` (each column a constant of the
+/// caller's) and a new COMB uuid, recorded in `uuid_registry`; its `id`
+/// and uuid (`BaseService::buildInsertColumns`, `AP6.39`).
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn insert(
+    conn: &mut PgConnection,
+    table: Table,
+    values: &[(&'static str, Option<String>)],
+) -> Result<(i64, Uuid), Error> {
+    let uuid = comb_uuid();
+    let mut columns = Vec::new();
+    let mut expressions = Vec::new();
+    for (index, (column, _)) in values.iter().enumerate() {
+        columns.push(format!("\"{column}\""));
+        expressions.push(stored(conn, table, column, index + 1).await?);
     }
-    if let Some(uuid) = filter.uuid {
-        query = query.bind(uuid);
+    columns.push("uuid".to_owned());
+    expressions.push(format!("${}", values.len() + 1));
+    // Safe: the table and columns are constants; values are bound.
+    let sql = format!(
+        "INSERT INTO {} ({}) VALUES ({}) RETURNING id::bigint",
+        table.name(),
+        columns.join(", "),
+        expressions.join(", ")
+    );
+    let mut query = sqlx::query_scalar::<_, i64>(AssertSqlSafe(sql));
+    for (_, value) in values {
+        query = query.bind(value.clone());
     }
-    let texts = query.fetch_all(&mut *conn).await?;
-    Ok(texts
-        .iter()
-        .filter_map(|t| match serde_json::from_str(t) {
-            Ok(Value::Object(map)) => Some(map),
-            _ => None,
-        })
-        .collect())
+    let id = query.bind(uuid).fetch_one(&mut *conn).await?;
+    sqlx::query(
+        "INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created) \
+         VALUES ($1, $2, 'id', '', '', 0, 0, CURRENT_TIMESTAMP(0))",
+    )
+    .bind(uuid)
+    .bind(table.name())
+    .execute(&mut *conn)
+    .await?;
+    Ok((id, uuid))
+}
+
+/// Set `values` (each column a constant of the caller's) on the row of
+/// `table` whose uuid is `uuid` (`BaseService::buildUpdateColumns`,
+/// `AP6.40`). Nothing to set does nothing.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn update_by_uuid(
+    conn: &mut PgConnection,
+    table: Table,
+    values: &[(&'static str, String)],
+    uuid: Uuid,
+) -> Result<(), Error> {
+    if values.is_empty() {
+        return Ok(());
+    }
+    let mut sets = Vec::new();
+    for (index, (column, _)) in values.iter().enumerate() {
+        sets.push(format!(
+            "\"{column}\" = {}",
+            stored(conn, table, column, index + 1).await?
+        ));
+    }
+    // Safe: the table and columns are constants; values are bound.
+    let sql = format!(
+        "UPDATE {} SET {} WHERE uuid = ${}",
+        table.name(),
+        sets.join(", "),
+        values.len() + 1
+    );
+    let mut query = sqlx::query(AssertSqlSafe(sql));
+    for (_, value) in values {
+        query = query.bind(value.clone());
+    }
+    query.bind(uuid).execute(&mut *conn).await?;
+    Ok(())
+}
+
+/// Whether a row of `table` has the id `id`.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn id_exists(conn: &mut PgConnection, table: Table, id: i64) -> Result<bool, Error> {
+    // Safe: the table is a constant.
+    let sql = format!(
+        "SELECT EXISTS (SELECT 1 FROM {} WHERE id = $1)",
+        table.name()
+    );
+    Ok(sqlx::query_scalar(AssertSqlSafe(sql))
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// Whether a row of `table` has the uuid `uuid`
+/// (`BaseValidator::validateId`).
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn uuid_exists(conn: &mut PgConnection, table: Table, uuid: Uuid) -> Result<bool, Error> {
+    // Safe: the table name is one of [`Table`]'s constants.
+    Ok(sqlx::query_scalar(AssertSqlSafe(format!(
+        "SELECT EXISTS (SELECT 1 FROM {} WHERE uuid = $1)",
+        table.name()
+    )))
+    .bind(uuid)
+    .fetch_one(&mut *conn)
+    .await?)
 }

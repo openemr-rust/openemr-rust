@@ -9,7 +9,7 @@
 set -eu
 base=${OPENEMR_GOLDEN_URL:-http://127.0.0.1:58086}
 compose="docker compose -p openemr-golden -f $(dirname "$0")/compose.yaml"
-scope='openid api:oemr user/list.read user/facility.read user/practitioner.read user/user.read'
+scope='openid api:oemr user/list.read user/facility.read user/facility.write user/practitioner.read user/practitioner.write user/user.read'
 reg=$(curl -sf -H 'Content-Type: application/json' \
   -d "{\"client_name\":\"golden\",\"application_type\":\"private\",\"redirect_uris\":[\"https://app.example/cb\"],\"scope\":\"$scope\"}" \
   "$base/oauth2/default/registration")

@@ -514,8 +514,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       scope, and the ACL check (`AP6.24`–`AP6.27`). Done: `GET /api/list/:list_name`
       (`AP6.28`), with golden cases using a PHP staff token
       (`golden/token.sh`); the facility reads (`AP6.29`–`AP6.33`), with
-      `{uuid:<table>}` in golden paths (`golden/uuid.sh`). Next: the routes,
-      simplest first (practitioner, user, then the facility writes)
+      `{uuid:<table>}` in golden paths (`golden/uuid.sh`). The practitioner reads (`AP6.34`,
+      `AP6.35`), with `golden/fixtures.sql`. The user reads (`AP6.36`, `AP6.37`). The facility writes (`AP6.38`–`AP6.40`). The practitioner
+      writes (`AP6.41`–`AP6.43`). Next: the routes, simplest first (the
+      patient reads)
       (facility, practitioner, user, list); golden cases with a PHP token
       (password grant on in `golden/configure.sh`).
 

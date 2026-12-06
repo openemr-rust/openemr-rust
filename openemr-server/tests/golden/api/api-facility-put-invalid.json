@@ -1,0 +1,23 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "name": {
+        "NotEmpty::EMPTY_VALUE": "name must not be empty"
+      },
+      "facility_npi": {
+        "LengthBetween::TOO_SHORT": "facility npi must be 10 characters or longer"
+      },
+      "email": {
+        "Email::INVALID_VALUE": "email must be a valid email address"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

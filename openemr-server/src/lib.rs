@@ -6,7 +6,8 @@
 //! directory, it also serves the `openemr-web` build (`OS1.8`).
 
 pub mod api;
-pub mod api_facility;
+pub mod api_records;
+pub mod api_validate;
 pub mod assertion;
 pub mod audit;
 pub mod auth;

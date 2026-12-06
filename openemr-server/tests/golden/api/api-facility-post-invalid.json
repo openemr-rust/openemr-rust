@@ -1,0 +1,37 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "name": {
+        "LengthBetween::TOO_SHORT": "name must be 2 characters or longer"
+      },
+      "facility_npi": {
+        "Numeric::NOT_NUMERIC": "facility npi must be numeric",
+        "LengthBetween::TOO_SHORT": "facility npi must be 10 characters or longer"
+      },
+      "domain_identifier": {
+        "Numeric::NOT_NUMERIC": "domain identifier must be numeric",
+        "LengthBetween::TOO_SHORT": "domain identifier must be 2 characters or longer"
+      },
+      "phone": {
+        "LengthBetween::TOO_SHORT": "phone must be 3 characters or longer"
+      },
+      "email": {
+        "Email::INVALID_VALUE": "email must be a valid email address"
+      },
+      "website": {
+        "Url::INVALID_URL": "website must be a valid URL"
+      },
+      "billing_location": {
+        "Numeric::NOT_NUMERIC": "billing location must be numeric"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

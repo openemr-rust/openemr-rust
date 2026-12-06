@@ -1,0 +1,51 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": 9601,
+        "uuid": "<varies>",
+        "title": "Dr.",
+        "fname": "Gold",
+        "lname": "Prac",
+        "mname": null,
+        "federaltaxid": null,
+        "federaldrugid": null,
+        "upin": null,
+        "facility_id": 3,
+        "facility": null,
+        "npi": "1234567893",
+        "email": null,
+        "active": 1,
+        "specialty": null,
+        "billname": null,
+        "url": null,
+        "assistant": null,
+        "organization": null,
+        "valedictory": null,
+        "street": null,
+        "streetb": null,
+        "city": null,
+        "state": null,
+        "zip": null,
+        "phone": null,
+        "fax": null,
+        "phonew1": null,
+        "phonecell": null,
+        "notes": null,
+        "state_license_number": null,
+        "abook_title": null,
+        "last_updated": "<varies>"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/user?fname=Gold&site=default&_offset=0&_count=0"
+    }
+  }
+}

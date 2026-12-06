@@ -2528,10 +2528,11 @@ async fn the_smart_style_is_an_object() {
 /// access token, by the password grant.
 /// What [`api_token`]'s client registers; each token asks for some.
 const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read user/background_service.rs \
-     patient/patient.read user/list.read user/facility.read user/practitioner.read user/user.read";
+     patient/patient.read user/list.read user/facility.read user/facility.write user/practitioner.read \
+     user/practitioner.write user/user.read";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Fpractitioner.read%20user%2Fuser.read";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -3085,14 +3086,16 @@ fn golden_vary(value: &mut serde_json::Value, pointer: &str) {
 }
 
 /// `path` with each `{uuid:<table>}` replaced by the uuid of the table's
-/// first row, `{UUID:<table>}` by the same in capitals.
+/// first row, `{uuid:<table>:<id>}` by that of the row `id`, and
+/// `{UUID:…}` by the same in capitals. `uuid_of` gets `<table>` or
+/// `<table>:<id>`.
 fn golden_path(path: &str, mut uuid_of: impl FnMut(&str) -> String) -> String {
     let mut out = String::new();
     let mut rest = path;
     while let Some(start) = rest.find('{') {
         let end = rest[start..].find('}').expect("closing brace") + start;
-        let (kind, table) = rest[start + 1..end].split_once(':').expect("{uuid:table}");
-        let uuid = uuid_of(table);
+        let (kind, row) = rest[start + 1..end].split_once(':').expect("{uuid:table}");
+        let uuid = uuid_of(row);
         out.push_str(&rest[..start]);
         out.push_str(&if kind == "UUID" {
             uuid.to_ascii_uppercase()
@@ -3104,32 +3107,66 @@ fn golden_path(path: &str, mut uuid_of: impl FnMut(&str) -> String) -> String {
     out + rest
 }
 
-/// The uuid of each table's first row here, for [`golden_path`]; missing
+/// The golden fixtures (`golden/fixtures.sql`), shared with the recorder.
+const GOLDEN_FIXTURES: &str = include_str!("../../golden/fixtures.sql");
+
+/// The rows golden paths name, for [`golden_path`].
+const GOLDEN_ROWS: [&str; 5] = [
+    "facility",
+    "facility:9701",
+    "users:9601",
+    "users:9602",
+    "users:9604",
+];
+
+/// Load the fixtures and answer the uuid of each of [`GOLDEN_ROWS`]; missing
 /// uuids are made first, as OpenEMR's services make them. Also the ids of
 /// the facility rows that had none, for [`golden_uuids_back`].
 async fn golden_uuids(
     pool: &sqlx::PgPool,
 ) -> (std::collections::HashMap<String, String>, Vec<i32>) {
+    use openemr_db::records::{Table, fill_missing_uuids};
+    sqlx::raw_sql(GOLDEN_FIXTURES)
+        .execute(pool)
+        .await
+        .expect("fixtures");
     let unnamed: Vec<i32> = sqlx::query_scalar("SELECT id FROM facility WHERE uuid IS NULL")
         .fetch_all(pool)
         .await
         .expect("facility");
     let mut conn = pool.acquire().await.expect("conn");
-    openemr_db::records::fill_missing_uuids(&mut conn, openemr_db::records::Table::Facility)
-        .await
-        .expect("uuids");
-    let facility: String =
-        sqlx::query_scalar("SELECT uuid::text FROM facility ORDER BY id LIMIT 1")
-            .fetch_one(&mut *conn)
-            .await
-            .expect("facility");
-    (
-        std::collections::HashMap::from([("facility".to_owned(), facility)]),
-        unnamed,
-    )
+    for table in [Table::Facility, Table::Users] {
+        fill_missing_uuids(&mut conn, table).await.expect("uuids");
+    }
+    let mut uuids = std::collections::HashMap::new();
+    for row in GOLDEN_ROWS {
+        let uuid: String = match row.split_once(':') {
+            None => {
+                sqlx::query_scalar("SELECT uuid::text FROM facility ORDER BY id LIMIT 1")
+                    .fetch_one(&mut *conn)
+                    .await
+            }
+            Some(("facility", id)) => {
+                sqlx::query_scalar("SELECT uuid::text FROM facility WHERE id = $1")
+                    .bind(id.parse::<i32>().expect("id"))
+                    .fetch_one(&mut *conn)
+                    .await
+            }
+            Some((_, id)) => {
+                sqlx::query_scalar("SELECT uuid::text FROM users WHERE id = $1")
+                    .bind(id.parse::<i64>().expect("id"))
+                    .fetch_one(&mut *conn)
+                    .await
+            }
+        }
+        .expect("uuid");
+        uuids.insert(row.to_owned(), uuid);
+    }
+    (uuids, unnamed)
 }
 
-/// Take back the uuids the replay gave the facility rows `unnamed`.
+/// Take back the uuids the replay gave the facility rows `unnamed`, and
+/// the fixtures.
 async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
     let taken: Vec<uuid::Uuid> =
         sqlx::query_scalar("UPDATE facility f SET uuid = NULL FROM facility o WHERE f.id = o.id AND f.id = ANY($1) RETURNING o.uuid")
@@ -3142,6 +3179,20 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
         .execute(pool)
         .await
         .expect("registry");
+    sqlx::raw_sql(
+        "DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
+           (SELECT uuid FROM users WHERE id BETWEEN 9601 AND 9604); \
+         DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
+           (SELECT uuid FROM users WHERE lname = 'Postgold'); \
+         DELETE FROM users WHERE lname = 'Postgold'; \
+         DELETE FROM users WHERE id BETWEEN 9601 AND 9604; \
+         DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid IN \
+           (SELECT uuid FROM facility WHERE id > 3); \
+         DELETE FROM facility WHERE id > 3;",
+    )
+    .execute(pool)
+    .await
+    .expect("fixtures gone");
 }
 
 fn golden_request(case: &GoldenCase) -> (Vec<(String, String)>, Vec<u8>) {
@@ -3179,6 +3230,36 @@ fn golden_body(case: &GoldenCase) -> (Vec<(&'static str, String)>, Vec<u8>) {
     }
 }
 
+/// Load the fixtures into the golden OpenEMR again (the write cases
+/// change them), and get its staff token when a case needs one.
+fn golden_recorder_setup() -> Option<String> {
+    // The fixtures again, as the write cases change them.
+    let configure = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/configure.sh");
+    let out = std::process::Command::new(configure)
+        .output()
+        .expect("golden/configure.sh");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    golden_cases().iter().any(|c| c.auth.is_some()).then(|| {
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/token.sh");
+        let out = std::process::Command::new(script)
+            .output()
+            .expect("golden/token.sh");
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout)
+            .expect("token")
+            .trim()
+            .to_owned()
+    })
+}
+
 /// Record each case against PHP OpenEMR at `OPENEMR_GOLDEN_URL`
 /// (`golden/compose.yaml`), writing `<name>.json`.
 #[tokio::test]
@@ -3194,21 +3275,7 @@ async fn golden_record() {
         .expect("an http:// URL")
         .trim_end_matches('/')
         .to_owned();
-    let staff = golden_cases().iter().any(|c| c.auth.is_some()).then(|| {
-        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/token.sh");
-        let out = std::process::Command::new(script)
-            .output()
-            .expect("golden/token.sh");
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        String::from_utf8(out.stdout)
-            .expect("token")
-            .trim()
-            .to_owned()
-    });
+    let staff = golden_recorder_setup();
     for case in golden_cases() {
         let stream = tokio::net::TcpStream::connect(&authority)
             .await
@@ -3219,10 +3286,10 @@ async fn golden_record() {
                 .expect("handshake");
         tokio::spawn(connection);
         let (headers, body) = golden_request(&case);
-        let path = golden_path(&case.path, |table| {
+        let path = golden_path(&case.path, |row| {
             let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/uuid.sh");
             let out = std::process::Command::new(script)
-                .arg(table)
+                .args(row.split(':'))
                 .output()
                 .expect("golden/uuid.sh");
             assert!(

@@ -231,5 +231,532 @@
     "path": "/apis/default/api/facility/90000000-0000-4000-8000-000000000000",
     "auth": "staff",
     "varies": []
+  },
+  {
+    "name": "api-practitioner-list",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-search-fname",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner?fname=Gold",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-search-username",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner?username=gold_nonpi",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-search-npi-empty",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner?npi=&lname=Ialist",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-search-npi",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner?npi=1888888881",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-search-title",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner?title=Dr.",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-one",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner/{uuid:users:9601}",
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-one-without-npi",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner/{uuid:users:9604}",
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner/nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-practitioner-unknown-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-user-search-fname",
+    "method": "GET",
+    "path": "/apis/default/api/user?fname=Gold",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-user-search-id",
+    "method": "GET",
+    "path": "/apis/default/api/user?id=9602",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-user-search-username",
+    "method": "GET",
+    "path": "/apis/default/api/user?username=gold_nonpi",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-user-search-title",
+    "method": "GET",
+    "path": "/apis/default/api/user?title=Dr.",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-user-search-notes",
+    "method": "GET",
+    "path": "/apis/default/api/user?notes=nothing&lname=Prac",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-user-search-case",
+    "method": "GET",
+    "path": "/apis/default/api/user?fname=gold&bogus=1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid",
+      "/data/*/last_updated"
+    ]
+  },
+  {
+    "name": "api-user-one",
+    "method": "GET",
+    "path": "/apis/default/api/user/{uuid:users:9601}",
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-user-one-upper",
+    "method": "GET",
+    "path": "/apis/default/api/user/{UUID:users:9601}",
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-user-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/user/nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-user-unknown-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/user/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-facility-post",
+    "method": "POST",
+    "path": "/apis/default/api/facility",
+    "json": {
+      "name": "Golden Clinic",
+      "facility_npi": "1234567893"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/id",
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-facility-post-missing",
+    "method": "POST",
+    "path": "/apis/default/api/facility",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-facility-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/facility",
+    "json": {
+      "name": "A",
+      "facility_npi": "12ab",
+      "email": "nope",
+      "website": "not a url",
+      "phone": "1",
+      "billing_location": "x",
+      "domain_identifier": "a",
+      "color": "#12345678"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-facility-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/facility",
+    "json": {
+      "name": "",
+      "facility_npi": "",
+      "city": ""
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-facility-post-not-json",
+    "method": "POST",
+    "path": "/apis/default/api/facility",
+    "raw_json": "nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-facility-post-types",
+    "method": "POST",
+    "path": "/apis/default/api/facility",
+    "json": {
+      "name": "Typed Clinic",
+      "facility_npi": 1234567893,
+      "billing_location": 1,
+      "pos_code": 11,
+      "website": null,
+      "color": false,
+      "bogus": "x"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/id",
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-facility-put",
+    "method": "PUT",
+    "path": "/apis/default/api/facility/{uuid:facility:9701}",
+    "json": {
+      "name": "Renamed Clinic",
+      "city": "Springfield",
+      "website": null,
+      "email": "renamed@example.org"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-put-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/facility/{uuid:facility:9701}",
+    "json": {},
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-put-unknown-only",
+    "method": "PUT",
+    "path": "/apis/default/api/facility/{uuid:facility:9701}",
+    "json": {
+      "bogus": 1
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-put-invalid",
+    "method": "PUT",
+    "path": "/apis/default/api/facility/{uuid:facility:9701}",
+    "json": {
+      "name": "",
+      "email": "x",
+      "facility_npi": "1"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/api/facility/nope",
+    "json": {
+      "name": "Abc"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-put-unknown-uuid",
+    "method": "PUT",
+    "path": "/apis/default/api/facility/90000000-0000-4000-8000-000000000000",
+    "json": {
+      "name": "Abc"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-facility-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/facility/{uuid:facility:9701}",
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-post",
+    "method": "POST",
+    "path": "/apis/default/api/practitioner",
+    "json": {
+      "fname": "Gold",
+      "lname": "Postgold",
+      "npi": "1234567893",
+      "facility_id": 3,
+      "email": "gold@example.org",
+      "username": "postgold1",
+      "title": "Dr."
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/id",
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-practitioner-post-missing",
+    "method": "POST",
+    "path": "/apis/default/api/practitioner",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-practitioner-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/practitioner",
+    "json": {
+      "fname": "G",
+      "lname": "",
+      "npi": "12ab",
+      "facility_id": "abc",
+      "email": "x"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-practitioner-post-unknown-facility",
+    "method": "POST",
+    "path": "/apis/default/api/practitioner",
+    "json": {
+      "fname": "Gold",
+      "lname": "Postgold",
+      "npi": "1234567893",
+      "facility_id": 999
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-practitioner-post-facility-text",
+    "method": "POST",
+    "path": "/apis/default/api/practitioner",
+    "json": {
+      "fname": "Gold",
+      "lname": "Postgold",
+      "npi": "1234567893",
+      "facility_id": " 3"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/id",
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-practitioner-put",
+    "method": "PUT",
+    "path": "/apis/default/api/practitioner/{uuid:users:9602}",
+    "json": {
+      "fname": "Renamed",
+      "city": "Springfield",
+      "email": null,
+      "facility_id": "3"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-put-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/practitioner/{uuid:users:9602}",
+    "json": {},
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-put-invalid",
+    "method": "PUT",
+    "path": "/apis/default/api/practitioner/{uuid:users:9602}",
+    "json": {
+      "fname": "",
+      "npi": "1"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/api/practitioner/nope",
+    "json": {
+      "fname": "Abc"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-put-unknown-uuid",
+    "method": "PUT",
+    "path": "/apis/default/api/practitioner/90000000-0000-4000-8000-000000000000",
+    "json": {
+      "fname": "Abc"
+    },
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
+  },
+  {
+    "name": "api-practitioner-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/practitioner/{uuid:users:9602}",
+    "auth": "staff",
+    "varies": [
+      "/data/uuid",
+      "/data/date_created",
+      "/data/last_updated"
+    ]
   }
 ]

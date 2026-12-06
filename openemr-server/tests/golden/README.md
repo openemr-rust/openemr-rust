@@ -11,7 +11,9 @@ Answers recorded from PHP OpenEMR 8.6.0, the oracle for this server.
   (made an administrator) by the password grant when replaying. A path's
   `{uuid:<table>}` (or `{UUID:<table>}`, in capitals) is the uuid of the
   table's first row: from `golden/uuid.sh` when recording, from this
-  database when replaying.
+  database when replaying; `{uuid:<table>:<id>}` names the row `id`. The
+  rows the cases read beyond a fresh install are `golden/fixtures.sql`,
+  loaded by `golden/configure.sh` and by the replay.
 - `oauth/<name>.json`: the recorded status, the compared headers and the
   body.
 - `oauth/differences.json`: every place this server knowingly differs,

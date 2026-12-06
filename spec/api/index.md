@@ -117,7 +117,7 @@ the request.". The checks run in the order written.
   "Route not found", code `0`. **Interim:** a route of `AP6.9` not yet
   implemented is `501` "Not implemented", code `0`, after its scope
   (`AP6.26`) and ACL (`AP6.27`) checks pass; implemented so far:
-  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`.
+  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.43`.
 
 ## Resource scopes and ACL
 
@@ -233,6 +233,155 @@ From `FacilityRestController` and `FacilityService`.
   that is not a uuid, or names no facility, is `400` with
   `validationErrors` `{"uuid": {"invalid or nonexisting value": "value
   <fuuid>"}}` and `data` `[]`.
+
+## Practitioners
+
+From `PractitionerRestController`, `PractitionerService`, and
+`SearchFieldStatementResolver`.
+
+- **AP6.34** `GET /api/practitioner` (ACL `admin/users`) answers `200`
+  with the practitioners (`AP6.29`; always bound, so numbers stay
+  numbers), by `id`: the `users` rows (`AP6.33`) with an `npi` that is
+  neither null nor only spaces, and either a `username` that is neither
+  null nor only spaces or an `abook_type` of `ord_lab`, `spe`, or
+  `external_provider` (without regard to case). Each row is every
+  `users` column, then `abook_title` (the `title` of the `list_options`
+  row whose `option_id` is the `abook_type`, in any list), and
+  `physician_title` and `physician_code` (the `title` and `codes` of the
+  one whose `option_id` is the `physician_type`); `null` when there is
+  none. A query parameter named `title`, `fname`, `lname`, `mname`,
+  `federaltaxid`, `federaldrugid`, `upin`, `facility_id`, `facility`,
+  `npi`, `email`, `specialty`, `billname`, `url`, `assistant`,
+  `organization`, `valedictory`, `street`, `streetb`, `city`, `state`,
+  `zip`, `phone`, `fax`, `phonew1`, `phonecell`, `notes`,
+  `state_license_number`, or `username` keeps only rows whose column, as
+  text, equals its value exactly (`AP6.31`); `npi` given, even empty,
+  replaces the `npi` test, and `username` given replaces the username
+  test (still or'd with the address book types). Other parameters are
+  ignored. **Differs from OpenEMR:** `title` and `notes` are also
+  `list_options` columns in OpenEMR's join, so MySQL refuses them as
+  ambiguous and PHP answers `500` with the SQL text; here they search
+  the user's column.
+- **AP6.35** `GET /api/practitioner/:pruuid` (ACL `admin/users`)
+  answers `200` with the practitioner whose uuid is `pruuid`, as a
+  single record (`AP6.29`). A `pruuid` that is not a uuid, or names no
+  `users` row, is `400` with `validationErrors` `{"uuid": {"invalid or
+  nonexisting value": " value <pruuid>"}}` (the leading space is
+  OpenEMR's); a user that is not a practitioner is `404` with `data` `[]`.
+
+## Users
+
+From `UserRestController`, `UserService`, and
+`RestControllerHelper::handleProcessingResult`.
+
+- **AP6.36** `GET /api/user` (ACL `admin/users`) answers `200` with the
+  users (`AP6.29`), by `id`, each with `id`, `uuid`, `title`, `fname`,
+  `lname`, `mname`, `federaltaxid`, `federaldrugid`, `upin`,
+  `facility_id`, `facility`, `npi`, `email`, `active`, `specialty`,
+  `billname`, `url`, `assistant`, `organization`, `valedictory`,
+  `street`, `streetb`, `city`, `state`, `zip`, `phone`, `fax`,
+  `phonew1`, `phonecell`, `notes`, `state_license_number`, `abook_title`
+  (the title of the `abook_type` list's option named by the user's
+  `abook_type`, without regard to case; `null` when none), and
+  `last_updated`; never `username`. Missing uuids are not made: a user
+  without one has `uuid` `null`. A query parameter named `id`, `title`,
+  `fname`, `lname`, `mname`, `federaltaxid`, `federaldrugid`, `upin`,
+  `facility_id`, `facility`, `npi`, `email`, `specialty`, `billname`,
+  `url`, `assistant`, `organization`, `valedictory`, `street`,
+  `streetb`, `city`, `state`, `zip`, `phone`, `fax`, `phonew1`,
+  `phonecell`, `notes`, `state_license_number`, or `username` keeps only
+  rows whose column, as text, equals its value exactly (`AP6.31`). The
+  links (`AP6.30`) also carry `site=<site>`: in place of a `site`
+  parameter given, else last, as OpenEMR sets `$_GET['site']`.
+  **Differs from OpenEMR:** `title` is also the address book's column in
+  OpenEMR's join, so MySQL refuses it as ambiguous and PHP answers `500`
+  with the SQL text; here it searches the user's title.
+- **AP6.37** `GET /api/user/:uuid` (ACL `admin/users`) answers `200`
+  with the `users` row whose uuid is `uuid` (any case) as a single record
+  (`AP6.29`): every column, `username` included. None is `404` with
+  `data` `[]`. A `uuid` that is not one is `500` "Invalid UUID string:
+  <uuid>", code `0` (`AP6.5`), as OpenEMR's uncaught exception answers.
+
+## Facility writes
+
+From `FacilityRestController::post` and `patch`, `FacilityService::insert`
+and `update`, `FacilityValidator`, `BaseService::filterData`,
+`buildInsertColumns`, and `buildUpdateColumns`, and the Particle
+validator (`Chain`, `Rule\Required`, `NotEmpty`, `LengthBetween`,
+`Numeric`, `Email`, `Url`, `Uuid`, `Callback`).
+
+- **AP6.38** A write's body is read as OpenEMR reads it: a JSON object's
+  fields, and no fields for anything else; fields outside `AP6.31`'s
+  list are dropped. The fields are then checked in this order, each
+  check of a field run even after one fails: `name` (required, 2–255
+  bytes); `facility_npi` (required, numeric, 10–15); `domain_identifier`
+  (numeric, 2–60); `phone` (3–30); `city` (2–255); `state` (2–50);
+  `street` (2–255); `postal_code` (2–11); `email` (an email address);
+  `fax` (3–30); `country_code` (2–30); `federal_ein` (2–15); `website`
+  (a URL); `color` (4–7); `service_location`, `billing_location`,
+  `accepts_assignment`, `pos_code` (numeric); `attn` (2–65);
+  `tax_id_type` (2–31); `primary_business_entity` (numeric);
+  `facility_code` (2–31); `facility_taxonomy` (2–15); `iban` (2–34). A
+  required field absent fails "\<key\> must be provided, but does not
+  exist" (`Required::NON_EXISTENT_KEY`); a required field empty (`""`,
+  `null`, `[]`) fails "\<name\> must not be empty"
+  (`NotEmpty::EMPTY_VALUE`); an optional field absent or empty passes;
+  otherwise its value, as PHP's text, fails "\<name\> must be \<min\>
+  characters or longer" or "… \<max\> characters or shorter"
+  (`LengthBetween::TOO_SHORT`, `TOO_LONG`), "\<name\> must be numeric"
+  (`Numeric::NOT_NUMERIC`, PHP's `is_numeric`), "\<name\> must be a valid
+  email address" (`Email::INVALID_VALUE`), or "\<name\> must be a valid
+  URL" (`Url::INVALID_URL`). `<name>` is the key with `_` as spaces.
+  Any failure answers `400` (`AP6.29`) with `validationErrors`
+  `{<key>: {<reason>: <message>}}`, keys in check order, and `data` and
+  `links` `[]`. A checked field holding an array or object is `500`
+  (`AP6.5`).
+- **AP6.39** `POST /api/facility` (ACL `admin/super`) checks the body
+  (`AP6.38`), then inserts a facility of its fields, with a new uuid
+  recorded in `uuid_registry`, and answers `201` with `data`
+  `{"id": <id>, "uuid": <uuid>}`. A value is stored as PHP's text:
+  `null`, `false`, `"NULL"`, `"YYYY-MM-DD"`, and `"MM/DD/YYYY"` as
+  empty; into a number column empty text is `0` and other text is
+  rounded; into a date column empty text is null; into a column of a
+  given length the text is cut to it, as MySQL's non-strict mode does.
+- **AP6.40** `PUT /api/facility/:fuuid` (ACL `admin/super`) with no
+  fields left answers `400` with `validationErrors` `"Invalid Data"`.
+  Otherwise it checks the body as `AP6.38` with no field required, then
+  `uuid` (named "Facility UUID", the path's value): "Facility UUID is
+  invalid" (`Callback::INVALID_VALUE`) unless a facility has it, and
+  "Facility UUID must be a valid UUID (valid format)"
+  (`Uuid::INVALID_UUID`) unless it is 8-4-4-4-12 hexadecimal. Then it
+  sets the fields given, skipping those `null` or `false`, stored as
+  `AP6.39`, and answers `200` as `AP6.32` for the facility.
+  **Differs from OpenEMR:** with no fields OpenEMR counts the string
+  "Invalid Data" as a list, which PHP 8 refuses with a `500` naming
+  `count()`; here it is the `400` that code means.
+
+## Practitioner writes
+
+From `PractitionerRestController::post` and `patch`,
+`PractitionerService::insert` and `update`, `PractitionerValidator`, and
+`BaseValidator::validateId`.
+
+- **AP6.41** A practitioner write's body is read and checked as
+  `AP6.38`, with `AP6.34`'s fields, and these checks in this order:
+  `fname` (named "First Name", required, 2–255 bytes); `lname` ("Last
+  Name", required, 2–255); `npi` ("NPI", required, numeric, 10–15);
+  `facility_id` ("Facility Id", numeric, then "Facility Id is invalid"
+  (`Callback::INVALID_VALUE`) unless a facility's `id` equals the number
+  its text begins with, after leading whitespace, as MySQL compares a
+  number with text); `email` ("Email", an email address). A required
+  field's absence still names its key: "fname must be provided, but does
+  not exist".
+- **AP6.42** `POST /api/practitioner` (ACL `admin/users`) checks the
+  body (`AP6.41`), then inserts a `users` row of its fields, stored as
+  `AP6.39`, with a new uuid recorded in `uuid_registry`, and answers
+  `201` with `data` `{"id": <id>, "uuid": <uuid>}`.
+- **AP6.43** `PUT /api/practitioner/:pruuid` (ACL `admin/users`) is
+  `AP6.40` for `users`, with `AP6.41`'s checks and the uuid named
+  "Practitioner UUID" (any user's uuid passes), and answers `200` as
+  `AP6.35` for the user. **Differs from OpenEMR** as `AP6.40` with no
+  fields.
 
 ## Routes
 
@@ -358,7 +507,11 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | --- | --- |
 | AP6.10, AP6.12 | golden `api` suite (`openemr-server/tests/golden/api`): unknown sites, no token, unparsable and foreign tokens, recorded against OpenEMR 8.6.0 |
 | AP6.11–AP6.23 | `openemr-server` `tests/oauth.rs` `staff_call_the_standard_api` and its helpers `api_refusals*`: each check in order, with a password-grant token |
-| AP6.29–AP6.33 | `openemr-server` `api_facility::tests` (`query_parameters_are_read_as_php_reads_them`, `links_drop_limit_and_offset_and_keep_count`, `an_unbound_query_answers_text`); golden cases `api-facility-*` (list, exact and case-sensitive search, empty value, numbers as text unbound, paging ignored, one by uuid in either case, not a uuid, unknown uuid) |
+| AP6.41–AP6.43 | `api_validate::tests::mysql_reads_the_number_text_begins_with`; golden cases `api-practitioner-post*`, `api-practitioner-put*`, `api-practitioner-after-put` (valid, missing, invalid, an unknown facility, a facility id as text with a space, an update and its read back, no fields, not a uuid, unknown uuid) |
+| AP6.38–AP6.40 | `api_validate::tests` (PHP's `is_numeric`, email and URL filters, Particle's messages, bodies that are not objects); golden cases `api-facility-post*`, `api-facility-put*`, `api-facility-after-put` (valid, missing, invalid, empty, not JSON, typed values and unknown fields, an update and its read back, no fields, not a uuid, unknown uuid) |
+| AP6.36, AP6.37 | `api_records::tests` (`site_is_set_in_place_or_last`, `an_unbound_query_answers_text`); golden cases `api-user-*` (a field, `id`, `username`, `title`, `notes`, case, unknown parameters, one in either case, not a uuid, unknown uuid) |
+| AP6.34, AP6.35 | golden cases `api-practitioner-*` with `golden/fixtures.sql` (the list, a field, a username or'd with the address book, `npi` empty and given, `title`, one, one without an `npi`, not a uuid, unknown uuid) |
+| AP6.29–AP6.33 | `openemr-server` `api_records::tests` (`query_parameters_are_read_as_php_reads_them`, `links_drop_limit_and_offset_and_keep_count`, `an_unbound_query_answers_text`); golden cases `api-facility-*` (list, exact and case-sensitive search, empty value, numbers as text unbound, paging ignored, one by uuid in either case, not a uuid, unknown uuid) |
 | AP6.28 | `tests/oauth.rs` `golden_oauth_matches_openemr`, golden cases `api-list-*` (case and accents, query ignored, equal `seq`, `null` notes, unknown list, a name outside `AP6.24`'s characters) |
 | AP6.24–AP6.27 | `openemr-server` `api::tests` (`routes_resolve_in_table_order`, `the_scope_a_route_needs`, `patient_only_resources_are_patient_requests`) and `tests/oauth.rs` `api_scopes_and_acl` |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |

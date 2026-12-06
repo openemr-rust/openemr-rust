@@ -6,10 +6,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use axa::AppContext;
 use axa::routes::Routes;
 use axum::Json;
-use axum::extract::{Extension, Path, RawQuery, State};
+use axum::extract::{Extension, Path, State};
 
-use crate::api_facility;
-use axum::http::{HeaderMap, Method, StatusCode, header};
+use crate::api_records;
+use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::any;
 use base64::Engine as _;
@@ -327,7 +327,8 @@ pub fn failure(status: StatusCode, message: &str, code: u32) -> Response {
         .into_response()
 }
 
-fn server_error() -> Response {
+/// An internal failure, as OpenEMR's error handler answers one.
+pub(crate) fn server_error() -> Response {
     failure(StatusCode::INTERNAL_SERVER_ERROR, "Server Error", 0)
 }
 
@@ -345,10 +346,10 @@ async fn dispatch(
     Path((site, rest)): Path<(String, String)>,
     keys: Option<Extension<Keys>>,
     Peer(peer): Peer,
-    method: Method,
-    RawQuery(query): RawQuery,
-    headers: HeaderMap,
+    parts: axum::http::request::Parts,
+    body: axum::body::Bytes,
 ) -> Response {
+    let (method, headers, query) = (&parts.method, &parts.headers, parts.uri.query());
     if !site_served(&site) {
         return failure(StatusCode::BAD_REQUEST, SITE_ERROR, 0);
     }
@@ -365,7 +366,7 @@ async fn dispatch(
         if !php_bool(&rest_api) {
             return Err(failure(StatusCode::NOT_FOUND, "Route not found", 0));
         }
-        let ip = client_of(peer, &headers).remote_addr;
+        let ip = client_of(peer, headers).remote_addr;
         let request = Bearer {
             header: headers
                 .get(header::AUTHORIZATION)
@@ -375,10 +376,11 @@ async fn dispatch(
         };
         let caller = authorize(&mut conn, &signing, &request).await?;
         let call = Call {
-            method: &method,
+            method,
             path: &path,
             site: &site,
-            query: query.as_deref(),
+            query,
+            body: &body,
         };
         route(&mut conn, &caller, &call).await
     }
@@ -439,14 +441,48 @@ async fn route(
     }
     match pattern {
         "/api/list/:list_name" => list(conn, params[0]).await,
+        "/api/facility" if method == Method::POST => api_records::create_facility(conn, call.body)
+            .await
+            .map_err(db),
         "/api/facility" => {
             let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
             let full = format!("/apis/{}{path}", call.site);
-            api_facility::list(conn, &site_address, &full, call.query)
+            api_records::list(conn, &site_address, &full, call.query)
                 .await
                 .map_err(db)
         }
-        "/api/facility/:fuuid" => api_facility::one(conn, params[0]).await.map_err(db),
+        "/api/facility/:fuuid" if method == Method::PUT => {
+            api_records::update_facility(conn, params[0], call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/facility/:fuuid" => api_records::one(conn, params[0]).await.map_err(db),
+        "/api/practitioner" if method == Method::POST => {
+            api_records::create_practitioner(conn, call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/practitioner" => {
+            let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+            let full = format!("/apis/{}{path}", call.site);
+            api_records::practitioners(conn, &site_address, &full, call.query)
+                .await
+                .map_err(db)
+        }
+        "/api/user" => {
+            let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+            let full = format!("/apis/{}{path}", call.site);
+            api_records::users(conn, &site_address, call.site, &full, call.query)
+                .await
+                .map_err(db)
+        }
+        "/api/user/:uuid" => api_records::user(conn, params[0]).await.map_err(db),
+        "/api/practitioner/:pruuid" if method == Method::PUT => {
+            api_records::update_practitioner(conn, params[0], call.body)
+                .await
+                .map_err(db)
+        }
+        "/api/practitioner/:pruuid" => api_records::practitioner(conn, params[0]).await.map_err(db),
         _ => Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
 }
@@ -585,6 +621,8 @@ struct Call<'a> {
     site: &'a str,
     /// The raw query string.
     query: Option<&'a str>,
+    /// The body.
+    body: &'a [u8],
 }
 
 /// The token's user and scopes, once the bearer check passes.

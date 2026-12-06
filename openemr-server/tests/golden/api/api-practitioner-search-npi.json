@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [],
+    "links": {
+      "first": "https://emr.example/apis/default/api/practitioner?npi=1888888881&_offset=0&_count=0"
+    }
+  }
+}

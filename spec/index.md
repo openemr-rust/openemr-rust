@@ -48,7 +48,7 @@ Requirement prefix for this document: `W0`.
 | `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.17` |
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.182` |
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page written: `AU5.1`–`AU5.15` |
-| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities written: `AP6.1`–`AP6.33` |
+| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes written: `AP6.1`–`AP6.43` |
 | `FH7` | FHIR R4, US Core, Bulk Data | `fhir/index.md` | planned |
 | `UI8` | user interface | `ui/index.md` | planned |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
@@ -255,3 +255,7 @@ Requirement prefix for this document: `W0`.
 | 2026-12-06 | `W0.38` amended; `W0.41`–`W0.45` written: the front end and the back end are separate programs, joined only by the specified API. |
 | 2026-12-06 | `AP6.21` amended; `AP6.28` written: `GET /api/list/:list_name`. |
 | 2026-12-06 | `AP6.21` amended; `AP6.29`–`AP6.33` written: service answers, links, missing uuids, `GET /api/facility`, `GET /api/facility/:fuuid`. |
+| 2026-12-06 | `AP6.21` amended; `AP6.34`, `AP6.35` written: `GET /api/practitioner`, `GET /api/practitioner/:pruuid`. |
+| 2026-12-06 | `AP6.21` amended; `AP6.36`, `AP6.37` written: `GET /api/user`, `GET /api/user/:uuid`. |
+| 2026-12-06 | `AP6.21` amended; `AP6.38`–`AP6.40` written: the facility write checks, `POST /api/facility`, `PUT /api/facility/:fuuid`. |
+| 2026-12-06 | `AP6.21` amended; `AP6.41`–`AP6.43` written: the practitioner write checks, `POST /api/practitioner`, `PUT /api/practitioner/:pruuid`. |

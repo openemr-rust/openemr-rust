@@ -1,0 +1,23 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "fname": {
+        "Required::NON_EXISTENT_KEY": "fname must be provided, but does not exist"
+      },
+      "lname": {
+        "Required::NON_EXISTENT_KEY": "lname must be provided, but does not exist"
+      },
+      "npi": {
+        "Required::NON_EXISTENT_KEY": "npi must be provided, but does not exist"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

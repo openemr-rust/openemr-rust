@@ -12,5 +12,65 @@
       "spec": "W0.42",
       "reason": "OpenEMR labels its empty 404 text/html; this server labels the same empty body application/json, as the back end answers no HTML."
     }
+  ],
+  "api-practitioner-search-title": [
+    {
+      "part": "status",
+      "spec": "AP6.34",
+      "reason": "OpenEMR's query names title, which its list_options joins also have, so MySQL refuses it as ambiguous and PHP answers 500 with the SQL text; this server searches the user's title."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.34",
+      "reason": "As for status: the practitioners with that title, not OpenEMR's SQL error text."
+    }
+  ],
+  "api-user-search-title": [
+    {
+      "part": "status",
+      "spec": "AP6.36",
+      "reason": "OpenEMR's query names title, which its address book join also has, so MySQL refuses it as ambiguous and PHP answers 500 with the SQL text; this server searches the user's title."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.36",
+      "reason": "As for status: the users with that title, not OpenEMR's SQL error text."
+    }
+  ],
+  "api-facility-put-empty": [
+    {
+      "part": "status",
+      "spec": "AP6.40",
+      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.40",
+      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error."
+    }
+  ],
+  "api-facility-put-unknown-only": [
+    {
+      "part": "status",
+      "spec": "AP6.40",
+      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.40",
+      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error."
+    }
+  ],
+  "api-practitioner-put-empty": [
+    {
+      "part": "status",
+      "spec": "AP6.43",
+      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.43",
+      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error."
+    }
   ]
 }

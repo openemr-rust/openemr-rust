@@ -1,0 +1,20 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "name": {
+        "NotEmpty::EMPTY_VALUE": "name must not be empty"
+      },
+      "facility_npi": {
+        "NotEmpty::EMPTY_VALUE": "facility npi must not be empty"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

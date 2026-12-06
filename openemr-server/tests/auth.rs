@@ -20,6 +20,7 @@ use openemr_server::mfa::{RegistrationView, Registrations, TotpStart};
 use tower::ServiceExt as _;
 
 const CLEANUP: &str = "
+DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN (SELECT uuid FROM users WHERE id IN (9401, 9402));
 DELETE FROM users_secure WHERE id = 9401;
 DELETE FROM users WHERE id = 9401;
 DELETE FROM groups WHERE \"user\" = 'ac4_tess';

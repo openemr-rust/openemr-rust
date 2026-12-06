@@ -1,0 +1,31 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "fname": {
+        "LengthBetween::TOO_SHORT": "First Name must be 2 characters or longer"
+      },
+      "lname": {
+        "NotEmpty::EMPTY_VALUE": "Last Name must not be empty"
+      },
+      "npi": {
+        "Numeric::NOT_NUMERIC": "NPI must be numeric",
+        "LengthBetween::TOO_SHORT": "NPI must be 10 characters or longer"
+      },
+      "facility_id": {
+        "Numeric::NOT_NUMERIC": "Facility Id must be numeric",
+        "Callback::INVALID_VALUE": "Facility Id is invalid"
+      },
+      "email": {
+        "Email::INVALID_VALUE": "Email must be a valid email address"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}
