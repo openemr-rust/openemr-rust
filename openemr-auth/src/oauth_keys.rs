@@ -101,6 +101,18 @@ pub fn new_encryption_key() -> Result<Zeroizing<String>, KeyError> {
     Ok(Zeroizing::new(STANDARD.encode(bytes.as_ref())))
 }
 
+/// `bytes` random bytes as unpadded base64url (`HttpUtils::base64url_encode`,
+/// `AC4.90`).
+///
+/// # Errors
+///
+/// [`KeyError::Random`].
+pub fn random_token(bytes: usize) -> Result<String, KeyError> {
+    let mut buffer = Zeroizing::new(vec![0u8; bytes]);
+    getrandom::fill(&mut buffer).map_err(|_| KeyError::Random)?;
+    Ok(URL_SAFE_NO_PAD.encode(&*buffer))
+}
+
 /// A new key pair as the two files hold it: the private key encrypted
 /// under `passphrase`, and the public key.
 ///

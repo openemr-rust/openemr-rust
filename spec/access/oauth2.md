@@ -209,8 +209,14 @@ league/oauth2-server 8's `AuthCodeGrant`.
   from a form body on `POST` (SMART App Launch requires both), the body
   read as if it were the query.
 - **AC4.93** `response_type` missing or empty is `invalid_request`;
-  present but not `code` is `unsupported_response_type` (OpenEMR remaps
-  league's `unsupported_grant_type` to it, RFC 6749 §4.1.2.1).
+  present but not `code`, or sent without a `client_id`, is
+  `unsupported_response_type` ("The authorization grant type is not
+  supported by the authorization server.", hint "Check that all required
+  parameters have been provided"): league answers only a request with
+  both, and OpenEMR remaps its `unsupported_grant_type` (RFC 6749
+  §4.1.2.1). The checks then run in this order: `AC4.94`, the challenge
+  method of `AC4.97`, `AC4.95`, `AC4.96`, the scopes and challenge of
+  `AC4.97`, and last the grant check of `AC4.95`.
 - **AC4.94** `aud`, when sent without `launch`, MUST be one of the
   server's FHIR base URL, `<site address>/apis/<site>/api`, and
   `<site address>/apis/<site>/portal`; with `launch` it MUST be sent and
@@ -219,7 +225,7 @@ league/oauth2-server 8's `AuthCodeGrant`.
   server issued (`AC4.168`), else `invalid_request` ("launch parameter was
   incorrectly formatted or did not originate from this server"); the token
   itself is never logged, only its length and SHA-256.
-- **AC4.95** The client: `client_id` is required (`invalid_request`); an
+- **AC4.95** The client: (`client_id` is required by `AC4.93`); an
   unknown client is `invalid_client`; a client not registered for
   `authorization_code` (`AC4.86`) is `unauthorized_client`, sent to the
   validated redirect URI. A disabled client (`AC4.89`) is `invalid_client`.
@@ -227,15 +233,22 @@ league/oauth2-server 8's `AuthCodeGrant`.
   `authorize` and the user's login and refuses it only when it exchanges
   the code.
 - **AC4.96** `redirect_uri`, when sent, MUST equal one of the client's
-  registered URIs; when not sent, the client MUST have exactly one, which
-  is used. Otherwise `invalid_client`.
-- **AC4.97** `scope` is checked against the scopes the server knows
-  (`invalid_scope` naming the first unknown one); PKCE as `AC4.78`, and a
-  public client (`AC4.82`) MUST send a `code_challenge` of 43 to 128
-  characters from `A-Z a-z 0-9 - . _ ~` (RFC 7636 §4.2), else
-  `invalid_request`. **To confirm with the golden harness:** these and
-  `AC4.96` are league/oauth2-server 8's checks, read from its documented
-  behaviour, not from the vendored code (not in the OpenEMR tree).
+  registered URIs, except that an `http` URI on `127.0.0.1` or `[::1]`
+  matches whatever its port (RFC 8252 §7.3); when not sent, the client
+  MUST have exactly one, which is used. Otherwise `invalid_client`. A
+  `redirect_uri` sent as an array is `invalid_request`.
+- **AC4.97** A `code_challenge` sent (even empty) with a
+  `code_challenge_method` other than `S256`, or none, is
+  `invalid_request` ("Code challenge method must be one of `S256`").
+  `scope` is split on spaces, empty items dropped, and each checked
+  against the scopes the server knows: the first unknown one is
+  `invalid_scope`, sent to the redirect URI (`AC4.180`), its hint
+  HTML-escaped as league writes it. A `code_challenge` MUST be 43 to 128
+  characters from `A-Z a-z 0-9 - . _ ~` (RFC 7636 §4.2, "Code challenge
+  must follow the specifications of RFC-7636."), and a public client
+  (`AC4.82`) MUST send one ("Code challenge must be provided for public
+  clients"); both `invalid_request`. Read from league/oauth2-server
+  8.5.5 (`cc87783`, the version OpenEMR 8.6.0 locks).
 - **AC4.98** A valid request is held server side (`state`, `scope`,
   `client_id`, the client's role, `launch`, the redirect URI, and `nonce`
   when sent, for the ID token) and answered with 307 to
@@ -882,14 +895,19 @@ From league/oauth2-server 8's `OAuthServerException::generateHttpResponse`.
 
 - **AC4.180** A refusal under `/oauth2/` is an RFC 6749 §5.2 error object,
   `application/json`, with `error` (the code named in each requirement),
-  `error_description` (its message), and `hint` when the requirement names
-  one (league's "Check the `<parameter>` parameter" for a missing
+  `error_description` (its message), `hint` when the requirement names
+  one, and `message` repeating `error_description` (league 8 still sends
+  it) (league's "Check the `<parameter>` parameter" for a missing
   parameter). When the refusal comes after the redirect URI was validated
   and the requirement says it is sent there (`AC4.95`, `AC4.109`,
   `AC4.172`), it is instead 302 to that URI with `error`,
-  `error_description`, `hint` when present, and `state` when the request
-  had one, as query parameters. `invalid_client` (401) carries
-  `WWW-Authenticate: Basic realm="OAuth"` when the client sent HTTP Basic.
+  `error_description`, `hint` when present, `message`, and `state`
+  when the request had one, as query parameters encoded as PHP's
+  `http_build_query` does (a space is `+`). **Differs from OpenEMR**,
+  whose redirect leaves out `state`, which RFC 6749 §4.1.2.1 requires. `invalid_client` (401) carries
+  `WWW-Authenticate` when the request had an `Authorization` header:
+  `Bearer realm="OAuth"` when it starts with `Bearer`, else
+  `Basic realm="OAuth"`.
   **To confirm with the golden harness:** the exact members and the
   `hint` texts are league/oauth2-server 8's. These are not `W0.18`
   problem documents: OAuth 2 and OpenID Connect clients read RFC 6749

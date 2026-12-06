@@ -5,10 +5,16 @@ use axa::AppContext;
 use axa::error::{Error, Result};
 use axa::routes::Routes;
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
-use axum::routing::get;
+use axum::routing::{any, get, post};
 use openemr_core::oauth::server_scopes;
+use openemr_core::scope::Groups;
+use openemr_db::oauth_clients::{self, NewClient, needs_approval};
+
+use crate::registration;
 use openemr_db::login::{global, php_bool, php_int};
 use openemr_db::oauth_keys::{OauthKeys, ensure};
 use openemr_db::site_keys::SiteKeys;
@@ -47,6 +53,8 @@ pub fn routes() -> Routes {
         .prefix("/oauth2")
         .add("/{site}/.well-known/openid-configuration", get(discovery))
         .add("/{site}/jwk", get(jwk))
+        .add("/{site}/registration", post(registration))
+        .add("/{site}/client/{path}", any(client))
 }
 
 /// The server's keys, made or loaded on first use, as OpenEMR's
@@ -65,6 +73,12 @@ impl Keys {
             site,
             loaded: Arc::new(OnceCell::new()),
         }
+    }
+
+    /// The site's keys.
+    #[must_use]
+    pub fn site(&self) -> &SiteKeys {
+        &self.site
     }
 
     /// The keys, made when missing. A failure is audited and tried again on
@@ -185,6 +199,436 @@ async fn jwk(
     };
     let loaded = keys.get(&ctx).await?;
     Ok(Json(json!({ "keys": [loaded.verifier.jwk()] })).into_response())
+}
+
+/// An RFC 6749 error object (`AC4.180`).
+#[must_use]
+pub fn oauth_error(status: StatusCode, code: &str, message: &str, hint: Option<&str>) -> Response {
+    let mut body = json!({ "error": code, "error_description": message });
+    if let Some(hint) = hint {
+        body["hint"] = json!(hint);
+    }
+    body["message"] = json!(message);
+    (status, Json(body)).into_response()
+}
+
+/// league's `serverError`.
+fn server_error(hint: &str) -> Response {
+    oauth_error(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "server_error",
+        &format!(
+            "The authorization server encountered an unexpected condition which prevented it from fulfilling the request: {hint}"
+        ),
+        None,
+    )
+}
+
+/// Why the `jwks_uri` in `body`, if any, may not be fetched: the address
+/// checks, then its host's addresses (`SsrfSafeUrlValidator`, `AC4.85`).
+async fn jwks_uri_reason(body: &[u8]) -> Option<String> {
+    let value: Value = serde_json::from_slice(body).ok()?;
+    let uri = value.get("jwks_uri")?.as_str()?;
+    let host = match registration::jwks_uri_host(uri) {
+        Ok(host) => host,
+        Err(reason) => return Some(reason.to_owned()),
+    };
+    if host.parse::<std::net::IpAddr>().is_ok() {
+        return None;
+    }
+    let addresses: Vec<std::net::IpAddr> = match tokio::net::lookup_host((host.as_str(), 443)).await
+    {
+        Ok(found) => found.map(|a| a.ip()).collect(),
+        Err(_) => Vec::new(),
+    };
+    if addresses.is_empty() {
+        return Some("url host does not resolve to any address".to_owned());
+    }
+    addresses
+        .into_iter()
+        .any(|ip| registration::unsafe_address(ip).is_some())
+        .then(|| "url host resolves to a non-public address".to_owned())
+}
+
+/// `POST registration` (`AC4.81`–`AC4.91`).
+async fn registration(
+    State(ctx): State<AppContext>,
+    Path(site): Path<String>,
+    keys: Option<Extension<Keys>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response> {
+    let settings = match served(&ctx, &site).await? {
+        Ok(settings) => settings,
+        Err(refused) => return Ok(refused),
+    };
+    let Some(Extension(keys)) = keys else {
+        return Err(Error::InternalServerError);
+    };
+    let content_type = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok());
+    let uri_reason = jwks_uri_reason(&body).await;
+    let known = Groups::new(
+        server_scopes(settings.system_scopes)
+            .iter()
+            .map(String::as_str),
+    );
+    let checked = registration::check(content_type, &body, &known, &|_| uri_reason.clone());
+    let reg = match checked {
+        Ok(reg) => reg,
+        Err(refusal) => {
+            if refusal.message == "jwks_uri is not an acceptable URL"
+                && let Some(reason) = &uri_reason
+            {
+                let mut conn = ctx.db.acquire().await?;
+                openemr_db::audit::new_event(
+                    &mut conn,
+                    "oauth-jwks-uri-rejected",
+                    "",
+                    "",
+                    false,
+                    &format!("jwks_uri rejected at client registration: {reason}"),
+                )
+                .await
+                .map_err(Error::wrap)?;
+            }
+            return Ok(oauth_error(
+                StatusCode::BAD_REQUEST,
+                refusal.code,
+                &refusal.message,
+                refusal.hint.as_deref(),
+            ));
+        }
+    };
+    match store(&ctx, keys.site(), &settings, &reg).await {
+        Ok(answer) => Ok((
+            StatusCode::CREATED,
+            [
+                (header::CACHE_CONTROL, "no-store"),
+                (header::PRAGMA, "no-cache"),
+            ],
+            Json(answer),
+        )
+            .into_response()),
+        Err(error) => {
+            tracing::error!(%error, "client registration failed");
+            Ok(server_error("Try again. Unable to create account"))
+        }
+    }
+}
+
+/// Generate the client's values, store it in one transaction, and build
+/// the answer (`AC4.89`–`AC4.91`).
+async fn store(
+    ctx: &AppContext,
+    site: &SiteKeys,
+    settings: &Settings,
+    reg: &registration::Registration,
+) -> std::result::Result<Value, Box<dyn std::error::Error + Send + Sync>> {
+    use openemr_auth::oauth_keys::random_token;
+    let client_id = random_token(32)?;
+    let registration_token = random_token(32)?;
+    let path = random_token(16)?;
+    let secret = if reg.confidential {
+        Some(random_token(64)?)
+    } else {
+        None
+    };
+    let dsi_name = reg.text("dsi_type").unwrap_or_else(|| "none".to_owned());
+    let dsi_type: i16 = match dsi_name.as_str() {
+        "evidence" => 1,
+        "predictive" => 2,
+        _ => 0,
+    };
+    let mut tx = ctx.db.begin().await?;
+    let setting = global(&mut tx, "database_encryption", "1").await?;
+    let encrypt = !(setting.is_empty() || setting == "0");
+    let stored_secret = match &secret {
+        Some(secret) => Some(site.encrypt_for_database(&mut tx, secret, encrypt).await?),
+        None => None,
+    };
+    let manual = global(&mut tx, "oauth_app_manual_approval", "0").await?;
+    let scopes: Vec<&str> = reg.scope.split(' ').collect();
+    let client = NewClient {
+        client_id: client_id.clone(),
+        client_role: if reg.confidential { "user" } else { "patient" }.to_owned(),
+        client_name: reg.text("client_name"),
+        client_secret: stored_secret,
+        registration_token: registration_token.clone(),
+        registration_uri_path: path.clone(),
+        contacts: reg.text("contacts"),
+        redirect_uri: reg.text("redirect_uris"),
+        grant_types: reg.grant_types.join("|"),
+        scope: reg.scope.clone(),
+        site_id: SITE.to_owned(),
+        logout_redirect_uris: reg.text("post_logout_redirect_uris"),
+        jwks_uri: reg.text("jwks_uri"),
+        jwks: reg.text("jwks"),
+        initiate_login_uri: reg.text("initiate_login_uri"),
+        policy_uri: reg.text("policy_uri"),
+        tos_uri: reg.text("tos_uri"),
+        enabled: !needs_approval(reg.confidential, &scopes, &manual),
+        dsi_type,
+    };
+    oauth_clients::insert(&mut tx, &client).await?;
+    let sent: Vec<(String, String)> = reg
+        .metadata
+        .get("dsi_source_attributes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|a| {
+            let text = |v: Option<&Value>| match v {
+                Some(Value::String(s)) => s.clone(),
+                Some(Value::Number(n)) => n.to_string(),
+                Some(Value::Bool(true)) => "1".to_owned(),
+                _ => String::new(),
+            };
+            (text(a.get("name")), text(a.get("value")))
+        })
+        .collect();
+    oauth_clients::insert_dsi_attributes(&mut tx, &client_id, dsi_type, &sent).await?;
+    tx.commit().await?;
+
+    Ok(answer(
+        settings,
+        reg,
+        &Issued {
+            client_id,
+            secret,
+            registration_token,
+            path,
+            role: client.client_role,
+            dsi_name,
+        },
+    ))
+}
+
+/// What a registration generated.
+struct Issued {
+    client_id: String,
+    secret: Option<String>,
+    registration_token: String,
+    path: String,
+    role: String,
+    dsi_name: String,
+}
+
+/// The registration's answer (`AC4.91`).
+fn answer(settings: &Settings, reg: &registration::Registration, issued: &Issued) -> Value {
+    let Issued {
+        client_id,
+        secret,
+        registration_token,
+        path,
+        role,
+        dsi_name,
+    } = issued;
+    let issued_at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let mut answer = serde_json::Map::new();
+    answer.insert("client_id".into(), json!(client_id));
+    answer.insert(
+        "client_secret".into(),
+        json!(secret.clone().unwrap_or_default()),
+    );
+    answer.insert(
+        "registration_access_token".into(),
+        json!(registration_token),
+    );
+    answer.insert(
+        "registration_client_uri".into(),
+        json!(format!("{}/client/{path}", settings.base())),
+    );
+    answer.insert("client_id_issued_at".into(), json!(issued_at));
+    answer.insert("client_secret_expires_at".into(), json!(0));
+    answer.insert("client_role".into(), json!(role));
+    for (key, value) in &reg.metadata {
+        let shown = if registration::LIST_KEYS.contains(&key.as_str()) {
+            json!(
+                value
+                    .as_str()
+                    .unwrap_or_default()
+                    .split('|')
+                    .collect::<Vec<_>>()
+            )
+        } else if key == "jwks" {
+            serde_json::from_str(value.as_str().unwrap_or("null")).unwrap_or(Value::Null)
+        } else if key == "require_auth_time" {
+            json!(value.as_i64() == Some(1))
+        } else {
+            value.clone()
+        };
+        answer.insert(key.clone(), shown);
+    }
+    answer.insert("grant_types".into(), json!(reg.grant_types));
+    answer.insert("dsi_type".into(), json!(dsi_name));
+    Value::Object(answer)
+}
+
+/// Equal, in time that depends only on the lengths (`hash_equals`).
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// The token `Authorization: Bearer <token>` carries.
+fn bearer(headers: &HeaderMap) -> Option<String> {
+    let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, token) = value.trim().split_once(char::is_whitespace)?;
+    let token = token.trim();
+    (scheme.eq_ignore_ascii_case("bearer") && !token.is_empty()).then(|| token.to_owned())
+}
+
+/// The name of a decision support type (`DSI_TYPES`).
+fn dsi_name(dsi_type: i16) -> &'static str {
+    match dsi_type {
+        1 => "evidence",
+        2 => "predictive",
+        _ => "none",
+    }
+}
+
+fn forbidden(message: &str) -> Response {
+    oauth_error(StatusCode::FORBIDDEN, "invalid_request", message, None)
+}
+
+/// The 405 every method but `GET` gets (`AC4.175`).
+fn get_only() -> Response {
+    (
+        StatusCode::METHOD_NOT_ALLOWED,
+        [
+            (header::ALLOW, "GET"),
+            (header::CACHE_CONTROL, "no-store"),
+            (header::PRAGMA, "no-cache"),
+        ],
+        Json(json!({
+            "error": "invalid_request",
+            "error_description": "Only GET is supported on the client configuration endpoint",
+        })),
+    )
+        .into_response()
+}
+
+/// The registration access token: a form field `access_token`, else
+/// `Authorization: Bearer` (`AC4.176`).
+fn presented_token(headers: &HeaderMap, body: &[u8]) -> Option<String> {
+    let is_form = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|t| t.starts_with("application/x-www-form-urlencoded"));
+    let form_token = is_form
+        .then(|| {
+            openemr_core::scope::parse_str(&String::from_utf8_lossy(body))
+                .remove("access_token")
+                .and_then(|v| match v {
+                    openemr_core::scope::ConstraintValue::One(s) if !s.is_empty() && s != "0" => {
+                        Some(s)
+                    }
+                    _ => None,
+                })
+        })
+        .flatten();
+    form_token.or_else(|| bearer(headers))
+}
+
+/// `client/<path>`: reading a registration (`AC4.175`–`AC4.179`).
+async fn client(
+    State(ctx): State<AppContext>,
+    Path((site, path)): Path<(String, String)>,
+    keys: Option<Extension<Keys>>,
+    method: axum::http::Method,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response> {
+    let settings = match served(&ctx, &site).await? {
+        Ok(settings) => settings,
+        Err(refused) => return Ok(refused),
+    };
+    if method != axum::http::Method::GET {
+        return Ok(get_only());
+    }
+    let Some(Extension(keys)) = keys else {
+        return Err(Error::InternalServerError);
+    };
+    let Some(token) = presented_token(&headers, &body) else {
+        return Ok(forbidden("No Access Code"));
+    };
+    let mut conn = ctx.db.acquire().await?;
+    let Some(row) = oauth_clients::by_registration_path(&mut conn, &path)
+        .await
+        .map_err(Error::wrap)?
+    else {
+        return Ok(forbidden("Invalid client"));
+    };
+    let Some(stored) = row
+        .registration_token
+        .clone()
+        .filter(|stored| constant_time_eq(stored.as_bytes(), token.as_bytes()))
+    else {
+        return Ok(forbidden("Invalid registration token"));
+    };
+    if row.is_enabled != 1 {
+        return Ok(forbidden("Invalid client"));
+    }
+    let secret = match &row.client_secret {
+        None => String::new(),
+        Some(value) => match keys.site().decrypt_from_database(&mut conn, value).await {
+            Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+            Err(_) => {
+                return Ok(oauth_error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "server_error",
+                    "Client secret decryption failed",
+                    None,
+                ));
+            }
+        },
+    };
+    let split = |value: &Option<String>| -> Vec<String> {
+        match value.as_deref() {
+            None | Some("") => Vec::new(),
+            Some(text) => text.split('|').map(str::to_owned).collect(),
+        }
+    };
+    let new_token = openemr_auth::oauth_keys::random_token(32).map_err(Error::wrap)?;
+    let mut answer = json!({
+        "client_id": row.client_id,
+        "client_secret": secret,
+        "contacts": split(&row.contacts),
+        "application_type": row.client_role,
+        "client_name": row.client_name,
+        "redirect_uris": split(&row.redirect_uri),
+        "registration_access_token": new_token,
+        "registration_client_uri": format!("{}/client/{path}", settings.base()),
+        "dsi_type": dsi_name(row.dsi_type),
+    });
+    if row.dsi_type != 0 {
+        let attributes = oauth_clients::dsi_attributes(&mut conn, &row.client_id, row.dsi_type)
+            .await
+            .map_err(Error::wrap)?;
+        answer["dsi_source_attributes"] = attributes
+            .into_iter()
+            .map(|(name, value)| json!({ "name": name, "value": value }))
+            .collect();
+    }
+    let rotated =
+        oauth_clients::rotate_registration_token(&mut conn, &row.client_id, &stored, &new_token)
+            .await
+            .map_err(Error::wrap)?;
+    if !rotated {
+        return Ok(forbidden("Invalid registration token"));
+    }
+    Ok((
+        StatusCode::OK,
+        [
+            (header::CACHE_CONTROL, "no-store"),
+            (header::PRAGMA, "no-cache"),
+        ],
+        Json(answer),
+    )
+        .into_response())
 }
 
 /// `GET .well-known/openid-configuration` (`AC4.79`).

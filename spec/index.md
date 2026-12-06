@@ -204,3 +204,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-06 | `AC4.181`–`AC4.182`: the site, the base URL and the system-scopes setting; `AC4.74`'s 404 is a `W0.18` problem document; `AC4.157` cites `AC4.182`, not `AC4.85`. |
 | 2026-12-06 | `AC4.148`: the keys are checked once per process, not per request, and the file modes are set whatever the umask. |
 | 2026-12-06 | `AC4.84`: metadata of the wrong JSON type is an OAuth 2 error, unlike OpenEMR. |
+| 2026-12-06 | `AC4.93`–`AC4.97`, `AC4.180`: corrected from league/oauth2-server 8.5.5's code: the order of the checks, a missing `client_id` is `unsupported_response_type`, loopback redirect URIs, the challenge method, error members include `message`, `state` added to error redirects (unlike OpenEMR). |

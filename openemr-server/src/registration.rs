@@ -42,8 +42,44 @@ impl Refusal {
         Self {
             code: "invalid_scope",
             message: "The requested scope is invalid, unknown, or malformed".to_owned(),
-            hint: Some(format!("Check the `{scope}` scope")),
+            hint: Some(format!("Check the `{}` scope", html_escape(scope))),
         }
+    }
+}
+
+/// PHP's `htmlspecialchars($s, ENT_QUOTES, 'UTF-8', false)`: the five
+/// characters escaped, an existing entity left as it is.
+#[must_use]
+pub fn html_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for (i, c) in text.char_indices() {
+        match c {
+            '&' if is_entity(&text[i..]) => out.push('&'),
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#039;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Whether `text` starts with an entity: `&name;`, `&#digits;` or
+/// `&#xhex;`.
+fn is_entity(text: &str) -> bool {
+    let Some(end) = text.find(';') else {
+        return false;
+    };
+    let body = &text[1..end];
+    if let Some(hex) = body.strip_prefix("#x").or_else(|| body.strip_prefix("#X")) {
+        !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit())
+    } else if let Some(digits) = body.strip_prefix('#') {
+        !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+    } else {
+        body.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+            && body.chars().all(|c| c.is_ascii_alphanumeric())
     }
 }
 

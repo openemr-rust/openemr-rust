@@ -7,6 +7,7 @@
 
 pub mod audit;
 pub mod auth;
+pub mod authorize;
 pub mod mail;
 pub mod mfa;
 pub mod oauth;

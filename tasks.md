@@ -467,9 +467,13 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `GET jwk` (`AC4.149`); the scope grammar and groups
       (`openemr-core::scope`, `AC4.150`–`AC4.156`, `AC4.158`), tested against
       OpenEMR's own classes run in PHP; registration's checks
-      (`openemr-server::registration`, `AC4.81`–`AC4.88`). Next: storing the
-      client (`AC4.89`–`AC4.90`, with its decision support attributes) and
-      `POST registration` (`AC4.91`).
+      (`openemr-server::registration`, `AC4.81`–`AC4.88`); storing clients
+      (`openemr-db::oauth_clients`, `AC4.89`–`AC4.90`) and `POST registration`
+      (`AC4.91`); reading a registration (`client/<path>`,
+      `AC4.175`–`AC4.179`); the authorization request's checks
+      (`openemr-server::authorize`, `AC4.93`–`AC4.97`). Next: `GET`/`POST
+      authorize` (`AC4.92`, `AC4.98`, `AC4.99`): the launch token check, holding
+      the request in the session, the 307 to `provider/login`, and a live test.
 - [ ] **Golden-response harness** (M). Record requests and responses
       against PHP OpenEMR 8.6.0 in a container; replay against Rust; diff
       with documented normalizations only.

@@ -9,6 +9,7 @@ pub mod email_queue;
 pub mod first_user;
 pub mod login;
 pub mod mfa;
+pub mod oauth_clients;
 pub mod oauth_keys;
 pub mod password;
 pub mod session_tracker;
