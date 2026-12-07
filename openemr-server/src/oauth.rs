@@ -91,6 +91,10 @@ pub fn routes() -> Routes {
             get(crate::oauth_patient::select),
         )
         .add(
+            "/{site}/smart/patient-select/state",
+            get(crate::oauth_patient::state),
+        )
+        .add(
             "/{site}/smart/patient-select-confirm",
             post(crate::oauth_patient::confirm),
         )

@@ -33,7 +33,35 @@ export type Consent = {
   offline_until: string | null;
 };
 
-export type Loaded<T> = { kind: "shown"; shown: T } | { kind: "nothing" } | { kind: "unreachable" };
+export type Loaded<T> =
+  | { kind: "shown"; shown: T }
+  | { kind: "nothing" }
+  | { kind: "refused" }
+  | { kind: "unreachable" };
+
+/** A patient to choose from (AC4.186). */
+export type Patient = {
+  uuid: string;
+  fname: string;
+  mname: string;
+  lname: string;
+  email: string;
+  dob: string;
+  sex: string;
+};
+
+/** What the patient selection page shows (AC4.186). */
+export type Selection = {
+  csrf_token: string;
+  patients: Patient[];
+  /** There are more than are listed. */
+  more: boolean;
+  /** The English constant of a failure. */
+  message: string | null;
+};
+
+/** The names searched for; an empty one is not sent. */
+export type Names = { fname: string; mname: string; lname: string };
 
 /** Where the sign-in form posts (AC4.100). */
 export const SIGN_IN_ACTION = "/oauth2/default/login";
@@ -47,6 +75,9 @@ async function load<T>(url: string, fetcher: typeof fetch): Promise<Loaded<T>> {
     if (response.ok) {
       return { kind: "shown", shown: (await response.json()) as T };
     }
+    if (response.status === 403) {
+      return { kind: "refused" };
+    }
     return response.status === 404 ? { kind: "nothing" } : { kind: "unreachable" };
   } catch {
     return { kind: "unreachable" };
@@ -58,6 +89,21 @@ export const loadSignIn = (fetcher: typeof fetch = fetch) => load<SignIn>(`${SIG
 
 /** Read what the application asks the signed-in user to allow. */
 export const loadConsent = (fetcher: typeof fetch = fetch) => load<Consent>("/oauth2/default/consent/state", fetcher);
+
+/** Where a chosen patient is posted (AC4.173). */
+export const PATIENT_ACTION = "/oauth2/default/smart/patient-select-confirm";
+
+/** Search the patients the signed-in user may choose from. */
+export function loadPatients(names: Names, fetcher: typeof fetch = fetch) {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(names)) {
+    if (value !== "") {
+      query.set(`search[${name}]`, value);
+    }
+  }
+  const search = query.size > 0 ? `?${query}` : "";
+  return load<Selection>(`/oauth2/default/smart/patient-select/state${search}`, fetcher);
+}
 
 /**
  * Let the browser post the form, so that the service's redirects are followed

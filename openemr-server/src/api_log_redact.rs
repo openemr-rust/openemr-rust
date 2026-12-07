@@ -39,7 +39,7 @@ fn endpoint(url: &str) -> Option<Endpoint> {
         "token" => Endpoint::Token,
         "registration" => Endpoint::Registration,
         "introspect" => Endpoint::Introspect,
-        "login/state" | "consent/state" => Endpoint::SignIn,
+        "login/state" | "consent/state" | "smart/patient-select/state" => Endpoint::SignIn,
         _ if rest.starts_with("client/") => Endpoint::Client,
         _ => Endpoint::Other,
     })
@@ -182,7 +182,9 @@ mod tests {
         assert_eq!(claims, "");
         let page = r#"{"csrf_token":"t"}"#.to_owned();
         assert_eq!(response("/oauth2/default/login/state", page.clone()), "");
-        assert_eq!(response("/oauth2/default/consent/state", page), "");
+        assert_eq!(response("/oauth2/default/consent/state", page.clone()), "");
+        let search = "/oauth2/default/smart/patient-select/state?search%5Blname%5D=x";
+        assert_eq!(response(search, page), "");
     }
 
     #[test]

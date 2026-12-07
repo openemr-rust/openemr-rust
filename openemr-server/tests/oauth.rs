@@ -2478,12 +2478,7 @@ async fn a_standalone_launch_chooses_its_patient() {
         )))
         .await
         .expect("response");
-    assert!(
-        unknown.headers()["location"]
-            .to_str()
-            .expect("location")
-            .contains("smart/patient-select?error=")
-    );
+    unknown_patient_is_refused(&app, &jar, &unknown).await;
     let chosen = app
         .clone()
         .oneshot(choose(format!("csrf_token={token}&patient_id={PATIENT}")))
@@ -2555,24 +2550,71 @@ async fn consented_tokens(
     body
 }
 
+/// A patient that does not exist sends the user back, told why (`AC4.173`).
+async fn unknown_patient_is_refused(
+    app: &axum::Router,
+    jar: &str,
+    unknown: &axum::response::Response,
+) {
+    assert_eq!(
+        unknown.headers()["location"],
+        "https://emr.example/oauth2/default/smart/patient-select"
+    );
+    let failed = patient_state(app, &merge_cookies(jar, unknown), "").await;
+    assert!(
+        failed["message"]
+            .as_str()
+            .is_some_and(|m| m.starts_with("There was a server error")),
+        "AC4.186: {failed}"
+    );
+}
+
+/// What the selection page reads (`AC4.186`).
+async fn patient_state(app: &axum::Router, jar: &str, query: &str) -> serde_json::Value {
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get(format!("/oauth2/default/smart/patient-select/state{query}"))
+                .header("cookie", jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    serde_json::from_str(&text(response).await).expect("json")
+}
+
 /// The selection page finds the patient (`AC4.171`).
 async fn select_page(app: &axum::Router, jar: &str, patient: &str) {
-    let page = text(
-        app.clone()
-            .oneshot(
-                Request::get("/oauth2/default/smart/patient-select?search%5Blname%5D=zyz")
-                    .header("cookie", jar)
-                    .body(Body::empty())
-                    .expect("request"),
-            )
-            .await
-            .expect("response"),
-    )
-    .await;
-    assert!(
-        page.contains("Quinn Zzyzx") && page.contains("1990-04-01") && page.contains(patient),
+    let shown = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/smart/patient-select?error=chosen+by+a+link")
+                .header("cookie", jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(shown.status(), StatusCode::SEE_OTHER, "AC4.171");
+    assert_eq!(shown.headers()["location"], "/oauth/patient");
+    let page = patient_state(app, jar, "?search%5Blname%5D=zyz").await;
+    assert_eq!(page["message"], serde_json::Value::Null, "AC4.186");
+    assert_eq!(page["more"], false);
+    let found = &page["patients"][0];
+    assert_eq!(
+        (
+            found["uuid"].as_str(),
+            found["fname"].as_str(),
+            found["dob"].as_str()
+        ),
+        (Some(patient), Some("Quinn"), Some("1990-04-01")),
         "{page}"
     );
+    let none = patient_state(app, jar, "?search%5Blname%5D=nobody-by-this-name").await;
+    assert_eq!(none["patients"], serde_json::json!([]));
 }
 
 #[tokio::test]

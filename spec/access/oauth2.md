@@ -23,7 +23,9 @@ marks each deliberate difference.
   `device/code`,
   `.well-known/openid-configuration`, and the SMART paths
   `smart/patient-select`, `smart/patient-select-confirm`,
-  `smart/ehr-launch-autosubmit`, and `smart/smart-style`. Any other path
+  `smart/ehr-launch-autosubmit`, and `smart/smart-style`; and, for the
+  front end's pages (`W0.42`), `login/state` (`AC4.183`), `consent/state`
+  (`AC4.185`) and `smart/patient-select/state` (`AC4.186`). Any other path
   under `/oauth2/` is 404, a `W0.18` problem document (not an OAuth 2
   error, so `AC4.180` does not apply). **Differs from OpenEMR:** the
   listener matches each name as a substring of the path, in the order
@@ -909,7 +911,8 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
   `oauth_ehr_launch_authorization_flow_skip` is `1`, the client is marked
   to skip them (`oauth_clients.skip_ehr_launch_authorization_flow`, set by
   an administrator), the request has `launch`, and the browser holds a
-  signed-in EHR session, `authorize` first answers a page that resubmits
+  signed-in EHR session, `authorize` first answers a page (the front
+  end's, `W0.42`) that resubmits
   the same request to `<base>/authorize?autosubmit=1&<the request's
   parameters>`; that request issues the code at once (`AC4.111`) for the
   EHR user, granting the requested scopes the registration grants
@@ -917,15 +920,16 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
   (`AC4.112`, persist login 0).
 - **AC4.171** Standalone patient selection: after a staff login
   (`AC4.106`) whose request has `launch/patient` and no patient yet,
-  `GET smart/patient-select` shows a search by `search[fname]`,
-  `search[mname]`, `search[lname]` over the patients, listing for each at
-  most `uuid`, `title`, `fname`, `mname`, `lname`, `email`, `DOB` and
-  `sex`, the first 100 and a note that there are more. Each name sent
-  matches the patients whose name contains it, ignoring case
-  (`SearchModifier::CONTAINS` under MySQL's collation). Without a
-  signed-in request it is 401. **Differs from OpenEMR**, whose page hides
-  the search form when no patient matched, so a search that finds no one
-  cannot be changed; here the form is always shown.
+  `GET smart/patient-select` answers `303` to the front end's page,
+  `/oauth/patient`. Without a signed-in request it is 401. The page searches
+  by first, middle and last name over the patients, listing for each its
+  `uuid`, `fname`, `mname`, `lname`, `email`, `DOB` and `sex`, the first 100
+  and a note that there are more. Each name sent matches the patients whose
+  name contains it, ignoring case (`SearchModifier::CONTAINS` under MySQL's
+  collation). **Differs from OpenEMR**, whose page hides the search form
+  when no patient matched, so a search that finds no one cannot be changed;
+  here the form is always shown. Amended 2026-12-07: the server rendered
+  the page itself before (`W0.42`).
 - **AC4.172** The user MUST hold ACL `patients`/`demo` (`AC4.1`) to search
   or choose; without it the request ends with `access_denied` ("No access
   to patient data for this user") sent to the request's redirect URI (when
@@ -935,9 +939,19 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
 - **AC4.173** `POST smart/patient-select-confirm` takes `patient_id` (a
   patient UUID) and `csrf_token` (`AC4.100`'s token; a mismatch is 401),
   checks `AC4.172`, holds the patient for the request, and answers `303` to
-  `<base>/scope-authorize-confirm` (`303` for the reason in `AC4.106`). **Differs from OpenEMR:** a UUID that
-  names no patient is refused as `AC4.172`'s other failure; OpenEMR holds
-  it and issues a token for a patient that does not exist.
+  `<base>/scope-authorize-confirm` (`303` for the reason in `AC4.106`).
+  **Differs from OpenEMR:** a UUID that names no patient is refused as
+  `AC4.172`'s other failure (`303` back to `<base>/smart/patient-select`);
+  OpenEMR holds it and issues a token for a patient that does not exist.
+- **AC4.186** `GET smart/patient-select/state`, with `search[fname]`,
+  `search[mname]` and `search[lname]`, answers the page's JSON,
+  `Cache-Control: no-store`: `csrf_token`; `patients` (`AC4.171`); `more`;
+  and `message`, the English constant of `AC4.172`'s failure, given once, or
+  `null`. Without a signed-in request it is a `404` problem document, and
+  without `AC4.172`'s access a `403` one. The message never comes from the
+  request, so a link cannot choose what the page says. The page keeps the
+  names searched for out of its own address, and neither the answer nor the
+  query is kept in the logs (`AU5.22`, `AU5.23`).
 - **AC4.174** `GET smart/smart-style` answers the SMART style object
   (`application/json`): OpenEMR's `templates/api/smart/smart-style_light.json.twig`
   values (colours, dimensions, fonts) with `logo_primary` the site's primary

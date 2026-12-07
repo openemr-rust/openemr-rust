@@ -8,7 +8,7 @@ use axa_web_session::{Session, SessionPgPool};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{Html, IntoResponse as _, Response};
+use axum::response::{IntoResponse as _, Response};
 use openemr_auth::login::Mode;
 use openemr_db::login::{attempt, global, php_bool, settings};
 use openemr_db::mfa;
@@ -40,42 +40,6 @@ const BAD_CSRF: &str = "Sorry. Invalid CSRF!";
 const BAD_CODE: &str = "Sorry, Invalid code!";
 const FAILED: &str =
     "Sorry, an error occurred while processing your request. Please try again later.";
-
-/// Text for HTML: the five special characters escaped.
-pub(crate) fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#039;"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-/// A page, never cached, framed by no one.
-pub(crate) fn html(status: StatusCode, body: String) -> Response {
-    (
-        status,
-        [
-            (header::CACHE_CONTROL, "no-store"),
-            (header::X_FRAME_OPTIONS, "DENY"),
-            (
-                header::CONTENT_SECURITY_POLICY,
-                // No `form-action`: browsers apply it to redirects too, and
-                // the consent form's answer leads to the application
-                // (`AC4.107`).
-                "default-src 'none'; frame-ancestors 'none'",
-            ),
-        ],
-        Html(body),
-    )
-        .into_response()
-}
 
 /// The front end's sign-in page (`AC4.100`).
 const SIGN_IN_PAGE: &str = "/oauth/sign-in";

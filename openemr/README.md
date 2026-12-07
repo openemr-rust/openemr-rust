@@ -96,7 +96,7 @@ which is ahead of `main`.
 | Standard REST API | All 100 routes answer, with the gaps below |
 | Database importer and verifier | Working, tried on test data, not yet on a real clinic's database |
 | Audit logging and tamper report | Partly done |
-| Web interface | Early: sign-in, password, multi-factor, and audit report pages. Not something a clinician could work in |
+| Web interface | Early: sign-in, password, multi-factor, audit report, and application authorization pages. Not something a clinician could work in |
 | FHIR API, billing claims, interoperability formats, quality measures, patient portal | Not started |
 
 Known gaps in the standard API:

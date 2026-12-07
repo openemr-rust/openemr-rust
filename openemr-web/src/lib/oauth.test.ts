@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadConsent, loadSignIn, post, type SignIn } from "./oauth.ts";
+import { loadConsent, loadPatients, loadSignIn, post, type SignIn } from "./oauth.ts";
 
 const signIn: SignIn = {
   client_name: "An app",
@@ -51,5 +51,26 @@ describe("post", () => {
     post({ target: form, submitter: button } as unknown as SubmitEvent);
     expect(new FormData(form).get("deny")).toBe("1");
     expect(submit).toHaveBeenCalledOnce();
+  });
+});
+
+describe("loadPatients (AC4.186)", () => {
+  it("sends only the names given", async () => {
+    const asked: string[] = [];
+    const fetcher = (async (url: string) => {
+      asked.push(url);
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    await loadPatients({ fname: "", mname: "", lname: "" }, fetcher);
+    await loadPatients({ fname: "A b", mname: "", lname: "C&d" }, fetcher);
+    expect(asked).toEqual([
+      "/oauth2/default/smart/patient-select/state",
+      "/oauth2/default/smart/patient-select/state?search%5Bfname%5D=A+b&search%5Blname%5D=C%26d",
+    ]);
+  });
+
+  it("says when the user may not see patients", async () => {
+    const names = { fname: "", mname: "", lname: "" };
+    expect(await loadPatients(names, answering(403))).toEqual({ kind: "refused" });
   });
 });

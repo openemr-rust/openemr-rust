@@ -8,7 +8,8 @@ test.describe.configure({ mode: "serial" });
 
 const NAME = "e2e <b>app</b>";
 const OFF = `
-DELETE FROM globals WHERE gl_name IN ('rest_api', 'site_addr_oath');
+DELETE FROM globals WHERE gl_name IN ('rest_api', 'rest_fhir_api', 'site_addr_oath');
+DELETE FROM patient_data WHERE id = 9702;
 DELETE FROM oauth_clients WHERE client_name = '${NAME}';
 `;
 
@@ -16,7 +17,9 @@ test.beforeAll(({}, info) => {
   makeUser();
   const origin = info.project.use.baseURL;
   psql(`${OFF}INSERT INTO globals (gl_name, gl_index, gl_value)
-    VALUES ('rest_api', 0, '1'), ('site_addr_oath', 0, '${origin}');`);
+    VALUES ('rest_api', 0, '1'), ('rest_fhir_api', 0, '1'), ('site_addr_oath', 0, '${origin}');
+    INSERT INTO patient_data (id, pid, uuid, fname, mname, lname, sex, dob)
+    VALUES (9702, 9702, '9a0e0000-0000-4000-8000-000000009702', 'Synthetic', '', 'Zzyzxe2e', 'Female', '1990-04-01');`);
 });
 test.afterAll(() => {
   psql(OFF);
@@ -37,8 +40,12 @@ test("with no application waiting, the page says so", async ({ page }) => {
 });
 
 /** Register an application, open its request, and sign in. */
-async function askAndSignIn(page: Page, request: APIRequestContext, wrongFirst: boolean) {
-  const scope = "openid offline_access patient/Observation.rs";
+async function askAndSignIn(
+  page: Page,
+  request: APIRequestContext,
+  wrongFirst: boolean,
+  scope = "openid offline_access patient/Observation.rs",
+) {
   const registered = await request.post("/oauth2/default/registration", {
     data: { client_name: NAME, redirect_uris: ["https://app.example/cb"], scope },
   });
@@ -68,6 +75,9 @@ async function askAndSignIn(page: Page, request: APIRequestContext, wrongFirst: 
   await page.getByLabel("Username").fill(USERNAME);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+async function onConsent(page: Page) {
   await expect(page).toHaveURL(/\/oauth\/authorize$/);
   await expect(page.getByRole("button", { name: "Authorize" })).toBeVisible();
   await expect(page.getByText(NAME)).toBeVisible();
@@ -78,6 +88,7 @@ const toApplication = (page: Page) => page.waitForRequest(/^https:\/\/app\.examp
 
 test("an application's request is signed in to, allowed, and answered with a code", async ({ page, request }) => {
   await askAndSignIn(page, request, true);
+  await onConsent(page);
   expect(await violations(page), "consent").toEqual([]);
   const back = toApplication(page);
   await page.getByRole("button", { name: "Authorize" }).click();
@@ -88,6 +99,7 @@ test("an application's request is signed in to, allowed, and answered with a cod
 
 test("denying sends the application a refusal and no code", async ({ page, request }) => {
   await askAndSignIn(page, request, false);
+  await onConsent(page);
   const back = toApplication(page);
   await page.getByRole("button", { name: "Deny" }).click();
   const answer = new URL((await back).url());
@@ -97,6 +109,31 @@ test("denying sends the application a refusal and no code", async ({ page, reque
 
 test("with nothing to allow, the consent page says so", async ({ page }) => {
   await page.goto("/oauth/authorize");
+  await expect(page.getByRole("alert")).toContainText("No application is waiting");
+  expect(await violations(page)).toEqual([]);
+});
+
+test("an application that needs a patient has one chosen before consent", async ({ page, request }) => {
+  await askAndSignIn(page, request, false, "openid launch/patient patient/Observation.rs");
+  await expect(page).toHaveURL(/\/oauth\/patient$/);
+  await page.getByLabel("Last Name").fill("nobody-by-this-name");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("status")).toContainText("No patients to select");
+  await page.getByLabel("Last Name").fill("zzyzxe");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("Synthetic Zzyzxe2e", { exact: true })).toBeVisible();
+  // The names searched for stay out of the page's address.
+  await expect(page).toHaveURL(/\/oauth\/patient$/);
+  expect(await violations(page), "patient selection").toEqual([]);
+  await page.getByRole("button", { name: "Select patient: Synthetic Zzyzxe2e" }).click();
+  await onConsent(page);
+  const back = toApplication(page);
+  await page.getByRole("button", { name: "Authorize" }).click();
+  expect(new URL((await back).url()).searchParams.get("code")).toBeTruthy();
+});
+
+test("with no signed-in request, the patient page says so", async ({ page }) => {
+  await page.goto("/oauth/patient");
   await expect(page.getByRole("alert")).toContainText("No application is waiting");
   expect(await violations(page)).toEqual([]);
 });

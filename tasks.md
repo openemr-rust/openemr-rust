@@ -163,7 +163,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       crate inherits it, `openemr-web` declares it. `license =
       "GPL-3.0-or-later"` in the workspace package table, inherited by every
       crate; `deny.toml` allows only GPL-3.0 compatible licenses (`W0.37`).
-- [~] **Move the OAuth 2 pages to the front end** (M, `W0.42`). The
+- [x] **Move the OAuth 2 pages to the front end** (M, `W0.42`). The
       login (`AC4.100`), consent (`AC4.107`), and patient-selection
       (`AC4.173`) pages are rendered by `openemr-server`
       (`oauth_login.rs`, `oauth_consent.rs`, `oauth_patient.rs`). Specify
@@ -172,7 +172,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Login done 2026-12-07 (`AC4.183`, `AC4.184`, `/oauth/sign-in`, browser
       test of the whole code flow, which found that no sign-in could finish
       in a browser: `AC4.106`, `AC4.107`). Consent done 2026-12-07
-      (`AC4.185`, `/oauth/authorize`). Next: patient selection.
+      (`AC4.185`, `/oauth/authorize`). Patient selection done 2026-12-07
+      (`AC4.186`, `/oauth/patient`): the back end renders no page.
 - [ ] **Decide the name and trademark position** (S, maintainer). Record it
       in `TRADEMARKS.md`. The crate name `openemr` is held on crates.io by a
       placeholder, `openemr` 0.0.1 (`openemr/`), published 2026-12-06 at the

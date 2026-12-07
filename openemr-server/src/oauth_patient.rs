@@ -1,8 +1,6 @@
 //! Standalone patient selection (`AC4.171`–`AC4.173`), from OpenEMR's
 //! `SMARTAuthorizationController` and `PatientContextSearchController`.
 
-use std::fmt::Write as _;
-
 use axa::AppContext;
 use axa::error::{Error, Result};
 use axa_web_session::{Session, SessionPgPool};
@@ -12,15 +10,14 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use openemr_core::access::Wanted;
 use openemr_db::patient_search::{self, Listed};
-use openemr_db::translation::xl;
+use serde::Serialize;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
-use crate::auth::session_language;
-use crate::authorize::{Held, form_encode};
-use crate::oauth::{HELD_KEY, SITE, served};
+use crate::authorize::Held;
+use crate::oauth::{HELD_KEY, served};
 use crate::oauth_consent::access_denied;
-use crate::oauth_login::{BOUND_KEY, Bound, escape, html};
+use crate::oauth_login::{BOUND_KEY, Bound};
 
 /// The session key of the patient chosen for the request (`AC4.173`).
 pub const PATIENT_KEY: &str = "openemr.oauth2_patient";
@@ -58,16 +55,21 @@ async fn may_see_patients(conn: &mut PgConnection, bound: &Bound) -> Result<bool
         .map_err(Error::wrap)
 }
 
+/// The front end's page (`AC4.171`).
+const SELECTION_PAGE: &str = "/oauth/patient";
+
+/// The session key of a failure the page has yet to show (`AC4.186`).
+const FAILURE_KEY: &str = "openemr.oauth2_patient_failure";
+
 /// `GET smart/patient-select` (`AC4.171`, `AC4.172`).
 ///
 /// # Errors
 ///
-/// A database failure before the page is begun.
+/// A database failure.
 pub async fn select(
     State(ctx): State<AppContext>,
     Path(site): Path<String>,
     session: Session<SessionPgPool>,
-    Query(query): Query<Vec<(String, String)>>,
 ) -> Result<Response> {
     if let Err(refused) = served(&ctx, &site).await? {
         return Ok(refused);
@@ -76,6 +78,78 @@ pub async fn select(
         tracing::error!("patient selection: the user has not signed in");
         return Ok(StatusCode::UNAUTHORIZED.into_response());
     };
+    let mut conn = ctx.db.acquire().await?;
+    if !may_see_patients(&mut conn, &bound).await? {
+        tracing::error!(
+            user = bound.username,
+            "patient selection refused: no access to patients"
+        );
+        return Ok(no_access(&session, &held));
+    }
+    Ok((
+        StatusCode::SEE_OTHER,
+        [
+            (header::LOCATION, SELECTION_PAGE),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+    )
+        .into_response())
+}
+
+/// A patient as the page lists one (`AC4.171`).
+#[derive(Debug, Serialize)]
+struct ShownPatient {
+    uuid: String,
+    fname: String,
+    mname: String,
+    lname: String,
+    email: String,
+    dob: String,
+    sex: String,
+}
+
+fn shown_patient(patient: Listed) -> ShownPatient {
+    ShownPatient {
+        uuid: patient.uuid.map_or_default(|u| u.to_string()),
+        fname: patient.fname.unwrap_or_default(),
+        mname: patient.mname.unwrap_or_default(),
+        lname: patient.lname.unwrap_or_default(),
+        email: patient.email.unwrap_or_default(),
+        dob: patient.dob.unwrap_or_default(),
+        sex: patient.sex.unwrap_or_default(),
+    }
+}
+
+/// What the page shows (`AC4.186`).
+#[derive(Debug, Serialize)]
+struct Shown {
+    csrf_token: String,
+    patients: Vec<ShownPatient>,
+    more: bool,
+    message: Option<String>,
+}
+
+/// `GET smart/patient-select/state` (`AC4.186`).
+///
+/// # Errors
+///
+/// A database failure, no signed-in request, or no access to patients.
+pub async fn state(
+    State(ctx): State<AppContext>,
+    Path(site): Path<String>,
+    session: Session<SessionPgPool>,
+    Query(query): Query<Vec<(String, String)>>,
+) -> Result<Response> {
+    if let Err(refused) = served(&ctx, &site).await? {
+        return Ok(refused);
+    }
+    let Some((_, bound)) = signed_in(&session) else {
+        return Err(Error::NotFound);
+    };
+    let mut conn = ctx.db.acquire().await?;
+    if !may_see_patients(&mut conn, &bound).await? {
+        return Ok(StatusCode::FORBIDDEN.into_response());
+    }
     let field = |name: &str| {
         query
             .iter()
@@ -87,130 +161,26 @@ pub async fn select(
         field("search[mname]"),
         field("search[lname]"),
     );
-    let mut conn = ctx.db.acquire().await?;
-    if !may_see_patients(&mut conn, &bound).await? {
-        tracing::error!(
-            user = bound.username,
-            "patient selection refused: no access to patients"
-        );
-        return Ok(no_access(&session, &held));
-    }
+    let mut message = session.get::<String>(FAILURE_KEY);
+    session.remove(FAILURE_KEY);
     let limit = i64::try_from(MAX_RESULTS + 1).unwrap_or(i64::MAX);
-    let (mut patients, mut error) =
-        match patient_search::search(&mut conn, fname, mname, lname, limit).await {
-            Ok(found) => (found, field("error").unwrap_or_default().to_owned()),
-            Err(failure) => {
-                tracing::error!(%failure, "patient selection failed");
-                (Vec::new(), LOAD_FAILED.to_owned())
-            }
-        };
+    let mut patients = match patient_search::search(&mut conn, fname, mname, lname, limit).await {
+        Ok(found) => found,
+        Err(failure) => {
+            tracing::error!(%failure, "patient selection failed");
+            message = Some(LOAD_FAILED.to_owned());
+            Vec::new()
+        }
+    };
     let more = patients.len() > MAX_RESULTS;
     patients.truncate(MAX_RESULTS);
-    if !error.is_empty() {
-        error = escape(&error);
-    }
-    let lang = session_language(&session);
-    let csrf = escape(&axa_web_session::csrf_token(&session));
-    let page = Page {
-        fname,
-        mname,
-        lname,
+    let shown = Shown {
+        csrf_token: axa_web_session::csrf_token(&session),
+        patients: patients.into_iter().map(shown_patient).collect(),
         more,
-        error: &error,
-        csrf: &csrf,
+        message,
     };
-    let body = page.render(&mut conn, lang, &patients).await?;
-    Ok(html(StatusCode::OK, body))
-}
-
-/// The page's values.
-struct Page<'a> {
-    fname: Option<&'a str>,
-    mname: Option<&'a str>,
-    lname: Option<&'a str>,
-    more: bool,
-    error: &'a str,
-    csrf: &'a str,
-}
-
-impl Page<'_> {
-    async fn render(
-        &self,
-        conn: &mut PgConnection,
-        lang: i32,
-        patients: &[Listed],
-    ) -> Result<String> {
-        let mut t = async |s: &str| -> Result<String> {
-            Ok(escape(&xl(conn, lang, s).await.map_err(Error::wrap)?))
-        };
-        let title = t("OpenEMR Authorization").await?;
-        let heading = t("Patient Selection").await?;
-        let mut body = String::new();
-        if !self.error.is_empty() {
-            let _ = writeln!(body, "<p role=\"alert\">{}</p>", self.error);
-        }
-        let _ = writeln!(
-            body,
-            "<form method=\"get\" action=\"/oauth2/{SITE}/smart/patient-select\">\n\
-             <label>{} <input name=\"search[fname]\" value=\"{}\"></label>\n\
-             <label>{} <input name=\"search[mname]\" value=\"{}\"></label>\n\
-             <label>{} <input name=\"search[lname]\" value=\"{}\"></label>\n\
-             <button type=\"submit\">{}</button>\n</form>",
-            t("First Name").await?,
-            escape(self.fname.unwrap_or_default()),
-            t("Middle Name").await?,
-            escape(self.mname.unwrap_or_default()),
-            t("Last Name").await?,
-            escape(self.lname.unwrap_or_default()),
-            t("Search").await?,
-        );
-        if patients.is_empty() {
-            let _ = writeln!(body, "<p>{}</p>", t("No patients to select").await?);
-        } else {
-            if self.more {
-                let _ = writeln!(
-                    body,
-                    "<p>{}</p>",
-                    t("Too many search results found. Displaying a limited set of patients. Narrow your search results through the filters above.").await?
-                );
-            }
-            let _ = writeln!(
-                body,
-                "<table>\n<thead><tr><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th></th></tr></thead>\n<tbody>",
-                t("Name").await?,
-                t("DOB").await?,
-                t("Sex").await?,
-                t("Email").await?,
-            );
-            let choose = t("Select patient").await?;
-            for patient in patients {
-                let text = |v: &Option<String>| escape(v.as_deref().unwrap_or_default());
-                let middle = patient
-                    .mname
-                    .as_deref()
-                    .filter(|m| !m.is_empty())
-                    .map_or_else(String::new, |m| format!(" {}", escape(m)));
-                let _ = writeln!(
-                    body,
-                    "<tr><td>{}{middle} {}</td><td>{}</td><td>{}</td><td>{}</td><td>\
-                     <form method=\"post\" action=\"/oauth2/{SITE}/smart/patient-select-confirm\">\
-                     <input type=\"hidden\" name=\"csrf_token\" value=\"{}\">\
-                     <button type=\"submit\" name=\"patient_id\" value=\"{}\">{choose}</button></form></td></tr>",
-                    text(&patient.fname),
-                    text(&patient.lname),
-                    text(&patient.dob),
-                    text(&patient.sex),
-                    text(&patient.email),
-                    self.csrf,
-                    patient.uuid.map_or_default(|u| u.to_string()),
-                );
-            }
-            body.push_str("</tbody>\n</table>\n");
-        }
-        Ok(format!(
-            "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{title}</title></head>\n<body>\n<main>\n<h1>{heading}</h1>\n{body}</main>\n</body>\n</html>\n"
-        ))
-    }
+    Ok(([(header::CACHE_CONTROL, "no-store")], axum::Json(shown)).into_response())
 }
 
 /// `POST smart/patient-select-confirm` (`AC4.173`).
@@ -264,10 +234,8 @@ pub async fn confirm(
         format!("{base}/scope-authorize-confirm")
     } else {
         tracing::error!("patient selection: no such patient");
-        format!(
-            "{base}/smart/patient-select?error={}",
-            form_encode(LOAD_FAILED)
-        )
+        session.set(FAILURE_KEY, LOAD_FAILED.to_owned());
+        format!("{base}/smart/patient-select")
     };
     Ok((StatusCode::SEE_OTHER, [(header::LOCATION, location)]).into_response())
 }
