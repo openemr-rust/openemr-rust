@@ -5,7 +5,8 @@ Guidance for Claude Code in this repository. Read
 work. **Not normative** (`W0.2`): [`spec/index.md`](spec/index.md)
 governs.
 
-- Commit and push only when the maintainer asks.
+- Commit and push only when the maintainer asks or has given standing
+  permission.
 - Queries are checked offline: set `SQLX_OFFLINE=true` for builds, and
   regenerate `openemr-db/.sqlx/` after changing a query.
 - Clippy runs `pedantic`, whose `too_many_lines` stops a function at 100
