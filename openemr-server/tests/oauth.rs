@@ -2816,6 +2816,48 @@ async fn staff_call_the_standard_api() {
 
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_describes_what_is_built() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let app = live.app.clone();
+    let get = async |path: &str| {
+        let path = format!("/apis/default/fhir{path}");
+        let (status, headers, body) = api_call(&app, None, "GET", &path).await;
+        assert_eq!(status, StatusCode::OK, "{path}");
+        assert_eq!(headers["content-type"], "application/json", "{path}");
+        body
+    };
+    let smart = get("/.well-known/smart-configuration").await;
+    assert_eq!(
+        smart["issuer"], "https://emr.example/oauth2/default",
+        "FH7.23"
+    );
+    assert_eq!(
+        smart["token_endpoint"],
+        "https://emr.example/oauth2/default/token"
+    );
+    assert_eq!(
+        smart["response_types_supported"],
+        serde_json::json!(["code"])
+    );
+    let statement = get("/metadata").await;
+    assert_eq!(statement["resourceType"], "CapabilityStatement", "FH7.24");
+    assert_eq!(
+        statement["implementation"]["url"],
+        "https://emr.example/apis/default/fhir"
+    );
+    assert_eq!(statement["date"].as_str().map(str::len), Some(10));
+    let (status, _, _) =
+        api_call(&app, None, "GET", "/apis/default/fhir/OperationDefinition").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_requests_pass_the_same_gate() {
     let live = Live::begin(&[
         ("rest_api", "1"),
@@ -2835,14 +2877,14 @@ async fn fhir_requests_pass_the_same_gate() {
         (status, body)
     };
 
-    // The three public paths need no token; nothing is built behind them yet.
-    for path in [
-        "/metadata",
-        "/.well-known/smart-configuration",
-        "/OperationDefinition",
+    // The public paths need no token (FH7.7).
+    for (path, expected) in [
+        ("/metadata", StatusCode::OK),
+        ("/.well-known/smart-configuration", StatusCode::OK),
+        ("/OperationDefinition", StatusCode::NOT_IMPLEMENTED),
     ] {
         let (status, _) = call(None, "GET", path).await;
-        assert_eq!(status, StatusCode::NOT_IMPLEMENTED, "FH7.7: {path}");
+        assert_eq!(status, expected, "FH7.7: {path}");
     }
     let (status, _) = call(None, "GET", "/Patient").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "FH7.8");

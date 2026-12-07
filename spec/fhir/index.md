@@ -3,8 +3,9 @@
 OpenEMR 8.6.0's FHIR R4 API, from
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
 controllers it names. Built so far: the checks every request passes,
-the writes OpenEMR does not implement, and the read and search of patients
-(`FH7.12`, `FH7.17`); every other resource answers `501` (`FH7.11`).
+the writes OpenEMR does not implement, the read and search of patients
+(`FH7.12`, `FH7.17`), and the documents that say so (`FH7.23`, `FH7.24`);
+every other resource answers `501` (`FH7.11`).
 
 Requirement ids are `FH7.n` (`W0`).
 
@@ -65,6 +66,40 @@ standard API's error bodies (`AP6.5`), not `OperationOutcome`s, and carry
   request is audited as `AU5.16`–`AU5.19` audit the standard API's.
   **Not yet:** a client limited to an address book entry (`AP6.15`) may call
   nothing here, where OpenEMR lets it read its Tasks and referrals.
+
+## What the server says it can do
+
+From `SMARTConfigurationController`, `Capability::SUPPORTED_CAPABILITIES` and
+OpenEMR's answers. Both documents describe this server **as it behaves**, as
+the sign-in discovery document does (`AC4.80`), so they name less than
+OpenEMR's.
+
+- **FH7.23** `GET /fhir/.well-known/smart-configuration` answers `issuer`,
+  `jwks_uri`, `authorization_endpoint`, `token_endpoint`,
+  `introspection_endpoint`, `scopes_supported` (the discovery document's),
+  `response_types_supported` `["code"]`, `code_challenge_methods_supported`
+  `["S256"]`, `grant_types_supported` (the discovery document's),
+  `token_endpoint_auth_methods_supported` (`client_secret_basic`,
+  `client_secret_post`, `private_key_jwt`) and `capabilities`:
+  `launch-standalone`, `client-confidential-symmetric`,
+  `client-confidential-asymmetric`, `client-public`, `context-banner`,
+  `context-style`, `context-standalone-patient`, `sso-openid-connect`,
+  `permission-user`, `permission-offline`, `permission-v1`, `permission-v2`
+  and `authorize-post`. **Differs from OpenEMR:** `issuer` is the one in the
+  ID tokens, `<base>` (`AC4.80`); OpenEMR gives the FHIR base, which does not
+  match its own tokens, so an app that checks them refuses them. Not claimed
+  until built: `launch-ehr`, `context-ehr-patient`,
+  `context-ehr-encounter` (nothing here launches an app) and
+  `permission-patient` (`FH7.11`).
+- **FH7.24** `GET /fhir/metadata` answers a `CapabilityStatement` (FHIR
+  4.0.1, `application/json`): `status` `draft`, `experimental` true, the SMART
+  security service with the capabilities of `FH7.23`, and one resource,
+  `Patient`, with its profiles, `read` and `search-type`, and the search
+  parameters of `FH7.18` and `FH7.19`. **Differs from OpenEMR**, whose
+  statement claims 35 resources, the US Core server and Bulk Data statements
+  it `instantiates`, and `status` `active`.
+- **FH7.25** A resource, interaction or search parameter MUST NOT be named
+  there before it is built.
 
 ## Patient
 
@@ -300,6 +335,7 @@ review; and the Task writes' `If-Match`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |
 | FH7.12–FH7.16 | golden cases `api-fhir-patient-*` (recorded from OpenEMR); `fhir_patient::tests` |
 | FH7.4, FH7.7–FH7.10 | golden cases `api-fhir-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_requests_pass_the_same_gate`; `fhir::tests` |

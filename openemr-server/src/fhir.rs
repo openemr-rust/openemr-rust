@@ -17,8 +17,8 @@ use serde_json::json;
 use crate::api::{self, Caller, failure, server_error};
 use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
-use crate::oauth::{Keys, SITE};
-use crate::{fhir_patient, fhir_search};
+use crate::oauth::{Keys, SITE, Settings};
+use crate::{fhir_capability, fhir_patient, fhir_search};
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
 /// joined by `;`.
@@ -479,6 +479,31 @@ async fn enabled(ctx: &AppContext) -> Result<(), Response> {
     }
 }
 
+/// The answer of a public path (`FH7.7`): what the server says it can do
+/// (`FH7.23`, `FH7.24`). `OperationDefinition` is not built.
+async fn described(ctx: &AppContext, method: &str, path: &str) -> Response {
+    if method != "GET" || path.starts_with("/fhir/OperationDefinition") {
+        return not_implemented();
+    }
+    let read = async {
+        let mut conn = ctx.db.acquire().await?;
+        let settings = Settings::read(&mut conn).await?;
+        let (now, _) = openemr_db::patients::now(&mut conn).await?;
+        Ok::<_, openemr_db::Error>((settings, now))
+    };
+    let Ok((settings, now)) = read.await else {
+        return server_error();
+    };
+    let document = if path == "/fhir/metadata" {
+        let base = format!("{}/apis/{SITE}/fhir", settings.site_address);
+        let date = now.split(' ').next().unwrap_or_default();
+        fhir_capability::capability_statement(&base, date)
+    } else {
+        fhir_capability::smart_configuration(&settings)
+    };
+    Json(document).into_response()
+}
+
 async fn dispatch(
     State(ctx): State<AppContext>,
     Path((site, rest)): Path<(String, String)>,
@@ -529,7 +554,10 @@ async fn dispatch(
             .await;
             (caller.who(resource), answered)
         }
-        Ok(None) => (Who::default(), not_implemented()),
+        Ok(None) => (
+            Who::default(),
+            described(&ctx, parts.method.as_str(), &path).await,
+        ),
         Err(refused) => (Who::default(), refused),
     };
     // No route built here changes anything, and no body is read (`AU5.20`).

@@ -578,8 +578,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       compared with OpenEMR, 2026-12-07. `GET /fhir/Patient/:uuid`
       (`FH7.12`–`FH7.16`), 2026-12-07: unit and 9 golden cases.
       `GET /fhir/Patient` (`FH7.17`–`FH7.22`), 2026-12-07: unit, live, and 32
-      golden cases. Owed: the search parameters of `FH7.22`. Next:
-      `CapabilityStatement` and the SMART configuration (`/fhir/metadata`).
+      golden cases. The SMART configuration and `CapabilityStatement`
+      (`FH7.23`–`FH7.25`), 2026-12-07. Owed: the search parameters of
+      `FH7.22`. Next: a token's patient context, so that `patient/` scopes
+      reach only that patient (`FH7.11`).
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

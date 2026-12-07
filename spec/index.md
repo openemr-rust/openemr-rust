@@ -49,7 +49,7 @@ Requirement prefix for this document: `W0`.
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.186` |
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page, API request events written: `AU5.1`–`AU5.23` |
 | `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues, appointments, immunizations, drugs, prescriptions, procedures, insurance companies, documents, employers, insurance policies, charge reopening, messages, transactions, background services written: `AP6.1`–`AP6.123` |
-| `FH7` | FHIR R4, US Core, Bulk Data | [`fhir/index.md`](fhir/index.md) | route table, access the request checks, the patient read and search written: `FH7.1`–`FH7.22` |
+| `FH7` | FHIR R4, US Core, Bulk Data | [`fhir/index.md`](fhir/index.md) | route table, access the request checks, the patient read and search, and the two public documents written: `FH7.1`–`FH7.25` |
 | `UI8` | user interface | `ui/index.md` | planned |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
 | `IO10` | C-CDA, QRDA, HL7 v2, Direct | `interop/index.md` | planned |
@@ -279,6 +279,7 @@ Requirement prefix for this document: `W0`.
 | 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
 | 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |
 | 2026-12-07 | `AP6.21` amended; `AP6.113`–`AP6.118` written: patient messages and transactions. |
+| 2026-12-07 | `FH7.23`–`FH7.25` written: the SMART configuration and the `CapabilityStatement`, describing only what is built. |
 | 2026-12-07 | `AP6.45` amended at the maintainer's request: a surname's suffix only as its last word, and no repeated addresses or previous names. |
 | 2026-12-07 | `FH7.17`–`FH7.22` written: `GET /fhir/Patient`. |
 | 2026-12-07 | `FH7.12`–`FH7.16` written: `GET /fhir/Patient/:uuid`. |
