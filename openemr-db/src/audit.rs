@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use base64::Engine as _;
 use sha1::Sha1;
 use sha3::{Digest as _, Sha3_512};
+use sqlx::Connection as _;
 use sqlx::PgConnection;
 
 use crate::Error;
@@ -185,6 +186,31 @@ pub async fn new_event(
     .await?;
     let entry = Entry::new_event(&date, event, user, group, success, comments);
     record(conn, &entry).await
+}
+
+/// Write a standard API request's event (`AU5.16`): event and category
+/// `api`, comment "api log", dated by the database clock to the second, with
+/// its `api_log` row, all in one transaction.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a write fails.
+pub async fn api_event(
+    conn: &mut PgConnection,
+    user: &str,
+    group: &str,
+    api: &Api,
+) -> Result<i64, Error> {
+    let mut tx = conn.begin().await?;
+    let date = sqlx::query_scalar!(
+        r#"SELECT to_char(LOCALTIMESTAMP(0), 'YYYY-MM-DD HH24:MI:SS') AS "date!""#
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let entry = Entry::new_event(&date, "api", user, group, true, "api log");
+    let id = record_api(&mut tx, &entry, api).await?;
+    tx.commit().await?;
+    Ok(id)
 }
 
 /// Write `entry` to `log` and its checksum to `log_comment_encrypt`, as

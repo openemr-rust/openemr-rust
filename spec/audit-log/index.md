@@ -43,6 +43,34 @@ What OpenEMR 8.6.0 writes when it records an event, from
   `created_time`, joined as `AU5.3` joins them. It MUST equal PHP's for
   the same row (vectors from PHP 8.6, `openemr-db/tests/fixtures/audit-api-golden.php`).
 
+- **AU5.16** Each standard API request (`AP6`) to a served site is one such
+  event, refused or not (`ApiResponseLoggerListener`): event and category
+  `api`, comment "api log", success 1, `user` and `groupname` the token
+  user's and `user_id` their id, `client_id` the token's client; all
+  empty (`user_id` 0) for a request the bearer check refuses. `patient_id`
+  is 0, and `NULL` in `log`, as for any OpenEMR staff token.
+- **AU5.17** `request` is the resource of the matched route (`AP6.25`),
+  empty when no route matches or the scope check refuses;
+  `request_url` the path and query as sent.
+- **AU5.18** The global `api_log_option` (default 2) chooses: 0 writes no
+  event; 1 leaves `request_body` and `response` empty; 2 stores the request
+  body when its media type is `application/json`, `application/fhir+json`
+  or `application/x-www-form-urlencoded`, and the response body when its
+  `Content-Type` is exactly one of the first two and it is not a file sent
+  for download (`Content-Disposition`). A NUL, which
+  PostgreSQL text cannot hold, is stored as U+FFFD.
+- **AU5.19** The row MUST be written even if the caller leaves once the
+  request is accepted. When it cannot be written, a `GET` is answered
+  `500` and the data is not sent; another method's answer stands, its
+  change being made, and the failure goes to the service log.
+- **AU5.20** **Differs from OpenEMR:** the body of a refused request is not
+  read (`AP6.95`), so not stored; `request_url` is the path and query as
+  sent, where OpenEMR's has `dispatch.php` added and its query rewritten;
+  and a download refused "Access denied" is audited here, where OpenEMR
+  writes no event. **Not yet:** the events of the
+  authorization server's own requests (and `ApiLogRedactor`'s redaction of
+  them).
+
 ## Tamper report
 
 - **AU5.8** The tamper report, as `audit_log_tamper_report.php` makes it
@@ -192,6 +220,7 @@ request middleware that will call `record_api`.
 | --- | --- |
 | AU5.1–AU5.3 | `openemr-db` `audit::tests::checksums_match_openemrs` (three rows, checksums and stored comments from PHP 8.6) |
 | AU5.1–AU5.5 | live `logins_count_lock_rehash_and_expire_as_in_openemr`: every attempt's row, comment, and recomputed checksum |
+| AU5.16–AU5.18, AU5.20 | `openemr-server` live `tests/oauth.rs` `each_api_request_is_one_api_log_row`; `api_log::tests` (which bodies are stored) |
 | AU5.7 | `openemr-db` `audit::tests::api_checksums_match_openemrs` (two rows, from PHP 8.6) |
 | AU5.8 | `openemr-db` `audit::tests::the_report_judges_rows_as_openemr_does` (legacy SHA-1 value from PHP 8.6); live `tests/audit.rs` `the_tamper_report_finds_edits_and_deletions`: untouched rows pass, an edited `log` row fails Main, an edited `api_log` row fails API, a deleted `log` row is reported by id |
 | AU5.6 | live `the_tamper_report_finds_edits_and_deletions`: the stored `checksum_api`, `client_id`, and `created_time` |

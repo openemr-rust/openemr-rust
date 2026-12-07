@@ -31,6 +31,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
 use crate::oauth::{Keys, SITE};
 
@@ -360,57 +361,133 @@ async fn dispatch(
     parts: axum::http::request::Parts,
     body: axum::body::Body,
 ) -> Response {
-    let (method, headers, query) = (&parts.method, &parts.headers, parts.uri.query());
     if !site_served(&site) {
         return failure(StatusCode::BAD_REQUEST, SITE_ERROR, 0);
     }
     let path = format!("/api/{rest}");
-    let outcome: Result<Response, Response> = async {
+    let asked = Asked {
+        method: parts.method.clone(),
+        url: parts
+            .uri
+            .path_and_query()
+            .map_or_default(|p| p.as_str().to_owned()),
+        ip: client_of(peer, &parts.headers).display(),
+        content_type: parts
+            .headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned),
+    };
+    let accepted = async {
         let Some(Extension(keys)) = keys else {
             return Err(server_error());
         };
-        let signing = keys.get(&ctx).await.map_err(|_| server_error())?;
-        let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
-        let rest_api = global(&mut conn, "rest_api", "0")
-            .await
-            .map_err(|_| server_error())?;
-        if !php_bool(&rest_api) {
-            return Err(failure(StatusCode::NOT_FOUND, "Route not found", 0));
-        }
-        let ip = client_of(peer, headers).remote_addr;
-        let request = Bearer {
-            header: headers
-                .get(header::AUTHORIZATION)
-                .map(|v| v.to_str().unwrap_or("")),
-            path: &format!("/{site}{path}"),
-            ip: &ip,
-        };
-        let caller = authorize(&mut conn, &signing, &request).await?;
+        let remote = client_of(peer, &parts.headers).remote_addr;
+        let caller = accept(
+            &ctx,
+            &keys,
+            &parts.headers,
+            &format!("/{site}{path}"),
+            &remote,
+        )
+        .await?;
         // The body is read only for an accepted token (`AP6.95`), and with no
         // database connection held while the client sends it.
-        drop(conn);
-        let limit = body_allowed(method, &path, ctx.config.http.body_limit);
+        let limit = body_allowed(&parts.method, &path, ctx.config.http.body_limit);
         let body = axum::body::to_bytes(body, limit)
             .await
-            .map_err(|_| failure(StatusCode::PAYLOAD_TOO_LARGE, "Payload Too Large", 0))?;
-        let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
-        let call = Call {
-            method,
-            path: &path,
-            site: &site,
-            query,
-            body: &body,
-            username: &caller.username,
-            content_type: headers
-                .get(header::CONTENT_TYPE)
-                .and_then(|v| v.to_str().ok()),
-            site_keys: keys.site(),
-            pool: &ctx.db,
+            .map_err(|_| failure(StatusCode::PAYLOAD_TOO_LARGE, "Payload Too Large", 0));
+        Ok((keys, caller, body))
+    };
+    let (keys, caller, body) = match accepted.await {
+        Ok(accepted) => accepted,
+        Err(refused) => {
+            return api_log::record(&ctx.db, &Who::default(), &asked, &[], refused).await;
+        }
+    };
+    // A task of its own, so that what is done is audited even when the
+    // caller has gone (`AU5.19`).
+    let work = tokio::spawn(async move {
+        let who = Who {
+            user_id: caller.user_id,
+            username: caller.username.clone(),
+            group: caller.group.clone(),
+            client_id: caller.client_id.clone(),
+            resource: logged_resource(&caller.scopes, asked.method.as_str(), &path),
         };
-        route(&mut conn, &caller, &call).await
+        let (body, answer) = match body {
+            Ok(body) => {
+                let call = Call {
+                    method: &asked.method,
+                    path: &path,
+                    site: &site,
+                    query: parts.uri.query(),
+                    body: &body,
+                    username: &caller.username,
+                    content_type: asked.content_type.as_deref(),
+                    site_keys: keys.site(),
+                    pool: &ctx.db,
+                };
+                let answer = match ctx.db.acquire().await {
+                    Ok(mut conn) => route(&mut conn, &caller, &call)
+                        .await
+                        .unwrap_or_else(|refused| refused),
+                    Err(_) => server_error(),
+                };
+                (body, answer)
+            }
+            Err(refused) => (axum::body::Bytes::new(), refused),
+        };
+        api_log::record(&ctx.db, &who, &asked, &body, answer).await
+    });
+    work.await.unwrap_or_else(|_| server_error())
+}
+
+/// The caller, when the API is on and the bearer check passes.
+async fn accept(
+    ctx: &AppContext,
+    keys: &Keys,
+    headers: &axum::http::HeaderMap,
+    path: &str,
+    ip: &str,
+) -> Result<Caller, Response> {
+    let signing = keys.get(ctx).await.map_err(|_| server_error())?;
+    let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
+    let rest_api = global(&mut conn, "rest_api", "0")
+        .await
+        .map_err(|_| server_error())?;
+    if !php_bool(&rest_api) {
+        return Err(failure(StatusCode::NOT_FOUND, "Route not found", 0));
     }
-    .await;
-    outcome.unwrap_or_else(|refused| refused)
+    let request = Bearer {
+        header: headers
+            .get(header::AUTHORIZATION)
+            .map(|v| v.to_str().unwrap_or("")),
+        path,
+        ip,
+    };
+    authorize(&mut conn, &signing, &request).await
+}
+
+/// The resource an accepted request's event names (`AU5.17`): the matched
+/// route's, empty when none matches or the scope check refuses.
+fn logged_resource(scopes: &[String], method: &str, path: &str) -> String {
+    match (method, path) {
+        ("GET", "/api/version") => return "version".to_owned(),
+        ("GET", "/api/product") => return "product".to_owned(),
+        _ => {}
+    }
+    let Some((index, params)) = resolve(method, path) else {
+        return String::new();
+    };
+    let needed = needed_scope(ROUTES[index].1, &params, method);
+    let resource = needed.resource().unwrap_or_default();
+    if patient_only(scopes, resource)
+        || !Groups::new(scopes.iter().map(String::as_str)).contains(&needed)
+    {
+        return String::new();
+    }
+    resource.to_owned()
 }
 
 /// The largest body for `method` and `path`: a document upload's own limit,
@@ -1114,8 +1191,14 @@ struct Call<'a> {
 /// The token's user and scopes, once the bearer check passes.
 #[derive(Debug, Clone)]
 struct Caller {
+    /// `users.id`.
+    user_id: i64,
     /// The staff user's username, for the ACL.
     username: String,
+    /// The user's group.
+    group: String,
+    /// The token's client.
+    client_id: String,
     /// The token's scopes.
     scopes: Vec<String>,
 }
@@ -1283,16 +1366,23 @@ async fn authorize(
     }
     if let Account::Staff { username, .. } = &account
         && account.role() == "users"
-        && !api_access::has_group(conn, username).await.map_err(db)?
+        && api_access::group(conn, username)
+            .await
+            .map_err(db)?
+            .is_none()
     {
         return Err(failure(StatusCode::UNAUTHORIZED, "", 0));
     }
-    let username = match &account {
-        Account::Staff { username, .. } => username.clone(),
-        Account::Patient { .. } => String::new(),
+    let (user_id, username) = match &account {
+        Account::Staff { id, username, .. } => (*id, username.clone()),
+        Account::Patient { .. } => (0, String::new()),
     };
+    let group = api_access::group(conn, &username).await.map_err(db)?;
     Ok(Caller {
+        user_id,
         username,
+        group: group.unwrap_or_default(),
+        client_id,
         scopes: scopes.iter().map(|s| (*s).to_owned()).collect(),
     })
 }

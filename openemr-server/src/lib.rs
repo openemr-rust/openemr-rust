@@ -16,6 +16,7 @@ pub mod api_immunizations;
 pub mod api_insurance_companies;
 pub mod api_insurance_policies;
 pub mod api_issues;
+pub mod api_log;
 pub mod api_notes;
 pub mod api_patients;
 pub mod api_prescriptions;

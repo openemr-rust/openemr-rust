@@ -7,13 +7,14 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use tower::ServiceExt as _;
 
-const NAMES: [&str; 6] = [
+const NAMES: [&str; 7] = [
     "rest_api",
     "rest_fhir_api",
     "rest_portal_api",
     "site_addr_oath",
     "oauth_password_grant",
     "rest_system_scopes_api",
+    "api_log_option",
 ];
 
 /// Every test here rewrites the same globals and site keys, so they take
@@ -2701,6 +2702,159 @@ async fn staff_call_the_standard_api() {
         &pattern,
     )
     .await;
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// An `api_log` row with its `log` row's user, group and comment.
+#[derive(Debug, sqlx::FromRow)]
+struct ApiRow {
+    user_id: i64,
+    client_id: String,
+    patient_id: i64,
+    method: String,
+    request: String,
+    request_url: Option<String>,
+    request_body: Option<String>,
+    response: Option<String>,
+    username: Option<String>,
+    groupname: Option<String>,
+    comments: Option<String>,
+}
+
+/// The rows written for `url`, oldest first.
+async fn api_rows(pool: &sqlx::PgPool, url: &str) -> Vec<ApiRow> {
+    sqlx::query_as(
+        "SELECT a.user_id::int8, a.client_id::text, a.patient_id::int8, a.method::text, \
+                a.request::text, a.request_url::text, a.request_body, a.response, \
+                l.\"user\"::text AS username, l.groupname::text, l.comments \
+         FROM api_log a JOIN log l ON l.id = a.log_id WHERE a.request_url = $1 ORDER BY a.id",
+    )
+    .bind(url)
+    .fetch_all(pool)
+    .await
+    .expect("api_log")
+}
+
+/// `api_log_option` 1 keeps no bodies, and 0 writes nothing (`AU5.18`).
+async fn api_log_options(pool: &sqlx::PgPool, app: &axum::Router, token: &str) {
+    for (option, expected) in [("1", 1), ("0", 0)] {
+        exec(
+            pool,
+            "UPDATE globals SET gl_value = $1 WHERE gl_name = 'api_log_option'",
+            option,
+        )
+        .await;
+        let url = format!("/apis/default/api/patient?fname=option{option}");
+        api_call(app, Some(token), "GET", &url).await;
+        let rows = api_rows(pool, &url).await;
+        assert_eq!(rows.len(), expected, "api_log_option {option}");
+        assert!(rows.iter().all(|r| r.response.as_deref() == Some("")
+            && r.request_body.as_deref() == Some("")
+            && r.request_url.as_deref() == Some(url.as_str())));
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn each_api_request_is_one_api_log_row() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+        ("api_log_option", "2"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let (id, token) = api_token(&live, "openid%20api%3Aoemr%20user%2Fpatient.read").await;
+
+    // An answered request: who, what, and the response (AU5.16–AU5.18).
+    let url = "/apis/default/api/patient?fname=au516";
+    let (status, _, body) = api_call(&app, Some(&token), "GET", url).await;
+    assert_eq!(status, StatusCode::OK);
+    let rows = api_rows(&pool, url).await;
+    let [row] = rows.as_slice() else {
+        panic!("one row: {rows:?}");
+    };
+    assert!(row.user_id > 0);
+    assert_eq!(
+        (
+            row.client_id.as_str(),
+            row.patient_id,
+            row.method.as_str(),
+            row.request.as_str()
+        ),
+        (id.as_str(), 0, "GET", "patient")
+    );
+    assert_eq!(
+        (
+            row.username.as_deref(),
+            row.groupname.as_deref(),
+            row.comments.as_deref()
+        ),
+        (Some("ac4_oli"), Some("Default"), Some("YXBpIGxvZw=="))
+    );
+    let stored: serde_json::Value =
+        serde_json::from_str(row.response.as_deref().expect("response")).expect("json");
+    assert_eq!(stored, body);
+
+    // A refused token: no one, and its body is not read (AU5.20).
+    let url = "/apis/default/api/patient?mark=au520";
+    let request = Request::builder()
+        .method("POST")
+        .uri(url)
+        .header("content-type", "application/json")
+        .body(Body::from("{\"fname\":\"Synthetic\"}"))
+        .expect("request");
+    let (status, _, _) = send(&app, request).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let rows = api_rows(&pool, url).await;
+    let [row] = rows.as_slice() else {
+        panic!("one row: {rows:?}");
+    };
+    assert_eq!(
+        (
+            row.user_id,
+            row.client_id.as_str(),
+            row.request.as_str(),
+            row.username.as_deref()
+        ),
+        (0, "", "", Some(""))
+    );
+    assert_eq!(row.request_body.as_deref(), Some(""));
+    assert!(row.response.as_deref().is_some_and(|r| r.contains("error")));
+
+    // A scope refusal names no resource; a NUL does not stop the row.
+    let url = "/apis/default/api/patient?mark=au517";
+    let request = Request::builder()
+        .method("POST")
+        .uri(url)
+        .header("content-type", "application/json")
+        .header("authorization", format!("Bearer {token}"))
+        .body(Body::from("{\"fname\":\"Syn\0thetic\"}"))
+        .expect("request");
+    let (status, _, _) = send(&app, request).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let rows = api_rows(&pool, url).await;
+    let [row] = rows.as_slice() else {
+        panic!("one row: {rows:?}");
+    };
+    assert_eq!(
+        (row.request.as_str(), row.username.as_deref()),
+        ("", Some("ac4_oli"))
+    );
+    assert_eq!(
+        row.request_body.as_deref(),
+        Some("{\"fname\":\"Syn\u{fffd}thetic\"}")
+    );
+
+    api_log_options(&pool, &app, &token).await;
+
     forget_client(&pool, &id).await;
     sqlx::raw_sql(LOGIN_CLEANUP)
         .execute(&pool)

@@ -455,8 +455,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`AU5.8`, live). The report's filters and sorting (`AU5.9`); SQL statement events and
       categories against OpenEMR's own class (`AU5.10`–`AU5.12`); each
       request logged (`AU5.13`); the report served to administrators
-      (`AU5.14`) and shown on its page (`AU5.15`). Next: the API
-      middleware that calls `record_api`; a link to the page for
+      (`AU5.14`) and shown on its page (`AU5.15`). The standard API
+      writes its events (`AU5.16`). Next: a link to the page for
       administrators once there is a menu.
 - [~] **OAuth 2 authorization server** (L). Client registration, auth code
       with PKCE, refresh tokens, client credentials with JWT assertion,
@@ -545,8 +545,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Patient messages and transactions (`AP6.113`–`AP6.118`), 2026-12-07:
       live and 36 golden cases. The background services (`AP6.119`–
       `AP6.123`), 2026-12-07: unit, live, and 25 golden cases. All 100
-      routes are served, each with a golden case. Next: the `api_log` row of
-      each request (`AU5.6`).
+      routes are served, each with a golden case. The `api_log` row of each standard API
+      request (`AU5.16`–`AU5.20`), 2026-12-07: unit and live tests. Next: the
+      events of the authorization server's requests (`AU5.20`).
       Owed: the work of the `phimail`, `MedEx`, `X12_SFTP`,
       `X12_SFTP_Receive` and `UUID_Service` services, and an email loop that
       obeys `Email_Service`'s row (`AP6.123`); the FHIR Task of a referral (`AP6.118`); CouchDB document

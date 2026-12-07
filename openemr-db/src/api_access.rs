@@ -134,13 +134,13 @@ pub async fn account(conn: &mut PgConnection, uuid: Uuid) -> Result<Option<Accou
         .map(|pid| Account::Patient { pid }))
 }
 
-/// Whether `username` has a group: a `groups` row whose `user` is
-/// exactly it, with a name (`UserService::getAuthGroupForUser`, `AP6.20`).
+/// The name of `username`'s group: a `groups` row whose `user` is exactly
+/// it, with a name (`UserService::getAuthGroupForUser`, `AP6.20`).
 ///
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the query fails.
-pub async fn has_group(conn: &mut PgConnection, username: &str) -> Result<bool, Error> {
+pub async fn group(conn: &mut PgConnection, username: &str) -> Result<Option<String>, Error> {
     let name: Option<Option<String>> =
         sqlx::query_scalar("SELECT name FROM groups WHERE \"user\" = $1 ORDER BY id LIMIT 1")
             .bind(username)
@@ -148,7 +148,7 @@ pub async fn has_group(conn: &mut PgConnection, username: &str) -> Result<bool, 
             .await?;
     Ok(name
         .flatten()
-        .is_some_and(|name| !name.is_empty() && name != "0"))
+        .filter(|name| !name.is_empty() && name != "0"))
 }
 
 /// The `version` row (`AP6.22`).
