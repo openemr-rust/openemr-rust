@@ -153,7 +153,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
 
 - [x] **Measure the source system** (S). OpenEMR `master` at `72d558ee`,
       2026-12-05: 8.6.0, schema 589, ACL 15, 297 tables (first counted as 295, `W-05`), 100 standard routes (first counted as 95, `W-07`),
-      127 FHIR routes, 36 FHIR controllers, 35 forms. Figures in
+      136 FHIR routes (first counted as 127, `W-11`), 36 FHIR controllers, 35 forms. Figures in
       `plan.md` §The source system.
 - [x] **Write `plan.md`, `tasks.md`, `spec/index.md`** (S). 2026-12-05.
 - [x] **Decide the license** (S). GPL-3.0-or-later, the same as OpenEMR,
@@ -571,8 +571,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
 
 ## P2 — FHIR, clinical UI, billing
 
-- [ ] **`spec/fhir/`** (L). The 127 routes and 36 resources, US Core
+- [~] **`spec/fhir/`** (L). The 136 routes and 35 resource types, US Core
       3.1.0 profiles, search parameters, and `uuid_registry` identifiers.
+      2026-12-07: the route table and access rules (`FH7.1`–`FH7.5`), read
+      from the source. Next: bearer tokens and scopes, then one resource
+      (`Patient`) end to end with its golden cases.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

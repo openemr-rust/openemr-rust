@@ -1,0 +1,187 @@
+# FH7 — FHIR API
+
+OpenEMR 8.6.0's FHIR R4 API, from
+`apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
+controllers it names. **Nothing here is built yet.** This first part fixes
+which routes exist and what each asks of its caller.
+
+Requirement ids are `FH7.n` (`W0`).
+
+## Routes and access
+
+- **FH7.1** The FHIR API is the 136 routes below, under
+  `/apis/<site>/fhir`, over 35 resource types. They are checked against
+  OpenEMR's route file (`openemr-schema`
+  `the_fhir_route_table_lists_openemrs_routes`). A route answered by a
+  controller keeps its checks there, marked "(controller)".
+- **FH7.2** For a staff caller, a route's access checks are OpenEMR's
+  `aclCheckCore` for the token's user (`AC4.1`), every listed check in turn;
+  `section/value`, then the permissions of which any one suffices.
+- **FH7.3** For a token in a patient's context, the last column says what
+  happens: **its patient**, no ACL check, and only what belongs to the
+  token's patient; **its own record**, as that, and any other id is refused;
+  **any**, no ACL check and no patient restriction (organizations, roles,
+  medications); **directory view**, the practitioner list as OpenEMR shows it
+  to patients; **refused**; **ACL applies**, the staff check of `FH7.2`; and
+  **no restriction**, as for everyone.
+- **FH7.4** A write OpenEMR does not implement answers `405` with an
+  `OperationOutcome` of severity `error` and code `not-supported`, carrying
+  the route file's reason.
+- **FH7.5** Of the writes, only `QuestionnaireResponse`'s take a patient's
+  token, as patient app writes held for review; any other write refuses it.
+
+## Route table
+
+| # | Method | Path | Staff access | Patient's token |
+|---|--------|------|--------------|-----------------|
+| 1 | `GET` | `/fhir/AllergyIntolerance` | `patients/med` | its patient |
+| 2 | `GET` | `/fhir/AllergyIntolerance/:uuid` | `patients/med` | its patient |
+| 3 | `POST` | `/fhir/AllergyIntolerance` | `patients/med/write,addonly` and `patients/med` | refused |
+| 4 | `PUT` | `/fhir/AllergyIntolerance/:uuid` | `patients/med/write` and `patients/med` | refused |
+| 5 | `POST` | `/fhir/Appointment` | `patients/appt/write,addonly` and `patients/appt` | refused |
+| 6 | `GET` | `/fhir/Appointment` | `patients/appt` | its patient |
+| 7 | `GET` | `/fhir/Appointment/:uuid` | `patients/appt` | its patient |
+| 8 | `GET` | `/fhir/CarePlan` | `patients/med` | its patient |
+| 9 | `GET` | `/fhir/CarePlan/:uuid` | `patients/med` | its patient |
+| 10 | `POST` | `/fhir/CarePlan` | `patients/med/write,addonly` and `patients/med` | refused |
+| 11 | `PUT` | `/fhir/CarePlan/:uuid` | `patients/med/write` and `patients/med` | refused |
+| 12 | `GET` | `/fhir/CareTeam` | `patients/med` | its patient |
+| 13 | `GET` | `/fhir/CareTeam/:uuid` | `patients/med` | its patient |
+| 14 | `POST` | `/fhir/CareTeam` | `patients/demo/write,addonly` and `patients/demo` | refused |
+| 15 | `PUT` | `/fhir/CareTeam/:uuid` | `patients/demo/write` and `patients/demo` | refused |
+| 16 | `GET` | `/fhir/Condition` | `patients/med` | its patient |
+| 17 | `GET` | `/fhir/Condition/:uuid` | `patients/med` | its patient |
+| 18 | `POST` | `/fhir/Condition` | `patients/med/write,addonly` and `patients/med` | refused |
+| 19 | `PUT` | `/fhir/Condition/:uuid` | `patients/med/write` and `patients/med` | refused |
+| 20 | `GET` | `/fhir/Coverage` | `admin/super` | its patient |
+| 21 | `GET` | `/fhir/Coverage/:uuid` | `admin/super` | its patient |
+| 22 | `POST` | `/fhir/Coverage` | `admin/super` | refused |
+| 23 | `PUT` | `/fhir/Coverage/:uuid` | `admin/super` | refused |
+| 24 | `GET` | `/fhir/Device` | `admin/super` | its patient |
+| 25 | `GET` | `/fhir/Device/:uuid` | `admin/super` | its patient |
+| 26 | `POST` | `/fhir/Device` | `admin/super` | refused |
+| 27 | `PUT` | `/fhir/Device/:uuid` | `admin/super` | refused |
+| 28 | `GET` | `/fhir/DiagnosticReport` | `patients/med` | its patient |
+| 29 | `GET` | `/fhir/DiagnosticReport/:uuid` | `patients/med` | its patient |
+| 30 | `GET` | `/fhir/DocumentReference` | `admin/super` | its patient |
+| 31 | `POST` | `/fhir/DocumentReference/$docref` | `admin/super` | its patient |
+| 32 | `GET` | `/fhir/DocumentReference/:uuid` | `admin/super` | its patient |
+| 33 | `GET` | `/fhir/Binary/:id` | `admin/users` | its patient |
+| 34 | `GET` | `/fhir/Encounter` | `encounters/auth_a` | its patient |
+| 35 | `GET` | `/fhir/Encounter/:uuid` | `admin/super` | its patient |
+| 36 | `POST` | `/fhir/Encounter` | `encounters/auth_a/write,addonly` and `encounters/auth_a` | refused |
+| 37 | `PUT` | `/fhir/Encounter/:uuid` | `encounters/auth_a/write` and `encounters/auth_a` | refused |
+| 38 | `GET` | `/fhir/Goal` | `admin/super` | its patient |
+| 39 | `GET` | `/fhir/Goal/:uuid` | `admin/super` | its patient |
+| 40 | `POST` | `/fhir/Goal` | `admin/super` | refused |
+| 41 | `PUT` | `/fhir/Goal/:uuid` | `admin/super` | refused |
+| 42 | `GET` | `/fhir/Group` | `admin/users` | its patient |
+| 43 | `GET` | `/fhir/Group/:uuid` | `admin/users` | its patient |
+| 44 | `GET` | `/fhir/Group/:id/$export` | `admin/users` | ACL applies |
+| 45 | `POST` | `/fhir/Group` | answers `405` (`FH7.4`) | — |
+| 46 | `PUT` | `/fhir/Group/:uuid` | answers `405` (`FH7.4`) | — |
+| 47 | `GET` | `/fhir/Immunization` | `patients/med` | its patient |
+| 48 | `GET` | `/fhir/Immunization/:uuid` | `patients/med` | its patient |
+| 49 | `POST` | `/fhir/Immunization` | `patients/med/write,addonly` and `patients/med` | refused |
+| 50 | `PUT` | `/fhir/Immunization/:uuid` | `patients/med/write` and `patients/med` | refused |
+| 51 | `GET` | `/fhir/Location` | none | its patient |
+| 52 | `GET` | `/fhir/Location/:uuid` | none | its patient |
+| 53 | `POST` | `/fhir/Location` | answers `405` (`FH7.4`) | — |
+| 54 | `PUT` | `/fhir/Location/:uuid` | answers `405` (`FH7.4`) | — |
+| 55 | `GET` | `/fhir/Media` | `patients/demo` | its patient |
+| 56 | `GET` | `/fhir/Media/:uuid` | `patients/demo` | its patient |
+| 57 | `GET` | `/fhir/Medication` | `patients/med` | ACL applies |
+| 58 | `GET` | `/fhir/Medication/:uuid` | `patients/med` | any |
+| 59 | `POST` | `/fhir/Medication` | `admin/drugs/write,addonly` and `admin/drugs` | refused |
+| 60 | `PUT` | `/fhir/Medication/:uuid` | `admin/drugs/write` and `admin/drugs` | refused |
+| 61 | `GET` | `/fhir/MedicationDispense` | `patients/med` | its patient |
+| 62 | `GET` | `/fhir/MedicationDispense/:uuid` | `patients/med` | its patient |
+| 63 | `GET` | `/fhir/MedicationRequest` | `patients/med` | its patient |
+| 64 | `GET` | `/fhir/MedicationRequest/:uuid` | `patients/med` | its patient |
+| 65 | `POST` | `/fhir/MedicationRequest` | `patients/rx/write,addonly` and `patients/rx` | refused |
+| 66 | `PUT` | `/fhir/MedicationRequest/:uuid` | `patients/rx/write` and `patients/rx` | refused |
+| 67 | `GET` | `/fhir/Observation` | `patients/med` | its patient |
+| 68 | `GET` | `/fhir/Observation/:uuid` | `patients/med` | its patient |
+| 69 | `POST` | `/fhir/Observation` | `encounters/notes/write,addonly` and `encounters/notes` | refused |
+| 70 | `PUT` | `/fhir/Observation/:uuid` | `encounters/notes/write` and `encounters/notes` | refused |
+| 71 | `GET` | `/fhir/Organization` | `admin/users` | any |
+| 72 | `GET` | `/fhir/Organization/:uuid` | `admin/users` | its patient |
+| 73 | `GET` | `/fhir/Specimen` | `admin/super` | its patient |
+| 74 | `GET` | `/fhir/Specimen/:uuid` | `admin/super` | its patient |
+| 75 | `POST` | `/fhir/Organization` | `admin/super` | refused |
+| 76 | `PUT` | `/fhir/Organization/:uuid` | `admin/super` | refused |
+| 77 | `POST` | `/fhir/Patient` | `patients/demo/write,addonly` | refused |
+| 78 | `PUT` | `/fhir/Patient/:uuid` | `patients/demo/write` | refused |
+| 79 | `GET` | `/fhir/Patient` | `patients/demo` | its patient |
+| 80 | `GET` | `/fhir/Patient/$export` | `admin/users` | ACL applies |
+| 81 | `GET` | `/fhir/Patient/:uuid` | `patients/demo` | its own record |
+| 82 | `GET` | `/fhir/Person` | `admin/users` | refused |
+| 83 | `GET` | `/fhir/Person/:uuid` | `admin/users` | refused |
+| 84 | `POST` | `/fhir/Person` | `admin/users/write,addonly` and `admin/users` | refused |
+| 85 | `PUT` | `/fhir/Person/:uuid` | `admin/users/write` and `admin/users` | refused |
+| 86 | `GET` | `/fhir/Practitioner` | `admin/users` | directory view |
+| 87 | `GET` | `/fhir/Practitioner/:uuid` | `admin/users` | directory view |
+| 88 | `POST` | `/fhir/Practitioner` | `admin/users/write,addonly` | refused |
+| 89 | `PUT` | `/fhir/Practitioner/:uuid` | `admin/users/write` | refused |
+| 90 | `GET` | `/fhir/PractitionerRole` | `admin/users` | any |
+| 91 | `GET` | `/fhir/PractitionerRole/:uuid` | `admin/users` | any |
+| 92 | `POST` | `/fhir/PractitionerRole` | `admin/users/write,addonly` and `admin/users` | refused |
+| 93 | `PUT` | `/fhir/PractitionerRole/:uuid` | `admin/users/write` and `admin/users` | refused |
+| 94 | `GET` | `/fhir/Procedure` | `patients/med` | its patient |
+| 95 | `GET` | `/fhir/RelatedPerson` | `patients/demo` | its patient |
+| 96 | `GET` | `/fhir/RelatedPerson/:uuid` | `patients/demo` | its patient |
+| 97 | `POST` | `/fhir/RelatedPerson` | `patients/demo/write,addonly` and `patients/demo` | refused |
+| 98 | `PUT` | `/fhir/RelatedPerson/:uuid` | `patients/demo/write` and `patients/demo` | refused |
+| 99 | `GET` | `/fhir/ServiceRequest` | `patients/med` | its patient |
+| 100 | `GET` | `/fhir/ServiceRequest/:uuid` | `patients/med` | its patient |
+| 101 | `POST` | `/fhir/ServiceRequest` | `patients/med/write,addonly` and `patients/med` | refused |
+| 102 | `PUT` | `/fhir/ServiceRequest/:uuid` | `patients/med/write` and `patients/med` | refused |
+| 103 | `GET` | `/fhir/Task` | `patients/med` (controller) | its patient |
+| 104 | `GET` | `/fhir/Task/:uuid` | `patients/med` (controller) | its patient |
+| 105 | `POST` | `/fhir/Task` | `patients/med/write,addonly` and `patients/med` (controller) | refused |
+| 106 | `PUT` | `/fhir/Task/:uuid` | `patients/med/write` and `patients/med` (controller) | refused |
+| 107 | `GET` | `/fhir/Procedure/:uuid` | `patients/med` | its patient |
+| 108 | `GET` | `/fhir/Provenance/:uuid` | `admin/super` | its patient |
+| 109 | `POST` | `/fhir/DiagnosticReport` | answers `405` (`FH7.4`) | — |
+| 110 | `PUT` | `/fhir/DiagnosticReport/:uuid` | answers `405` (`FH7.4`) | — |
+| 111 | `POST` | `/fhir/DocumentReference` | answers `405` (`FH7.4`) | — |
+| 112 | `PUT` | `/fhir/DocumentReference/:uuid` | answers `405` (`FH7.4`) | — |
+| 113 | `POST` | `/fhir/MedicationDispense` | answers `405` (`FH7.4`) | — |
+| 114 | `PUT` | `/fhir/MedicationDispense/:uuid` | answers `405` (`FH7.4`) | — |
+| 115 | `POST` | `/fhir/Procedure` | answers `405` (`FH7.4`) | — |
+| 116 | `PUT` | `/fhir/Procedure/:uuid` | answers `405` (`FH7.4`) | — |
+| 117 | `POST` | `/fhir/Provenance` | answers `405` (`FH7.4`) | — |
+| 118 | `PUT` | `/fhir/Provenance/:uuid` | answers `405` (`FH7.4`) | — |
+| 119 | `GET` | `/fhir/Provenance` | `admin/super` | its patient |
+| 120 | `GET` | `/fhir/Questionnaire` | none | no restriction |
+| 121 | `GET` | `/fhir/Questionnaire/:uuid` | none | no restriction |
+| 122 | `POST` | `/fhir/Questionnaire` | `admin/super` | refused |
+| 123 | `PUT` | `/fhir/Questionnaire/:uuid` | `admin/super` | refused |
+| 124 | `GET` | `/fhir/QuestionnaireResponse` | `patients/med` | its patient |
+| 125 | `GET` | `/fhir/QuestionnaireResponse/:uuid` | `patients/med` | its patient |
+| 126 | `POST` | `/fhir/QuestionnaireResponse` | `patients/med/write,addonly` and `patients/med` | own writes (`FH7.5`) |
+| 127 | `PUT` | `/fhir/QuestionnaireResponse/:uuid` | `patients/med/write` and `patients/med` | own writes (`FH7.5`) |
+| 128 | `GET` | `/fhir/ValueSet` | `admin/super` | ACL applies |
+| 129 | `GET` | `/fhir/ValueSet/:uuid` | `admin/super` | ACL applies |
+| 130 | `GET` | `/fhir/metadata` | none | no restriction |
+| 131 | `GET` | `/fhir/.well-known/smart-configuration` | none | no restriction |
+| 132 | `GET` | `/fhir/OperationDefinition` | none | no restriction |
+| 133 | `GET` | `/fhir/OperationDefinition/:operation` | none | no restriction |
+| 134 | `GET` | `/fhir/$export` | `admin/users` | ACL applies |
+| 135 | `GET` | `/fhir/$bulkdata-status` | `admin/users` | ACL applies |
+| 136 | `DELETE` | `/fhir/$bulkdata-status` | `admin/users/write` | refused |
+
+## Not yet specified
+
+The bearer token and scope rules (`AC4` and `AP6` give those of the standard
+API); search parameters; the content of each resource and its US Core 3.1.0
+profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
+SMART configuration; `$docref` and Bulk Data export; the patient app write
+review; and the Task writes' `If-Match`.
+
+## Evidence
+
+| Requirement | Evidence |
+|---|---|
+| FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.3–FH7.5 | none yet: read from the route file and `FhirGenericRestController`, not built or compared with a running OpenEMR |

@@ -24,7 +24,7 @@ connect to it through its REST and FHIR APIs.
 
 It is a large, long-lived PHP application on MySQL or MariaDB. The release
 this project targets, 8.6.0, has 297 database tables, 100 standard REST
-routes, 127 FHIR R4 routes, and about 35 kinds of encounter form.
+routes, 136 FHIR R4 routes, and about 35 kinds of encounter form.
 
 ## Why port it to Rust
 

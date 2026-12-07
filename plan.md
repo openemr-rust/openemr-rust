@@ -29,7 +29,7 @@ them (`W0.3`).
 | Tables | 297 `CREATE TABLE` statements, all InnoDB (295 at first; corrected 2026-12-05, audit `W-05`) | `sql/database.sql` (15,887 lines) |
 | Schema upgrades | 41 `*_upgrade.sql` files, from 2.6.0 through 8.6.0 | `sql/` |
 | Standard REST routes | 100 (95 at first; corrected 2026-12-06, audit `W-07`) | `apis/routes/_rest_routes_standard.inc.php` |
-| FHIR R4 routes | 127 (US Core 3.1.0 profile set, plus SMART on FHIR) | `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` |
+| FHIR R4 routes | 136 (127 at first; corrected 2026-12-07, audit `W-11`) (US Core 3.1.0 profile set, plus SMART on FHIR) | `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` |
 | FHIR resource controllers | 36 | `src/RestControllers/FHIR/` |
 | Patient-portal routes | 5 | `apis/routes/_rest_routes_portal.inc.php` |
 | Encounter forms | 35 directories, including the data-driven LBF | `interface/forms/` |
@@ -218,7 +218,7 @@ summarized here; the tasks are in `tasks.md`.
 | **1. Schema and import** | PostgreSQL schema for the core clinical tables, `openemr-migrate` and its verifier | The `example_patient_data.sql` fixture and a de-identified real database import and verify with zero discrepancies |
 | **2. Identity and access** | Login, MFA (TOTP, U2F/WebAuthn), password verification, the ACL model, sessions, audit log | Every migrated user has the same permissions on every ACO as in PHP OpenEMR |
 | **3. Standard API** | The 100 standard routes, response for response | A golden-response suite recorded against PHP OpenEMR 8.6.0 passes against Rust |
-| **4. FHIR and SMART** | The 127 FHIR routes, US Core 3.1.0 profiles (plan for US Core 6.1/7.0 under USCDI v3), SMART App Launch, Bulk Data export | Inferno (ONC g(10)) test kit passes; FHIR validator clean on every resource returned |
+| **4. FHIR and SMART** | The 136 FHIR routes, US Core 3.1.0 profiles (plan for US Core 6.1/7.0 under USCDI v3), SMART App Launch, Bulk Data export | Inferno (ONC g(10)) test kit passes; FHIR validator clean on every resource returned |
 | **5. Clinical UI (SvelteKit 3 + Svelte 5 + Lily)** | Patient demographics, encounters, issues (problems, allergies, medications), vitals, SOAP, LBF, documents, calendar, messages | Clinician walkthroughs scripted with Playwright |
 | **6. Billing** | Fee sheet, code systems, claims, X12 837P/837I, 835 ERA posting, 270/271 eligibility, statements, UB-04 and CMS-1500 PDFs | X12 output byte-identical to PHP OpenEMR for the fixture set |
 | **7. Interoperability and quality** | C-CDA import and export, QRDA I and III, CQM, CDR, AMC, HL7 v2 lab orders and results, Direct | ONC tools (C-CDA validator, Cypress) pass |
