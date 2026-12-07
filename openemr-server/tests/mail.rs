@@ -14,6 +14,10 @@ use tokio::net::TcpListener;
 
 const SENDER: &str = "ac65-sender@example.test";
 
+/// The live tests share the queue and the mail settings, so they take turns
+/// (CI runs the tests of one file in parallel).
+static QUEUE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 const CLEANUP: &str = "
 DELETE FROM email_queue WHERE sender = 'ac65-sender@example.test';
 DELETE FROM globals WHERE gl_name IN ('EMAIL_METHOD', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'SMTP_AUTH_METHOD');
@@ -166,6 +170,7 @@ async fn state(pool: &sqlx::PgPool, id: i64) -> (i16, i16, Option<String>) {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn the_queue_is_sent_and_stops_at_a_failure() {
+    let _turn = QUEUE.lock().await;
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let pool = sqlx::PgPool::connect(&url).await.expect("connect");
     sqlx::raw_sql(CLEANUP)
@@ -274,6 +279,7 @@ async fn the_queue_is_sent_and_stops_at_a_failure() {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn the_loop_obeys_the_service_row() {
+    let _turn = QUEUE.lock().await;
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let pool = sqlx::PgPool::connect(&url).await.expect("connect");
     openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
