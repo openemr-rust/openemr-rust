@@ -1,6 +1,6 @@
 # AI statement
 
-**Effective 2026-12-06.**
+**Effective 2026-12-07.**
 
 ## Scope
 
@@ -23,7 +23,8 @@ Terms from the W3C AI Content Disclosure vocabulary: **none**,
 | Specification text in `spec/` | ai-generated |
 | Documentation, including this file | ai-generated |
 | Decisions recorded as the maintainer's (`tasks.md` "Decide …", `W-06`) | none |
-| Merging, committing, pushing, publishing | none: done only when the maintainer asks |
+| Committing and pushing to a development branch | ai-generated, under the maintainer's standing permission (2026-12-07), without review before each push |
+| Merging, publishing | none: done only when the maintainer asks |
 
 No row is **autonomous**.
 
