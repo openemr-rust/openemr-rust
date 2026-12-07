@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "form_id": 9801,
+        "title": "LBTref",
+        "groupname": "Default",
+        "authorized": 1,
+        "body": "Only the body",
+        "refer_date": "2025-03-04",
+        "refer_diag": "ICD10:Z00.00",
+        "refer_from": "9602",
+        "refer_to": "9603",
+        "refer_risk_level": "medium",
+        "refer_vitals": "1",
+        "refer_authorization": "AUTH-2",
+        "refer_visits": "3",
+        "refer_validFrom": "2025-03-04",
+        "refer_validThrough": "2025-04-04"
+      }
+    ],
+    "links": []
+  }
+}

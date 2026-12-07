@@ -10,8 +10,9 @@ use axum::extract::{Extension, Path, State};
 
 use crate::{
     api_appointments, api_conditions, api_documents, api_drugs, api_employers, api_encounters,
-    api_immunizations, api_insurance_companies, api_insurance_policies, api_issues, api_patients,
-    api_prescriptions, api_procedures, api_records, api_reopen, api_soap, api_vitals,
+    api_immunizations, api_insurance_companies, api_insurance_policies, api_issues, api_notes,
+    api_patients, api_prescriptions, api_procedures, api_records, api_reopen, api_services,
+    api_soap, api_vitals,
 };
 use axa::middleware::body_limit;
 use axum::http::{Method, StatusCode, header};
@@ -404,6 +405,7 @@ async fn dispatch(
                 .get(header::CONTENT_TYPE)
                 .and_then(|v| v.to_str().ok()),
             site_keys: keys.site(),
+            pool: &ctx.db,
         };
         route(&mut conn, &caller, &call).await
     }
@@ -560,6 +562,9 @@ async fn answer(
         p if p.starts_with("/api/drug") => drug_answer(conn, call, params).await,
         p if p.contains("/document") => document_answer(conn, call, params).await,
         p if p.ends_with("/employer") => employer_answer(conn, call, params).await,
+        p if p.contains("/message") || p.contains("/transaction") => {
+            note_answer(conn, call, pattern, params).await
+        }
         p if p.contains("/insurance") && p.starts_with("/api/patient/") => {
             policy_answer(conn, call, pattern, params).await
         }
@@ -568,6 +573,9 @@ async fn answer(
         }
         p if p.starts_with("/api/prescription") => prescription_answer(conn, call, params).await,
         p if p.starts_with("/api/procedure") => procedure_answer(conn, call, params).await,
+        p if p.starts_with("/api/background_service") => {
+            service_answer(conn, call, pattern, params).await
+        }
         _ => Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
 }
@@ -823,6 +831,60 @@ async fn policy_answer(
     }
 }
 
+/// The answer of a background service route (`AP6.119`–`AP6.122`), as
+/// [`answer`].
+async fn service_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    use api_services as services;
+    let answered = match (call.method.as_str(), params) {
+        ("POST", [name]) => services::run(conn, call.pool, call.site_keys, name, call.body).await,
+        ("POST", _) => services::run_due(call.pool, call.site_keys).await,
+        _ if pattern.ends_with("/:name") => services::one(conn, params[0]).await,
+        _ => services::list(conn).await,
+    };
+    answered.map_err(|_| server_error())
+}
+
+/// The answer of a message or transaction route (`AP6.113`–`AP6.117`), as
+/// [`answer`].
+async fn note_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    use api_notes as notes;
+    if pattern.contains("/message") {
+        return match (call.method.as_str(), params) {
+            ("POST", [pid]) => notes::add_message(conn, pid, call.body).await,
+            ("PUT", [pid, mid]) => notes::change_message(conn, pid, mid, call.body).await,
+            ("DELETE", [pid, mid]) => notes::delete_message(conn, pid, mid).await,
+            _ => Ok(failure(StatusCode::NOT_FOUND, "Route not found", 0)),
+        };
+    }
+    if call.method == Method::PUT {
+        return notes::change_transaction(conn, params[0], call.body).await;
+    }
+    let db = |_| server_error();
+    let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+    let path = format!("/apis/{}{}", call.site, call.path);
+    let links = notes::Links {
+        site_address: &site_address,
+        site: call.site,
+        path: &path,
+        query: call.query,
+    };
+    if call.method == Method::POST {
+        notes::add_transaction(conn, (params[0], call.username), call.body, &links).await
+    } else {
+        notes::transactions(conn, params[0], &links).await
+    }
+}
+
 /// The answer of an immunization route (`AP6.77`, `AP6.78`), as [`answer`].
 async fn immunization_answer(
     conn: &mut PgConnection,
@@ -1045,6 +1107,8 @@ struct Call<'a> {
     content_type: Option<&'a str>,
     /// The site's keys and directory.
     site_keys: &'a SiteKeys,
+    /// The database pool, for work that outlives the request.
+    pool: &'a sqlx::PgPool,
 }
 
 /// The token's user and scopes, once the bearer check passes.

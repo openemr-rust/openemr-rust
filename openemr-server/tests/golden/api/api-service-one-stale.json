@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "name": "synthetic_stale",
+    "title": "Synthetic stale",
+    "active": true,
+    "running": false,
+    "execute_interval": 5,
+    "next_run": "2086-01-01 00:00:00"
+  }
+}

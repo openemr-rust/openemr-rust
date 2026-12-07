@@ -6900,5 +6900,680 @@
     "method": "GET",
     "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009793/$reopen-charges",
     "auth": "staff"
+  },
+  {
+    "name": "api-message-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/message",
+    "auth": "staff",
+    "json": {}
+  },
+  {
+    "name": "api-message-post-short",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/message",
+    "auth": "staff",
+    "json": {
+      "body": "a",
+      "to": "",
+      "from": "a",
+      "groupname": "a",
+      "title": "a",
+      "message_status": "this status is far too long"
+    }
+  },
+  {
+    "name": "api-message-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/message",
+    "auth": "staff",
+    "json": {
+      "body": "Synthetic body",
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": "Note",
+      "message_status": "New"
+    }
+  },
+  {
+    "name": "api-message-post-numbers",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/message",
+    "auth": "staff",
+    "json": {
+      "body": 12345,
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": 99,
+      "message_status": "New"
+    }
+  },
+  {
+    "name": "api-message-post-pid-text",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801x/message",
+    "auth": "staff",
+    "json": {
+      "body": "Synthetic body",
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": "Note",
+      "message_status": "New"
+    }
+  },
+  {
+    "name": "api-message-post-pid-word",
+    "method": "POST",
+    "path": "/apis/default/api/patient/abc/message",
+    "auth": "staff",
+    "json": {
+      "body": "Synthetic body",
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": "Note",
+      "message_status": "New"
+    }
+  },
+  {
+    "name": "api-message-post-unknown-pid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/999999/message",
+    "auth": "staff",
+    "json": {
+      "body": "Synthetic body",
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": "Note",
+      "message_status": "New"
+    }
+  },
+  {
+    "name": "api-message-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/message/9801",
+    "auth": "staff",
+    "json": {
+      "body": "Added",
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": "Changed",
+      "message_status": "Done"
+    }
+  },
+  {
+    "name": "api-message-put-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/message/9801",
+    "auth": "staff",
+    "json": {}
+  },
+  {
+    "name": "api-message-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/message/9802",
+    "auth": "staff",
+    "json": {
+      "body": "Synthetic body",
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": "Note",
+      "message_status": "New"
+    }
+  },
+  {
+    "name": "api-message-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/message/999999",
+    "auth": "staff",
+    "json": {
+      "body": "Synthetic body",
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": "Note",
+      "message_status": "New"
+    }
+  },
+  {
+    "name": "api-message-put-mid-text",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/message/9801x",
+    "auth": "staff",
+    "json": {
+      "body": "Synthetic body",
+      "to": "gold_prac",
+      "from": "gold_prac",
+      "groupname": "Default",
+      "title": "Note",
+      "message_status": "New"
+    }
+  },
+  {
+    "name": "api-message-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/message/9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-message-delete-again",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/message/9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-message-delete-other-patient",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/message/9802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-message-delete-mid-text",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/message/abc",
+    "auth": "staff"
+  },
+  {
+    "name": "api-transaction-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/transaction",
+    "auth": "staff",
+    "unordered": [
+      "/data/0"
+    ]
+  },
+  {
+    "name": "api-transaction-list-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9805/transaction",
+    "auth": "staff"
+  },
+  {
+    "name": "api-transaction-list-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/999999/transaction",
+    "auth": "staff"
+  },
+  {
+    "name": "api-transaction-list-pid-text",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803x/transaction",
+    "auth": "staff",
+    "unordered": [
+      "/data/0"
+    ]
+  },
+  {
+    "name": "api-transaction-post-no-type",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/transaction",
+    "auth": "staff",
+    "json": {
+      "groupname": "Default"
+    }
+  },
+  {
+    "name": "api-transaction-post-empty-type",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/transaction",
+    "auth": "staff",
+    "json": {
+      "type": "",
+      "referralDate": "2025-03-04",
+      "body": "Please see this patient",
+      "groupname": "Default",
+      "referByNpi": "1888888881",
+      "referToNpi": "1999999992",
+      "referDiagnosis": "ICD10:Z00.00",
+      "riskLevel": "HIGH",
+      "includeVitals": "1",
+      "authorization": "AUTH-2",
+      "visits": "3",
+      "validFrom": "2025-03-04",
+      "validThrough": "2025-04-04"
+    }
+  },
+  {
+    "name": "api-transaction-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9804/transaction",
+    "auth": "staff",
+    "json": {
+      "type": "LBTref",
+      "referralDate": "2025-03-04",
+      "body": "Please see this patient",
+      "groupname": "Default",
+      "referByNpi": "1888888881",
+      "referToNpi": "1999999992",
+      "referDiagnosis": "ICD10:Z00.00",
+      "riskLevel": "HIGH",
+      "includeVitals": "1",
+      "authorization": "AUTH-2",
+      "visits": "3",
+      "validFrom": "2025-03-04",
+      "validThrough": "2025-04-04"
+    }
+  },
+  {
+    "name": "api-transaction-post-unknown-npi",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9804/transaction",
+    "auth": "staff",
+    "json": {
+      "type": "LBTref",
+      "referralDate": "2025-03-04",
+      "body": "Unknown people",
+      "groupname": "Default",
+      "referByNpi": "0000000000",
+      "referToNpi": "1111111111",
+      "referDiagnosis": "ICD10:Z00.00",
+      "riskLevel": "HIGH",
+      "includeVitals": "1",
+      "authorization": "AUTH-2",
+      "visits": "3",
+      "validFrom": "2025-03-04",
+      "validThrough": "2025-04-04"
+    }
+  },
+  {
+    "name": "api-transaction-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9804/transaction",
+    "auth": "staff",
+    "json": {
+      "type": "LBTptreq",
+      "groupname": "Default",
+      "body": "A request"
+    }
+  },
+  {
+    "name": "api-transaction-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9804/transaction",
+    "auth": "staff",
+    "unordered": [
+      "/data/0"
+    ]
+  },
+  {
+    "name": "api-transaction-put",
+    "method": "PUT",
+    "path": "/apis/default/api/transaction/9801",
+    "auth": "staff",
+    "json": {
+      "type": "LBTref",
+      "referralDate": "2025-03-04",
+      "body": "Updated referral",
+      "groupname": "Default",
+      "referByNpi": "1999999992",
+      "referToNpi": "1888888881",
+      "referDiagnosis": "ICD10:Z00.00",
+      "riskLevel": "Medium",
+      "includeVitals": "1",
+      "authorization": "AUTH-2",
+      "visits": "3",
+      "validFrom": "2025-03-04",
+      "validThrough": "2025-04-04"
+    }
+  },
+  {
+    "name": "api-transaction-put-partial",
+    "method": "PUT",
+    "path": "/apis/default/api/transaction/9801",
+    "auth": "staff",
+    "json": {
+      "body": "Only the body",
+      "visits": "0"
+    }
+  },
+  {
+    "name": "api-transaction-put-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/transaction/9801",
+    "auth": "staff",
+    "json": {}
+  },
+  {
+    "name": "api-transaction-put-bare",
+    "method": "PUT",
+    "path": "/apis/default/api/transaction/9803",
+    "auth": "staff",
+    "json": {
+      "body": "No rows to change"
+    }
+  },
+  {
+    "name": "api-transaction-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/api/transaction/999999",
+    "auth": "staff",
+    "json": {
+      "type": "LBTref",
+      "referralDate": "2025-03-04",
+      "body": "Please see this patient",
+      "groupname": "Default",
+      "referByNpi": "1888888881",
+      "referToNpi": "1999999992",
+      "referDiagnosis": "ICD10:Z00.00",
+      "riskLevel": "HIGH",
+      "includeVitals": "1",
+      "authorization": "AUTH-2",
+      "visits": "3",
+      "validFrom": "2025-03-04",
+      "validThrough": "2025-04-04"
+    }
+  },
+  {
+    "name": "api-transaction-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/transaction",
+    "auth": "staff",
+    "unordered": [
+      "/data/0"
+    ]
+  },
+  {
+    "name": "api-transaction-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/transaction",
+    "auth": "staff",
+    "json": {
+      "type": "LBTref",
+      "referralDate": "soon",
+      "body": "a",
+      "groupname": "Default",
+      "referByNpi": "1888888881",
+      "referToNpi": "1999999992",
+      "referDiagnosis": "ICD10:Z00.00",
+      "riskLevel": "HIGH",
+      "includeVitals": "1",
+      "authorization": "AUTH-2",
+      "visits": "3",
+      "validFrom": "2025-03-04",
+      "validThrough": "2025-04-04"
+    }
+  },
+  {
+    "name": "api-transaction-after-invalid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/transaction",
+    "auth": "staff",
+    "unordered": [
+      "/data/0"
+    ]
+  },
+  {
+    "name": "api-transaction-post-missing",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/transaction",
+    "auth": "staff",
+    "json": {
+      "type": "LBTref"
+    }
+  },
+  {
+    "name": "api-transaction-post-pid-text",
+    "method": "POST",
+    "path": "/apis/default/api/patient/abc/transaction",
+    "auth": "staff",
+    "json": {
+      "type": "LBTref",
+      "referralDate": "2025-03-04",
+      "body": "Please see this patient",
+      "groupname": "Default",
+      "referByNpi": "1888888881",
+      "referToNpi": "1999999992",
+      "referDiagnosis": "ICD10:Z00.00",
+      "riskLevel": "HIGH",
+      "includeVitals": "1",
+      "authorization": "AUTH-2",
+      "visits": "3",
+      "validFrom": "2025-03-04",
+      "validThrough": "2025-04-04"
+    }
+  },
+  {
+    "name": "api-service-list",
+    "method": "GET",
+    "path": "/apis/default/api/background_service",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-one",
+    "method": "GET",
+    "path": "/apis/default/api/background_service/Email_Service",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-one-case",
+    "method": "GET",
+    "path": "/apis/default/api/background_service/email_service",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-one-busy",
+    "method": "GET",
+    "path": "/apis/default/api/background_service/synthetic_busy",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-one-stale",
+    "method": "GET",
+    "path": "/apis/default/api/background_service/synthetic_stale",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/background_service/synthetic_none",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-unknown",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_none/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-off",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_off/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-off-force",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_off/$run",
+    "auth": "staff",
+    "json": {
+      "force": true
+    }
+  },
+  {
+    "name": "api-service-run-manual",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_manual/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-manual-force",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_manual/$run",
+    "auth": "staff",
+    "json": {
+      "force": true
+    }
+  },
+  {
+    "name": "api-service-run-later",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_later/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-later-force-text",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_later/$run",
+    "auth": "staff",
+    "json": {
+      "force": "true"
+    }
+  },
+  {
+    "name": "api-service-run-later-scalar",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_later/$run",
+    "auth": "staff",
+    "raw_json": "true"
+  },
+  {
+    "name": "api-service-run-bad-json",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_later/$run",
+    "auth": "staff",
+    "raw_json": "{"
+  },
+  {
+    "name": "api-service-run-later-force",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_later/$run",
+    "auth": "staff",
+    "json": {
+      "force": true
+    }
+  },
+  {
+    "name": "api-service-run-busy",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_busy/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-busy-force",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_busy/$run",
+    "auth": "staff",
+    "json": {
+      "force": true
+    }
+  },
+  {
+    "name": "api-service-run-stale",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_stale/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-broken",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_broken/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-broken-again",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/synthetic_broken/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-email",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/EMAIL_SERVICE/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-run-email-again",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/Email_Service/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-service-one-after-run",
+    "method": "GET",
+    "path": "/apis/default/api/background_service/Email_Service",
+    "auth": "staff",
+    "varies": [
+      "/next_run"
+    ]
+  },
+  {
+    "name": "api-service-run-due",
+    "method": "POST",
+    "path": "/apis/default/api/background_service/$run",
+    "auth": "staff"
+  },
+  {
+    "name": "api-surgery-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/surgery/9813",
+    "auth": "staff",
+    "json": {
+      "title": "Appendix removed",
+      "begdate": "2000-05-06 00:00:00"
+    }
+  },
+  {
+    "name": "api-surgery-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/surgery",
+    "auth": "staff",
+    "varies": [
+      "/*/uuid",
+      "/*/date",
+      "/*/modifydate"
+    ]
+  },
+  {
+    "name": "api-surgery-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/surgery/9813",
+    "auth": "staff"
+  },
+  {
+    "name": "api-surgery-after-delete",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/surgery",
+    "auth": "staff",
+    "varies": [
+      "/*/uuid",
+      "/*/date",
+      "/*/modifydate"
+    ]
+  },
+  {
+    "name": "api-dental-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/dental_issue",
+    "auth": "staff",
+    "json": {
+      "title": "Chipped tooth",
+      "begdate": "2020-01-01 00:00:00"
+    }
+  },
+  {
+    "name": "api-dental-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9802/dental_issue/9815",
+    "auth": "staff",
+    "json": {
+      "title": "Crown replaced"
+    }
+  },
+  {
+    "name": "api-dental-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/dental_issue",
+    "auth": "staff",
+    "varies": [
+      "/*/uuid",
+      "/*/date",
+      "/*/modifydate"
+    ]
   }
 ]

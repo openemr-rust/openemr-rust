@@ -1,0 +1,85 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, title, active <> 0 AS \"active!\",\n                  COALESCE(lock_expires_at > LOCALTIMESTAMP, false) AS \"running!\",\n                  execute_interval,\n                  to_char(next_run, 'YYYY-MM-DD HH24:MI:SS') AS \"next_run!\", function\n           FROM background_services\n           WHERE $1::text IS NULL OR lower(name) = lower($1)\n           ORDER BY sort_order, name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "background_services",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "background_services",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "active!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "running!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "execute_interval",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "background_services",
+            "name": "execute_interval"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "next_run!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "function",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "background_services",
+            "name": "function"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "5ed68ae48b0533d308f5edf6fc8923ab3838c50ab9c94616d338c4da7da3aab8"
+}

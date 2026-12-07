@@ -49,6 +49,8 @@ ALTER TABLE lists AUTO_INCREMENT = 1;
 ALTER TABLE openemr_postcalendar_events AUTO_INCREMENT = 1;
 ALTER TABLE prescriptions AUTO_INCREMENT = 1;
 ALTER TABLE insurance_data AUTO_INCREMENT = 1;
+ALTER TABLE pnotes AUTO_INCREMENT = 1;
+ALTER TABLE transactions AUTO_INCREMENT = 1;
 UPDATE contact_address SET `use` = 'home' WHERE id IN (9802, 9803, 9804);
 SQL
 # The documents' files (golden/fixtures.sql), unencrypted; 9804 has none.

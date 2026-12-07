@@ -219,5 +219,92 @@
       "spec": "AP6.108",
       "reason": "another patient's policy is not changed"
     }
+  ],
+  "api-message-post-pid-text": [
+    {
+      "part": "status",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    }
+  ],
+  "api-message-post-pid-word": [
+    {
+      "part": "status",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    }
+  ],
+  "api-message-post-unknown-pid": [
+    {
+      "part": "status",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    }
+  ],
+  "api-transaction-post-pid-text": [
+    {
+      "part": "status",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient"
+    }
+  ],
+  "api-transaction-after-invalid": [
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "a refused transaction is not stored"
+    }
+  ],
+  "api-transaction-post-missing": [
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "the missing members are named; OpenEMR sends its SQL and file names"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "the missing members are named; OpenEMR sends its SQL and file names"
+    }
   ]
 }

@@ -512,7 +512,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       its spec reference) or on a documented one that no longer differs.
       Next: cases for the standard API as its routes land, and for flows
       that need a registered client (codes, refresh, assertions).
-- [ ] **Standard API, 100 routes** (XL). Patient, encounter, vitals, SOAP,
+- [~] **Standard API, 100 routes** (XL). Patient, encounter, vitals, SOAP,
       medical problem, allergy, medication, surgery, dental issue,
       appointment, immunization, prescription, procedure, drug, facility,
       practitioner, user, insurance, insurance company, list, document,
@@ -542,7 +542,14 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       unit and 44 golden cases. The patient insurance policies (`AP6.102`–
       `AP6.108`), 2026-12-07: 72 golden cases. The charge reopening
       (`AP6.109`–`AP6.112`), 2026-12-07: unit, live, and 26 golden cases.
-      Next: message (`AP6.9` 81, 85, 86). Owed: CouchDB document
+      Patient messages and transactions (`AP6.113`–`AP6.118`), 2026-12-07:
+      live and 36 golden cases. The background services (`AP6.119`–
+      `AP6.123`), 2026-12-07: unit, live, and 25 golden cases. All 100
+      routes are served, each with a golden case. Next: the `api_log` row of
+      each request (`AU5.6`).
+      Owed: the work of the `phimail`, `MedEx`, `X12_SFTP`,
+      `X12_SFTP_Receive` and `UUID_Service` services, and an email loop that
+      obeys `Email_Service`'s row (`AP6.123`); the FHIR Task of a referral (`AP6.118`); CouchDB document
       storage; the importer's verifier digesting encrypted files
       (`MG3.14`); document thumbnails; one content type for an empty `404`
       (some routes send `application/json` for `W0.42`, others OpenEMR's

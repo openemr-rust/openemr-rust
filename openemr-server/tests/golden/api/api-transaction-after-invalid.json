@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      [
+        {
+          "form_id": 9807,
+          "title": "LBTref",
+          "groupname": "Default",
+          "authorized": 1,
+          "body": "a",
+          "refer_date": "soon",
+          "refer_diag": "ICD10:Z00.00",
+          "refer_from": "9603",
+          "refer_to": "9602",
+          "refer_risk_level": "high",
+          "refer_vitals": "1",
+          "refer_authorization": "AUTH-2",
+          "refer_visits": "3",
+          "refer_validFrom": "2025-03-04",
+          "refer_validThrough": "2025-04-04"
+        }
+      ]
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/patient/9802/transaction?site=default&_offset=0&_count=0"
+    }
+  }
+}

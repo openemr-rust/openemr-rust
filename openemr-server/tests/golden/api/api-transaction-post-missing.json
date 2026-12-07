@@ -1,0 +1,10 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "text/html;charset=utf-8"
+  },
+  "body": {
+    "text": "<h2><font color='red'>Query Error</font></h2><p><font color='red'>ERROR:</font> insert failed: \n            INSERT INTO transactions SET\n                date=NOW(),\n                title=?,\n                pid=?,\n                groupname=?,\n                authorized=1,\n                user=?\n        </p><p>Error: <font color='red'>Column 'groupname' cannot be null</font></p><br />/var/www/localhost/htdocs/openemr/src/Services/PatientTransactionService.php at 191:sqlInsert<br />/var/www/localhost/htdocs/openemr/src/Services/PatientTransactionService.php at 141:insertTransaction(string, array)<br />/var/www/localhost/htdocs/openemr/src/Common/Database/QueryUtils.php at 477:{closure:OpenEMR\\Services\\PatientTransactionService::insert():140}()<br />/var/www/localhost/htdocs/openemr/src/Services/PatientTransactionService.php at 140:inTransaction(Closure)<br />/var/www/localhost/htdocs/openemr/src/RestControllers/TransactionRestController.php at 120:insert(string, array)<br />/var/www/localhost/htdocs/openemr/apis/routes/_rest_routes_standard.inc.php at 617:CreateTransaction(string, array)<br />/var/www/localhost/htdocs/openemr/src/Common/Http/HttpRestRouteHandler.php at 94:{closure:/var/www/localhost/htdocs/openemr/apis/routes/_rest_routes_standard.inc.php:614}(string, OpenEMR\\Common\\Http\\HttpRestRequest, OpenEMR\\Core\\OEGlobalsBag)<br />/var/www/localhost/htdocs/openemr/vendor/symfony/http-kernel/HttpKernel.php at 195:{closure:OpenEMR\\Common\\Http\\HttpRestRouteHandler::dispatch():94}()<br />/var/www/localhost/htdocs/openemr/vendor/symfony/http-kernel/HttpKernel.php at 77:handleRaw(OpenEMR\\Common\\Http\\HttpRestRequest, int)<br />/var/www/localhost/htdocs/openemr/src/RestControllers/ApiApplication.php at 121:handle(OpenEMR\\Common\\Http\\HttpRestRequest)<br />/var/www/localhost/htdocs/openemr/apis/dispatch.php at 38:run(OpenEMR\\Common\\Http\\HttpRestRequest)"
+  }
+}

@@ -90,7 +90,8 @@ VALUES
   (9811, '2025-02-01 10:00:00', 'medication', 'Metformin', '2019-01-01 00:00:00', NULL, 'RXCUI:860975', 1, 'Daily', 9801, '2025-02-01 10:05:00'),
   (9812, '2025-02-02 10:00:00', 'medication', 'Lisinopril', NULL, '2021-01-01 08:30:00', '', 0, NULL, 9801, '2025-02-02 10:05:00'),
   (9813, '2025-02-03 10:00:00', 'surgery', 'Appendectomy', '2000-05-05 00:00:00', NULL, NULL, 1, NULL, 9801, '2025-02-03 10:05:00'),
-  (9814, '2025-02-04 10:00:00', 'dental', 'Cavity', NULL, NULL, '', 1, NULL, 9803, '2025-02-04 10:05:00');
+  (9814, '2025-02-04 10:00:00', 'dental', 'Cavity', NULL, NULL, '', 1, NULL, 9803, '2025-02-04 10:05:00'),
+  (9815, '2025-02-05 10:00:00', 'dental', 'Crown', NULL, NULL, '', 1, NULL, 9802, '2025-02-05 10:05:00');
 INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES (9801, 9801, 9801, 98011, 0), (9802, 9801, 9801, 98012, 1), (9803, 9801, 9811, 98012, 0);
 DELETE FROM immunizations WHERE id BETWEEN 9801 AND 9899;
 DELETE FROM codes WHERE id BETWEEN 9801 AND 9809;
@@ -257,3 +258,49 @@ VALUES
   (9805, 98051, 1, '99213', 1, '2025-07-20 00:00:00', 1, 1, 20.00, 5.00, '2025-07-20 00:00:00', '', '', NULL),
   (9805, 98051, 2, '99213', 1, '2025-07-20 00:00:00', 1, 1, 50.00, 0.00, '2025-07-20 00:00:00', '', '', '2025-07-21 00:00:00'),
   (9805, 98053, 1, '99213', 1, '2025-07-20 00:00:00', 1, 1, 40.00, 0.00, '2025-07-20 00:00:00', '', '', NULL);
+-- Patient messages and transactions.
+DELETE FROM pnotes WHERE id > 9800 OR pid BETWEEN 9801 AND 9809;
+INSERT INTO pnotes (id, date, body, pid, groupname, activity, authorized, title, assigned_to, deleted, message_status)
+VALUES
+  (9801, '2025-01-02 03:04:05', 'Synthetic note', 9801, 'Default', 1, 1, 'Note', 'gold_prac', 0, 'New'),
+  (9802, '2025-01-02 03:04:05', 'Synthetic other note', 9802, 'Default', 1, 1, 'Note', 'gold_prac', 0, 'New');
+DELETE FROM lbt_data WHERE form_id IN (SELECT id FROM transactions WHERE id > 9800 OR pid BETWEEN 9801 AND 9809);
+DELETE FROM transactions WHERE id > 9800 OR pid BETWEEN 9801 AND 9809;
+INSERT INTO transactions (id, date, title, pid, groupname, authorized)
+VALUES
+  (9801, '2025-01-02 03:04:05', 'LBTref', 9803, 'Default', 1),
+  (9802, '2025-01-03 03:04:05', 'LBTptreq', 9803, 'Default', 0),
+  (9803, '2025-01-04 03:04:05', 'Bare', 9803, 'Default', 1);
+INSERT INTO lbt_data (form_id, field_id, field_value)
+VALUES
+  (9801, 'body', 'Synthetic referral'),
+  (9801, 'refer_date', '2025-01-02'),
+  (9801, 'refer_diag', 'ICD10:Z00.00'),
+  (9801, 'refer_from', '9601'),
+  (9801, 'refer_to', '9602'),
+  (9801, 'refer_risk_level', 'low'),
+  (9801, 'refer_vitals', '1'),
+  (9801, 'refer_authorization', 'AUTH-1'),
+  (9801, 'refer_visits', '2'),
+  (9801, 'refer_validFrom', '2025-01-02'),
+  (9801, 'refer_validThrough', '2025-02-02'),
+  (9801, 'reply_date', '2025-01-09'),
+  (9802, 'body', 'Synthetic request');
+-- Background services: the seeded ones put in a fixed order and, except
+-- the email one, not due; and synthetic ones in each state.
+DELETE FROM background_services WHERE name LIKE 'synthetic%';
+UPDATE background_services SET running = 0, lock_expires_at = NULL, next_run = '2086-01-01 00:00:00';
+UPDATE background_services SET sort_order = 101 WHERE name = 'phimail';
+UPDATE background_services SET sort_order = 102 WHERE name = 'MedEx';
+UPDATE background_services SET sort_order = 103 WHERE name = 'X12_SFTP';
+UPDATE background_services SET sort_order = 104 WHERE name = 'X12_SFTP_Receive';
+UPDATE background_services SET sort_order = 105 WHERE name = 'UUID_Service';
+UPDATE background_services SET sort_order = 106, next_run = '2001-01-01 00:00:00' WHERE name = 'Email_Service';
+INSERT INTO background_services (name, title, active, running, next_run, execute_interval, function, sort_order, lock_expires_at)
+VALUES
+  ('synthetic_broken', 'Synthetic broken', 1, 0, '2001-01-01 00:00:00', 5, 'synthetic_no_function', 201, NULL),
+  ('synthetic_off', 'Synthetic off', 0, 0, '2001-01-01 00:00:00', 5, 'synthetic_no_function', 202, NULL),
+  ('synthetic_manual', 'Synthetic manual', 1, 0, '2001-01-01 00:00:00', 0, 'synthetic_no_function', 203, NULL),
+  ('synthetic_later', 'Synthetic later', 1, 0, '2086-01-01 00:00:00', 5, 'synthetic_no_function', 204, NULL),
+  ('synthetic_busy', 'Synthetic busy', 1, 1, '2001-01-01 00:00:00', 5, 'synthetic_no_function', 205, '2086-01-01 00:00:00'),
+  ('synthetic_stale', 'Synthetic stale', 1, 1, '2086-01-01 00:00:00', 5, 'synthetic_no_function', 206, '2001-01-01 00:00:00');

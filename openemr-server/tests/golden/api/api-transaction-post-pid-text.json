@@ -1,0 +1,20 @@
+{
+  "status": 201,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": 9808,
+        "form_id": 9808
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/patient/abc/transaction?site=default&_offset=0&_count=0"
+    }
+  }
+}

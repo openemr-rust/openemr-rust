@@ -114,10 +114,9 @@ the request.". The checks run in the order written.
   is exactly their username. Without one, `401` with an empty message,
   code `0`.
 - **AP6.21** A method and path that match no route of `AP6.9` are `404`
-  "Route not found", code `0`. **Interim:** a route of `AP6.9` not yet
-  implemented is `501` "Not implemented", code `0`, after its scope
-  (`AP6.26`) and ACL (`AP6.27`) checks pass; implemented so far:
-  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.112`.
+  "Route not found", code `0`. Every route of `AP6.9` is served, after its
+  scope (`AP6.26`) and ACL (`AP6.27`) checks pass. Amended 2026-12-07: the
+  interim `501` for a route not yet implemented is gone.
 
 ## Resource scopes and ACL
 
@@ -1265,6 +1264,93 @@ such patient.
   `last_stmt_date` null. It answers `{"reopened": [...]}`, those done, in
   the order asked.
 
+## Patient messages
+
+From `MessageRestController` and `MessageService`; a message is a `pnotes`
+row. In these and the transaction routes, an id in the path that is not
+all digits is read as MySQL reads text compared with a number (`9801x` is
+`9801`), except where a new row would be filed (`AP6.118`).
+
+- **AP6.113** `POST /api/patient/:pid/message` and `PUT .../message/:mid`
+  need `body` (2 to 65535 bytes), `to`, `from`, `groupname` and `title`
+  (2 to 255) and `message_status` (2 to 20), else `400` with the
+  validator's messages alone. A **line** is a newline, the local time
+  `Y-m-d H:i`, ` (<from> to <to>) ` and the body.
+- **AP6.114** `POST` stores an active, authorized message of the patient
+  whose body is the line, `user` `from`, `assigned_to` `to`, and answers
+  `201` `{"mid": <id>}`. `PUT` adds the line to the patient's message
+  `mid` and replaces the rest, and answers `200` `{"mid": "<as given>"}`;
+  `DELETE` marks it deleted and answers `200` `true`. `PUT` and `DELETE`
+  answer so when the patient has no such message, changing nothing.
+
+## Patient transactions
+
+From `TransactionRestController` and `PatientTransactionService`; a
+transaction is a `transactions` row, its fields rows of `lbt_data`. A
+**row** here is `form_id`, `title`, `groupname`, `authorized`, and `body`,
+`refer_date`, `refer_diag`, `refer_from`, `refer_to`, `refer_risk_level`,
+`refer_vitals`, `refer_authorization`, `refer_visits`,
+`refer_validFrom` and `refer_validThrough`, each the field's value or
+empty; one for each `form_id`, group and title, `form_id` null for a
+transaction with no fields.
+
+- **AP6.115** `GET /api/patient/:pid/transaction` answers a list
+  (`AP6.29`, its links naming the `site`) whose `data` holds one element,
+  the array of the patient's rows, or is empty when there are none.
+- **AP6.116** `POST` with an empty or absent `type` is `500` "type is not
+  valid" (`AP6.5`). A `LBTref` needs `referralDate` (`Y-m-d`), `body` (2
+  to 150 bytes), and `groupname` and `referByNpi` as strings. It stores the
+  transaction (`title` the `type`, the caller as `user`, authorized) and
+  its eleven fields together: `refer_from` and `refer_to` are the ids of
+  the users with `referByNpi` and `referToNpi`, `refer_risk_level` is
+  `riskLevel` in lower case, a field not given is null; and answers `201`
+  `data` `[{"id": n, "form_id": n}]`.
+- **AP6.117** `PUT /api/transaction/:tid` sets the transaction's date to
+  now, replaces each field it already has whose new value PHP does not call
+  empty, and answers `200` with `data` the array of its rows.
+- **AP6.118** **Differs from OpenEMR:** a `POST` of a message or
+  transaction MUST name a patient by all digits, else `404` with an empty
+  body; OpenEMR stores it under no patient. A transaction that fails its
+  checks, or has no `groupname`, MUST NOT be stored (`400`); OpenEMR
+  stores the failed one while answering `400`, and answers a missing
+  `groupname` with the SQL statement and file names (`W0.30`). **Not
+  yet:** the FHIR Task a referral raises when `fhir_referral_tasks` is on,
+  which belongs to the FHIR API.
+
+## Background services
+
+From `BackgroundServiceRestController`, `BackgroundServiceRunner` and
+`BackgroundServiceRegistry`; a service is a `background_services` row.
+A name matches without regard to case. A **lease** is live while
+`lock_expires_at` is later than now.
+
+- **AP6.119** `GET /api/background_service` answers every service by
+  `sort_order`, then name, and `GET .../:name` one, each as `name`,
+  `title`, `active`, `running` (its lease is live), `execute_interval` and
+  `next_run`; an unknown name is `404` `{"error": "Service not found"}`.
+- **AP6.120** `POST .../:name/$run` forces only for a body whose `force` is
+  the boolean `true`; a body that is not JSON is `400` `{"error": "Invalid
+  JSON payload"}`. It answers `{"service", "status"}`: `skipped` (`409`)
+  for an inactive service, or one with interval 0 unless forced;
+  `already_running` (`409`) while its lease is live; `not_due` (`409`)
+  before `next_run`, unless forced; else `executed` (`200`), or `error`
+  (`500`). An unknown name is `404`, as above.
+- **AP6.121** A run takes a lease of twice the interval, at least 60 minutes
+  and at most a day, sets `next_run` an interval ahead, and ends the lease
+  when the work is done, whether it succeeded or not, even if the caller has
+  gone.
+- **AP6.122** `POST /api/background_service/$run` runs, unforced, each
+  service whose interval is above 0 and answers `200` `{"results": [{"name",
+  "status"}]}`, an inactive one `skipped`. While another such request is at
+  work it answers only `{"name": "orchestrator", "status":
+  "already_running"}`.
+- **AP6.123** **Differs from OpenEMR:** the work a service names is a PHP
+  function. This server does that of `emailServiceRun` (`AC4.65`); any
+  other answers `error`, as OpenEMR does for a function it cannot call.
+  **Not yet:** the work of `phimail`, `MedEx`, `X12_SFTP`,
+  `X12_SFTP_Receive` and `UUID_Service`; and the server's own email loop
+  does not read this table, so turning `Email_Service` off does not stop it.
+
 ## Routes
 
 - **AP6.9** The standard API is these 100 routes, in OpenEMR's order. ACL is
@@ -1417,5 +1503,7 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.98–AP6.101 | `api_employers::tests`; golden cases `api-employer*` (the rows, each search parameter and date prefix, each refusal, and the stated difference) |
 | AP6.102–AP6.108 | golden cases `api-insurance-policy-*` (the list, its order and each search; reads; each validation message; writes and what they leave; each swap outcome, with the stated differences) |
 | AP6.109–AP6.112 | `reopen::tests` (the policy in force); golden cases `api-reopen-*` (each level and each reason an encounter is not a candidate; each refusal; reopening and what it leaves); `openemr-db` live `reopening_unbills_the_charges_and_sets_the_levels_back` |
+| AP6.119–AP6.123 | golden cases `api-service-*` (each status, forcing, leases, the run of all that are due); `openemr-db` live `tests/background.rs` (what a run leaves on the row) |
+| AP6.113–AP6.118 | golden cases `api-message-*` and `api-transaction-*` (each validation message, each write and refusal, what the writes leave in a list, with the stated differences); `openemr-db` live `tests/notes.rs` (what a message write stores) |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |
 | AP6.9 | `openemr-schema` `tests/api_routes.rs` `the_route_table_lists_openemrs_routes`: the table's rows, methods, paths, and ACLs equal those read from OpenEMR 8.6.0's route file, when that file is present |

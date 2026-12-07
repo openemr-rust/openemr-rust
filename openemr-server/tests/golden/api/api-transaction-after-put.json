@@ -1,0 +1,69 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      [
+        {
+          "form_id": 9801,
+          "title": "LBTref",
+          "groupname": "Default",
+          "authorized": 1,
+          "body": "Only the body",
+          "refer_date": "2025-03-04",
+          "refer_diag": "ICD10:Z00.00",
+          "refer_from": "9602",
+          "refer_to": "9603",
+          "refer_risk_level": "medium",
+          "refer_vitals": "1",
+          "refer_authorization": "AUTH-2",
+          "refer_visits": "3",
+          "refer_validFrom": "2025-03-04",
+          "refer_validThrough": "2025-04-04"
+        },
+        {
+          "form_id": 9802,
+          "title": "LBTptreq",
+          "groupname": "Default",
+          "authorized": 0,
+          "body": "Synthetic request",
+          "refer_date": "",
+          "refer_diag": "",
+          "refer_from": "",
+          "refer_to": "",
+          "refer_risk_level": "",
+          "refer_vitals": "",
+          "refer_authorization": "",
+          "refer_visits": "",
+          "refer_validFrom": "",
+          "refer_validThrough": ""
+        },
+        {
+          "form_id": null,
+          "title": "Bare",
+          "groupname": "Default",
+          "authorized": 1,
+          "body": "",
+          "refer_date": "",
+          "refer_diag": "",
+          "refer_from": "",
+          "refer_to": "",
+          "refer_risk_level": "",
+          "refer_vitals": "",
+          "refer_authorization": "",
+          "refer_visits": "",
+          "refer_validFrom": "",
+          "refer_validThrough": ""
+        }
+      ]
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/patient/9803/transaction?site=default&_offset=0&_count=0"
+    }
+  }
+}

@@ -2548,10 +2548,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -3310,6 +3310,8 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     UPDATE insurance_data SET uuid = ('00000000-0000-4005-8000-' || lpad(id::text, 12, '0'))::uuid \
         WHERE id > 9700; \
     SELECT setval(pg_get_serial_sequence('insurance_data', 'id'), (SELECT max(id) FROM insurance_data)); \
+    SELECT setval(pg_get_serial_sequence('pnotes', 'id'), (SELECT max(id) FROM pnotes)); \
+    SELECT setval(pg_get_serial_sequence('transactions', 'id'), (SELECT max(id) FROM transactions)); \
     UPDATE insurance_companies SET last_updated = date_created + interval '5 minutes' \
         WHERE id > 9850; \
     SELECT setval(pg_get_serial_sequence('prescriptions', 'id'), (SELECT max(id) FROM prescriptions)); \
@@ -3438,6 +3440,12 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
          DELETE FROM documents WHERE id > 9800 OR foreign_id BETWEEN 9801 AND 9809; \
          DELETE FROM employer_data WHERE id > 9800 OR pid BETWEEN 9801 AND 9809; \
          DELETE FROM billing WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM pnotes WHERE id > 9800 OR pid BETWEEN 9801 AND 9809; \
+         DELETE FROM background_services WHERE name LIKE 'synthetic%'; \
+         UPDATE background_services SET sort_order = 100, running = 0, lock_expires_at = NULL; \
+         DELETE FROM lbt_data WHERE form_id IN \
+           (SELECT id FROM transactions WHERE id > 9800 OR pid BETWEEN 9801 AND 9809); \
+         DELETE FROM transactions WHERE id > 9800 OR pid BETWEEN 9801 AND 9809; \
          DELETE FROM drug_sales WHERE pid BETWEEN 9801 AND 9809; \
          DELETE FROM claims WHERE patient_id BETWEEN 9801 AND 9809; \
          DELETE FROM ar_activity WHERE pid BETWEEN 9801 AND 9809; \
