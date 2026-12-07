@@ -548,10 +548,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       routes are served, each with a golden case. The `api_log` row of each standard API
       request (`AU5.16`–`AU5.20`), 2026-12-07: unit and live tests. The same for the
       authorization server's requests, secrets removed (`AU5.21`–`AU5.23`),
-      2026-12-07. Next: an email loop that obeys `Email_Service` (`AP6.123`).
+      2026-12-07. The email loop obeys the
+      `Email_Service` row (`AC4.65`), 2026-12-07, live test.
       Owed: the work of the `phimail`, `MedEx`, `X12_SFTP`,
-      `X12_SFTP_Receive` and `UUID_Service` services, and an email loop that
-      obeys `Email_Service`'s row (`AP6.123`); the FHIR Task of a referral (`AP6.118`); CouchDB document
+      `X12_SFTP_Receive` and `UUID_Service` services (`AP6.123`); the FHIR Task of a referral (`AP6.118`); CouchDB document
       storage; the importer's verifier digesting encrypted files
       (`MG3.14`); document thumbnails; one content type for an empty `404`
       (some routes send `application/json` for `W0.42`, others OpenEMR's

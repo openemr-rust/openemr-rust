@@ -13,11 +13,16 @@ use crate::mail;
 
 /// How a run ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Status {
+pub enum Status {
+    /// The work was done.
     Executed,
+    /// The service is off, or runs only when forced.
     Skipped,
+    /// Another lease is live.
     AlreadyRunning,
+    /// Its next run is still ahead.
     NotDue,
+    /// It failed, or this server cannot do its work.
     Error,
 }
 
@@ -83,7 +88,22 @@ pub async fn one(conn: &mut PgConnection, name: &str) -> Result<Response, openem
 /// server cannot do it (`AP6.123`).
 async fn work(function: &str, pool: &PgPool, site: &SiteKeys) -> bool {
     match function {
-        "emailServiceRun" => mail::run(pool, site).await.is_ok(),
+        "emailServiceRun" => match mail::run(pool, site).await {
+            Ok(run) => {
+                // By id only: the address and text may be patient information.
+                if let Some((id, _)) = run.failed {
+                    tracing::error!(
+                        email_queue_id = id,
+                        "email not sent; see email_queue.error_message"
+                    );
+                }
+                true
+            }
+            Err(error) => {
+                tracing::error!(%error, "email queue run failed");
+                false
+            }
+        },
         _ => false,
     }
 }
@@ -119,6 +139,26 @@ async fn run_one(pool: &PgPool, site: &SiteKeys, service: &Service, force: bool)
     } else {
         Status::Error
     }
+}
+
+/// Run the service `name` as the server's own loop does, unforced; `None`
+/// when there is no such service.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub async fn run_if_due(
+    pool: &PgPool,
+    site: &SiteKeys,
+    name: &str,
+) -> Result<Option<Status>, openemr_db::Error> {
+    let mut conn = pool.acquire().await?;
+    let found = background::services(&mut conn, Some(name)).await?.pop();
+    drop(conn);
+    Ok(match found {
+        Some(service) => Some(run_one(pool, site, &service, false).await),
+        None => None,
+    })
 }
 
 /// `POST /api/background_service/:name/$run` (`AP6.120`).

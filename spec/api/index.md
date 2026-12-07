@@ -1348,8 +1348,8 @@ A name matches without regard to case. A **lease** is live while
   function. This server does that of `emailServiceRun` (`AC4.65`); any
   other answers `error`, as OpenEMR does for a function it cannot call.
   **Not yet:** the work of `phimail`, `MedEx`, `X12_SFTP`,
-  `X12_SFTP_Receive` and `UUID_Service`; and the server's own email loop
-  does not read this table, so turning `Email_Service` off does not stop it.
+  `X12_SFTP_Receive` and `UUID_Service`. The server's own email loop obeys
+  the `Email_Service` row (`AC4.65`).
 
 ## Routes
 

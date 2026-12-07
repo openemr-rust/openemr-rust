@@ -472,8 +472,12 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
   `NOW()`. Not yet: `getSessionSecondsRemaining` and the throttle-down
   counter (`number_scripts`), used only by OpenEMR's demo servers.
 
-- **AC4.65** The server sends `email_queue` every 2 minutes, as
-  OpenEMR's `Email_Service` background service runs `emailServiceRun`:
+- **AC4.65** The server sends `email_queue` as OpenEMR's `Email_Service`
+  background service does: it looks every 30 seconds, and runs the service
+  when its row says it may, unforced, with its lease (`AP6.120`,
+  `AP6.121`), so never while it is off or its interval is 0, and otherwise
+  every `execute_interval` minutes (2 as installed). Amended 2026-12-07:
+  before, it sent every 2 minutes whatever the row said. A run takes
   unsent rows oldest first, each From and Reply-To its sender, To its
   recipient, with its subject, a text part and an HTML part rendered as
   `emails/system/system-notification.{text,html}.twig` render them
@@ -491,8 +495,7 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
   rollback does, and sends them again), and a row locked by another
   worker is skipped; `EMAIL_METHOD` `PHPMAIL` or `SENDMAIL` and
   `SMTP_AUTH_METHOD` `microsoft_oauth` record "Email method not
-  supported". Not yet: templated rows (`template_name`), left unsent, and
-  the `background_services` table with its lease.
+  supported". Not yet: templated rows (`template_name`), left unsent.
 
 - **AC4.66** Browser tests (Playwright, Chromium) drive the static build
   served by `openemr-server` against PostgreSQL, with a user of their own
@@ -617,7 +620,7 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.12 | `openemr-db` `first_user::the_installers_checks_and_messages`, live `the_first_user_is_made_as_the_installer_makes_it` (rolled back); `openemr-first-user` run against PostgreSQL 19, a second run refused (2026-12-06) |
 | AC4.67 | `openemr-auth` `u2f::tests` (each refusal) and `tests/u2f.rs` (an answer u2flib 1.0.2 accepted, counter 4 to 5, JSON byte-equal); live `openemr-server` `tests/u2f.rs` (challenge, stale counter refused, logged, counted; good answer signs in and stores the counter; replay refused); `openemr-web` `u2f.test.ts` |
 | AC4.66 | `openemr-web/e2e/auth.spec.ts`, 4 tests, passing 2026-12-06 (four consecutive runs) |
-| AC4.65 | `openemr-server` `tests/mail.rs`: the parts as the twig templates render them; live `the_queue_is_sent_and_stops_at_a_failure` against a loopback SMTP server (incomplete settings, `AUTH PLAIN` with the decrypted `SMTP_PASS`, a refused recipient stops the run and records the error, sent rows not resent) |
+| AC4.65 | `openemr-server` `tests/mail.rs`: the parts as the twig templates render them; live `the_queue_is_sent_and_stops_at_a_failure` against a loopback SMTP server (incomplete settings, `AUTH PLAIN` with the decrypted `SMTP_PASS`, a refused recipient stops the run and records the error, sent rows not resent), and `the_loop_obeys_the_service_row` (nothing while off, one run when due, none until due again) |
 | AC4.64 | `openemr-server` live `sign_in_session_and_sign_out` (`assert_forced_logout`: a skipped reset leaves the idle time, a request resets it, 7201 idle seconds end the session with one timeout row); migration `20261205001200_session_tracker.sql` |
 | AC4.63 | `openemr-server` live `sign_in_session_and_sign_out` (`assert_forced_logout`: sign-out logged; hash changed elsewhere ends the session with one forced-logout row; the session survives the user's own password change in `assert_password_change`) |
 | AC4.60, AC4.62 | end to end on `openemr-server` with PostgreSQL 19, `OPENEMR_SITE_DIR`, curl, and codes from a separate PHP RFC 6238 script: enrol (keys made, `0600`), sign out, sign in held, the enrolment code refused as a replay, the next step's code signs in; log rows `login`, `auth`, `login`, `mfa` (2026-12-06) |

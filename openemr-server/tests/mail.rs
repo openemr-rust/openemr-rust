@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use base64::Engine as _;
 use openemr_db::email_queue::{NOT_CONFIGURED, Queued};
 use openemr_db::site_keys::SiteKeys;
+use openemr_server::api_services::{Status, run_if_due};
 use openemr_server::mail::{message, run};
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::net::TcpListener;
@@ -264,6 +265,50 @@ async fn the_queue_is_sent_and_stops_at_a_failure() {
     assert_eq!(state(&pool, after).await.0, 1);
     assert_eq!(deliveries.lock().expect("lock").len(), 2);
 
+    sqlx::raw_sql(CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn the_loop_obeys_the_service_row() {
+    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
+    let pool = sqlx::PgPool::connect(&url).await.expect("connect");
+    openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
+    sqlx::raw_sql(CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    let site_dir = tempfile::tempdir().expect("site");
+    let site = SiteKeys::new(site_dir.path());
+    // No usable settings: a run shows itself by recording why on the row.
+    let row = enqueue(&pool, "admin@example.test", "synthetic").await;
+    let run = async || {
+        run_if_due(&pool, &site, "Email_Service")
+            .await
+            .expect("run")
+    };
+    let due = |active: i16| {
+        sqlx::query(
+            "UPDATE background_services SET active = $1, execute_interval = 2, running = 0,
+             lock_expires_at = NULL, next_run = '2001-01-01 00:00:00' WHERE name = 'Email_Service'",
+        )
+        .bind(active)
+        .execute(&pool)
+    };
+
+    due(0).await.expect("off");
+    assert_eq!(run().await, Some(Status::Skipped));
+    assert_eq!(state(&pool, row).await.1, 0, "nothing while it is off");
+
+    due(1).await.expect("on");
+    assert_eq!(run().await, Some(Status::Executed));
+    assert_eq!(state(&pool, row).await.1, 1);
+    assert_eq!(run().await, Some(Status::NotDue), "until its interval ends");
+
+    due(1).await.expect("restore");
     sqlx::raw_sql(CLEANUP)
         .execute(&pool)
         .await

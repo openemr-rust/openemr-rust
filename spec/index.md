@@ -281,6 +281,7 @@ Requirement prefix for this document: `W0`.
 | 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
 | 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |
 | 2026-12-07 | `AP6.21` amended; `AP6.113`–`AP6.118` written: patient messages and transactions. |
+| 2026-12-07 | `AC4.65` and `AP6.123` amended: the email loop obeys its background service row. |
 | 2026-12-07 | `AU5.13` and `AU5.20` amended; `AU5.21`–`AU5.23` written: the events of authorization server requests, without secrets. |
 | 2026-12-07 | `AU5.16`–`AU5.20` written: the `api` event of each standard API request. |
 | 2026-12-07 | `AP6.21` amended; `AP6.119`–`AP6.123` written: background services. Every route of `AP6.9` is served. |
