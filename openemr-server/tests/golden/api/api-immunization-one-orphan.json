@@ -1,0 +1,50 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "id": 9804,
+      "uuid": "00000000-0000-4000-e000-000000009804",
+      "puuid": null,
+      "administered_date": "2025-04-04T10:00:00+00:00",
+      "cvx_code": "9801",
+      "cvx_code_text": "Synthetic vaccine",
+      "manufacturer": null,
+      "lot_number": null,
+      "added_erroneously": 0,
+      "administered_by_id": null,
+      "administered_by": null,
+      "education_date": null,
+      "note": null,
+      "create_date": "2025-04-04T10:05:00+00:00",
+      "update_date": "2025-04-04 10:10:00",
+      "amount_administered": 2,
+      "amount_administered_unit": null,
+      "amount_administered_unit_title": null,
+      "expiration_date": null,
+      "route": null,
+      "administration_site": null,
+      "site_display": null,
+      "site_code": null,
+      "completion_status": null,
+      "reason_code": null,
+      "refusal_reason": null,
+      "refusal_reason_codes": null,
+      "refusal_reason_cdc_nip_code": null,
+      "refusal_reason_description": null,
+      "provider_uuid": "<varies>",
+      "provider_npi": null,
+      "provider_username": null,
+      "primarySource": false,
+      "euuid": null,
+      "facility_uuid": "<varies>",
+      "facility_location_uuid": "<varies>"
+    },
+    "links": []
+  }
+}

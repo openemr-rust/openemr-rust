@@ -49,8 +49,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # serves the bui
 pnpm run test:e2e   # browser tests (needs OPENEMR_TEST_DATABASE_URL); starts the server itself
 ```
 
-Queries are checked at compile time against the committed `.sqlx/` cache. After
-changing a query, run `DATABASE_URL=$DB_URL cargo sqlx prepare --workspace`.
+Queries are checked at compile time against the committed `openemr-db/.sqlx/`
+cache. After changing a query, run
+`cd openemr-db && DATABASE_URL=$DB_URL cargo sqlx prepare`.
 
 ## Project
 

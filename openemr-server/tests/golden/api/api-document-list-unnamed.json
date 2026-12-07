@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "filename": "gold-résumé 100%.txt",
+      "hash": "synthetic-hash-9806",
+      "id": 9806,
+      "mimetype": "",
+      "docdate": "2025-08-06"
+    }
+  ]
+}

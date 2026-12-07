@@ -28,6 +28,30 @@ pub enum Table {
     FormVitals,
     /// `lists`.
     Lists,
+    /// `openemr_postcalendar_events`.
+    Events,
+    /// `immunizations`.
+    Immunizations,
+    /// `drugs`.
+    Drugs,
+    /// `prescriptions`.
+    Prescriptions,
+    /// `procedure_order`.
+    ProcedureOrders,
+    /// `procedure_order_code`, which has no uuid.
+    ProcedureCodes,
+    /// `procedure_report`.
+    ProcedureReports,
+    /// `procedure_result`.
+    ProcedureResults,
+    /// `procedure_providers`.
+    ProcedureProviders,
+    /// `insurance_companies`.
+    InsuranceCompanies,
+    /// `documents`.
+    Documents,
+    /// `insurance_data`.
+    InsuranceData,
 }
 
 impl Table {
@@ -43,6 +67,18 @@ impl Table {
             Self::FormSoap => "form_soap",
             Self::FormVitals => "form_vitals",
             Self::Lists => "lists",
+            Self::Events => "openemr_postcalendar_events",
+            Self::Immunizations => "immunizations",
+            Self::Drugs => "drugs",
+            Self::Prescriptions => "prescriptions",
+            Self::ProcedureOrders => "procedure_order",
+            Self::ProcedureCodes => "procedure_order_code",
+            Self::ProcedureReports => "procedure_report",
+            Self::ProcedureResults => "procedure_result",
+            Self::ProcedureProviders => "procedure_providers",
+            Self::InsuranceCompanies => "insurance_companies",
+            Self::Documents => "documents",
+            Self::InsuranceData => "insurance_data",
         }
     }
 }
@@ -56,9 +92,18 @@ impl Table {
 /// [`Error::Sqlx`] when a query fails.
 pub async fn fill_missing_uuids(conn: &mut PgConnection, table: Table) -> Result<u64, Error> {
     let name = table.name();
-    // Safe: `name` is one of [`Table`]'s constants.
+    let key = match table {
+        Table::Events => "pc_eid",
+        Table::Drugs => "drug_id",
+        Table::ProcedureOrders => "procedure_order_id",
+        Table::ProcedureReports => "procedure_report_id",
+        Table::ProcedureResults => "procedure_result_id",
+        Table::ProcedureProviders => "ppid",
+        _ => "id",
+    };
+    // Safe: `name` and `key` are constants.
     let ids: Vec<i64> = sqlx::query_scalar(AssertSqlSafe(format!(
-        "SELECT id::bigint FROM {name} WHERE uuid IS NULL OR uuid = '00000000-0000-0000-0000-000000000000' ORDER BY id"
+        "SELECT {key}::bigint FROM {name} WHERE uuid IS NULL OR uuid = '00000000-0000-0000-0000-000000000000' ORDER BY {key}"
     )))
     .fetch_all(&mut *conn)
     .await?;
@@ -66,14 +111,15 @@ pub async fn fill_missing_uuids(conn: &mut PgConnection, table: Table) -> Result
         let uuid = comb_uuid();
         sqlx::query(
             "INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created) \
-             VALUES ($1, $2, 'id', '', '', 0, 0, CURRENT_TIMESTAMP(0))",
+             VALUES ($1, $2, $3, '', '', 0, 0, CURRENT_TIMESTAMP(0))",
         )
         .bind(uuid)
         .bind(name)
+        .bind(key)
         .execute(&mut *conn)
         .await?;
         sqlx::query(AssertSqlSafe(format!(
-            "UPDATE {name} SET uuid = $1 WHERE id = $2"
+            "UPDATE {name} SET uuid = $1 WHERE {key} = $2"
         )))
         .bind(uuid)
         .bind(*id)

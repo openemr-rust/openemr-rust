@@ -1,0 +1,42 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": "<varies>",
+        "uuid": "<varies>",
+        "name": "Example Health",
+        "attn": "",
+        "cms_id": "syn01",
+        "ins_type_code": 3,
+        "x12_receiver_id": "",
+        "x12_default_partner_id": 0,
+        "x12_default_partner_name": null,
+        "alt_cms_id": "",
+        "inactive": 0,
+        "work_id": "<varies>",
+        "fax_id": "<varies>",
+        "work_number": null,
+        "fax_number": null,
+        "line1": "1 New St",
+        "line2": "Unit 3",
+        "city": "Hilltop",
+        "state": "CA",
+        "zip": "90211",
+        "plus_four": null,
+        "country": "US",
+        "date_created": "<varies>",
+        "last_updated": "<varies>"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/insurance_company?name=Example&_offset=0&_count=0"
+    }
+  }
+}

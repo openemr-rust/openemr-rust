@@ -3,7 +3,7 @@
 Answers recorded from PHP OpenEMR 8.6.0, the oracle for this server.
 
 - `oauth/cases.json`: each request (`name`, `method`, `path`, and a
-  `form`, `json` or `raw_json` body); `varies` lists JSON pointers whose
+  `form`, `json` or `raw_json` body, or an `upload` file sent as multipart); `varies` lists JSON pointers whose
   values differ between installs (keys, timestamps) and are replaced by
   `<varies>` on both sides (a segment `*` stands for every array
   element); `auth: "staff"` sends a staff bearer token: an
@@ -14,10 +14,16 @@ Answers recorded from PHP OpenEMR 8.6.0, the oracle for this server.
   database when replaying; `{uuid:<table>:<id>}` names the row `id`. The
   rows the cases read beyond a fresh install are `golden/fixtures.sql`,
   loaded by `golden/configure.sh` and by the replay.
+- `unordered` lists JSON pointers of arrays whose order OpenEMR does not
+  fix (a join with no `ORDER BY`): both sides are sorted before they are
+  compared, so their members are still compared exactly.
 - `newer` lists JSON pointers of members OpenEMR's source (the
   reference) has that the recorded image, `openemr/openemr:8.6.0`,
   predates, such as `form_encounter.provider_taxonomy`: they are taken
   out of this server's answer before it is compared.
+- `later` is the reverse: members the recorded image has that the source
+  at the parity commit does not (audit `W-09`), taken out of the recorded
+  answer.
 - `oauth/<name>.json`: the recorded status, the compared headers and the
   body.
 - `oauth/differences.json`: every place this server knowingly differs,

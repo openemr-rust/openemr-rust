@@ -49,15 +49,32 @@ pub fn processing(status: StatusCode, validation: Value, data: Value, links: Val
         .into_response()
 }
 
+/// A service's answer when it has an internal error (`AP6.29`).
+#[must_use]
+pub fn internal_error(message: &str) -> Response {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        Json(json!({
+            "validationErrors": [],
+            "internalErrors": [message],
+            "data": [],
+            "links": [],
+        })),
+    )
+        .into_response()
+}
+
 /// A query string's parameters as PHP reads them: decoded, a repeated name
 /// keeping its first place and its last value (`AP6.30`).
 #[must_use]
 pub fn query_parameters(raw: Option<&str>) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     for (name, value) in form_urlencoded::parse(raw.unwrap_or("").as_bytes()) {
+        // PHP's names: `.` and space become `_`.
+        let name = name.replace(['.', ' '], "_");
         match out.iter_mut().find(|(n, _)| *n == name) {
             Some(slot) => slot.1 = value.into_owned(),
-            None => out.push((name.into_owned(), value.into_owned())),
+            None => out.push((name, value.into_owned())),
         }
     }
     out

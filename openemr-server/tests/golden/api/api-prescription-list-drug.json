@@ -1,0 +1,77 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "uuid": "00000000-0000-4001-8000-000000009803",
+        "source_table": "prescriptions",
+        "drug": "Synthetic Full",
+        "active": 1,
+        "intent": "plan",
+        "category": "community",
+        "intent_title": "Plan",
+        "category_title": "Home/Community",
+        "category_text": "Community",
+        "rxnorm_drugcode": "860975",
+        "date_added": "2025-06-01 10:00:00",
+        "unit": "1",
+        "interval": 1,
+        "route": "1",
+        "note": "Take daily",
+        "status": "active",
+        "dosage": "1",
+        "drug_dosage_instructions": "With food",
+        "date_modified": "2025-06-01 10:05:00",
+        "medication_adherence_date_asserted": null,
+        "prescription_drug_size": "500",
+        "quantity": "30",
+        "diagnosis": "ICD10:E11.9",
+        "puuid": "00000000-0000-4000-8000-000000009801",
+        "euuid": "00000000-0000-4000-a000-000000009801",
+        "pruuid": "00000000-0000-4001-8900-000000009601",
+        "drug_uuid": null,
+        "route_id": "1",
+        "route_title": "Per Oris",
+        "route_codes": "NCI-CONCEPT-ID:C38288",
+        "unit_id": "1",
+        "unit_title": "mg",
+        "unit_codes": "NCI-CONCEPT-ID:C28253",
+        "drug_form": null,
+        "drug_form_title": null,
+        "drug_form_codes": null,
+        "interval_id": "1",
+        "interval_title": "b.i.d.",
+        "interval_codes": "BID",
+        "interval_notes": "Twice daily (bis in die) - Two times a day at institution specified time",
+        "medication_adherence": null,
+        "medication_adherence_title": null,
+        "medication_adherence_codes": null,
+        "medication_adherence_information_source": null,
+        "medication_adherence_information_source_title": null,
+        "medication_adherence_information_source_codes": null,
+        "reporting_source_record_id": null,
+        "reporting_source_uuid": null,
+        "reporting_source_type": null,
+        "reporting_source_abook_type": null,
+        "drugcode": {
+          "860975": {
+            "code": "860975",
+            "description": "Synthetic Full",
+            "code_type": null,
+            "system": null
+          }
+        },
+        "request_intent_title": "Order"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801&drug=Synthetic+Full&_offset=0&_count=0"
+    }
+  }
+}

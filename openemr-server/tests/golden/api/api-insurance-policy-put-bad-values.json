@@ -1,0 +1,20 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "plan_name": {
+        "LengthBetween::TOO_SHORT": "plan name must be 2 characters or longer"
+      },
+      "subscriber_state": {
+        "ListOptionRule::INVALID_LIST_OPTION": "The value for the subscriber state field is not a valid option in the state list"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

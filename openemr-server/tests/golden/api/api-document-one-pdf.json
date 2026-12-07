@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "must-revalidate, no-store, private",
+    "content-disposition": "attachment; filename=\"gold card.pdf\"",
+    "content-type": "application/pdf"
+  },
+  "body": {
+    "text": "%PDF-1.4 synthetic\n"
+  }
+}

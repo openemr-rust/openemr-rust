@@ -1,0 +1,68 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": "<varies>",
+        "uuid": "<varies>",
+        "name": "Synthetic Mutual",
+        "attn": "Claims",
+        "cms_id": "SYN01",
+        "ins_type_code": 2,
+        "x12_receiver_id": "RCV1",
+        "x12_default_partner_id": 9851,
+        "x12_default_partner_name": "Synthetic Clearinghouse",
+        "alt_cms_id": "ALT01",
+        "inactive": 0,
+        "work_id": "<varies>",
+        "fax_id": "<varies>",
+        "work_number": "+15559998888",
+        "fax_number": "0201",
+        "line1": "1 New St",
+        "line2": "Unit 3",
+        "city": "Hilltop",
+        "state": "CA",
+        "zip": "90211",
+        "plus_four": "1234",
+        "country": "US",
+        "date_created": "<varies>",
+        "last_updated": "<varies>"
+      },
+      {
+        "id": "<varies>",
+        "uuid": "<varies>",
+        "name": "Synthetic Renamed",
+        "attn": null,
+        "cms_id": "REN1",
+        "ins_type_code": null,
+        "x12_receiver_id": null,
+        "x12_default_partner_id": null,
+        "x12_default_partner_name": null,
+        "alt_cms_id": null,
+        "inactive": 1,
+        "work_id": "<varies>",
+        "fax_id": "<varies>",
+        "work_number": null,
+        "fax_number": null,
+        "line1": "1 New St",
+        "line2": "Unit 3",
+        "city": "Hilltop",
+        "state": "CA",
+        "zip": "90211",
+        "plus_four": null,
+        "country": "US",
+        "date_created": "<varies>",
+        "last_updated": "<varies>"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/insurance_company?name=synthetic&_offset=0&_count=0"
+    }
+  }
+}

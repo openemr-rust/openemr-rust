@@ -1,0 +1,97 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT foreign_id AS pid, name, mimetype, url, path_depth,\n                  encrypted <> 0 AS \"encrypted!\", deleted <> 0 AS \"deleted!\",\n                  (coalesce(couch_docid, '') <> '' AND coalesce(couch_revid, '') <> '') AS \"couch!\"\n           FROM documents WHERE id::bigint = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pid",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "foreign_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "mimetype",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "mimetype"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "url",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "url"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "path_depth",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "path_depth"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "encrypted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "deleted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "couch!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a3a2a6d1ed9f7239d0d9b912bf9849e01c18ef8fc2f1a2b4d0a90b4e793c24a3"
+}

@@ -67,7 +67,7 @@ do next. The rest of this file is the full task list.
 | `openemr-db/migrations/20261205000100_core_tables.sql` | six core tables, generated | live tests in `tests/schema.rs` |
 | `openemr-db/migrations/20261205000200_encounters_lists_logs.sql` | eight tables, generated | 3 more live tests in `tests/schema.rs` |
 | `openemr-web` | SvelteKit 3 static build, Lily `SkipLink` and `Header`, readiness status page | `svelte-check` clean, 3 vitest |
-| `.sqlx/` | offline query cache | `cargo sqlx prepare --workspace --check` in CI |
+| `openemr-db/.sqlx/` | offline query cache | `cargo sqlx prepare --check` in `openemr-db`, in CI |
 | `compose.yaml` | PostgreSQL 19 on `127.0.0.1:55419` | — |
 
 ### How to resume
@@ -120,7 +120,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
 - **The static build's fallback is `200.html`**, not `index.html`
   (adapter-static would overwrite the prerendered index).
 - **New queries need the cache**: after adding or changing a `query!`, run
-  `cargo sqlx prepare --workspace` with the database up, or CI fails.
+  `cargo sqlx prepare` in `openemr-db` with the database up, or CI fails.
+- **Live tests share one database**: tests in one file run in parallel, so
+  those that rewrite the same rows (`openemr-server/tests/oauth.rs`) take a
+  shared lock.
 - **Pushing to Codeberg can hang** on SSH. If `git push` stalls, push each
   forge on its own with
   `GIT_SSH_COMMAND="ssh -o ConnectTimeout=20 -o ServerAliveInterval=10"`.
@@ -223,13 +226,15 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       name connects; the wrong name, an unknown CA, and a plaintext server
       are refused, each for that reason; run in CI. The provider is still
       Axa's `ring` (audit `W-01`, its own task).
-- [x] **CI** (M). `.github/workflows/ci.yml`: fmt, clippy with
+- [~] **CI** (M). `.github/workflows/ci.yml`: fmt, clippy with
       `-D warnings`, tests including the live ones on a `postgres:19`
       service, `sqlx prepare --check`, `cargo deny`, and the
       `openemr-web` check, test, and build. Green on `4be32b3`,
       [run 47570937331](https://github.com/openemr-rust/openemr-rust/actions/runs/47570937331)
       (2026-12-05). The first run, on `0f8a61f`, failed in the web job:
-      `pnpm/action-setup` read the root `package.json`.
+      `pnpm/action-setup` read the root `package.json`. **Red again** on every
+      push from `c523f15` through `f433d19` (audit `W-08`); fixed and
+      passing locally 2026-12-06, not yet run in CI.
 - [x] **CI checks still missing** (S). 2026-12-06,
       `openemr-schema/tests/repository.rs`, run by `cargo test` in CI: the
       crypto inventory against `Cargo.lock` (it found 18 crates missing,
@@ -394,8 +399,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
 - [~] **CryptoGen compatibility** (M). Database values, drive and database
       keys, key creation (`AC4.56`, `AC4.57`, `AC4.61`, 2026-12-05/06), and
       `PasswordBasedCrypto` with the TOTP fallback (`AC4.68`, `AC4.69`,
-      2026-12-06), each against PHP OpenEMR. Not done: encrypted documents
-      on disk (`encryptForFilesystem`), with the documents feature.
+      2026-12-06), each against PHP OpenEMR. Encrypted documents
+      on disk (`encryptForFilesystem`, `AP6.96`, 2026-12-07), against a file
+      OpenEMR wrote.
 - [~] **Login, sessions, MFA** (L). 2026-12-05: the login decision
       `openemr_auth::login::decide` (`AC4.30`–`AC4.36`, 12 tests): order,
       counters, timing defence, lockout windows, expiry, rehash, exact log
@@ -522,28 +528,24 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`AP6.47`–`AP6.49`). The encounter reads (`AP6.50`–`AP6.52`). The encounter
       writes (`AP6.53`–`AP6.55`). The SOAP notes (`AP6.56`–`AP6.58`). The vitals
       (`AP6.59`–`AP6.61`). The medical problems (`AP6.62`–`AP6.68`). The allergies (`AP6.69`, `AP6.70`). The medications, surgeries and
-      dental issues (`AP6.71`, `AP6.72`). Next: the appointments (`AP6.73`+), in
-      progress: `AppointmentRestController` and `AppointmentService`
-      (`getAppointmentsForPatient`, `getAppointment`, `validate`, `insert`,
-      `deleteAppointmentRecord`). Done: fixtures (events 9801–9804), uuids,
-      counters, cleanup, scopes. The 24 cases were recorded and are parked in
-      `golden/pending/appointment-cases.json`: move them back into
-      `cases.json` and record again. What the recording showed:
-      `GET /api/appointment` (no binds) answers every value as text; the
-      others answer numbers as numbers. The pid joins (`pd.pid = pc_pid`,
-      `users.id = pc_aid`) compare text with a number as MySQL does. The
-      patient list matches `pc_pid` as text after `calendarPid` (`09801`
-      → `9801`) and needs the patient to exist; none answers `200 []`. One
-      appointment adds `pc_duration`, `pc_room` and `pc_hometext`; a loose
-      eid matches, and a miss answers 404 with an empty html body. The scoped
-      GET and DELETE answer 404 `{"message":"record not found"}`. DELETE
-      answers 200 `{"message":"record deleted"}`. POST answers 200
-      `{"id": n}`, with Particle's messages: underscores in names become
-      spaces, and `Length(5)` says "… is too short and must be 5 characters
-      long" (a new `Rule::Length`). The `pc_aid` and `pid` callbacks throw
-      "pc_aid must be for a valid user" and "pid must be for a valid patient".
-      The insert sets `pc_multiple` 0 (MySQL's implicit default), and the end
-      time is the start plus `pc_duration` seconds. Owed: a live test of
+      dental issues (`AP6.71`, `AP6.72`). The appointments (`AP6.73`–`AP6.76`),
+      2026-12-07: unit, live, and 24 golden cases pass (recorded from the image
+      of audit `W-09`). The immunizations (`AP6.77`, `AP6.78`), 2026-12-07: 8
+      golden cases. The drugs (`AP6.79`, `AP6.80`),
+      2026-12-07: 8 golden cases. The prescriptions (`AP6.81`–`AP6.84`),
+      2026-12-07: unit and 36 golden cases. The procedures (`AP6.85`, `AP6.86`),
+      2026-12-07: a live test and 9 golden cases. The insurance
+      companies (`AP6.87`–`AP6.91`), 2026-12-07: unit and 52 golden cases.
+      The documents (`AP6.92`–`AP6.97`), 2026-12-07: unit, live, and 38
+      golden cases. The patient employers (`AP6.98`–`AP6.101`), 2026-12-07:
+      unit and 44 golden cases. The patient insurance policies (`AP6.102`–
+      `AP6.108`), 2026-12-07: 72 golden cases. The charge reopening
+      (`AP6.109`–`AP6.112`), 2026-12-07: unit, live, and 26 golden cases.
+      Next: message (`AP6.9` 81, 85, 86). Owed: CouchDB document
+      storage; the importer's verifier digesting encrypted files
+      (`MG3.14`); document thumbnails; one content type for an empty `404`
+      (some routes send `application/json` for `W0.42`, others OpenEMR's
+      `text/html`). Owed: a live test of
       `codes::lookup_description` against a populated code set; the FHIR uuid mappings of a new patient
       (`AP6.48`, with the FHIR API); an import must set each identity
       sequence past the largest imported id, as MySQL's `AUTO_INCREMENT`

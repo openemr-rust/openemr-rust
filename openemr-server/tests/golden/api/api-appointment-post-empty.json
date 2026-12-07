@@ -1,0 +1,36 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "pc_catid": {
+      "Required::NON_EXISTENT_KEY": "pc_catid must be provided, but does not exist"
+    },
+    "pc_title": {
+      "Required::NON_EXISTENT_KEY": "pc_title must be provided, but does not exist"
+    },
+    "pc_duration": {
+      "Required::NON_EXISTENT_KEY": "pc_duration must be provided, but does not exist"
+    },
+    "pc_hometext": {
+      "Required::NON_EXISTENT_KEY": "pc_hometext must be provided, but does not exist"
+    },
+    "pc_apptstatus": {
+      "Required::NON_EXISTENT_KEY": "pc_apptstatus must be provided, but does not exist"
+    },
+    "pc_eventDate": {
+      "Required::NON_EXISTENT_KEY": "pc_eventDate must be provided, but does not exist"
+    },
+    "pc_startTime": {
+      "Required::NON_EXISTENT_KEY": "pc_startTime must be provided, but does not exist"
+    },
+    "pc_facility": {
+      "Required::NON_EXISTENT_KEY": "pc_facility must be provided, but does not exist"
+    },
+    "pc_billing_location": {
+      "Required::NON_EXISTENT_KEY": "pc_billing_location must be provided, but does not exist"
+    }
+  }
+}

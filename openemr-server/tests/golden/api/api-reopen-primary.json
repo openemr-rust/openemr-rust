@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "encounters": [
+        {
+          "encounter": 98056,
+          "date": "2025-06-20",
+          "last_billed_to": null,
+          "balance": "200.00"
+        },
+        {
+          "encounter": 98051,
+          "date": "2025-06-15",
+          "last_billed_to": "Example Looser",
+          "balance": "75.00"
+        }
+      ]
+    },
+    "links": []
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "uuid": {
+        "Callback::INVALID_VALUE": "Coverage UUID is invalid"
+      },
+      "type": {
+        "Record::INVALID_RECORD_UUID": "Invalid coverage uuid"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

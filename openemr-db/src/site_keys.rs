@@ -177,6 +177,68 @@ impl SiteKeys {
         })
     }
 
+    /// Write a file's content (`encryptForFilesystem`, `AP6.96`): empty
+    /// stays empty; with `drive_encryption` off it is stored as it is;
+    /// otherwise it is encrypted under the current version's database keys,
+    /// which are made first if missing.
+    ///
+    /// # Errors
+    ///
+    /// A [`KeyError`] when a key cannot be read, made, or stored.
+    pub async fn encrypt_for_filesystem(
+        &self,
+        conn: &mut PgConnection,
+        content: &[u8],
+        drive_encryption: bool,
+    ) -> Result<Vec<u8>, KeyError> {
+        if content.is_empty() || !drive_encryption {
+            return Ok(content.to_vec());
+        }
+        let word =
+            version_word(CURRENT_VERSION).ok_or_else(|| KeyError::Missing("current".to_owned()))?;
+        let keys = KeyPair {
+            encryption: database_key_or_make(conn, &format!("{word}a")).await?,
+            authentication: database_key_or_make(conn, &format!("{word}b")).await?,
+        };
+        cryptogen::encrypt(content, &keys)
+            .map(String::into_bytes)
+            .map_err(|source| KeyError::Crypto {
+                label: format!("{CURRENT_VERSION:03}"),
+                source,
+            })
+    }
+
+    /// Read a file's content (`decryptFromFilesystem`): content with no
+    /// version prefix is in the clear, any other is decrypted with the
+    /// database keys of its version.
+    ///
+    /// # Errors
+    ///
+    /// A [`KeyError`] when the keys cannot be had or the content does not
+    /// authenticate.
+    pub async fn decrypt_from_filesystem(
+        &self,
+        conn: &mut PgConnection,
+        content: &[u8],
+    ) -> Result<Vec<u8>, KeyError> {
+        let text = std::str::from_utf8(content).ok();
+        let Some((text, version)) =
+            text.and_then(|text| Some((text, cryptogen::version_of(text).ok()?)))
+        else {
+            return Ok(content.to_vec());
+        };
+        let named = if version == 3 { 2 } else { version };
+        let word = version_word(named).ok_or_else(|| KeyError::Missing(format!("{named:03}")))?;
+        let keys = KeyPair {
+            encryption: database_key(conn, &format!("{word}a")).await?,
+            authentication: database_key(conn, &format!("{word}b")).await?,
+        };
+        cryptogen::decrypt(text, &keys).map_err(|source| KeyError::Crypto {
+            label: format!("{version:03}"),
+            source,
+        })
+    }
+
     /// The current version's drive keys, made as `CryptoGen` makes them when
     /// missing: 32 random bytes each, written to the drive file encrypted
     /// under the database keys of the same name, which are made too when

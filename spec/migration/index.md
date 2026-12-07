@@ -83,7 +83,7 @@ column mapping is `SC2`'s; this document covers the values and the run.
   case: SHA-1 hex when the stored hash is shorter than 50 characters,
   otherwise SHA3-512 hex, as `Document::get_hash_algo_title` reads it. An
   encrypted file's hash is of its plain text (`Document::createDocument`),
-  so until `encryptForFilesystem` is ported (`AC4`) the report counts
+  so until the verifier decrypts them (`AP6.96`) the report counts
   encrypted files found but not digested. Deleted documents (`deleted` not
   0) and expired ones (`date_expires` passed), which OpenEMR refuses to
   serve, are counted and not looked for. A missing or mismatched file

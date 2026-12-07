@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "filename": "posted-eid.txt",
+      "hash": "9f92b941dd5f64dccbba0ca058dd60ed85ed377a8a8f82d4c770ee6785d58433fce00d09107e90fa32f2da257c90e471b6edf5fe664b6f216a10bef05a25d48f",
+      "id": "<varies>",
+      "mimetype": "text/plain",
+      "docdate": "<varies>"
+    }
+  ]
+}

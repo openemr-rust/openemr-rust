@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "filename": "gold card.pdf",
+      "hash": "synthetic-hash-9802",
+      "id": 9802,
+      "mimetype": "application/pdf",
+      "docdate": "2025-08-02"
+    }
+  ]
+}

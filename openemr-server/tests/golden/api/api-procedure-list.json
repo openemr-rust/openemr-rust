@@ -1,0 +1,231 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "uuid": "00000000-0000-4002-8000-000000009804",
+        "procedure_order_id": "9804",
+        "provider_id": "999999",
+        "patient_id": "9809",
+        "encounter_id": "999999",
+        "date_ordered": "2025-06-11 09:00:00",
+        "order_status": "pending",
+        "order_priority": "high",
+        "order_diagnosis": null,
+        "activity": "1",
+        "control_id": "0",
+        "lab_id": "999999",
+        "clinical_hx": "",
+        "patient_instructions": "",
+        "puuid": null,
+        "euuid": null,
+        "pruuid": null,
+        "lab_uuid": null,
+        "lab_name": null,
+        "order_uuid": "00000000-0000-4002-8000-000000009804",
+        "order_codes": [
+          {
+            "procedure_order_seq": 1,
+            "procedure_code": "",
+            "procedure_name": "",
+            "procedure_order_title": "",
+            "diagnoses": ""
+          }
+        ],
+        "reports": [],
+        "procedure_name": "",
+        "procedure_code": "",
+        "procedure_order_title": ""
+      },
+      {
+        "uuid": "00000000-0000-4002-8000-000000009801",
+        "procedure_order_id": "9801",
+        "provider_id": "9601",
+        "patient_id": "9801",
+        "encounter_id": "98011",
+        "date_ordered": "2025-06-10 09:00:00",
+        "order_status": "complete",
+        "order_priority": "routine",
+        "order_diagnosis": [
+          [
+            "ICD10",
+            "E11.9"
+          ],
+          [
+            "ICD10",
+            "I10"
+          ]
+        ],
+        "activity": "1",
+        "control_id": "SYN-1",
+        "lab_id": "9801",
+        "clinical_hx": "Synthetic history",
+        "patient_instructions": "Fast before the draw",
+        "puuid": "00000000-0000-4000-8000-000000009801",
+        "euuid": "00000000-0000-4000-a000-000000009801",
+        "pruuid": "00000000-0000-4001-8900-000000009601",
+        "lab_uuid": "00000000-0000-4002-b000-000000009801",
+        "lab_name": "Synthetic Reference Lab",
+        "order_uuid": "00000000-0000-4002-8000-000000009801",
+        "order_codes": [
+          {
+            "procedure_order_seq": 1,
+            "procedure_code": "24323-8",
+            "procedure_name": "Synthetic metabolic panel",
+            "procedure_order_title": "laboratory_test",
+            "diagnoses": "ICD10:E11.9;ICD10:I10"
+          },
+          {
+            "procedure_order_seq": 2,
+            "procedure_code": "57021-8",
+            "procedure_name": "Synthetic blood count",
+            "procedure_order_title": null,
+            "diagnoses": null
+          }
+        ],
+        "reports": [
+          {
+            "procedure_report_id": 9801,
+            "procedure_order_seq": 1,
+            "report_uuid": "00000000-0000-4002-9000-000000009801",
+            "date_report": "2025-06-10 15:00:00",
+            "report_notes": "Synthetic note",
+            "results": [
+              {
+                "result_uuid": "00000000-0000-4002-a000-000000009801",
+                "result_status": "final",
+                "result_code": "2345-7",
+                "result_text": "Glucose",
+                "date": "2025-06-10 14:00:00",
+                "facility": "Synthetic Lab",
+                "units": "mg/dL",
+                "result": "180"
+              },
+              {
+                "result_uuid": "00000000-0000-4002-a000-000000009802",
+                "result_status": "",
+                "result_code": "2160-0",
+                "result_text": "Creatinine",
+                "date": null,
+                "facility": "",
+                "units": "",
+                "result": "DNR"
+              }
+            ]
+          },
+          {
+            "procedure_report_id": 9802,
+            "procedure_order_seq": 2,
+            "report_uuid": "00000000-0000-4002-9000-000000009802",
+            "date_report": null,
+            "report_notes": null,
+            "results": []
+          }
+        ],
+        "procedure_name": "Synthetic metabolic panel",
+        "procedure_code": "24323-8",
+        "procedure_order_title": "laboratory_test",
+        "diagnoses": [
+          [
+            "ICD10",
+            "E11.9"
+          ],
+          [
+            "ICD10",
+            "I10"
+          ]
+        ],
+        "result_status": "final",
+        "result_code": "2345-7",
+        "result_text": "Glucose",
+        "date": "2025-06-10 14:00:00",
+        "facility": "Synthetic Lab",
+        "units": "mg/dL",
+        "result": "180",
+        "result_uuid": "00000000-0000-4002-a000-000000009801"
+      },
+      {
+        "uuid": "00000000-0000-4002-8000-000000009805",
+        "procedure_order_id": "9805",
+        "provider_id": "9601",
+        "patient_id": "9801",
+        "encounter_id": "0",
+        "date_ordered": "2025-06-09 09:00:00",
+        "order_status": "pending",
+        "order_priority": "routine",
+        "order_diagnosis": [
+          [
+            "ICD10",
+            "I10"
+          ]
+        ],
+        "activity": "1",
+        "control_id": "",
+        "lab_id": "9801",
+        "clinical_hx": "",
+        "patient_instructions": "",
+        "puuid": "00000000-0000-4000-8000-000000009801",
+        "euuid": null,
+        "pruuid": "00000000-0000-4001-8900-000000009601",
+        "lab_uuid": "00000000-0000-4002-b000-000000009801",
+        "lab_name": "Synthetic Reference Lab",
+        "order_uuid": "00000000-0000-4002-8000-000000009805",
+        "order_codes": [
+          {
+            "procedure_order_seq": 1,
+            "procedure_code": "24331-1",
+            "procedure_name": "Synthetic lipid panel",
+            "procedure_order_title": "laboratory_test",
+            "diagnoses": ""
+          }
+        ],
+        "reports": [
+          {
+            "procedure_report_id": 9805,
+            "procedure_order_seq": 1,
+            "report_uuid": "00000000-0000-4002-9000-000000009805",
+            "date_report": "2025-06-09 15:00:00",
+            "report_notes": "",
+            "results": []
+          }
+        ],
+        "procedure_name": "Synthetic lipid panel",
+        "procedure_code": "24331-1",
+        "procedure_order_title": "laboratory_test"
+      },
+      {
+        "uuid": "00000000-0000-4002-8000-000000009802",
+        "procedure_order_id": "9802",
+        "provider_id": "0",
+        "patient_id": "9803",
+        "encounter_id": "0",
+        "date_ordered": null,
+        "order_status": "",
+        "order_priority": "",
+        "order_diagnosis": "",
+        "activity": "1",
+        "control_id": "",
+        "lab_id": "0",
+        "clinical_hx": "",
+        "patient_instructions": null,
+        "puuid": "00000000-0000-4000-8000-000000009803",
+        "euuid": null,
+        "pruuid": null,
+        "lab_uuid": null,
+        "lab_name": null,
+        "order_uuid": "00000000-0000-4002-8000-000000009802",
+        "order_codes": [],
+        "reports": []
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/procedure?site=default&_offset=0&_count=0"
+    }
+  }
+}

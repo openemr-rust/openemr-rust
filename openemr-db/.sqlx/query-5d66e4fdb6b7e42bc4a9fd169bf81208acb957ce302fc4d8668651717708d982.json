@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT option_id FROM list_options WHERE list_id = 'files_white_list' AND activity = 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "option_id",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "list_options",
+            "name": "option_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5d66e4fdb6b7e42bc4a9fd169bf81208acb957ce302fc4d8668651717708d982"
+}

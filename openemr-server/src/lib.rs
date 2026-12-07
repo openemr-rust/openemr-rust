@@ -6,11 +6,21 @@
 //! directory, it also serves the `openemr-web` build (`OS1.8`).
 
 pub mod api;
+pub mod api_appointments;
 pub mod api_conditions;
+pub mod api_documents;
+pub mod api_drugs;
+pub mod api_employers;
 pub mod api_encounters;
+pub mod api_immunizations;
+pub mod api_insurance_companies;
+pub mod api_insurance_policies;
 pub mod api_issues;
 pub mod api_patients;
+pub mod api_prescriptions;
+pub mod api_procedures;
 pub mod api_records;
+pub mod api_reopen;
 pub mod api_soap;
 pub mod api_validate;
 pub mod api_vitals;
@@ -21,6 +31,7 @@ pub mod authorize;
 pub mod jwks_fetch;
 pub mod launch;
 pub mod mail;
+mod media_type;
 pub mod mfa;
 pub mod oauth;
 pub mod oauth_consent;
@@ -30,6 +41,7 @@ pub mod oauth_logout;
 pub mod oauth_patient;
 pub mod oauth_token;
 pub mod registration;
+mod search_values;
 pub mod smart_style;
 
 use std::ffi::OsString;

@@ -18,6 +18,7 @@ base64.workspace = true
 serde.workspace = true
 openemr-core.workspace = true
 openemr-db.workspace = true
+thiserror.workspace = true
 axa.workspace = true
 axum.workspace = true
 sqlx.workspace = true
@@ -25,6 +26,12 @@ tokio.workspace = true
 tracing.workspace = true
 tower.workspace = true
 tower-http.workspace = true
+# Reading an uploaded document (spec/api AP6.95): the parser axum uses,
+# already in the tree, and its input as a stream.
+multer = "3.1"
+futures-util = { version = "0.3", default-features = false }
+# A document's stored digest (AP6.95).
+sha3 = "0.11"
 # Reading the authorization request's query and form (AC4.92).
 form_urlencoded = "1.2"
 # The stored digest of an authorization code (AC4.112).

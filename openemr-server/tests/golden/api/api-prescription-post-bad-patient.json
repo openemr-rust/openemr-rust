@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "patient_id": "Patient id must be a positive integer."
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

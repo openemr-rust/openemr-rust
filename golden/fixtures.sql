@@ -91,7 +91,40 @@ VALUES
   (9812, '2025-02-02 10:00:00', 'medication', 'Lisinopril', NULL, '2021-01-01 08:30:00', '', 0, NULL, 9801, '2025-02-02 10:05:00'),
   (9813, '2025-02-03 10:00:00', 'surgery', 'Appendectomy', '2000-05-05 00:00:00', NULL, NULL, 1, NULL, 9801, '2025-02-03 10:05:00'),
   (9814, '2025-02-04 10:00:00', 'dental', 'Cavity', NULL, NULL, '', 1, NULL, 9803, '2025-02-04 10:05:00');
-INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES (9801, 9801, 9801, 98011, 0), (9802, 9801, 9801, 98012, 1);
+INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES (9801, 9801, 9801, 98011, 0), (9802, 9801, 9801, 98012, 1), (9803, 9801, 9811, 98012, 0);
+DELETE FROM immunizations WHERE id BETWEEN 9801 AND 9899;
+DELETE FROM codes WHERE id BETWEEN 9801 AND 9809;
+INSERT INTO codes (id, code_text, code, code_type) VALUES (9801, 'Synthetic vaccine', '9801', 100);
+INSERT INTO immunizations (id, patient_id, administered_date, cvx_code, manufacturer, lot_number, administered_by_id, administered_by, education_date, note, create_date, update_date, amount_administered, amount_administered_unit, expiration_date, route, administration_site, added_erroneously, completion_status, information_source, refusal_reason, reason_code, encounter_id)
+VALUES
+  (9801, 9801, '2025-04-01 10:00:00', '9801', 'Acme', 'LOT1', 9601, NULL, '2025-04-01', 'First dose', '2025-04-01 10:05:00', '2025-04-01 10:10:00', 0.5, '9', '2027-01-31', 'intramuscular', 'left_arm', 0, 'Completed', 'new_immunization_record', NULL, NULL, 98011),
+  (9802, 9801, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2025-04-02 10:10:00', NULL, NULL, NULL, NULL, NULL, 1, 'Refused', 'other_provider', 'patient_decision', '', NULL),
+  (9803, 9803, '2025-04-03 00:00:00', '99999', '', '', NULL, 'A Nurse', NULL, '', '2025-04-03 10:05:00', '2025-04-03 10:10:00', 0.1, '1', NULL, '', 'nowhere', 0, '', NULL, '', NULL, 999999),
+  (9804, 9809, '2025-04-04 10:00:00', '9801', NULL, NULL, NULL, NULL, NULL, NULL, '2025-04-04 10:05:00', '2025-04-04 10:10:00', 2, NULL, NULL, NULL, NULL, 0, NULL, 'new_immunization_record', NULL, NULL, NULL);
+DELETE FROM drugs WHERE drug_id BETWEEN 9801 AND 9899;
+DELETE FROM drug_inventory WHERE drug_id BETWEEN 9801 AND 9899;
+DELETE FROM prescriptions WHERE id > 9800;
+DELETE FROM lists_medication WHERE id > 9800;
+INSERT INTO drugs (drug_id, name, ndc_number, form, size, unit, route, related_code, active, drug_code, date_created, last_updated)
+VALUES
+  (9801, 'Synthetic Aspirin', '00000-0001', '1', '81', '1', '1', '', 1, '9801', '2025-05-01 10:00:00', '2025-05-01 10:05:00'),
+  (9802, 'Synthetic Statin', '', '0', '', '0', '0', 'CPT4:99213', 1, 'RXCUI:9802', '2025-05-02 10:00:00', '2025-05-02 10:05:00'),
+  (9803, 'Synthetic Inhaler', '', '0', '', '0', '0', '', 1, NULL, '2025-05-03 10:00:00', '2025-05-03 10:05:00'),
+  (9804, 'Synthetic Retired', '', '0', '', '0', '0', '', 0, '', '2025-05-04 10:00:00', '2025-05-04 10:05:00');
+INSERT INTO drug_inventory (inventory_id, drug_id, lot_number, expiration, manufacturer)
+VALUES (9801, 9801, 'A1', '2027-01-31', 'Acme'), (9802, 9801, 'A2', NULL, NULL), (9803, 9802, 'S1', '2026-06-30', 'Globex');
+INSERT INTO prescriptions (id, patient_id, drug_id, rxnorm_drugcode, txdate, usage_category_title, request_intent_title)
+VALUES (9801, 9801, 9802, '', '2025-05-05', '', ''), (9802, 9801, 9803, '860975', '2025-05-06', '', '');
+INSERT INTO prescriptions (id, patient_id, date_added, date_modified, provider_id, encounter, start_date, drug, drug_id, rxnorm_drugcode, dosage, quantity, size, unit, route, note, active, end_date, txdate, usage_category, usage_category_title, request_intent, request_intent_title, drug_dosage_instructions, diagnosis)
+VALUES
+  (9803, 9801, '2025-06-01 10:00:00', '2025-06-01 10:05:00', 9601, 98011, '2025-06-01', 'Synthetic Full', 0, '860975', '1', '30', '500', 1, '1', 'Take daily', 1, NULL, '2025-06-01', 'community', 'Home/Community', 'plan', 'Plan', 'With food', 'ICD10:E11.9'),
+  (9804, 9801, '2025-06-02 10:00:00', NULL, 9604, 999999, NULL, 'Synthetic Stopped', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, '2025-07-01', '2025-06-02', NULL, '', NULL, '', NULL, NULL),
+  (9805, 9803, '2025-06-03 10:00:00', '2025-06-03 10:05:00', NULL, NULL, NULL, 'Synthetic Done', 0, '', '2', '1', '', 0, '', '', 1, '2025-07-02', '2025-06-03', 'inpatient', 'Inpatient', 'order', 'Order', '', ''),
+  (9806, 9809, '2025-06-04 10:00:00', NULL, NULL, NULL, NULL, 'Synthetic Orphan', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, NULL, '2025-06-04', NULL, '', NULL, '', NULL, NULL);
+INSERT INTO lists_medication (id, list_id, drug_dosage_instructions, usage_category, usage_category_title, request_intent, request_intent_title, medication_adherence_information_source, medication_adherence, medication_adherence_date_asserted, prescription_id, is_primary_record, reporting_source_record_id)
+VALUES
+  (9801, 9811, 'One at night', 'outpatient', 'Outpatient', 'order', 'Order', 'patient', 'compliance', '2025-02-01 00:00:00', NULL, 0, 9601),
+  (9802, 9800, '', NULL, '', NULL, '', 'compliance', 'non_compliance', NULL, 9805, 1, NULL);
 DELETE FROM openemr_postcalendar_events WHERE pc_eid BETWEEN 9801 AND 9899;
 INSERT INTO openemr_postcalendar_events (pc_eid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_hometext, pc_informant, pc_eventDate, pc_duration, pc_startTime, pc_endTime, pc_website, pc_eventstatus, pc_sharing, pc_apptstatus, pc_facility, pc_billing_location, pc_room)
 VALUES
@@ -99,3 +132,128 @@ VALUES
   (9802, 10, 0, '', '09801', 'Follow Up', '2025-03-02 08:00:00', '', '1', '2025-03-11', 1800, '10:30:00', '11:00:00', 'https://example.org', 1, 1, '@', 0, 0, ''),
   (9803, 5, 0, '9604', '9803', 'Carol', NULL, NULL, NULL, '2025-03-12', 0, NULL, NULL, NULL, 0, 0, '-', 9701, 3, ''),
   (9804, 5, 0, NULL, '9809', 'Nobody', NULL, NULL, NULL, '2025-03-13', 0, NULL, NULL, NULL, 0, 0, '-', 3, 3, '');
+DELETE FROM procedure_providers WHERE ppid > 9800;
+INSERT INTO procedure_providers (ppid, name, npi, lab_director, date_created, last_updated)
+VALUES (9801, 'Synthetic Reference Lab', '1700000003', 9601, '2025-06-01 08:00:00', '2025-06-01 08:00:00');
+DELETE FROM procedure_result WHERE procedure_result_id > 9800;
+DELETE FROM procedure_report WHERE procedure_report_id > 9800;
+DELETE FROM procedure_order_code WHERE procedure_order_id > 9800;
+DELETE FROM procedure_order WHERE procedure_order_id > 9800;
+INSERT INTO procedure_order (procedure_order_id, provider_id, patient_id, encounter_id, date_collected, date_ordered, order_priority, order_status, patient_instructions, activity, control_id, lab_id, clinical_hx, order_diagnosis)
+VALUES
+  (9801, 9601, 9801, 98011, '2025-06-10 09:30:00', '2025-06-10 09:00:00', 'routine', 'complete', 'Fast before the draw', 1, 'SYN-1', 9801, 'Synthetic history', 'ICD10:E11.9;ICD10:I10'),
+  (9802, 0, 9803, 0, NULL, NULL, '', '', NULL, 1, '', 0, '', ''),
+  (9803, 9601, 9801, 98011, NULL, '2025-06-12 09:00:00', 'routine', 'canceled', NULL, 0, '', 9801, '', ''),
+  (9804, 999999, 9809, 999999, NULL, '2025-06-11 09:00:00', 'high', 'pending', '', 1, '0', 999999, '', NULL),
+  (9805, 9601, 9801, 0, NULL, '2025-06-09 09:00:00', 'routine', 'pending', '', 1, '', 9801, '', 'ICD10:I10');
+INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq, procedure_code, procedure_name, diagnoses, procedure_order_title)
+VALUES
+  (9801, 1, '24323-8', 'Synthetic metabolic panel', 'ICD10:E11.9;ICD10:I10', 'laboratory_test'),
+  (9801, 2, '57021-8', 'Synthetic blood count', NULL, NULL),
+  (9804, 1, '', '', '', ''),
+  (9805, 1, '24331-1', 'Synthetic lipid panel', '', 'laboratory_test');
+INSERT INTO procedure_report (procedure_report_id, procedure_order_id, procedure_order_seq, date_collected, date_report, report_status, report_notes)
+VALUES
+  (9801, 9801, 1, '2025-06-10 09:30:00', '2025-06-10 15:00:00', 'final', 'Synthetic note'),
+  (9802, 9801, 2, NULL, NULL, '', NULL),
+  (9805, 9805, 1, NULL, '2025-06-09 15:00:00', 'prelim', '');
+INSERT INTO procedure_result (procedure_result_id, procedure_report_id, result_code, result_text, date, facility, units, result, abnormal, comments, result_status)
+VALUES
+  (9801, 9801, '2345-7', 'Glucose', '2025-06-10 14:00:00', 'Synthetic Lab', 'mg/dL', '180', 'high', 'Synthetic comment', 'final'),
+  (9802, 9801, '2160-0', 'Creatinine', NULL, '', '', 'DNR', '', NULL, '');
+DELETE FROM addresses WHERE foreign_id IN (SELECT id FROM insurance_companies WHERE id > 9850 OR name LIKE 'Posted%');
+DELETE FROM phone_numbers WHERE foreign_id IN (SELECT id FROM insurance_companies WHERE id > 9850 OR name LIKE 'Posted%');
+DELETE FROM insurance_companies WHERE id > 9850 OR name LIKE 'Posted%';
+DELETE FROM addresses WHERE id > 9850;
+DELETE FROM phone_numbers WHERE id > 9850;
+DELETE FROM x12_partners WHERE id > 9850;
+INSERT INTO x12_partners (id, name) VALUES (9851, 'Synthetic Clearinghouse');
+INSERT INTO insurance_companies (id, name, attn, cms_id, ins_type_code, x12_receiver_id, x12_default_partner_id, alt_cms_id, inactive, cqm_sop, date_created, last_updated)
+VALUES
+  (9851, 'Synthetic Mutual', 'Claims', 'SYN01', 2, 'RCV1', 9851, 'ALT01', 0, 1, '2025-07-01 08:00:00', '2025-07-01 08:05:00'),
+  (9852, 'Synthetic Bare', NULL, NULL, NULL, NULL, NULL, NULL, 1, NULL, '2025-07-02 08:00:00', '2025-07-02 08:05:00'),
+  (9853, 'Example Health', '', 'syn01', 3, '', 0, '', 0, NULL, '2025-07-03 08:00:00', '2025-07-03 08:05:00');
+INSERT INTO addresses (id, line1, line2, city, state, zip, plus_four, country, foreign_id)
+VALUES
+  (9851, '10 Payer Way', 'Suite 2', 'Lakeside', 'CA', '90210', '1234', 'US', 9851),
+  (9853, '11 Payer Way', NULL, 'Vale', 'NY', NULL, NULL, NULL, 9853);
+INSERT INTO phone_numbers (id, country_code, area_code, prefix, number, type, foreign_id)
+VALUES (9851, '+1', '555', '010', '0200', 2, 9851), (9852, NULL, NULL, NULL, '0201', 5, 9851), (9853, '+1', '555', '010', '0202', 1, 9853);
+DELETE FROM categories_to_documents WHERE document_id IN (SELECT id FROM documents WHERE id > 9800 OR foreign_id BETWEEN 9801 AND 9809);
+DELETE FROM documents WHERE id > 9800 OR foreign_id BETWEEN 9801 AND 9809;
+INSERT INTO documents (id, type, size, date, url, mimetype, owner, revision, foreign_id, docdate, hash, name, path_depth, deleted)
+VALUES
+  (9801, 'file_url', 20, '2025-08-01 09:00:00', 'file:///golden/documents/9801/gold-9801', 'text/plain', 1, '2025-08-01 09:00:00', 9801, '2025-08-01', 'synthetic-hash-9801', 'gold-note.txt', 1, 0),
+  (9802, 'file_url', 20, '2025-08-02 09:00:00', 'file:///golden/documents/9801/gold-9802', 'application/pdf', 1, '2025-08-02 09:00:00', 9801, '2025-08-02', 'synthetic-hash-9802', 'gold card.pdf', 1, 0),
+  (9803, 'file_url', 20, '2025-08-03 09:00:00', 'file:///golden/documents/9801/gold-9803', 'text/plain', 1, '2025-08-03 09:00:00', 9801, '2025-08-03', 'synthetic-hash-9803', 'gold-deleted.txt', 1, 1),
+  (9804, 'file_url', 20, '2025-08-04 09:00:00', 'file:///golden/documents/9801/gold-9804', 'text/plain', 1, '2025-08-04 09:00:00', 9801, '2025-08-04', 'synthetic-hash-9804', 'gold-missing.txt', 1, 0),
+  (9805, 'file_url', 20, '2025-08-05 09:00:00', 'file:///golden/documents/9802/gold-9805', 'text/plain', 1, '2025-08-05 09:00:00', 9802, '2025-08-05', 'synthetic-hash-9805', 'gold-other.txt', 1, 0),
+  (9806, 'file_url', 20, '2025-08-06 09:00:00', 'file:///golden/documents/9801/gold-9806', '', 1, '2025-08-06 09:00:00', 9801, '2025-08-06', 'synthetic-hash-9806', 'gold-résumé 100%.txt', 1, 0),
+  (9807, 'file_url', 20, '2025-08-07 09:00:00', 'file:///golden/documents/9801/gold-9807', NULL, 1, '2025-08-07 09:00:00', 9801, '2025-08-07', 'synthetic-hash-9807', NULL, 1, 0),
+  (9808, 'file_url', 20, '2025-08-08 09:00:00', 'file:///golden/documents/9801/gold-9808', 'application/json', 1, '2025-08-08 09:00:00', 9801, '2025-08-08', 'synthetic-hash-9808', 'gold-export.json', 1, 0);
+INSERT INTO categories_to_documents (category_id, document_id)
+VALUES (2, 9801), (5, 9802), (2, 9803), (2, 9804), (2, 9805), (3, 9806), (30, 9808);
+-- Employers (the patient employer route).
+DELETE FROM employer_data WHERE id > 9800 OR pid BETWEEN 9801 AND 9809;
+INSERT INTO employer_data (id, name, street, street_line_2, postal_code, city, state, country, date, pid, start_date, end_date, occupation, industry, created_by)
+VALUES
+  (9801, 'Gold Works', '3 Mint Rd', 'Floor 2', '90210', 'Lakeside', 'CA', 'US', '2025-01-02 03:04:05', 9801, '2020-03-01 00:00:00', NULL, '23-1011.00', '541110', 9601),
+  (9802, 'Old Gold 50% Ltd', '', NULL, '', '', '', '', '2024-01-02 03:04:05', 9801, '2018-01-15 12:30:00', '2020-02-28 00:00:00', '', NULL, NULL),
+  (9803, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 9801, NULL, NULL, 'no-such', 'no-such', 999999),
+  (9804, 'Other Employer', NULL, NULL, NULL, NULL, NULL, NULL, '2025-01-02 03:04:05', 9802, '2021-01-01 00:00:00', NULL, '29-1141.00', '236220', 9604);
+-- Insurance policies (the patient insurance routes).
+DELETE FROM insurance_data WHERE id > 9800 OR pid BETWEEN 9801 AND 9809;
+INSERT INTO insurance_data (id, type, provider, plan_name, policy_number, group_number, subscriber_lname, subscriber_mname, subscriber_fname, subscriber_relationship, subscriber_ss, subscriber_DOB, subscriber_street, subscriber_postal_code, subscriber_city, subscriber_state, subscriber_country, subscriber_phone, subscriber_employer, subscriber_employer_street, subscriber_employer_postal_code, subscriber_employer_state, subscriber_employer_country, subscriber_employer_city, copay, date, date_end, subscriber_sex, accept_assignment, policy_type, pid)
+VALUES
+  (9801, 'primary', '9851', 'Gold Plan', 'PN-100', 'GR-100', 'Goldpat', 'Q', 'Alice', 'self', '111-22-3333', '1980-02-03', '1 Gold St', '90210', 'Lakeside', 'CA', 'USA', '555-0101', 'Gold Works', '3 Mint Rd', '90210', 'CA', 'USA', 'Lakeside', '20', '2024-01-01', NULL, 'Female', 'TRUE', '', 9801),
+  (9802, 'primary', '9851', 'Old 50% Plan', 'pn-100', 'GR-200', 'Goldpat', 'Q', 'Alice', 'self', '111-22-3333', '1980-02-03', '1 Gold St', '90210', 'Lakeside', 'CA', 'USA', '555-0101', 'Gold Works', '3 Mint Rd', '90210', 'CA', 'USA', 'Lakeside', '20', '2020-01-01', '2023-12-31', 'Female', 'TRUE', '12', 9801),
+  (9803, 'secondary', '9852', '', '', '', '', '', '', '', '', NULL, '', '', '', '', '', '', '', '', '', '', '', '', '', '2022-01-01', NULL, '', 'FALSE', '', 9801),
+  (9804, 'secondary', '9853', 'Second Plan', 'PN-400', 'GR-100', 'Goldpat', 'Q', 'Alice', 'self', '111-22-3333', '1980-02-03', '1 Gold St', '90210', 'Lakeside', 'CA', 'USA', '555-0101', 'Gold Works', '3 Mint Rd', '90210', 'CA', 'USA', 'Lakeside', '20', '2021-01-01', '2090-12-31', 'Female', 'TRUE', '', 9801),
+  (9805, 'tertiary', '999999', NULL, 'PN-100', 'GR-100', 'Goldpat', 'Q', 'Alice', 'self', '111-22-3333', '1980-02-03', '1 Gold St', '90210', 'Lakeside', 'CA', NULL, '555-0101', 'Gold Works', '3 Mint Rd', '90210', 'CA', 'USA', 'Lakeside', '20', NULL, NULL, 'Female', 'TRUE', '', 9801),
+  (9806, 'primary', '9851', 'Other Plan', 'PN-100', 'GR-100', 'Other', 'Q', 'Bob', 'other', '999-88-7777', '1980-02-03', '1 Gold St', '90210', 'Lakeside', 'CA', 'USA', '555-0101', 'Gold Works', '3 Mint Rd', '90210', 'CA', 'USA', 'Lakeside', '20', '2024-01-01', '2025-12-31', 'Female', 'TRUE', '', 9802);
+-- Charges to reopen (the `$reopen-charges` routes). Ids below 9800 leave
+-- the ids other cases are given as they were.
+INSERT INTO insurance_data (id, type, provider, date, date_end, pid)
+VALUES
+  (9791, 'primary', '9851', '2020-01-01', NULL, 9805),
+  (9792, 'secondary', '9853', '2020-01-01', NULL, 9805),
+  (9793, 'tertiary', '9852', '2025-06-01', '2025-06-30', 9805),
+  (9794, 'primary', '9853', '2015-01-01', '2019-12-31', 9805),
+  (9795, 'secondary', '9851', '2020-01-01', NULL, 9804);
+INSERT INTO form_encounter (id, pid, encounter, date, last_level_billed, last_level_closed, stmt_count, last_stmt_date)
+VALUES
+  (9791, 9805, 98051, '2025-06-15 09:00:00', 1, 0, 2, '2025-08-01'),
+  (9792, 9805, 98052, '2025-07-01 09:00:00', 1, 1, 1, '2025-08-02'),
+  (9793, 9805, 98053, '2025-07-02 09:00:00', 1, 0, 0, NULL),
+  (9794, 9805, 98054, '2025-07-03 09:00:00', 0, 0, 0, NULL),
+  (9795, 9805, 98055, '2019-06-01 09:00:00', 1, 0, 0, NULL),
+  (9796, 9805, 98056, '2025-06-20 09:00:00', 3, 2, 0, NULL),
+  (9797, 9804, 98041, '2025-06-20 09:00:00', 1, 1, 0, NULL);
+DELETE FROM billing WHERE pid BETWEEN 9801 AND 9809;
+INSERT INTO billing (id, date, code_type, code, pid, encounter, billed, activity, fee, bill_date)
+VALUES
+  (9801, '2025-06-15 09:00:00', 'CPT4', '99213', 9805, 98051, 1, 1, 100.00, '2025-07-01 00:00:00'),
+  (9802, '2025-06-15 09:00:00', 'COPAY', '10', 9805, 98051, 1, 1, -10.00, NULL),
+  (9803, '2025-06-15 09:00:00', 'CPT4', '99214', 9805, 98051, 1, 0, 999.00, '2025-07-01 00:00:00'),
+  (9804, '2025-07-01 09:00:00', 'CPT4', '99213', 9805, 98052, 1, 1, 50.00, '2025-07-10 00:00:00'),
+  (9805, '2025-07-02 09:00:00', 'CPT4', '99213', 9805, 98053, 1, 1, 40.00, '2025-07-10 00:00:00'),
+  (9806, '2025-07-03 09:00:00', 'CPT4', '99213', 9805, 98054, 0, 1, 40.00, NULL),
+  (9807, '2019-06-01 09:00:00', 'CPT4', '99213', 9805, 98055, 1, 1, 30.00, '2019-07-01 00:00:00'),
+  (9808, '2025-06-20 09:00:00', 'CPT4', '99215', 9805, 98056, 1, 1, 200.00, '2025-07-01 00:00:00'),
+  (9809, '2025-06-20 09:00:00', 'CPT4', '99213', 9804, 98041, 1, 1, 70.00, '2025-07-01 00:00:00');
+DELETE FROM drug_sales WHERE pid BETWEEN 9801 AND 9809;
+INSERT INTO drug_sales (sale_id, drug_id, inventory_id, pid, encounter, sale_date, fee)
+VALUES (9801, 9801, 0, 9805, 98052, '2025-07-01', 12.50);
+DELETE FROM claims WHERE patient_id BETWEEN 9801 AND 9809;
+INSERT INTO claims (patient_id, encounter_id, version, payer_id, status)
+VALUES
+  (9805, 98051, 1, 9853, 2),
+  (9805, 98052, 1, 9851, 2),
+  (9805, 98055, 1, 9852, 1),
+  (9805, 98056, 1, 0, 3);
+DELETE FROM ar_activity WHERE pid BETWEEN 9801 AND 9809;
+INSERT INTO ar_activity (pid, encounter, sequence_no, code, payer_type, post_time, post_user, session_id, pay_amount, adj_amount, modified_time, follow_up, account_code, deleted)
+VALUES
+  (9805, 98051, 1, '99213', 1, '2025-07-20 00:00:00', 1, 1, 20.00, 5.00, '2025-07-20 00:00:00', '', '', NULL),
+  (9805, 98051, 2, '99213', 1, '2025-07-20 00:00:00', 1, 1, 50.00, 0.00, '2025-07-20 00:00:00', '', '', '2025-07-21 00:00:00'),
+  (9805, 98053, 1, '99213', 1, '2025-07-20 00:00:00', 1, 1, 40.00, 0.00, '2025-07-20 00:00:00', '', '', NULL);

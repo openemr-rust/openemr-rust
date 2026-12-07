@@ -1,0 +1,42 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": 9852,
+        "uuid": "00000000-0000-4003-8000-000000009852",
+        "name": "Synthetic Bare",
+        "attn": null,
+        "cms_id": null,
+        "ins_type_code": null,
+        "x12_receiver_id": null,
+        "x12_default_partner_id": null,
+        "x12_default_partner_name": null,
+        "alt_cms_id": null,
+        "inactive": 1,
+        "work_id": null,
+        "fax_id": null,
+        "work_number": null,
+        "fax_number": null,
+        "line1": null,
+        "line2": null,
+        "city": null,
+        "state": null,
+        "zip": null,
+        "plus_four": null,
+        "country": null,
+        "date_created": "2025-07-02 08:00:00",
+        "last_updated": "2025-07-02 08:05:00"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/insurance_company?inactive=1&_offset=0&_count=0"
+    }
+  }
+}

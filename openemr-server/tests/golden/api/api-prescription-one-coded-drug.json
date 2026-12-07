@@ -1,0 +1,73 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "uuid": "00000000-0000-4001-8000-000000009802",
+      "source_table": "prescriptions",
+      "drug": null,
+      "active": 1,
+      "intent": "order",
+      "category": "community",
+      "intent_title": "",
+      "category_title": "Home/Community",
+      "category_text": "Community",
+      "rxnorm_drugcode": "860975",
+      "date_added": null,
+      "unit": "0",
+      "interval": null,
+      "route": "0",
+      "note": null,
+      "status": "active",
+      "dosage": null,
+      "drug_dosage_instructions": null,
+      "date_modified": null,
+      "medication_adherence_date_asserted": null,
+      "prescription_drug_size": null,
+      "quantity": null,
+      "diagnosis": null,
+      "puuid": "00000000-0000-4000-8000-000000009801",
+      "euuid": null,
+      "pruuid": null,
+      "drug_uuid": "00000000-0000-4000-f000-000000009803",
+      "route_id": "0",
+      "route_title": "",
+      "route_codes": "",
+      "unit_id": "0",
+      "unit_title": "",
+      "unit_codes": "",
+      "drug_form": "0",
+      "drug_form_title": "",
+      "drug_form_codes": "",
+      "interval_id": null,
+      "interval_title": null,
+      "interval_codes": null,
+      "interval_notes": null,
+      "medication_adherence": null,
+      "medication_adherence_title": null,
+      "medication_adherence_codes": null,
+      "medication_adherence_information_source": null,
+      "medication_adherence_information_source_title": null,
+      "medication_adherence_information_source_codes": null,
+      "reporting_source_record_id": null,
+      "reporting_source_uuid": null,
+      "reporting_source_type": null,
+      "reporting_source_abook_type": null,
+      "drugcode": {
+        "860975": {
+          "code": "860975",
+          "description": null,
+          "code_type": null,
+          "system": null
+        }
+      },
+      "request_intent_title": "Order"
+    },
+    "links": []
+  }
+}

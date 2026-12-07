@@ -1,0 +1,17 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "date": {
+        "NotEmpty::EMPTY_VALUE": "date must not be empty"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "uuid": "00000000-0000-4002-8000-000000009804",
+      "procedure_order_id": 9804,
+      "provider_id": 999999,
+      "patient_id": 9809,
+      "encounter_id": 999999,
+      "date_ordered": "2025-06-11 09:00:00",
+      "order_status": "pending",
+      "order_priority": "high",
+      "order_diagnosis": null,
+      "activity": 1,
+      "control_id": "0",
+      "lab_id": 999999,
+      "clinical_hx": "",
+      "patient_instructions": "",
+      "puuid": null,
+      "euuid": null,
+      "pruuid": null,
+      "lab_uuid": null,
+      "lab_name": null,
+      "order_uuid": "00000000-0000-4002-8000-000000009804",
+      "order_codes": [
+        {
+          "procedure_order_id": 9804,
+          "procedure_order_seq": 1,
+          "procedure_code": "",
+          "procedure_name": "",
+          "procedure_source": "1",
+          "diagnoses": "",
+          "do_not_send": 0,
+          "procedure_order_title": "",
+          "procedure_type": null,
+          "transport": null,
+          "date_end": null,
+          "reason_code": null,
+          "reason_description": null,
+          "reason_date_low": null,
+          "reason_date_high": null,
+          "reason_status": null
+        }
+      ],
+      "reports": [],
+      "procedure_name": "",
+      "procedure_code": "",
+      "procedure_order_title": "",
+      "diagnoses": ""
+    },
+    "links": []
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id::bigint AS \"id!\", d.name, d.hash, d.mimetype,\n                  to_char(d.docdate, 'YYYY-MM-DD') AS docdate\n           FROM documents d JOIN categories_to_documents c ON c.document_id = d.id\n           WHERE c.category_id = $1::bigint AND d.foreign_id = $2 AND d.deleted = 0\n           ORDER BY d.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "hash",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "hash"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "mimetype",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "documents",
+            "name": "mimetype"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "docdate",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "13daad1cb485b4e67b25aa10b0c26a758932ce001d6cf73ec247aa4d48e94cd7"
+}

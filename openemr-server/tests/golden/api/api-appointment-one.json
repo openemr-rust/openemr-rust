@@ -1,0 +1,42 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "pc_eid": 9801,
+      "pc_uuid": "00000000-0000-4000-d000-000000009801",
+      "fname": "Alice",
+      "lname": "Goldpat",
+      "DOB": "1980-02-03",
+      "pid": 9801,
+      "puuid": "00000000-0000-4000-8000-000000009801",
+      "pce_aid_uuid": "<varies>",
+      "pce_aid_fname": "Gold",
+      "pce_aid_lname": "Prac",
+      "pce_aid_npi": "1234567893",
+      "pc_aid": "9601",
+      "pc_apptstatus": "-",
+      "pc_eventDate": "2025-03-10",
+      "pc_startTime": "09:00:00",
+      "pc_endTime": "09:15:00",
+      "pc_time": "2025-03-01 08:00:00",
+      "pc_duration": 900,
+      "pc_facility": 3,
+      "pc_billing_location": 3,
+      "pc_catid": 5,
+      "pc_room": "Room 1",
+      "pc_pid": "9801",
+      "pc_hometext": "Checkup",
+      "pc_title": "Office Visit",
+      "pc_website": null,
+      "pc_informant": "1",
+      "facility_name": "Your Clinic Name Here",
+      "facility_uuid": "<varies>",
+      "billing_location_name": "Your Clinic Name Here",
+      "billing_location_uuid": "<varies>"
+    }
+  ]
+}

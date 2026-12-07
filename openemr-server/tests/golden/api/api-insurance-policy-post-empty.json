@@ -1,0 +1,53 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "provider": {
+        "Required::NON_EXISTENT_KEY": "provider must be provided, but does not exist"
+      },
+      "policy_number": {
+        "Required::NON_EXISTENT_KEY": "policy_number must be provided, but does not exist"
+      },
+      "subscriber_lname": {
+        "Required::NON_EXISTENT_KEY": "subscriber_lname must be provided, but does not exist"
+      },
+      "subscriber_fname": {
+        "Required::NON_EXISTENT_KEY": "subscriber_fname must be provided, but does not exist"
+      },
+      "subscriber_relationship": {
+        "Required::NON_EXISTENT_KEY": "subscriber_relationship must be provided, but does not exist"
+      },
+      "subscriber_DOB": {
+        "Required::NON_EXISTENT_KEY": "subscriber_DOB must be provided, but does not exist"
+      },
+      "subscriber_street": {
+        "Required::NON_EXISTENT_KEY": "subscriber_street must be provided, but does not exist"
+      },
+      "subscriber_postal_code": {
+        "Required::NON_EXISTENT_KEY": "subscriber_postal_code must be provided, but does not exist"
+      },
+      "subscriber_city": {
+        "Required::NON_EXISTENT_KEY": "subscriber_city must be provided, but does not exist"
+      },
+      "subscriber_state": {
+        "Required::NON_EXISTENT_KEY": "subscriber_state must be provided, but does not exist"
+      },
+      "subscriber_sex": {
+        "Required::NON_EXISTENT_KEY": "subscriber_sex must be provided, but does not exist"
+      },
+      "accept_assignment": {
+        "Required::NON_EXISTENT_KEY": "accept_assignment must be provided, but does not exist"
+      },
+      "date": {
+        "Required::NON_EXISTENT_KEY": "date must be provided, but does not exist"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

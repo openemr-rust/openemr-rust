@@ -51,6 +51,7 @@ Also: `spec/` (normative), `plan.md` (decisions), `tasks.md`
 - No patient data anywhere (`W0.30`).
 - Errors are RFC 9457 problem documents (`W0.18`), except where `W-06`
   is pending.
-- After changing a query: `DATABASE_URL=… cargo sqlx prepare --workspace`.
+- After changing a query, in `openemr-db`:
+  `DATABASE_URL=… cargo sqlx prepare`.
 - Do not add `ring` or another cryptographic crate without updating
   `spec/crypto-inventory.md` (`W0.28`).

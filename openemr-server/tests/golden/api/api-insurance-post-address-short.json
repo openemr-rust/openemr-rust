@@ -1,0 +1,23 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "zip": {
+        "LengthBetween::TOO_SHORT": "zip must be 2 characters or longer"
+      },
+      "plus_four": {
+        "LengthBetween::TOO_SHORT": "plus four must be 2 characters or longer"
+      },
+      "country": {
+        "LengthBetween::TOO_SHORT": "country must be 2 characters or longer"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

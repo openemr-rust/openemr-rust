@@ -1,0 +1,95 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "type": {
+        "InArray::NOT_IN_ARRAY": "type must be in the defined set of values"
+      },
+      "provider": {
+        "Numeric::NOT_NUMERIC": "provider must be numeric"
+      },
+      "plan_name": {
+        "LengthBetween::TOO_SHORT": "plan name must be 2 characters or longer"
+      },
+      "policy_number": {
+        "LengthBetween::TOO_SHORT": "policy number must be 2 characters or longer"
+      },
+      "group_number": {
+        "LengthBetween::TOO_SHORT": "group number must be 2 characters or longer"
+      },
+      "subscriber_lname": {
+        "LengthBetween::TOO_SHORT": "subscriber lname must be 2 characters or longer"
+      },
+      "subscriber_fname": {
+        "NotEmpty::EMPTY_VALUE": "subscriber fname must not be empty"
+      },
+      "subscriber_relationship": {
+        "ListOptionRule::INVALID_LIST_OPTION": "The value for the subscriber relationship field is not a valid option in the sub_relation list"
+      },
+      "subscriber_DOB": {
+        "DateTime::INVALID_VALUE": "subscriber DOB must be a valid date"
+      },
+      "subscriber_street": {
+        "LengthBetween::TOO_SHORT": "subscriber street must be 2 characters or longer"
+      },
+      "subscriber_postal_code": {
+        "LengthBetween::TOO_SHORT": "subscriber postal code must be 2 characters or longer"
+      },
+      "subscriber_city": {
+        "LengthBetween::TOO_SHORT": "subscriber city must be 2 characters or longer"
+      },
+      "subscriber_state": {
+        "ListOptionRule::INVALID_LIST_OPTION": "The value for the subscriber state field is not a valid option in the state list"
+      },
+      "subscriber_country": {
+        "ListOptionRule::INVALID_LIST_OPTION": "The value for the subscriber country field is not a valid option in the country list"
+      },
+      "subscriber_phone": {
+        "LengthBetween::TOO_SHORT": "subscriber phone must be 2 characters or longer"
+      },
+      "subscriber_sex": {
+        "ListOptionRule::INVALID_LIST_OPTION": "The value for the subscriber sex field is not a valid option in the sex list"
+      },
+      "accept_assignment": {
+        "InArray::NOT_IN_ARRAY": "accept assignment must be in the defined set of values"
+      },
+      "policy_type": {
+        "InArray::NOT_IN_ARRAY": "policy type must be in the defined set of values"
+      },
+      "subscriber_employer": {
+        "LengthBetween::TOO_SHORT": "subscriber employer must be 2 characters or longer"
+      },
+      "subscriber_employer_street": {
+        "LengthBetween::TOO_SHORT": "subscriber employer street must be 2 characters or longer"
+      },
+      "subscriber_employer_postal_code": {
+        "LengthBetween::TOO_SHORT": "subscriber employer postal code must be 2 characters or longer"
+      },
+      "subscriber_employer_state": {
+        "ListOptionRule::INVALID_LIST_OPTION": "The value for the subscriber employer state field is not a valid option in the state list"
+      },
+      "subscriber_employer_country": {
+        "ListOptionRule::INVALID_LIST_OPTION": "The value for the subscriber employer country field is not a valid option in the country list"
+      },
+      "subscriber_employer_city": {
+        "LengthBetween::TOO_SHORT": "subscriber employer city must be 2 characters or longer"
+      },
+      "copay": {
+        "LengthBetween::TOO_SHORT": "copay must be 2 characters or longer"
+      },
+      "date": {
+        "DateTime::INVALID_VALUE": "date must be a valid date"
+      },
+      "date_end": {
+        "DateTime::INVALID_VALUE": "date end must be a valid date"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

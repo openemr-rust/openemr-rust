@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "uuid": "00000000-0000-4002-8000-000000009802",
+      "procedure_order_id": 9802,
+      "provider_id": 0,
+      "patient_id": 9803,
+      "encounter_id": 0,
+      "date_ordered": null,
+      "order_status": "",
+      "order_priority": "",
+      "order_diagnosis": "",
+      "activity": 1,
+      "control_id": "",
+      "lab_id": 0,
+      "clinical_hx": "",
+      "patient_instructions": null,
+      "puuid": "00000000-0000-4000-8000-000000009803",
+      "euuid": null,
+      "pruuid": null,
+      "lab_uuid": null,
+      "lab_name": null,
+      "order_uuid": "00000000-0000-4002-8000-000000009802",
+      "order_codes": [],
+      "reports": []
+    },
+    "links": []
+  }
+}

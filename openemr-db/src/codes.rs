@@ -221,6 +221,28 @@ pub async fn lookup_description(conn: &mut PgConnection, codes: &str) -> Result<
     Ok(long)
 }
 
+/// `CodeTypesService::getCodeTypeListForSystem`: OpenEMR's code types for
+/// a FHIR system URL.
+#[must_use]
+pub fn types_for(system: &str) -> &'static [&'static str] {
+    match system {
+        "http://snomed.info/sct" => &["SNOMED-CT", "SNOMED", "SNOMED-PR"],
+        "http://nucc.org/provider-taxonomy" => &["NUCC"],
+        "http://loinc.org" => &["LOINC"],
+        "http://www.nlm.nih.gov/research/umls/rxnorm" => &["RXCUI"],
+        "http://hl7.org/fhir/sid/ndc" => &["NDC"],
+        "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl" => &["NCI-CONCEPT-ID"],
+        "http://www.ama-assn.org/go/cpt" => &["CPT4"],
+        "http://hl7.org/fhir/sid/icd-10" | "http://hl7.org/fhir/sid/icd-10-cm" => &["ICD10"],
+        "http://hl7.org/fhir/sid/icd-9-cm" => &["ICD9"],
+        "http://terminology.hl7.org/CodeSystem/data-absent-reason" => &["DataAbsentReason"],
+        "http://terminology.hl7.org/CodeSystem/role-code" => &["RoleCode"],
+        "http://terminology.hl7.org/CodeSystem/v3-ParticipationType" => &["ParticipationFunction"],
+        "https://www.cdc.gov/nhsn/cdaportal/terminology/codesystem/hsloc.html" => &["HSOC"],
+        _ => &[],
+    }
+}
+
 /// `CodeTypesService::getSystemForCodeType` (a URL): the FHIR system of
 /// a code type, else the OID `CODE_TYPE_OID` gives it.
 #[must_use]

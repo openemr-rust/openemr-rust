@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "id": 9802,
+      "uuid": "00000000-0000-4005-8000-000000009802",
+      "type": "primary",
+      "provider": null,
+      "plan_name": "Partial",
+      "policy_number": null,
+      "group_number": null,
+      "subscriber_lname": null,
+      "subscriber_mname": null,
+      "subscriber_fname": null,
+      "subscriber_relationship": null,
+      "subscriber_ss": null,
+      "subscriber_DOB": null,
+      "subscriber_street": null,
+      "subscriber_postal_code": null,
+      "subscriber_city": null,
+      "subscriber_state": null,
+      "subscriber_country": null,
+      "subscriber_phone": null,
+      "subscriber_employer": null,
+      "subscriber_employer_street": null,
+      "subscriber_employer_postal_code": null,
+      "subscriber_employer_state": null,
+      "subscriber_employer_country": null,
+      "subscriber_employer_city": null,
+      "copay": null,
+      "date": null,
+      "pid": 9801,
+      "subscriber_sex": null,
+      "accept_assignment": "",
+      "policy_type": "",
+      "subscriber_street_line_2": null,
+      "subscriber_employer_street_line_2": null,
+      "date_end": null,
+      "puuid": "00000000-0000-4000-8000-000000009801",
+      "insureruuid": null,
+      "ins_type_code": null,
+      "cqm_sop": null
+    },
+    "links": []
+  }
+}

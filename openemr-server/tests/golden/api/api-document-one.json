@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "must-revalidate, no-store, private",
+    "content-disposition": "attachment; filename=gold-note.txt",
+    "content-type": "text/plain;charset=utf-8"
+  },
+  "body": {
+    "text": "Synthetic file 9801\n"
+  }
+}

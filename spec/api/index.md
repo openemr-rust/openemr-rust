@@ -117,7 +117,7 @@ the request.". The checks run in the order written.
   "Route not found", code `0`. **Interim:** a route of `AP6.9` not yet
   implemented is `501` "Not implemented", code `0`, after its scope
   (`AP6.26`) and ACL (`AP6.27`) checks pass; implemented so far:
-  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.72`.
+  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.112`.
 
 ## Resource scopes and ACL
 
@@ -207,7 +207,8 @@ From `RestControllerHelper::createProcessingResultResponse`,
 - **AP6.30** A collection's `links` is `{"first": <u>}`, `<u>` being
   `site_addr_oath`, the request path from `/apis`, `?`, the request's
   query parameters except `_limit` and `_offset` (read as PHP reads them:
-  a repeated name keeps its first place and its last value), each
+  a repeated name keeps its first place and its last value, and a `.` or
+  space in a name is `_`), each
   `name=value` encoded as PHP's `urlencode` and joined by `&`, then
   `&_offset=0&_count=0`. Paging is not applied: every row is answered.
 - **AP6.33** Before reading a table that has uuids, its rows without one
@@ -832,6 +833,438 @@ From `EncounterRestController::getVitals` and `getVital`,
   `begdate` or `enddate` is stored null, where OpenEMR's MySQL stores its
   zero date.
 
+## Appointments
+
+- **AP6.73** `GET /api/appointment` and `GET /api/patient/:pid/appointment`
+  (ACL `patients/appt`), as `AppointmentRestController` and
+  `AppointmentService::getAppointmentsForPatient` give them. Every
+  appointment route first gives a uuid to each event, patient, user, and
+  facility row without one (`AP6.29`). A row of
+  `openemr_postcalendar_events` is joined to its patient (`pc_pid`), its
+  provider (`pc_aid`), and its facility and billing location with their
+  `Location` uuids; `pc_pid` and `pc_aid` are text compared with a
+  number as MySQL compares them (`AP6.56`). The fields, in order, are
+  `pc_eid`, `pc_uuid`, `fname`, `lname`, `DOB`, `pid`, `puuid`,
+  `pce_aid_uuid`, `pce_aid_fname`, `pce_aid_lname`, `pce_aid_npi`,
+  `pc_aid`, `pc_apptstatus`, `pc_eventDate`, `pc_startTime`,
+  `pc_endTime`, `pc_time`, `pc_facility`, `pc_billing_location`,
+  `pc_catid`, `pc_pid`, `pc_title`, `pc_website`, `pc_informant`,
+  `facility_name`, `facility_uuid`, `billing_location_name`, and
+  `billing_location_uuid`; rows are in `pc_eid` order, in a bare JSON
+  array, `[]` when none. With no patient named (the first route, or a
+  `:pid` of exactly `0`) every row is answered and every value that is
+  not null is a string; otherwise numbers are numbers. A `:pid` is
+  trimmed and, if all digits, loses its leading zeros; one that is then
+  empty or `0` answers `[]`; else the rows are those whose `pc_pid`
+  equals it as text and whose patient exists.
+- **AP6.74** `GET /api/appointment/:eid` and
+  `GET /api/patient/:pid/appointment/:eid` (ACL `patients/appt`) answer
+  an array of the row whose `pc_eid` equals `:eid` as MySQL compares
+  them, with `AP6.73`'s fields and `pc_duration` (after `pc_time`),
+  `pc_room` (after `pc_catid`), and `pc_hometext` (after `pc_pid`);
+  numbers are numbers. Without a row the first answers `404` as
+  `AP6.56`. The second answers `404` with
+  `{"message": "record not found"}` unless the row has a patient, `:pid`
+  is numeric, and their integer values are equal.
+- **AP6.75** `POST /api/patient/:pid/appointment` (ACL `patients/appt`,
+  `write` or `addonly`) checks the body with the path's `pid`:
+  `pc_catid`, `pc_duration`, `pc_facility`, and
+  `pc_billing_location` (required, numeric); `pc_title` (required, 2 to
+  150 bytes); `pc_hometext` and `pc_apptstatus` (required strings);
+  `pc_eventDate` (required, `YYYY-MM-DD`); `pc_startTime` (required,
+  5 bytes); `pc_aid` (optional, numeric, a user's id); `pid` (as
+  `AP6.73` reduces it, digits naming a patient); and `pc_website`
+  (optional string). Failures are `400` with the messages bare, an array
+  or object read as text `500`. It inserts a row with a new uuid and its
+  `uuid_registry` row, the reduced `pid` as `pc_pid`, the checked
+  fields (`pc_aid` and `pc_website` null when absent), `pc_time` now,
+  `pc_informant` the token user's id, `pc_eventstatus` and
+  `pc_sharing` 1, and `pc_multiple` 0; text too long for its column is
+  cut and a number outside its column's range is brought to its limit, as
+  MySQL does outside strict mode. `pc_startTime` is read as `H:MM` or
+  `HH:MM`, and `pc_endTime` is that plus `pc_duration` seconds, both
+  within one day. It answers `200` with `{"id": <pc_eid>}`. This differs
+  from OpenEMR for a `pc_startTime` in any other form: it is stored as
+  midnight, where PHP's `strtotime` reads some other forms.
+- **AP6.76** `DELETE /api/patient/:pid/appointment/:eid` (ACL
+  `patients/appt`, `write`) answers `404` as the second route of
+  `AP6.74` does under the same conditions; otherwise it deletes the row of
+  that `pc_eid` and patient and answers `200` with
+  `{"message": "record deleted"}`.
+
+## Immunizations
+
+- **AP6.77** `GET /api/immunization` (ACL `patients/med`), as
+  `ImmunizationRestController` and `ImmunizationService::search` give it,
+  after `AP6.33` for `immunizations` and `patient_data`: every row, in
+  `id` order, in `AP6.29`'s answer. The query takes no search field. Links
+  are `AP6.30`'s with `site` set. Each row has `id`, `uuid`, `puuid`,
+  `administered_date`, `cvx_code`, `cvx_code_text`, `manufacturer`,
+  `lot_number`, `added_erroneously`, `administered_by_id`,
+  `administered_by`, `education_date`, `note`, `create_date`,
+  `update_date`, `amount_administered`, `amount_administered_unit`,
+  `amount_administered_unit_title`, `expiration_date`, `route`,
+  `administration_site`, `site_display`, `site_code`,
+  `completion_status`, `reason_code`, `refusal_reason`,
+  `refusal_reason_codes`, `refusal_reason_cdc_nip_code`,
+  `refusal_reason_description`, `provider_uuid`, `provider_npi`,
+  `provider_username`, `primarySource`, `euuid`, `facility_uuid`, and
+  `facility_location_uuid`, from the patient, the `CVX` code, the site,
+  unit, and refusal-reason list options, the administering user, and the
+  encounter whose facility has a `Location` uuid. `administered_date`,
+  `create_date`, `education_date`, and `expiration_date` are
+  `YYYY-MM-DDTHH:MM:SS+00:00`; this differs from OpenEMR where a site sets
+  a time zone, whose offset PHP writes. `amount_administered` is a number,
+  `0` when null. `primarySource` is true for a `new_immunization_record`
+  naming who gave it, and for `other_provider`, `birth_certificate`,
+  `school_record`, or `public_agency`.
+- **AP6.78** `GET /api/immunization/:uuid` (ACL `patients/med`) answers
+  `AP6.77`'s row for `:uuid` as the single record of `AP6.29`, numbers as
+  numbers, with `primarySource` always `false`: OpenEMR compares the
+  prepared query's number with a string. No such row is `404` with empty
+  `data`; a `:uuid` that is not a uuid is `500` "UUID columns must be a
+  valid UUID string", code `0`.
+
+## Drugs
+
+- **AP6.79** `GET /api/drug` (ACL `patients/med`), as
+  `DrugRestController` and `DrugService::search` give it, after giving
+  uuids to `drugs` rows without one (`AP6.33`, with `table_id`
+  `drug_id`): every drug joined to each of its inventory lots and each of
+  its prescriptions, so a drug can appear more than once, in `AP6.29`'s
+  answer with `AP6.77`'s links. The query takes no search field. Each row
+  has `drug_id`, `uuid`, `name`, `ndc_number`, `form`, `size`,
+  `unit`, `route`, `related_code`, `active`, `drug_code`,
+  `rxnorm_drugcode`, `manufacturer`, `lot_number`, `expiration`,
+  `drug_last_updated`, and `drug_date_created`. `rxnorm_drugcode` is
+  the prescription's when it has one, else the drug's `drug_code`, else
+  `""`. When it is not empty, `drug_code` is its coding (`AP6.65`'s
+  form), read as `RXCUI` when it is the drug's own code with no type; a
+  code with no description takes the drug's name. Rows are in `drug_id`
+  then inventory then prescription order; this differs from OpenEMR, which
+  fixes no order.
+- **AP6.80** `GET /api/drug/:uuid` (ACL `patients/med`) answers the first
+  of `AP6.79`'s rows for `:uuid` as the single record of `AP6.29`,
+  numbers as numbers. No such row, or a `:uuid` that is not a uuid, is
+  `404` with empty `data`.
+
+## Prescriptions
+
+From `src/Services/PrescriptionService.php` and
+`src/RestControllers/PrescriptionRestController.php`.
+
+- **AP6.81** `GET /api/prescription` (ACL `patients/rx`) lists one
+  patient's records: every `prescriptions` row and every medication list
+  entry that no `lists_medication` row ties to a prescription, with the
+  members `PrescriptionService::getBaseSql` selects, and `drugcode`
+  (`AP6.63`'s coding of a non-empty `rxnorm_drugcode`, a code without a
+  description taking the drug's). A prescription's row has
+  `request_intent_title` `Order`, and `category_title` `Home/Community`
+  when its own is empty. The information source is named from the
+  `medication_adherence` list, as OpenEMR does. The refusals, in order and
+  each `400` under `patient.uuid`: no or an empty `patient_uuid`; one that
+  names no patient; a user without `patients/demo`. Every other parameter
+  names a column the value must equal exactly: `source_table`, `drug`,
+  `active`, `intent`, `category`, `intent_title`, `category_title`,
+  `rxnorm_drugcode`, `status`, `dosage`, `quantity`, `note`, `unit`,
+  `route`, `diagnosis`; any other name is `500` "invalid search field
+  identifier". **Differs from OpenEMR:** it also takes other column names,
+  and answers one that does not exist (`_limit` among them) with `200` and
+  an HTML page quoting the query. The rows are ordered by source, then
+  uuid; OpenEMR fixes no order.
+- **AP6.82** `GET /api/prescription/:uuid` (ACL `patients/rx`) answers
+  `AP6.81`'s record for `:uuid`. A uuid that is invalid, unknown, or of a
+  patient who does not exist is `400` "invalid or nonexisting value"; a
+  user without `patients/demo` is refused as in `AP6.81`.
+- **AP6.83** `POST /api/prescription` (ACL `patients/rx`, `write` or
+  `addonly`) stores a prescription from the body's `INSERTABLE_FIELDS` and
+  answers `201` with its `id` and `uuid`. Refusals, each `400`: `drug` or
+  `patient_id` absent, null, or empty; `patient_id` not a positive integer
+  or its digits; no such patient; no `patients/demo`; a non-zero numeric
+  `encounter` that is not that patient's. Values are converted as
+  `buildInsertColumns` and MySQL's non-strict mode convert them.
+  **Differs from OpenEMR:** a `txDate` that is absent or no date, which
+  OpenEMR stores as `0000-00-00`, is stored as today, since the column
+  cannot be null; a bad `start_date` or `end_date` is stored as null.
+- **AP6.84** `DELETE /api/prescription/:uuid` (ACL `patients/rx`, `write`)
+  sets `active` to `0` and `date_modified` to now, answering
+  `{"message": "record deleted"}`. Refused as `AP6.82` refuses; also
+  "invalid or nonexisting value" for a medication list entry, and under
+  `patient.uuid` when a `patient_uuid` parameter is not the owner's.
+
+## Procedures
+
+From `src/Services/ProcedureService.php` and
+`src/RestControllers/ProcedureRestController.php`.
+
+- **AP6.85** `GET /api/procedure` (ACL `patients/med`) lists every
+  `procedure_order` with `activity` `1`, newest `date_ordered` first and
+  undated last, with the members `ProcedureService::getAll` selects, its
+  numbers as text (`AP6.29`), and `order_uuid`. `order_codes` is by
+  sequence; `reports` by sequence, then newest `date_report` first, each
+  with its `results`. A non-empty `order_diagnosis` is split at `;` and
+  each part at `:`; the codes' `diagnoses` stay as stored. An order with
+  codes also has the first code's `procedure_name`, `procedure_code`, and
+  `procedure_order_title`, and its split `diagnoses` when not empty. An
+  order whose first report has results also has the first result's members.
+  The query selects nothing; it appears only in the links. Rows without a
+  uuid are given one first.
+- **AP6.86** `GET /api/procedure/:uuid` (ACL `patients/med`) answers one
+  active order: as `AP6.85`, with numbers as numbers, every column of its
+  codes, reports, and results, the codes' non-empty `diagnoses` split, the
+  first code's `diagnoses` even when empty, and of the first result only
+  `result_status`, `result_code`, `result_text`, and `result_uuid`. A uuid
+  that is no order's is `400` ("invalid or nonexisting value" under
+  `uuid`); an inactive order is `404`. **Differs from OpenEMR:** OpenEMR
+  answers `500` ("Malformed UTF-8 characters") for any order that has a
+  report, because the report's and result's binary `uuid` stay in the
+  answer; this server answers the order, with each `uuid` as text.
+
+## Insurance companies
+
+From `src/Services/InsuranceCompanyService.php`, `AddressService.php`,
+`PhoneNumberService.php`, `src/Validators/InsuranceCompanyValidator.php`,
+and `src/RestControllers/InsuranceCompanyRestController.php`. All five
+routes need ACL `acct/bill`, the writes with `write`. Companies without a
+uuid are given one first.
+
+- **AP6.87** `GET /api/insurance_company` lists companies by id with their
+  address, work and fax numbers, and X12 partner name, one row for each
+  pairing of address and numbers. It takes `uuid`, `name` (any part,
+  whatever the case), `cms_id` and `alt_cms_id` (exact), and
+  `ins_type_code` and `inactive` (the number the value begins with);
+  parameters are all required to match, and an array's values any. For
+  `uuid` and the two numbers, only what follows the last `|` is read. Any
+  other parameter, or a `uuid` that is none, is `400`
+  ("invalid or unsupported search parameter" under `search`). **Differs
+  from OpenEMR:** a known code system before `|` is not translated.
+- **AP6.88** `GET /api/insurance_company/:iid` answers every column of the
+  company whose id is the number `iid` begins with, as a bare object;
+  otherwise `404` with an empty body.
+- **AP6.89** `GET /api/insurance_type` answers the
+  `insurance_type_codes` names as an object keyed `1`, `2`, …, in id
+  order.
+- **AP6.90** `POST /api/insurance_company` refuses with `400` first by the
+  company's rules (`name` required) and then by the address's, then stores
+  the company with the next `sequences` number and answers `201`
+  `{"iid": …}`. An absent `x12_default_partner_id` is stored as `0`. An
+  address is stored only when `city` and `state` are both given; a
+  non-empty `phone` is stored as a work number, country code `+1`, from its
+  first run of three, three, and four digits, or empty.
+- **AP6.91** `PUT /api/insurance_company/:iid` refuses as `AP6.90` does
+  (`name` is still required); an unknown company is `404`. Given columns
+  replace stored ones; `inactive` is not changed. Given address members are
+  merged into the stored address, replacing every address of the company or
+  adding one. A `phone` replaces the work numbers. It answers `200`
+  `{"iid": …}` with the path's text. As OpenEMR does: a company with no
+  telephone number of any type stores the new one and answers `404`; one
+  with only other types answers `200` and stores nothing; and an `iid`
+  that is not a number but begins with one changes the company, then
+  answers `404` if the body has address members.
+
+## Documents
+
+From `src/RestControllers/DocumentRestController.php`,
+`src/Services/DocumentService.php`, `library/classes/Document.class.php`,
+`controllers/C_Document.class.php` (`retrieve_action`),
+`library/sanitize.inc.php` (`isWhiteFile`), and
+`src/BC/Crypto/ContextualEncryptionTrait.php`. The reads need ACL
+`patients/docs`, the upload with `write` or `addonly`. Documents without a
+uuid are given one first. Each route answers `400` ("Invalid pid" under
+`pid`) unless a patient has the number `pid` begins with.
+
+- **AP6.92** The `path` parameter names a category: parts separated by `/`,
+  each matched to a category name whatever the case, with the name's spaces
+  and the part's underscores removed. The first element, empty when the path
+  begins with `/`, is not checked; the second may be any category; each
+  later one MUST be a child of the one before, where an unknown name's
+  parent and id are both taken as nothing. The category chosen is the one
+  the last element names.
+- **AP6.93** `GET /api/patient/:pid/document` answers the patient's
+  documents in the category, those deleted left out, each as `filename`,
+  `hash`, `id`, `mimetype`, and `docdate`. A path `AP6.92` rejects, or no
+  document, is `404` with an empty body.
+- **AP6.94** `GET /api/patient/:pid/document/:did` sends the file of the
+  document whose id is the number `did` begins with. It is `403`
+  `Access denied` unless the document is the patient's and the user passes
+  the `aco_spec` of every category it is in. The file is
+  `<site>/documents/` then the last `path_depth` directories and the name
+  from the stored `url`, decrypted (`AP6.96`) when the row says it is
+  encrypted. No file, or an empty one, is `400` with an empty body. The
+  answer is an attachment named by the document (`unknownName` without a
+  name), with its media type (`application/octet-stream` without one;
+  `text/*` adds `charset=utf-8`), not to be stored by caches. **Differs
+  from OpenEMR:** a deleted document is `400` as one with no file, where
+  OpenEMR sends it; ownership is checked even when `pid` is not all digits,
+  where OpenEMR then sends any patient's document; only files under the
+  site's `documents` are read; a name outside ASCII, or with `%`, is sent
+  with an ASCII stand-in and `filename*`, where OpenEMR answers `500`.
+  CouchDB documents are `501` until CouchDB is supported.
+- **AP6.95** `POST /api/patient/:pid/document` takes `multipart/form-data`
+  with a file `document`, up to 30 MiB; without one it is `400` ("A valid
+  document file is required" under `document`). Every other request keeps
+  the service's body limit, and no body is read before the token is
+  accepted; one too large is `413`. It is `404` with an empty
+  body, storing nothing, when `secure_upload` is on and the file's media
+  type (`AP6.97`) is not on the active `files_white_list` (an entry
+  `type/*` admits the type), when `AP6.92` rejects `path`, or when the file
+  is empty. Otherwise it stores the file (`AP6.96`) and a `documents` row
+  numbered from `sequences`, with the name, size, SHA3-512 digest, media
+  type, owner, today's date, and the `eid` parameter as the encounter; files
+  it under the category, if the path named one; and answers `true`.
+  **Differs from OpenEMR:** a `pid` that is not all digits is the invalid
+  `pid` answer, where OpenEMR stores the file under no patient; `revision`
+  is the time of the upload, not a zero date; no thumbnail is made; with
+  `document_storage_method` set to CouchDB the answer is `501`.
+- **AP6.96** A new file is `<site>/documents/<pid>/<uuid>`, with the
+  directory and file readable by their owner only. With `drive_encryption`
+  on (the default) its content is encrypted as `encryptForFilesystem` does:
+  `AC4.56`'s form under the **database** keys of the current version, made
+  if missing as `AC4.61` makes them. Reading, content with no version
+  prefix is in the clear.
+- **AP6.97** The media type is told from the content, never the name:
+  PDF, PNG, GIF, JPEG, TIFF, DICOM, and ZIP by their signatures (a ZIP
+  that is an office document is not `application/zip`); then JSON, HTML,
+  XML, and scripts by how text begins; other text without control
+  characters is `text/plain`; anything else is
+  `application/octet-stream`. **Differs from OpenEMR,** which asks
+  libmagic: fewer types are told apart, so text that libmagic would call
+  something narrower, such as CSV, is `text/plain` here.
+
+## Employers
+
+From `EmployerRestController`, `EmployerService`, `TokenSearchValue`,
+`DateSearchField`, `SearchFieldStatementResolver` and `CodeTypesService`.
+The route reads `employer_data`; its ACL and UUID checks are `AP6.6` and
+`AP6.7`.
+
+- **AP6.98** `GET /api/patient/:puuid/employer` answers a list (`AP6.29`)
+  of the patient's `employer_data` rows, by `id`: `id`, `uuid`, `name`,
+  `street`, `street_line_2`, `postal_code`, `city`, `state`, `country`,
+  `date`, `start_date`, `end_date`, `pid`, `puuid`, `created_by`,
+  `user_uuid` (the creating user's), `occupation`, `occupation_codes`,
+  `industry_codes_display`, `industry`, `industry_codes`, and
+  `occupation_codes_display`; the codes and displays are the `codes` and
+  `title` of the `OccupationODH` and `IndustryODH` list options. A UUID
+  that names no patient selects nothing.
+- **AP6.99** The query's parameters search, and every one must hold; a
+  parameter given as an array holds when any of its values does. `name` is
+  contained in the name, whatever its case, `%` and `_` being wildcards.
+  `occupation` and `industry` equal the column, whatever its case; of
+  `system|code` the code is searched, written `<type>:<code>` when the
+  system is one OpenEMR has code types for. `pid` takes a UUID, and so
+  selects nothing. `puuid` is replaced by the path's patient. Any other
+  name (`_limit` and `_offset` among them), or a value its parameter does
+  not take, is `400` with "invalid or unsupported search parameter" under
+  `search`.
+- **AP6.100** `start_date` and `end_date` take
+  `[prefix]yyyy[-mm[-dd]][Thh:mm[:ss[.f]]][Z|±hh:mm]`, which stands for the
+  whole period it names, a part out of range being brought into it. A
+  value with a zone is read there and compared in the database's local
+  time. `eq` (the default) selects a column inside the period, `ne`
+  outside it, `lt` and `eb` before its start, `le` up to its end, `gt` and
+  `sa` after its end, `ge` from its start. Any other prefix, `ap`
+  included, is `400`. A row without the date matches none of them.
+- **AP6.101** **Differs from OpenEMR:** an `id` parameter is `400` as an
+  unsupported one; OpenEMR's query names `id` ambiguously and answers
+  `500` with the SQL statement in the body (`W0.30`). A user without the
+  ACL gets `403` for a `puuid` that is no UUID too, where OpenEMR answers
+  `400` first.
+
+## Insurance policies
+
+From `InsuranceRestController`, `InsuranceService`, `CoverageValidator`,
+`ListOptionRule` and `ListService`. A policy is a row of `insurance_data`.
+The routes first give a uuid to every policy, patient and insurer without
+one. A **record** is every column of the row, `subscriber_DOB` so spelt.
+
+- **AP6.102** `GET /api/patient/:puuid/insurance` answers a list (`AP6.29`)
+  of the patient's records, each with `puuid` and the insurer's
+  `insureruuid`, `ins_type_code` and `cqm_sop`; ordered by `type`, then
+  current policies (no `date_end`, or one after today), those with a future
+  `date_end` first, then `date` and `date_end` downward and
+  `policy_number` upward. It searches as `AP6.99` does: `type` and
+  `policy_type` as codes; `plan_name` contained, whatever its case;
+  `policy_number` and `group_number` exactly; `date` and `date_end` as
+  `AP6.100` periods, by day; `uuid`. A path or `uuid` that is no UUID, and
+  any other name, is `400` under `search`.
+- **AP6.103** `GET .../insurance/:uuid` answers the one record as the list
+  shows it; `404` with empty `data` when the patient has none such; `500`
+  "UUID columns must be a valid UUID string" (`AP6.5`) when either id is no
+  UUID.
+- **AP6.104** A write is checked as `CoverageValidator` checks it: `type`
+  `primary`, `secondary` or `tertiary` (only `primary` under
+  `insurance_only_one`); a numeric `provider`; lengths; `sub_relation`,
+  `state_list`, `country_list` and `sex` list options; `accept_assignment`
+  `TRUE` or `FALSE`; `policy_type` empty or one of OpenEMR's codes; dates
+  `Y-m-d`; no other policy of the patient with the same `type` and `date`;
+  `date_end` present whenever `date` is (it may be empty) and not before
+  it. With the subscriber's names and social security number all given, a
+  `self` relationship needs the patient's number and a current or previous
+  name, and any other relationship needs a different number.
+- **AP6.105** `POST` takes `type` as `primary` when absent, answers `400`
+  `{"puuid::INVALID_PUUID": "Patient uuid invalid"}` for no such patient,
+  else stores the checked body and answers the record; a column the body
+  does not give is empty, and `date_end` empty is null.
+- **AP6.106** `PUT .../insurance/:insuranceUuid` refuses the patient as
+  `AP6.105` does, checks the body with every field optional except `type`
+  (`primary` when absent) and the uuid of an existing policy, and refuses
+  another patient's policy with `{"uuid": "Insurance policy not found"}`.
+  It replaces the record: a column the body does not give becomes null
+  (`accept_assignment` and `policy_type` empty). A uuid that is no UUID is
+  `500` "Invalid UUID string: <it>" when the body has a `date`.
+- **AP6.107** `GET .../insurance/$swap-insurance?type=&uuid=` needs write
+  access, and in one transaction gives the policy `uuid` the `type`, and the
+  patient's latest policy of that `type`, if any, the policy's former type;
+  it answers `{"src": record, "target": record or null}`. It is refused when
+  the `type` already holds another policy with the source's `date`, or when
+  either record would not pass an update (`AP6.106`); an update that fails
+  midway is `500` "Failed to update insurance policy with uuid: <uuid>" and
+  changes nothing. A `uuid` that is no UUID is `500` "Invalid UUID string:
+  <it>".
+- **AP6.108** **Differs from OpenEMR:** the swap's policy MUST belong to the
+  patient in the path, else it is refused as an unknown one; OpenEMR
+  changes another patient's policy. A swap without `type` or `uuid` is
+  `400` naming the missing key; OpenEMR answers `500` with the PHP file
+  and line (`W0.30`).
+
+## Reopening charges
+
+From `InsuranceReopenChargesRestController`, `PolicyReopenService`,
+`EffectiveInsuranceRule` and `CoverageDay`. Both routes need the
+`$reopen-charges` scope, `patients/demo` and `acct/bill` write. Each
+answers `400` `{"puuid::INVALID_PUUID": "Patient uuid invalid"}` for no
+such patient.
+
+- **AP6.109** The policy **in force** for a type on a day is the patient's
+  policy of that type that has started by then (no `date` counts as
+  started) and not ended (`date_end` absent or not before the day), the
+  latest `date` then the highest id winning; one whose `provider` is no
+  insurer id leaves the type with none. The types with one, in the order
+  `primary`, `secondary`, `tertiary`, are numbered from 1 as they stand.
+- **AP6.110** An encounter of the patient is a **candidate** for the policy
+  `insuranceUuid` (level 1, 2 or 3 by its type) when: it has an active,
+  billed charge other than a copayment; no claim of it with status over 1
+  went to the policy's insurer; on its date the policy is in force and
+  numbered as its level (so a `secondary` with no `primary` in force never
+  is); `last_level_closed` is at least the level less 1; and its balance is
+  above zero. The balance is the active charges other than copayments and
+  the drug sales, less the payments and adjustments not deleted.
+- **AP6.111** `GET .../insurance/:insuranceUuid/$reopen-charges` answers
+  `{"encounters": [...]}`, latest date then number first, each
+  `encounter`, `date`, `last_billed_to` (the insurer of its latest claim
+  with status over 1, else null) and `balance` (two decimals, as text). A
+  policy that is not the patient's, or a uuid that is none, has no
+  candidates.
+- **AP6.112** `POST` takes `{"encounters": [...]}`, each a positive whole
+  number or its digits, else `400` "A list of encounter numbers is
+  required" under `encounters`. Each distinct one that is a candidate is
+  reopened in its own transaction, the encounter locked: its active charges
+  become unbilled with no `bill_date`; `last_level_billed` and
+  `last_level_closed` become the level less 1, `stmt_count` 0 and
+  `last_stmt_date` null. It answers `{"reopened": [...]}`, those done, in
+  the order asked.
+
 ## Routes
 
 - **AP6.9** The standard API is these 100 routes, in OpenEMR's order. ACL is
@@ -957,6 +1390,12 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.10, AP6.12 | golden `api` suite (`openemr-server/tests/golden/api`): unknown sites, no token, unparsable and foreign tokens, recorded against OpenEMR 8.6.0 |
 | AP6.11–AP6.23 | `openemr-server` `tests/oauth.rs` `staff_call_the_standard_api` and its helpers `api_refusals*`: each check in order, with a password-grant token |
 | AP6.71, AP6.72 | `api_validate::tests` (date and time); golden cases `api-medication-*`, `api-surgery-*`, `api-dental-*` (lists, none, a loose pid, one, a loose id, another patient's, another type's; posts, invalid, empty, a bad pid, the created row; puts, another patient's, invalid; deletes, another patient's, none) |
+| AP6.81–AP6.84 | `api_prescriptions::tests`; golden cases `api-prescription-*` (lists, with each refusal and filter; one of each kind, orphaned, unknown, bad; posts, each refusal, minimal, full, the created rows; deletes, and what is left) |
+| AP6.85, AP6.86 | `tests/procedures.rs` (an order with reports); golden cases `api-procedure-*` (the list, with a query; one bare, orphaned, inactive, unknown, bad; two with reports, where this server differs) |
+| AP6.87–AP6.91 | `api_insurance_companies::tests`; golden cases `api-insurance-*` (each search and refusal; one, loose, unknown; the types; each post and put, with the rows they leave) |
+| AP6.79, AP6.80 | golden cases `api-drug-*` (the list, with a query; a drug with lots and its own code, with a typed code, with a prescription's code, with none; an unknown and a bad uuid) |
+| AP6.77, AP6.78 | golden cases `api-immunization-*` (the list, with a query, one given, refused, by a nurse, of no patient, an unknown and a bad uuid) |
+| AP6.73–AP6.76 | `api_appointments::tests`; live `appointments_are_listed_made_and_deleted` (`openemr-server/tests/appointments.rs`). golden cases `api-appointment-*` (lists, one, loose and unknown ids, a patient's, none, unknown or text patients, another patient's; posts, minimal, invalid, empty, an unknown or text patient, the created row; deletes, and what is left) |
 | AP6.69, AP6.70 | `api_conditions::tests` (binary uuids); golden cases `api-allergy-*` (lists, one, a reaction's coding, a problem's uuid, bad uuids, a patient's, none, one of a patient's, another patient's, unknown; the 500s of a user and of a blank user; posts, minimal, invalid, missing, an unknown patient, the created rows; puts, nothing, blank, a problem, another patient's, an unknown patient or uuid, a bad uuid; deletes) |
 | AP6.66–AP6.68 | golden cases `api-problem-post*`, `api-problem-put*`, `api-problem-delete*`, `api-problem-after-*` (all fields, minimal, invalid, missing, types, an array, an object, empty, an unknown or bad patient, not JSON, the created rows; an update, nothing, unlisted fields, invalid, blank, another patient's, an unknown or bad patient, an allergy, an unknown or bad uuid; deletes of an allergy, another patient's, unknown, a bad patient, a problem, and what is left) |
 | AP6.62–AP6.65 | `api_conditions::tests` (array keys); `codes::tests` (systems); golden cases `api-problem-*` (the global list with and without query parameters, one, an allergy's uuid, a bad uuid, a patient's, none, an unknown or bad patient, one of a patient's, another patient's, an unknown or bad problem) |
@@ -974,5 +1413,9 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.29–AP6.33 | `openemr-server` `api_records::tests` (`query_parameters_are_read_as_php_reads_them`, `links_drop_limit_and_offset_and_keep_count`, `an_unbound_query_answers_text`); golden cases `api-facility-*` (list, exact and case-sensitive search, empty value, numbers as text unbound, paging ignored, one by uuid in either case, not a uuid, unknown uuid) |
 | AP6.28 | `tests/oauth.rs` `golden_oauth_matches_openemr`, golden cases `api-list-*` (case and accents, query ignored, equal `seq`, `null` notes, unknown list, a name outside `AP6.24`'s characters) |
 | AP6.24–AP6.27 | `openemr-server` `api::tests` (`routes_resolve_in_table_order`, `the_scope_a_route_needs`, `patient_only_resources_are_patient_requests`) and `tests/oauth.rs` `api_scopes_and_acl` |
+| AP6.92–AP6.97 | `api_documents::tests`, `media_type::tests`; golden cases `api-document-*` (each path form; each download and refusal, with the four stated differences; each upload, and the lists they leave); `openemr-server` live `tests/documents.rs` (the encrypted file, its mode, the bytes read back, a category that refuses, CouchDB) and `a_large_document_is_taken` (the two body limits); `openemr-db` live `a_file_openemr_encrypted_reads_and_one_written_here_reads_back` (a file and keys from OpenEMR 8.6.0) |
+| AP6.98–AP6.101 | `api_employers::tests`; golden cases `api-employer*` (the rows, each search parameter and date prefix, each refusal, and the stated difference) |
+| AP6.102–AP6.108 | golden cases `api-insurance-policy-*` (the list, its order and each search; reads; each validation message; writes and what they leave; each swap outcome, with the stated differences) |
+| AP6.109–AP6.112 | `reopen::tests` (the policy in force); golden cases `api-reopen-*` (each level and each reason an encounter is not a candidate; each refusal; reopening and what it leaves); `openemr-db` live `reopening_unbills_the_charges_and_sets_the_levels_back` |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |
 | AP6.9 | `openemr-schema` `tests/api_routes.rs` `the_route_table_lists_openemrs_routes`: the table's rows, methods, paths, and ACLs equal those read from OpenEMR 8.6.0's route file, when that file is present |

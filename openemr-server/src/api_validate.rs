@@ -190,6 +190,8 @@ pub fn is_url(text: &str) -> bool {
 pub enum Rule {
     /// `lengthBetween(min, max)`: the byte length.
     LengthBetween(usize, usize),
+    /// `length(n)`: exactly `n` bytes.
+    Length(usize),
     /// `numeric()`.
     Numeric,
     /// `email()`.
@@ -354,6 +356,13 @@ fn check_text(
                 format!("{name} must be {max} characters or shorter")
             })
         }
+        Rule::Length(n) if text.len() < *n => Some((
+            "Length::TOO_SHORT".to_owned(),
+            format!("{name} is too short and must be {n} characters long"),
+        )),
+        Rule::Length(n) => unless(text.len() == *n, "Length::TOO_LONG", || {
+            format!("{name} is too long and must be {n} characters long")
+        }),
         Rule::Numeric => unless(
             value.is_number() || (!value.is_boolean() && is_numeric(&text)),
             "Numeric::NOT_NUMERIC",

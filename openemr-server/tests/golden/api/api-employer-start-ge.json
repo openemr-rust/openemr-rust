@@ -1,0 +1,40 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": 9801,
+        "uuid": "00000000-0000-4004-8000-000000009801",
+        "name": "Gold Works",
+        "street": "3 Mint Rd",
+        "street_line_2": "Floor 2",
+        "postal_code": "90210",
+        "city": "Lakeside",
+        "state": "CA",
+        "country": "US",
+        "date": "2025-01-02 03:04:05",
+        "start_date": "2020-03-01 00:00:00",
+        "end_date": null,
+        "pid": 9801,
+        "puuid": "00000000-0000-4000-8000-000000009801",
+        "created_by": 9601,
+        "user_uuid": "00000000-0000-4001-8900-000000009601",
+        "occupation": "23-1011.00",
+        "occupation_codes": "23-1011.00.031000",
+        "industry_codes_display": "Offices of Lawyers",
+        "industry": "541110",
+        "industry_codes": "541110.008099",
+        "occupation_codes_display": "Lawyers"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=ge2019&_offset=0&_count=0"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": 9804,
+        "uuid": "00000000-0000-4004-8000-000000009804",
+        "name": "Other Employer",
+        "street": null,
+        "street_line_2": null,
+        "postal_code": null,
+        "city": null,
+        "state": null,
+        "country": null,
+        "date": "2025-01-02 03:04:05",
+        "start_date": "2021-01-01 00:00:00",
+        "end_date": null,
+        "pid": 9802,
+        "puuid": "00000000-0000-4000-8000-000000009802",
+        "created_by": 9604,
+        "user_uuid": "<varies>",
+        "occupation": "29-1141.00",
+        "occupation_codes": "29-1141.00.038232",
+        "industry_codes_display": "Commercial and Institutional Building Construction",
+        "industry": "236220",
+        "industry_codes": "236220.004781",
+        "occupation_codes_display": "Registered Nurses"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/patient/00000000-0000-4000-8000-000000009802/employer?&_offset=0&_count=0"
+    }
+  }
+}

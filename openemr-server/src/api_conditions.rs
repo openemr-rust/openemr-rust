@@ -44,7 +44,10 @@ fn php_key(text: &str) -> Result<i64, &str> {
 /// keyed by its code (a later one replacing an earlier in its place), with
 /// its description, type and system; as PHP encodes the array (a list when
 /// its keys are `0`, `1`, …).
-async fn coding(conn: &mut PgConnection, diagnosis: &str) -> Result<Value, openemr_db::Error> {
+pub(crate) async fn coding(
+    conn: &mut PgConnection,
+    diagnosis: &str,
+) -> Result<Value, openemr_db::Error> {
     if diagnosis.is_empty() || diagnosis == "0" {
         return Ok(json!([]));
     }

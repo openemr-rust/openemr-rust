@@ -48,7 +48,7 @@ Requirement prefix for this document: `W0`.
 | `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.17` |
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.182` |
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page written: `AU5.1`–`AU5.15` |
-| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues written: `AP6.1`–`AP6.72` |
+| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues, appointments, immunizations, drugs, prescriptions, procedures, insurance companies, documents, employers, insurance policies, charge reopening written: `AP6.1`–`AP6.112` |
 | `FH7` | FHIR R4, US Core, Bulk Data | `fhir/index.md` | planned |
 | `UI8` | user interface | `ui/index.md` | planned |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
@@ -270,3 +270,13 @@ Requirement prefix for this document: `W0`.
 | 2026-12-06 | `AP6.21` amended; `AP6.66`–`AP6.68` written: the medical problem writes. |
 | 2026-12-06 | `AP6.21` amended; `AP6.69`, `AP6.70` written: the allergies. |
 | 2026-12-06 | `AP6.21` amended; `AP6.71`, `AP6.72` written: the medications, surgeries and dental issues. |
+| 2026-12-07 | `AP6.21` amended; `AP6.73`–`AP6.76` written: the appointments. |
+| 2026-12-07 | `AP6.21`, `AP6.30` amended; `AP6.77`, `AP6.78` written: the immunizations. |
+| 2026-12-07 | `AP6.21` amended; `AP6.79`, `AP6.80` written: the drugs. |
+| 2026-12-07 | `AP6.21` amended; `AP6.81`–`AP6.84` written: the prescriptions. |
+| 2026-12-07 | `AP6.21` amended; `AP6.85`, `AP6.86` written: the procedures. |
+| 2026-12-07 | `AP6.21` amended; `AP6.87`–`AP6.91` written: the insurance companies. |
+| 2026-12-07 | `AP6.21` amended; `AP6.92`–`AP6.97` written: the patient documents. |
+| 2026-12-07 | `AP6.21` amended; `AP6.98`–`AP6.101` written: the patient employers. |
+| 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
+| 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |

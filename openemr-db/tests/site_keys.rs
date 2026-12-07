@@ -52,6 +52,60 @@ async fn a_value_openemr_encrypted_reads() {
     tx.rollback().await.expect("rollback");
 }
 
+/// The database keys of a disposable OpenEMR 8.6.0 and a document file it
+/// wrote with them (a synthetic upload of the golden harness).
+const OPENEMR_FILE: ([(&str, &str); 2], &str) = (
+    [
+        ("sevena", "MnhP3pFKmN+QIxl8O5qpVvmMU+UhY0BAuTmlQEp0wCU="),
+        ("sevenb", "iXxBTw+Gs+vy5asKI43ufZA4b/W4cz142aWiepxe0Rc="),
+    ],
+    "007fJvWN7Be9VMf4IP1k8HkNQvnu5bq81zKniUbCp66/SDx7l5ylkKQA1zP46SuK2kiVUe8Lu2s5xvOwxX2PupnN4wsSGj8C5sV8113TDUft0zUMNEduTQ0OP4yDcUcRMcL",
+);
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_file_openemr_encrypted_reads_and_one_written_here_reads_back() {
+    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
+    let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
+    let mut tx = conn.begin().await.expect("begin");
+    sqlx::query(r#"DELETE FROM "keys" WHERE "name" IN ('sevena', 'sevenb')"#)
+        .execute(&mut *tx)
+        .await
+        .expect("no keys");
+    let (rows, file) = OPENEMR_FILE;
+    for (name, key) in rows {
+        sqlx::query(r#"INSERT INTO "keys" ("name", "value") VALUES ($1, $2)"#)
+            .bind(name)
+            .bind(key)
+            .execute(&mut *tx)
+            .await
+            .expect("key");
+    }
+    let site = SiteKeys::new(std::path::Path::new("unused"));
+    let read = site
+        .decrypt_from_filesystem(&mut tx, file.as_bytes())
+        .await
+        .expect("read");
+    assert_eq!(read, b"Synthetic upload\n");
+    let content = [0_u8, 159, 146, 150, 10];
+    let written = site
+        .encrypt_for_filesystem(&mut tx, &content, true)
+        .await
+        .expect("write");
+    assert!(written.starts_with(b"007"));
+    let again = site
+        .decrypt_from_filesystem(&mut tx, &written)
+        .await
+        .expect("read back");
+    assert_eq!(again, content);
+    let clear = site
+        .encrypt_for_filesystem(&mut tx, &content, false)
+        .await
+        .expect("clear");
+    assert_eq!(clear, content);
+    tx.rollback().await.expect("rollback");
+}
+
 #[test]
 fn versions_are_named_as_keyversion_names_them() {
     assert_eq!(version_word(7), Some("seven"));

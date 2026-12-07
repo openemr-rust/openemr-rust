@@ -1,0 +1,12 @@
+{
+  "status": 500,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "An error occurred",
+    "message": "OpenEMR\\RestControllers\\InsuranceRestController::operationSwapInsurance(): Argument #3 ($insuranceUuid) must be of type string, null given, called in /var/www/localhost/htdocs/openemr/apis/routes/_rest_routes_standard.inc.php on line 557",
+    "code": 0
+  }
+}

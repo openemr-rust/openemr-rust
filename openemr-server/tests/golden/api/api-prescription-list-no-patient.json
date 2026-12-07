@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "patient.uuid": "A patient identifier is required to list prescriptions."
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

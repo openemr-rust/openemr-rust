@@ -1,0 +1,139 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "drug_id": "9801",
+        "uuid": "00000000-0000-4000-f000-000000009801",
+        "name": "Synthetic Aspirin",
+        "ndc_number": "00000-0001",
+        "form": "1",
+        "size": "81",
+        "unit": "1",
+        "route": "1",
+        "related_code": "",
+        "active": "1",
+        "drug_code": {
+          "9801": {
+            "code": "9801",
+            "description": "Synthetic Aspirin",
+            "code_type": "RXCUI",
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm"
+          }
+        },
+        "rxnorm_drugcode": "9801",
+        "manufacturer": "Acme",
+        "lot_number": "A1",
+        "expiration": "2027-01-31",
+        "drug_last_updated": "2025-05-01 10:05:00",
+        "drug_date_created": "2025-05-01 10:00:00"
+      },
+      {
+        "drug_id": "9801",
+        "uuid": "00000000-0000-4000-f000-000000009801",
+        "name": "Synthetic Aspirin",
+        "ndc_number": "00000-0001",
+        "form": "1",
+        "size": "81",
+        "unit": "1",
+        "route": "1",
+        "related_code": "",
+        "active": "1",
+        "drug_code": {
+          "9801": {
+            "code": "9801",
+            "description": "Synthetic Aspirin",
+            "code_type": "RXCUI",
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm"
+          }
+        },
+        "rxnorm_drugcode": "9801",
+        "manufacturer": null,
+        "lot_number": "A2",
+        "expiration": null,
+        "drug_last_updated": "2025-05-01 10:05:00",
+        "drug_date_created": "2025-05-01 10:00:00"
+      },
+      {
+        "drug_id": "9802",
+        "uuid": "00000000-0000-4000-f000-000000009802",
+        "name": "Synthetic Statin",
+        "ndc_number": "",
+        "form": "0",
+        "size": "",
+        "unit": "0",
+        "route": "0",
+        "related_code": "CPT4:99213",
+        "active": "1",
+        "drug_code": {
+          "9802": {
+            "code": "9802",
+            "description": "Synthetic Statin",
+            "code_type": "RXCUI",
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm"
+          }
+        },
+        "rxnorm_drugcode": "RXCUI:9802",
+        "manufacturer": "Globex",
+        "lot_number": "S1",
+        "expiration": "2026-06-30",
+        "drug_last_updated": "2025-05-02 10:05:00",
+        "drug_date_created": "2025-05-02 10:00:00"
+      },
+      {
+        "drug_id": "9803",
+        "uuid": "00000000-0000-4000-f000-000000009803",
+        "name": "Synthetic Inhaler",
+        "ndc_number": "",
+        "form": "0",
+        "size": "",
+        "unit": "0",
+        "route": "0",
+        "related_code": "",
+        "active": "1",
+        "drug_code": {
+          "860975": {
+            "code": "860975",
+            "description": "Synthetic Inhaler",
+            "code_type": null,
+            "system": null
+          }
+        },
+        "rxnorm_drugcode": "860975",
+        "manufacturer": null,
+        "lot_number": null,
+        "expiration": null,
+        "drug_last_updated": "2025-05-03 10:05:00",
+        "drug_date_created": "2025-05-03 10:00:00"
+      },
+      {
+        "drug_id": "9804",
+        "uuid": "00000000-0000-4000-f000-000000009804",
+        "name": "Synthetic Retired",
+        "ndc_number": "",
+        "form": "0",
+        "size": "",
+        "unit": "0",
+        "route": "0",
+        "related_code": "",
+        "active": "0",
+        "drug_code": "",
+        "rxnorm_drugcode": "",
+        "manufacturer": null,
+        "lot_number": null,
+        "expiration": null,
+        "drug_last_updated": "2025-05-04 10:05:00",
+        "drug_date_created": "2025-05-04 10:00:00"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/drug?name=Synthetic+Aspirin&site=default&_offset=0&_count=0"
+    }
+  }
+}

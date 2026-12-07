@@ -16,6 +16,10 @@ const NAMES: [&str; 6] = [
     "rest_system_scopes_api",
 ];
 
+/// Every test here rewrites the same globals and site keys, so they take
+/// turns: one holds this from its first write until it has put them back.
+static SHARED_SITE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 async fn set(pool: &sqlx::PgPool, values: &[(&str, &str)]) {
     sqlx::query("DELETE FROM globals WHERE gl_name = ANY($1)")
         .bind(NAMES.as_slice())
@@ -48,6 +52,7 @@ async fn get(app: &axum::Router, path: &str) -> (StatusCode, Vec<u8>) {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn discovery_follows_the_globals() {
+    let _turn = SHARED_SITE.lock().await;
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let pool = sqlx::PgPool::connect(&url).await.expect("connect");
     openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
@@ -142,6 +147,7 @@ async fn keys_are_made_kept_and_remade_when_one_is_missing() {
     use openemr_db::site_keys::SiteKeys;
     use openemr_server::auth::{session_options, store};
     use std::os::unix::fs::PermissionsExt as _;
+    let _turn = SHARED_SITE.lock().await;
 
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let pool = sqlx::PgPool::connect(&url).await.expect("connect");
@@ -271,6 +277,7 @@ async fn clients_register_as_in_openemr() {
     use base64::Engine as _;
     use openemr_db::site_keys::SiteKeys;
     use openemr_server::auth::{session_options, store};
+    let _turn = SHARED_SITE.lock().await;
 
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let pool = sqlx::PgPool::connect(&url).await.expect("connect");
@@ -581,6 +588,7 @@ struct Live {
     saved: Vec<(String, i32, String)>,
     before: Vec<String>,
     site: tempfile::TempDir,
+    _turn: tokio::sync::MutexGuard<'static, ()>,
 }
 
 impl Live {
@@ -588,6 +596,7 @@ impl Live {
         use openemr_db::site_keys::SiteKeys;
         use openemr_server::auth::{session_options, store};
 
+        let turn = SHARED_SITE.lock().await;
         let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
         let pool = sqlx::PgPool::connect(&url).await.expect("connect");
         openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
@@ -615,6 +624,7 @@ impl Live {
             saved,
             before,
             site,
+            _turn: turn,
         }
     }
 
@@ -2534,10 +2544,14 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/vital.read user/vital.write user/medical_problem.read user/medical_problem.write \
      user/allergy.read user/allergy.write user/medication.read user/medication.write \
      user/surgery.read user/surgery.write user/dental_issue.read user/dental_issue.write \
-     user/appointment.read user/appointment.write";
+     user/appointment.read user/appointment.write user/immunization.read \
+     user/drug.read user/prescription.read user/prescription.write \
+     user/procedure.read \
+     user/insurance_company.read user/insurance_company.write user/insurance_type.read \
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -3005,6 +3019,18 @@ struct GoldenCase {
     /// server's answer before it is compared.
     #[serde(default)]
     newer: Vec<String>,
+    /// JSON pointers (as `newer`) of members the recorded image has that
+    /// OpenEMR's source at the parity commit does not: taken out of the
+    /// recorded answer before it is compared.
+    #[serde(default)]
+    later: Vec<String>,
+    /// JSON pointers of arrays whose order neither side promises: sorted,
+    /// on both sides, before they are compared.
+    #[serde(default)]
+    unordered: Vec<String>,
+    /// A file sent as `multipart/form-data`.
+    #[serde(default)]
+    upload: Option<GoldenUpload>,
     /// `"staff"`: sent with a staff user's bearer token, from
     /// `golden/token.sh` when recording and the password grant here.
     auth: Option<String>,
@@ -3013,8 +3039,37 @@ struct GoldenCase {
     dir: String,
 }
 
+/// The file part of a case's `multipart/form-data` body.
+#[derive(Debug, serde::Deserialize)]
+struct GoldenUpload {
+    /// The form field's name.
+    field: String,
+    /// The file's name, as the client gives it.
+    name: String,
+    /// The file's text.
+    #[serde(default)]
+    content: String,
+}
+
+const GOLDEN_BOUNDARY: &str = "golden-boundary-6b1f";
+
+fn golden_multipart(upload: &GoldenUpload) -> (Vec<(&'static str, String)>, Vec<u8>) {
+    let GoldenUpload {
+        field,
+        name,
+        content,
+    } = upload;
+    let body = format!(
+        "--{GOLDEN_BOUNDARY}\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{name}\"\r\n\
+         Content-Type: application/octet-stream\r\n\r\n{content}\r\n--{GOLDEN_BOUNDARY}--\r\n"
+    );
+    let content_type = format!("multipart/form-data; boundary={GOLDEN_BOUNDARY}");
+    (vec![("content-type", content_type)], body.into_bytes())
+}
+
 /// The headers a case compares.
-const GOLDEN_HEADERS: [&str; 6] = [
+const GOLDEN_HEADERS: [&str; 7] = [
+    "content-disposition",
     "content-type",
     "cache-control",
     "pragma",
@@ -3068,7 +3123,34 @@ fn golden_answer(
     for pointer in &case.varies {
         golden_vary(&mut body, pointer);
     }
+    golden_sort(case, &mut body);
     serde_json::json!({"status": status, "headers": kept, "body": body})
+}
+
+/// Take out of each answer the members only the other's OpenEMR has
+/// (`newer`, `later`), then sort again, as their loss may move elements.
+fn golden_set_aside(
+    case: &GoldenCase,
+    expected: &mut serde_json::Value,
+    actual: &mut serde_json::Value,
+) {
+    for pointer in &case.newer {
+        golden_omit(&mut actual["body"], pointer);
+    }
+    for pointer in &case.later {
+        golden_omit(&mut expected["body"], pointer);
+    }
+    golden_sort(case, &mut expected["body"]);
+    golden_sort(case, &mut actual["body"]);
+}
+
+/// Sort the arrays whose order neither side promises.
+fn golden_sort(case: &GoldenCase, body: &mut serde_json::Value) {
+    for pointer in &case.unordered {
+        if let Some(serde_json::Value::Array(items)) = body.pointer_mut(pointer) {
+            items.sort_by_cached_key(ToString::to_string);
+        }
+    }
 }
 
 /// Take out the member at the JSON pointer `pointer`; a segment `*`
@@ -3155,6 +3237,29 @@ const GOLDEN_ROWS: [&str; 5] = [
     "users:9604",
 ];
 
+/// The documents' files under `site`, as `golden/configure.sh` writes them.
+fn golden_files(site: &std::path::Path) {
+    let documents = site.join("documents");
+    for (pid, id) in [
+        (9801, 9801),
+        (9801, 9802),
+        (9801, 9803),
+        (9801, 9806),
+        (9801, 9807),
+        (9801, 9808),
+        (9802, 9805),
+    ] {
+        let dir = documents.join(pid.to_string());
+        std::fs::create_dir_all(&dir).expect("documents dir");
+        let contents = if id == 9802 {
+            "%PDF-1.4 synthetic\n".to_owned()
+        } else {
+            format!("Synthetic file {id}\n")
+        };
+        std::fs::write(dir.join(format!("gold-{id}")), contents).expect("document file");
+    }
+}
+
 /// Load the fixtures and answer the uuid of each of [`GOLDEN_ROWS`]; missing
 /// uuids are made first, as OpenEMR's services make them. Also the ids of
 /// the facility rows that had none, for [`golden_uuids_back`].
@@ -3181,6 +3286,33 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     UPDATE lists SET \"user\" = 'gold_prac' WHERE id = 9805; \
     UPDATE lists SET \"user\" = '' WHERE id = 9807; \
     UPDATE lists SET reaction = 'nausea' WHERE id = 9803; \
+    UPDATE immunizations SET uuid = ('00000000-0000-4000-e000-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE id BETWEEN 9801 AND 9899; \
+    UPDATE drugs SET uuid = ('00000000-0000-4000-f000-' || lpad(drug_id::text, 12, '0'))::uuid \
+     WHERE drug_id BETWEEN 9801 AND 9899; \
+    UPDATE drugs SET last_updated = date_created + interval '5 minutes' WHERE drug_id BETWEEN 9801 AND 9899; \
+    UPDATE users SET uuid = '00000000-0000-4001-8900-000000009601' WHERE id = 9601; \
+    UPDATE prescriptions SET uuid = ('00000000-0000-4001-8000-' || lpad(id::text, 12, '0'))::uuid WHERE id > 9800; \
+    UPDATE prescriptions SET \"interval\" = 1 WHERE id = 9803; \
+    UPDATE procedure_order SET uuid = ('00000000-0000-4002-8000-' || lpad(procedure_order_id::text, 12, '0'))::uuid \
+        WHERE procedure_order_id > 9800; \
+    UPDATE procedure_report SET uuid = ('00000000-0000-4002-9000-' || lpad(procedure_report_id::text, 12, '0'))::uuid \
+        WHERE procedure_report_id > 9800; \
+    UPDATE procedure_result SET uuid = ('00000000-0000-4002-a000-' || lpad(procedure_result_id::text, 12, '0'))::uuid \
+        WHERE procedure_result_id > 9800; \
+    UPDATE procedure_providers SET uuid = ('00000000-0000-4002-b000-' || lpad(ppid::text, 12, '0'))::uuid \
+        WHERE ppid > 9800; \
+    UPDATE procedure_result SET \"range\" = '70-99' WHERE procedure_result_id = 9801; \
+    UPDATE insurance_companies SET uuid = ('00000000-0000-4003-8000-' || lpad(id::text, 12, '0'))::uuid \
+        WHERE id > 9850; \
+    UPDATE employer_data SET uuid = ('00000000-0000-4004-8000-' || lpad(id::text, 12, '0'))::uuid \
+        WHERE id > 9800; \
+    UPDATE insurance_data SET uuid = ('00000000-0000-4005-8000-' || lpad(id::text, 12, '0'))::uuid \
+        WHERE id > 9700; \
+    SELECT setval(pg_get_serial_sequence('insurance_data', 'id'), (SELECT max(id) FROM insurance_data)); \
+    UPDATE insurance_companies SET last_updated = date_created + interval '5 minutes' \
+        WHERE id > 9850; \
+    SELECT setval(pg_get_serial_sequence('prescriptions', 'id'), (SELECT max(id) FROM prescriptions)); \
     UPDATE openemr_postcalendar_events SET uuid = ('00000000-0000-4000-d000-' || lpad(pc_eid::text, 12, '0'))::uuid \
      WHERE pc_eid BETWEEN 9801 AND 9899; \
     SELECT setval(pg_get_serial_sequence('openemr_postcalendar_events', 'pc_eid'), (SELECT max(pc_eid) FROM openemr_postcalendar_events)); \
@@ -3275,6 +3407,45 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
            (SELECT uuid FROM lists WHERE pid BETWEEN 9801 AND 9809); \
          DELETE FROM issue_encounter WHERE pid BETWEEN 9801 AND 9809; \
          DELETE FROM lists WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM immunizations WHERE id BETWEEN 9801 AND 9899; \
+         DELETE FROM drugs WHERE drug_id BETWEEN 9801 AND 9899; \
+         DELETE FROM drug_inventory WHERE drug_id BETWEEN 9801 AND 9899; \
+         DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM prescriptions WHERE id > 9800); \
+         DELETE FROM prescriptions WHERE id > 9800; \
+         DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_order WHERE procedure_order_id > 9800); \
+         DELETE FROM procedure_order WHERE procedure_order_id > 9800; \
+         DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_report WHERE procedure_report_id > 9800); \
+         DELETE FROM procedure_report WHERE procedure_report_id > 9800; \
+         DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_result WHERE procedure_result_id > 9800); \
+         DELETE FROM procedure_result WHERE procedure_result_id > 9800; \
+         DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_providers WHERE ppid > 9800); \
+         DELETE FROM procedure_providers WHERE ppid > 9800; \
+         DELETE FROM procedure_order_code WHERE procedure_order_id > 9800; \
+         DELETE FROM addresses WHERE foreign_id IN \
+           (SELECT id FROM insurance_companies WHERE id > 9850 OR name LIKE 'Posted%'); \
+         DELETE FROM phone_numbers WHERE foreign_id IN \
+           (SELECT id FROM insurance_companies WHERE id > 9850 OR name LIKE 'Posted%'); \
+         DELETE FROM uuid_registry WHERE uuid IN \
+           (SELECT uuid FROM insurance_companies WHERE id > 9850 OR name LIKE 'Posted%'); \
+         DELETE FROM insurance_companies WHERE id > 9850 OR name LIKE 'Posted%'; \
+         DELETE FROM x12_partners WHERE id > 9850; \
+         DELETE FROM categories_to_documents WHERE document_id IN \
+           (SELECT id FROM documents WHERE id > 9800 OR foreign_id BETWEEN 9801 AND 9809); \
+         DELETE FROM uuid_registry WHERE uuid IN \
+           (SELECT uuid FROM documents WHERE id > 9800 OR foreign_id BETWEEN 9801 AND 9809); \
+         DELETE FROM uuid_registry WHERE uuid IN \
+           (SELECT drive_uuid FROM documents WHERE id > 9800 OR foreign_id BETWEEN 9801 AND 9809); \
+         DELETE FROM documents WHERE id > 9800 OR foreign_id BETWEEN 9801 AND 9809; \
+         DELETE FROM employer_data WHERE id > 9800 OR pid BETWEEN 9801 AND 9809; \
+         DELETE FROM billing WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM drug_sales WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM claims WHERE patient_id BETWEEN 9801 AND 9809; \
+         DELETE FROM ar_activity WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM uuid_registry WHERE uuid IN \
+           (SELECT uuid FROM insurance_data WHERE id > 9800 OR pid BETWEEN 9801 AND 9809); \
+         DELETE FROM insurance_data WHERE id > 9800 OR pid BETWEEN 9801 AND 9809; \
+         DELETE FROM lists_medication WHERE id > 9800; \
+         DELETE FROM codes WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM uuid_registry WHERE uuid IN \
            (SELECT uuid FROM openemr_postcalendar_events WHERE pc_eid > 9800); \
          DELETE FROM openemr_postcalendar_events WHERE pc_eid > 9800; \
@@ -3302,6 +3473,9 @@ fn golden_request(case: &GoldenCase) -> (Vec<(String, String)>, Vec<u8>) {
 }
 
 fn golden_body(case: &GoldenCase) -> (Vec<(&'static str, String)>, Vec<u8>) {
+    if let Some(upload) = &case.upload {
+        return golden_multipart(upload);
+    }
     match (&case.form, &case.json) {
         (Some(form), _) => (
             vec![(
@@ -3485,6 +3659,43 @@ async fn golden_staff(live: &Live) -> (String, String) {
     (staff_client, staff)
 }
 
+/// `AP6.95`: an upload larger than the 2 MiB a body is otherwise allowed
+/// reaches the route.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_large_document_is_taken() {
+    let live = Live::begin(&[("rest_api", "1"), ("oauth_password_grant", "1")]).await;
+    let (staff_client, staff) = golden_staff(&live).await;
+    let (_, unnamed) = golden_uuids(&live.pool).await;
+    let upload = GoldenUpload {
+        field: "document".to_owned(),
+        name: "large.txt".to_owned(),
+        content: "synthetic ".repeat(400_000),
+    };
+    let (headers, body) = golden_multipart(&upload);
+    let request = Request::post("/apis/default/api/patient/9801/document?path=/ccd")
+        .header(headers[0].0, &headers[0].1)
+        .header("authorization", format!("Bearer {staff}"))
+        .body(Body::from(body))
+        .expect("request");
+    let response = live.app.clone().oneshot(request).await.expect("response");
+    let status = response.status().as_u16();
+    let body = axum::body::to_bytes(response.into_body(), 1 << 20)
+        .await
+        .expect("body");
+    // Any other route keeps the service's limit.
+    let request = Request::post("/apis/default/api/facility")
+        .header("authorization", format!("Bearer {staff}"))
+        .body(Body::from(vec![b' '; 4 << 20]))
+        .expect("request");
+    let other = live.app.clone().oneshot(request).await.expect("response");
+    forget_staff(&live.pool, &staff_client).await;
+    golden_uuids_back(&live.pool, &unnamed).await;
+    live.finish().await;
+    assert_eq!((status, body.as_ref()), (200, &b"true"[..]));
+    assert_eq!(other.status().as_u16(), 413);
+}
+
 /// Replay each recorded case against this server: every difference MUST
 /// be one `differences.json` documents, and each documented one MUST
 /// still differ.
@@ -3500,6 +3711,7 @@ async fn golden_oauth_matches_openemr() {
     .await;
     let (staff_client, staff) = golden_staff(&live).await;
     let (uuids, unnamed) = golden_uuids(&live.pool).await;
+    golden_files(live.site.path());
     let documented = golden_documented();
     let mut unexplained = Vec::new();
     let mut stale = Vec::new();
@@ -3507,7 +3719,7 @@ async fn golden_oauth_matches_openemr() {
         let Ok(text) = std::fs::read_to_string(format!("{}/{}.json", case.dir, case.name)) else {
             continue;
         };
-        let expected: serde_json::Value = serde_json::from_str(&text).expect("recorded");
+        let mut expected: serde_json::Value = serde_json::from_str(&text).expect("recorded");
         let (headers, body) = golden_request(&case);
         let path = golden_path(&case.path, |table| uuids[table].clone());
         let mut request = Request::builder().method(case.method.as_str()).uri(&path);
@@ -3538,9 +3750,7 @@ async fn golden_oauth_matches_openemr() {
             .await
             .expect("body");
         let mut actual = golden_answer(&case, status, &headers, &body);
-        for pointer in &case.newer {
-            golden_omit(&mut actual["body"], pointer);
-        }
+        golden_set_aside(&case, &mut expected, &mut actual);
         let allowed: Vec<String> = [&documented["*"], &documented[&case.name]]
             .into_iter()
             .filter_map(serde_json::Value::as_array)

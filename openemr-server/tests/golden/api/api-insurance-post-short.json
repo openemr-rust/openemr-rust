@@ -1,0 +1,29 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "name": {
+        "LengthBetween::TOO_SHORT": "name must be 2 characters or longer"
+      },
+      "attn": {
+        "LengthBetween::TOO_SHORT": "attn must be 2 characters or longer"
+      },
+      "cms_id": {
+        "LengthBetween::TOO_SHORT": "cms id must be 2 characters or longer"
+      },
+      "ins_type_code": {
+        "Numeric::NOT_NUMERIC": "ins type code must be numeric"
+      },
+      "x12_default_partner_id": {
+        "Numeric::NOT_NUMERIC": "x12 default partner id must be numeric"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

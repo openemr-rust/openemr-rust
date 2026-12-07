@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": 9852,
+    "uuid": "00000000-0000-4003-8000-000000009852",
+    "name": "Synthetic Bare",
+    "attn": null,
+    "cms_id": null,
+    "ins_type_code": null,
+    "x12_receiver_id": null,
+    "x12_default_partner_id": null,
+    "alt_cms_id": null,
+    "inactive": 1,
+    "eligibility_id": null,
+    "x12_default_eligibility_id": null,
+    "cqm_sop": null,
+    "date_created": "2025-07-02 08:00:00",
+    "last_updated": "2025-07-02 08:05:00"
+  }
+}

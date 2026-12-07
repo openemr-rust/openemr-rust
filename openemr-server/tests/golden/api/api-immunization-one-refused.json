@@ -1,0 +1,50 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "id": 9802,
+      "uuid": "00000000-0000-4000-e000-000000009802",
+      "puuid": "00000000-0000-4000-8000-000000009801",
+      "administered_date": null,
+      "cvx_code": null,
+      "cvx_code_text": null,
+      "manufacturer": null,
+      "lot_number": null,
+      "added_erroneously": 1,
+      "administered_by_id": null,
+      "administered_by": null,
+      "education_date": null,
+      "note": null,
+      "create_date": null,
+      "update_date": "2025-04-02 10:10:00",
+      "amount_administered": 0,
+      "amount_administered_unit": null,
+      "amount_administered_unit_title": null,
+      "expiration_date": null,
+      "route": null,
+      "administration_site": null,
+      "site_display": null,
+      "site_code": null,
+      "completion_status": "Refused",
+      "reason_code": "",
+      "refusal_reason": "patient_decision",
+      "refusal_reason_codes": "",
+      "refusal_reason_cdc_nip_code": "03",
+      "refusal_reason_description": "Patient decision",
+      "provider_uuid": "<varies>",
+      "provider_npi": null,
+      "provider_username": null,
+      "primarySource": false,
+      "euuid": null,
+      "facility_uuid": "<varies>",
+      "facility_location_uuid": "<varies>"
+    },
+    "links": []
+  }
+}

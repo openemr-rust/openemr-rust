@@ -936,9 +936,9 @@
     "varies": [
       "/data/*/last_updated",
       "/data/*/provider_uuid",
-      "/data/0/addresses/2/period_start",
-      "/data/0/addresses/4/period_start",
-      "/data/0/addresses/6/period_start"
+      "/data/4/addresses/2/period_start",
+      "/data/4/addresses/4/period_start",
+      "/data/4/addresses/6/period_start"
     ]
   },
   {
@@ -949,9 +949,9 @@
     "varies": [
       "/data/*/last_updated",
       "/data/*/provider_uuid",
-      "/data/0/addresses/2/period_start",
-      "/data/0/addresses/4/period_start",
-      "/data/0/addresses/6/period_start"
+      "/data/2/addresses/2/period_start",
+      "/data/2/addresses/4/period_start",
+      "/data/2/addresses/6/period_start"
     ]
   },
   {
@@ -3372,5 +3372,3533 @@
       "/data/provider_taxonomy",
       "/data/*/provider_taxonomy"
     ]
+  },
+  {
+    "name": "api-appointment-list",
+    "method": "GET",
+    "path": "/apis/default/api/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-one",
+    "method": "GET",
+    "path": "/apis/default/api/appointment/9801",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-one-loose",
+    "method": "GET",
+    "path": "/apis/default/api/appointment/9802x",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-one-none",
+    "method": "GET",
+    "path": "/apis/default/api/appointment/9899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-patient-zero",
+    "method": "GET",
+    "path": "/apis/default/api/patient/09801/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-patient-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9809/appointment",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient-text",
+    "method": "GET",
+    "path": "/apis/default/api/patient/abc/appointment",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/appointment/9802",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-patient-one-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9803/appointment/9801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-patient-one-loose",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801.0/appointment/9801",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-appointment-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "json": {
+      "pc_catid": "5",
+      "pc_title": "New Visit",
+      "pc_duration": "900",
+      "pc_hometext": "Hello",
+      "pc_apptstatus": "-",
+      "pc_eventDate": "2025-04-01",
+      "pc_startTime": "09:30",
+      "pc_facility": "3",
+      "pc_billing_location": "3",
+      "pc_aid": "9601",
+      "pc_website": "w",
+      "pc_room": "ignored"
+    },
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-appointment-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/api/patient/009802/appointment",
+    "json": {
+      "pc_catid": 5,
+      "pc_title": "Mi",
+      "pc_duration": 60,
+      "pc_hometext": "",
+      "pc_apptstatus": "",
+      "pc_eventDate": "2025-04-02",
+      "pc_startTime": "23:59",
+      "pc_facility": 0,
+      "pc_billing_location": 0
+    },
+    "auth": "staff",
+    "varies": [
+      "/id"
+    ]
+  },
+  {
+    "name": "api-appointment-post-invalid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "json": {
+      "pc_catid": "x",
+      "pc_title": "M",
+      "pc_duration": "y",
+      "pc_hometext": 1,
+      "pc_apptstatus": 2,
+      "pc_eventDate": "2025-02-30",
+      "pc_startTime": "9:30",
+      "pc_facility": "z",
+      "pc_billing_location": "",
+      "pc_aid": "99999",
+      "pc_website": 3
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "json": {},
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9809/appointment",
+    "json": {
+      "pc_catid": "5",
+      "pc_title": "New Visit",
+      "pc_duration": "900",
+      "pc_hometext": "Hello",
+      "pc_apptstatus": "-",
+      "pc_eventDate": "2025-04-01",
+      "pc_startTime": "09:30",
+      "pc_facility": "3",
+      "pc_billing_location": "3",
+      "pc_aid": "9601",
+      "pc_website": "w",
+      "pc_room": "ignored"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-post-text-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9802x/appointment",
+    "json": {
+      "pc_catid": "5",
+      "pc_title": "New Visit",
+      "pc_duration": "900",
+      "pc_hometext": "Hello",
+      "pc_apptstatus": "-",
+      "pc_eventDate": "2025-04-01",
+      "pc_startTime": "09:30",
+      "pc_facility": "3",
+      "pc_billing_location": "3",
+      "pc_aid": "9601",
+      "pc_website": "w",
+      "pc_room": "ignored"
+    },
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/pc_eid",
+      "/*/pc_uuid",
+      "/*/pc_time",
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid",
+      "/0/pc_informant"
+    ]
+  },
+  {
+    "name": "api-appointment-delete-other",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9803/appointment/9801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-delete-none",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/appointment/9899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-delete-text",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/abc/appointment/9801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/patient/9801/appointment/9802",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-appointment-after-delete",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/appointment",
+    "auth": "staff",
+    "varies": [
+      "/*/facility_uuid",
+      "/*/billing_location_uuid",
+      "/*/pce_aid_uuid"
+    ]
+  },
+  {
+    "name": "api-immunization-list",
+    "method": "GET",
+    "path": "/apis/default/api/immunization",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid",
+      "/data/*/facility_uuid",
+      "/data/*/facility_location_uuid"
+    ]
+  },
+  {
+    "name": "api-immunization-list-query",
+    "method": "GET",
+    "path": "/apis/default/api/immunization?patient.uuid=nope&_limit=1&_offset=2",
+    "auth": "staff",
+    "varies": [
+      "/data/*/provider_uuid",
+      "/data/*/facility_uuid",
+      "/data/*/facility_location_uuid"
+    ]
+  },
+  {
+    "name": "api-immunization-one",
+    "method": "GET",
+    "path": "/apis/default/api/immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/provider_uuid",
+      "/data/facility_uuid",
+      "/data/facility_location_uuid"
+    ]
+  },
+  {
+    "name": "api-immunization-one-refused",
+    "method": "GET",
+    "path": "/apis/default/api/immunization/00000000-0000-4000-e000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/data/provider_uuid",
+      "/data/facility_uuid",
+      "/data/facility_location_uuid"
+    ]
+  },
+  {
+    "name": "api-immunization-one-nurse",
+    "method": "GET",
+    "path": "/apis/default/api/immunization/00000000-0000-4000-e000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/data/provider_uuid",
+      "/data/facility_uuid",
+      "/data/facility_location_uuid"
+    ]
+  },
+  {
+    "name": "api-immunization-one-orphan",
+    "method": "GET",
+    "path": "/apis/default/api/immunization/00000000-0000-4000-e000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/data/provider_uuid",
+      "/data/facility_uuid",
+      "/data/facility_location_uuid"
+    ]
+  },
+  {
+    "name": "api-immunization-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/immunization/00000000-0000-4000-e000-000000000000",
+    "auth": "staff",
+    "varies": [
+      "/data/provider_uuid",
+      "/data/facility_uuid",
+      "/data/facility_location_uuid"
+    ]
+  },
+  {
+    "name": "api-immunization-one-bad",
+    "method": "GET",
+    "path": "/apis/default/api/immunization/nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-drug-list",
+    "method": "GET",
+    "path": "/apis/default/api/drug",
+    "auth": "staff",
+    "varies": [],
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-drug-list-query",
+    "method": "GET",
+    "path": "/apis/default/api/drug?name=Synthetic%20Aspirin",
+    "auth": "staff",
+    "varies": [],
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-drug-one-9801",
+    "method": "GET",
+    "path": "/apis/default/api/drug/00000000-0000-4000-f000-000000009801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-drug-one-9802",
+    "method": "GET",
+    "path": "/apis/default/api/drug/00000000-0000-4000-f000-000000009802",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-drug-one-9803",
+    "method": "GET",
+    "path": "/apis/default/api/drug/00000000-0000-4000-f000-000000009803",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-drug-one-9804",
+    "method": "GET",
+    "path": "/apis/default/api/drug/00000000-0000-4000-f000-000000009804",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-drug-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/drug/00000000-0000-4000-f000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-drug-one-bad",
+    "method": "GET",
+    "path": "/apis/default/api/drug/nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-list-no-patient",
+    "method": "GET",
+    "path": "/apis/default/api/prescription",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-list-empty-patient",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-list-bad-patient",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-list-unknown-patient",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-list",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/data/*/date_modified"
+    ],
+    "unordered": [
+      "/data"
+    ],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-list-third",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [],
+    "unordered": [
+      "/data"
+    ],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-list-status",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801&status=stopped",
+    "auth": "staff",
+    "varies": [],
+    "unordered": [
+      "/data"
+    ],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-list-drug",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801&drug=Synthetic%20Full",
+    "auth": "staff",
+    "varies": [],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-list-drug-case",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801&drug=synthetic%20full",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-list-active",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801&active=1",
+    "auth": "staff",
+    "varies": [
+      "/data/*/date_modified"
+    ],
+    "unordered": [
+      "/data"
+    ],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-list-intent",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801&intent=plan",
+    "auth": "staff",
+    "varies": [],
+    "unordered": [
+      "/data"
+    ],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-list-source",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801&source_table=lists",
+    "auth": "staff",
+    "varies": [
+      "/data/*/date_modified"
+    ],
+    "unordered": [
+      "/data"
+    ],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-list-bad-name",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009801&bad-name=1",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-one-full",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "varies": [],
+    "later": [
+      "/data/drug_form",
+      "/data/drug_form_title",
+      "/data/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-one-drug",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009801",
+    "auth": "staff",
+    "varies": [],
+    "later": [
+      "/data/drug_form",
+      "/data/drug_form_title",
+      "/data/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-one-coded-drug",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009802",
+    "auth": "staff",
+    "varies": [],
+    "later": [
+      "/data/drug_form",
+      "/data/drug_form_title",
+      "/data/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-one-stopped",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009804",
+    "auth": "staff",
+    "varies": [],
+    "later": [
+      "/data/drug_form",
+      "/data/drug_form_title",
+      "/data/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-one-completed",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009805",
+    "auth": "staff",
+    "varies": [],
+    "later": [
+      "/data/drug_form",
+      "/data/drug_form_title",
+      "/data/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-one-medication",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4000-c000-000000009811",
+    "auth": "staff",
+    "varies": [
+      "/data/date_modified"
+    ],
+    "later": [
+      "/data/drug_form",
+      "/data/drug_form_title",
+      "/data/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-one-orphan",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009806",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-one-bad",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-post-nothing",
+    "method": "POST",
+    "path": "/apis/default/api/prescription",
+    "auth": "staff",
+    "json": {},
+    "varies": []
+  },
+  {
+    "name": "api-prescription-post-blank",
+    "method": "POST",
+    "path": "/apis/default/api/prescription",
+    "auth": "staff",
+    "json": {
+      "drug": "",
+      "patient_id": ""
+    },
+    "varies": []
+  },
+  {
+    "name": "api-prescription-post-bad-patient",
+    "method": "POST",
+    "path": "/apis/default/api/prescription",
+    "auth": "staff",
+    "json": {
+      "drug": "x",
+      "patient_id": "01"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-prescription-post-no-patient",
+    "method": "POST",
+    "path": "/apis/default/api/prescription",
+    "auth": "staff",
+    "json": {
+      "drug": "x",
+      "patient_id": 999999
+    },
+    "varies": []
+  },
+  {
+    "name": "api-prescription-post-other-encounter",
+    "method": "POST",
+    "path": "/apis/default/api/prescription",
+    "auth": "staff",
+    "json": {
+      "drug": "x",
+      "patient_id": 9805,
+      "encounter": 98011
+    },
+    "varies": []
+  },
+  {
+    "name": "api-prescription-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/api/prescription",
+    "auth": "staff",
+    "json": {
+      "drug": "Posted Minimal",
+      "patient_id": "9805"
+    },
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-prescription-post-full",
+    "method": "POST",
+    "path": "/apis/default/api/prescription",
+    "auth": "staff",
+    "json": {
+      "drug": "Posted Full",
+      "patient_id": 9805,
+      "provider_id": 9601,
+      "encounter": 0,
+      "drug_id": 0,
+      "rxnorm_drugcode": "860975",
+      "dosage": 1.5,
+      "quantity": 30,
+      "size": "500",
+      "unit": "1",
+      "route": "1",
+      "interval": "2",
+      "refills": "x",
+      "note": null,
+      "start_date": "",
+      "end_date": "YYYY-MM-DD",
+      "txDate": "2025-08-01",
+      "usage_category": "community",
+      "usage_category_title": "Home/Community",
+      "request_intent": "order",
+      "request_intent_title": "Order",
+      "drug_dosage_instructions": "Posted instructions",
+      "diagnosis": "ICD10:E11.9",
+      "active": 0,
+      "ignored": "y"
+    },
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-prescription-after-post-minimal",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009805&drug=Posted%20Minimal",
+    "auth": "staff",
+    "varies": [
+      "/data/0/uuid"
+    ],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-after-post-full",
+    "method": "GET",
+    "path": "/apis/default/api/prescription?patient_uuid=00000000-0000-4000-8000-000000009805&drug=Posted%20Full",
+    "auth": "staff",
+    "varies": [
+      "/data/0/uuid"
+    ],
+    "later": [
+      "/data/*/drug_form",
+      "/data/*/drug_form_title",
+      "/data/*/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-prescription-delete-other",
+    "method": "DELETE",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009803?patient_uuid=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-delete",
+    "method": "DELETE",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009803?patient_uuid=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-delete-medication",
+    "method": "DELETE",
+    "path": "/apis/default/api/prescription/00000000-0000-4000-c000-000000009811",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-delete-unknown",
+    "method": "DELETE",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-prescription-after-delete",
+    "method": "GET",
+    "path": "/apis/default/api/prescription/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/data/date_modified"
+    ],
+    "later": [
+      "/data/drug_form",
+      "/data/drug_form_title",
+      "/data/drug_form_codes"
+    ]
+  },
+  {
+    "name": "api-procedure-list",
+    "method": "GET",
+    "path": "/apis/default/api/procedure",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-procedure-list-query",
+    "method": "GET",
+    "path": "/apis/default/api/procedure?patient.uuid=x&_limit=1",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-procedure-one",
+    "method": "GET",
+    "path": "/apis/default/api/procedure/00000000-0000-4002-8000-000000009801",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-procedure-one-bare",
+    "method": "GET",
+    "path": "/apis/default/api/procedure/00000000-0000-4002-8000-000000009802",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-procedure-one-inactive",
+    "method": "GET",
+    "path": "/apis/default/api/procedure/00000000-0000-4002-8000-000000009803",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-procedure-one-orphan",
+    "method": "GET",
+    "path": "/apis/default/api/procedure/00000000-0000-4002-8000-000000009804",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-procedure-one-no-results",
+    "method": "GET",
+    "path": "/apis/default/api/procedure/00000000-0000-4002-8000-000000009805",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-procedure-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/procedure/00000000-0000-4002-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-procedure-one-text",
+    "method": "GET",
+    "path": "/apis/default/api/procedure/abc",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-name",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=synthetic",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-name-wild",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=Syn%25ual",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-cms",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?cms_id=SYN01",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-alt",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?alt_cms_id=ALT01",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-type",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?ins_type_code=3",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-inactive",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?inactive=1",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-system",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?ins_type_code=sys%7C2",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?uuid=00000000-0000-4003-8000-000000009853",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-bad-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?uuid=abc",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-two",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=synthetic&inactive=0",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?attn=Claims",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-limit",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?_limit=1",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-none",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=nothing",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-one",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company/9851",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-one-bare",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company/9852",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-one-loose",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company/9851x",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-one-none",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company/9899",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-one-text",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company/abc",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-array",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name%5B%5D=Mutual&name%5B%5D=Example",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-empty-name",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?inactive=",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-type-text",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?ins_type_code=abc",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-uuid-empty",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?uuid=",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-uuid-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?uuid=00000000-0000-4003-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-list-name-comma",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=Mutual,Example",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-types",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_type",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-insurance-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {},
+    "varies": []
+  },
+  {
+    "name": "api-insurance-post-short",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {
+      "name": "x",
+      "attn": "y",
+      "cms_id": "1",
+      "ins_type_code": "z",
+      "x12_default_partner_id": "q",
+      "line1": "a",
+      "state": "b"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-post-name-only",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {
+      "name": "Posted Name"
+    },
+    "varies": [
+      "/iid"
+    ]
+  },
+  {
+    "name": "api-insurance-post-address",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {
+      "name": "Posted Address",
+      "line1": "1 New St",
+      "line2": "Unit 3",
+      "city": "Hilltop",
+      "state": "CA",
+      "zip": "90211",
+      "country": "US"
+    },
+    "varies": [
+      "/iid"
+    ]
+  },
+  {
+    "name": "api-insurance-post-full",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {
+      "name": "Posted Full",
+      "attn": "Desk",
+      "cms_id": "PF01",
+      "ins_type_code": "2",
+      "x12_receiver_id": "RR",
+      "x12_default_partner_id": "9851",
+      "alt_cms_id": "AF01",
+      "line1": "1 New St",
+      "line2": "Unit 3",
+      "city": "Hilltop",
+      "state": "CA",
+      "zip": "90211",
+      "country": "US",
+      "plus_four": "9999",
+      "phone": "(555) 123-4567"
+    },
+    "varies": [
+      "/iid"
+    ]
+  },
+  {
+    "name": "api-insurance-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=Posted",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated",
+      "/data/*/work_id",
+      "/data/*/fax_id"
+    ]
+  },
+  {
+    "name": "api-insurance-put-none",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9899",
+    "auth": "staff",
+    "json": {
+      "name": "Posted Nobody",
+      "line1": "1 New St",
+      "line2": "Unit 3",
+      "city": "Hilltop",
+      "state": "CA",
+      "zip": "90211",
+      "country": "US"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9851",
+    "auth": "staff",
+    "json": {},
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9852",
+    "auth": "staff",
+    "json": {
+      "name": "Synthetic Renamed",
+      "cms_id": "REN1",
+      "line1": "1 New St",
+      "line2": "Unit 3",
+      "city": "Hilltop",
+      "state": "CA",
+      "zip": "90211",
+      "country": "US"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put-address-again",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9851",
+    "auth": "staff",
+    "json": {
+      "name": "Synthetic Mutual",
+      "line1": "1 New St",
+      "line2": "Unit 3",
+      "city": "Elsewhere",
+      "state": "CA",
+      "zip": "90211",
+      "country": "US"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put-phone",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9851",
+    "auth": "staff",
+    "json": {
+      "name": "Synthetic Mutual",
+      "line1": "1 New St",
+      "line2": "Unit 3",
+      "city": "Hilltop",
+      "state": "CA",
+      "zip": "90211",
+      "country": "US",
+      "phone": "555-999-8888"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put-phone-new",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9853",
+    "auth": "staff",
+    "json": {
+      "name": "Example Health",
+      "line1": "1 New St",
+      "line2": "Unit 3",
+      "city": "Hilltop",
+      "state": "CA",
+      "zip": "90211",
+      "country": "US",
+      "phone": "555-999-7777"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=synthetic",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated",
+      "/data/*/work_id",
+      "/data/*/fax_id"
+    ]
+  },
+  {
+    "name": "api-insurance-after-put-one",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=Example",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated",
+      "/data/*/work_id",
+      "/data/*/fax_id"
+    ]
+  },
+  {
+    "name": "api-insurance-post-address-short",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {
+      "name": "Posted Bad",
+      "line1": "a1",
+      "zip": "a",
+      "plus_four": "1",
+      "country": "U"
+    },
+    "varies": [
+      "/iid"
+    ]
+  },
+  {
+    "name": "api-insurance-post-empty-strings",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {
+      "name": "Posted Empty",
+      "attn": "",
+      "cms_id": "",
+      "ins_type_code": "",
+      "line1": "",
+      "city": "",
+      "state": ""
+    },
+    "varies": [
+      "/iid"
+    ]
+  },
+  {
+    "name": "api-insurance-post-nulls",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {
+      "name": "Posted Nulls",
+      "attn": null,
+      "ins_type_code": null,
+      "line1": null,
+      "city": null,
+      "phone": null
+    },
+    "varies": [
+      "/iid"
+    ]
+  },
+  {
+    "name": "api-insurance-post-city-only",
+    "method": "POST",
+    "path": "/apis/default/api/insurance_company",
+    "auth": "staff",
+    "json": {
+      "name": "Posted City",
+      "city": "Onlycity",
+      "inactive": 1,
+      "ins_type_code": 7,
+      "cqm_sop": "5",
+      "phone": "12345"
+    },
+    "varies": [
+      "/iid"
+    ]
+  },
+  {
+    "name": "api-insurance-after-post-more",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=Posted",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated",
+      "/data/*/work_id",
+      "/data/*/fax_id"
+    ]
+  },
+  {
+    "name": "api-insurance-put-phone-none",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9852",
+    "auth": "staff",
+    "json": {
+      "name": "Synthetic Renamed",
+      "phone": "555-111-2222"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put-name-only",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9853",
+    "auth": "staff",
+    "json": {
+      "name": "Example Health",
+      "attn": "New Desk"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put-city-only",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9853",
+    "auth": "staff",
+    "json": {
+      "name": "Example Health",
+      "city": "Onlycity"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put-loose",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9853x",
+    "auth": "staff",
+    "json": {
+      "name": "Example Loose"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-put-loose-address",
+    "method": "PUT",
+    "path": "/apis/default/api/insurance_company/9853x",
+    "auth": "staff",
+    "json": {
+      "name": "Example Looser",
+      "city": "Nowhere"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-insurance-after-put-more",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=Example",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated",
+      "/data/*/work_id",
+      "/data/*/fax_id"
+    ]
+  },
+  {
+    "name": "api-insurance-after-put-phone",
+    "method": "GET",
+    "path": "/apis/default/api/insurance_company?name=Renamed",
+    "auth": "staff",
+    "varies": [
+      "/data/*/id",
+      "/data/*/uuid",
+      "/data/*/date_created",
+      "/data/*/last_updated",
+      "/data/*/work_id",
+      "/data/*/fax_id"
+    ]
+  },
+  {
+    "name": "api-document-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/lab_report",
+    "auth": "staff",
+    "unordered": [
+      ""
+    ]
+  },
+  {
+    "name": "api-document-list-nested",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/patient_information/patient_id_card",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-list-capitals",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/Lab_Report",
+    "auth": "staff",
+    "unordered": [
+      ""
+    ]
+  },
+  {
+    "name": "api-document-list-no-slash",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=lab_report",
+    "auth": "staff",
+    "unordered": [
+      ""
+    ]
+  },
+  {
+    "name": "api-document-list-last-only",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=lab_report/medical_record",
+    "auth": "staff",
+    "unordered": [
+      ""
+    ]
+  },
+  {
+    "name": "api-document-list-unnamed",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/medical_record",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-list-empty",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/ccr",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-list-no-path",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-list-wrong-parent",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/lab_report/patient_id_card",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-list-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/nope/lab_report",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-list-no-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9899/document?path=/lab_report",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-list-pid-text",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801x/document?path=/lab_report",
+    "auth": "staff",
+    "unordered": [
+      ""
+    ]
+  },
+  {
+    "name": "api-document-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-pdf",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-deleted",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-missing-file",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-other-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9805",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-accents",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9806",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-unnamed",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9807",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-restricted",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9808",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-none",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9899",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-text",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document/9801x",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-no-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9899/document/9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-one-pid-text-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9802x/document/9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-document-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/ccd",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted.txt",
+      "content": "Synthetic upload\n"
+    }
+  },
+  {
+    "name": "api-document-post-pdf",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/ccd",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted.pdf",
+      "content": "%PDF-1.4 synthetic upload\n"
+    }
+  },
+  {
+    "name": "api-document-post-html",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/ccd",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted.html",
+      "content": "<!DOCTYPE html><html><body>Synthetic</body></html>\n"
+    }
+  },
+  {
+    "name": "api-document-post-lying-name",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/ccd",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted-html.txt",
+      "content": "<!DOCTYPE html><html><body>Synthetic</body></html>\n"
+    }
+  },
+  {
+    "name": "api-document-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/ccd",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted-empty.txt",
+      "content": ""
+    }
+  },
+  {
+    "name": "api-document-post-wrong-parent",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/lab_report/patient_id_card",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted.txt",
+      "content": "Synthetic upload\n"
+    }
+  },
+  {
+    "name": "api-document-post-unknown",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/nope",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted-nowhere.txt",
+      "content": "Synthetic upload\n"
+    }
+  },
+  {
+    "name": "api-document-post-no-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9899/document?path=/ccd",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted.txt",
+      "content": "Synthetic upload\n"
+    }
+  },
+  {
+    "name": "api-document-post-other-field",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/ccd",
+    "auth": "staff",
+    "upload": {
+      "field": "file",
+      "name": "posted.txt",
+      "content": "x"
+    }
+  },
+  {
+    "name": "api-document-post-eid",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/ccda&eid=9801",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted-eid.txt",
+      "content": "Synthetic upload\n"
+    }
+  },
+  {
+    "name": "api-document-post-json",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/document?path=/ccd",
+    "auth": "staff",
+    "json": {}
+  },
+  {
+    "name": "api-document-post-pid-text",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801x/document?path=/ccd",
+    "auth": "staff",
+    "upload": {
+      "field": "document",
+      "name": "posted-pid.txt",
+      "content": "Synthetic upload\n"
+    }
+  },
+  {
+    "name": "api-document-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/ccd",
+    "auth": "staff",
+    "varies": [
+      "/*/id",
+      "/*/docdate"
+    ],
+    "unordered": [
+      ""
+    ]
+  },
+  {
+    "name": "api-document-after-post-eid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/document?path=/ccda",
+    "auth": "staff",
+    "varies": [
+      "/*/id",
+      "/*/docdate"
+    ],
+    "unordered": [
+      ""
+    ]
+  },
+  {
+    "name": "api-employer",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/employer",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ],
+    "varies": [
+      "/data/0/user_uuid"
+    ]
+  },
+  {
+    "name": "api-employer-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000000000/employer",
+    "auth": "staff"
+  },
+  {
+    "name": "api-employer-bad-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/employer",
+    "auth": "staff"
+  },
+  {
+    "name": "api-employer-bad-uuid-search",
+    "method": "GET",
+    "path": "/apis/default/api/patient/zz/employer?foo=1",
+    "auth": "staff"
+  },
+  {
+    "name": "api-employer-name",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?name=old%20w",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-name-percent",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?name=%25",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-name-literal",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?name=50%25",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-name-underscore",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?name=G_ld",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-name-empty",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?name=",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-name-two",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?name%5B%5D=works&name%5B%5D=ltd",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-occupation",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?occupation=23-1011.00",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-occupation-system",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?occupation=http%3A%2F%2Fexample.org%7C23-1011.00",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-occupation-empty",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?occupation=",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-occupation-comma",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?occupation=23-1011.00%2Cno-such",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-occupation-two",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?occupation%5B%5D=23-1011.00&occupation%5B%5D=no-such",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-industry",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?industry=541110",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-industry-and",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?industry=541110&name=ltd",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=2020-03-01",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-year",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=2018",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-ge",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=ge2019",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-lt",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=lt2019-06",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-le",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=le2018-01-15",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-gt",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=gt2018-01-15T12%3A30",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-ne",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=ne2020",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-ap",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=ap2020",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-sa",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=sa2019",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-zone",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=2018-01-15T12%3A30%3A00Z",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-offset",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=2018-01-15T14%3A30%2B02%3A00",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-two",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date%5B%5D=2018&start_date%5B%5D=2020",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-month-13",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=2020-13",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-bad",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=2020-3",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-prefix",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=xx2020",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-start-empty",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?start_date=",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-end",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?end_date=2020-02",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-end-lt",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?end_date=lt2030",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-id",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?id=9801",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-pid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?pid=9801",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-pid-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?pid=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-puuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?puuid=00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-city",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?city=Lakeside",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-limit",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?_limit=1",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-name-array-key",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?name%5Bx%5D=gold",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-employer-bare",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?name",
+    "auth": "staff",
+    "unordered": [
+      "/data"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-list",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-list-other",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/insurance",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-list-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/insurance",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-list-bad-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/insurance",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-type",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?type=secondary",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-type-system",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?type=x%7Cprimary",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-type-two",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?type%5B%5D=tertiary&type%5B%5D=secondary",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-plan",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?plan_name=old%2050%25",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-number",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?policy_number=PN-100",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-group",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?group_number=GR-200",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-policy-type",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?policy_type=12",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-policy-type-empty",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?policy_type=",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-date",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?date=ge2022-01-01",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-date-year",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?date=2021",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-date-end",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?date_end=lt2024",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?uuid=00000000-0000-4005-8000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-uuid-bad",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?uuid=9804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-puuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?puuid=00000000-0000-4000-8000-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-id",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?id=9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-provider",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?provider=9851",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-search-limit",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?_limit=1",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-one",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-one-empty-values",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-one-other-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009806",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-one-unknown",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009899",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-one-bad",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/9801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-no-params",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/$swap-insurance",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-no-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/$swap-insurance?type=primary",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-bad-type",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/$swap-insurance?type=fourth&uuid=00000000-0000-4005-8000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-bad-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/$swap-insurance?type=primary&uuid=9804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-unknown-uuid",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/$swap-insurance?type=primary&uuid=00000000-0000-4005-8000-000000009899",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-bad-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9801/insurance/$swap-insurance?type=primary&uuid=00000000-0000-4005-8000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-unknown-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/insurance/$swap-insurance?type=primary&uuid=00000000-0000-4005-8000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-source-incomplete",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/$swap-insurance?type=primary&uuid=00000000-0000-4005-8000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-target-incomplete",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/$swap-insurance?type=secondary&uuid=00000000-0000-4005-8000-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {}
+  },
+  {
+    "name": "api-insurance-policy-post-bad",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "type": "fourth",
+      "provider": "x",
+      "plan_name": "a",
+      "policy_number": "1",
+      "group_number": "1",
+      "subscriber_lname": "a",
+      "subscriber_mname": "",
+      "subscriber_fname": "",
+      "subscriber_relationship": "cousin",
+      "subscriber_DOB": "3 Feb",
+      "subscriber_street": "a",
+      "subscriber_postal_code": "a",
+      "subscriber_city": "a",
+      "subscriber_state": "ZZ",
+      "subscriber_country": "Atlantis",
+      "subscriber_phone": "1",
+      "subscriber_sex": "X",
+      "accept_assignment": "yes",
+      "policy_type": "99",
+      "subscriber_employer": "a",
+      "subscriber_employer_street": "a",
+      "subscriber_employer_postal_code": "a",
+      "subscriber_employer_state": "ZZ",
+      "subscriber_employer_country": "ZZ",
+      "subscriber_employer_city": "a",
+      "copay": "5",
+      "date": "soon",
+      "date_end": "later"
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-no-end",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2025-01-01",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-self-name",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Zed",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2086-01-01",
+      "date_end": "2086-02-01",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-self-ssn",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "000-00-0000",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2086-01-01",
+      "date_end": "2086-02-01",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-other-ssn",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "spouse",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2086-01-01",
+      "date_end": "2086-02-01",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-duplicate",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2024-01-01",
+      "date_end": "2024-02-01",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-backwards",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2086-03-01",
+      "date_end": "2086-02-01",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-bad-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2025-01-01",
+      "date_end": "2025-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2025-01-01",
+      "date_end": "2025-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2086-01-01",
+      "date_end": "2086-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    },
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-post-previous-name",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "oldname",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2087-01-01",
+      "date_end": "2087-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    },
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": 9851,
+      "policy_number": "MIN-1",
+      "subscriber_lname": "Goldpat",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "other",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_sex": "Female",
+      "accept_assignment": "FALSE",
+      "date": "2088-01-01",
+      "date_end": "2088-12-31"
+    },
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-after-post",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?date=ge2086-01-01",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-put",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "provider": "9853",
+      "plan_name": "Put Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2021-02-01",
+      "date_end": "2090-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-put-end-empty",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Put Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2021-02-01",
+      "date_end": "",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-put-bad-values",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "plan_name": "a",
+      "subscriber_state": "ZZ"
+    }
+  },
+  {
+    "name": "api-insurance-policy-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009806",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2025-01-01",
+      "date_end": "2025-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009899",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2025-01-01",
+      "date_end": "2025-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-put-bad-uuid",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/9804",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2025-01-01",
+      "date_end": "2025-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-put-bad-patient",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/9801/insurance/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2025-01-01",
+      "date_end": "2025-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-put-partial",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009802",
+    "auth": "staff",
+    "json": {
+      "plan_name": "Partial"
+    }
+  },
+  {
+    "name": "api-insurance-policy-after-put-partial",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-put-type",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "provider": "9853",
+      "plan_name": "Typed",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2021-03-01",
+      "date_end": "2090-12-31",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": "",
+      "type": "secondary"
+    }
+  },
+  {
+    "name": "api-insurance-policy-after-put",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance?type=secondary",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/$swap-insurance?type=primary&uuid=00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/data/target/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-after-swap",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "varies": [
+      "/data/*/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-swap-empty-type",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/insurance/$swap-insurance?type=tertiary&uuid=00000000-0000-4005-8000-000000009806",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-after-swap-empty-type",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/insurance",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-put-end-missing",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance/00000000-0000-4005-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "date": "2024-01-01"
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-end-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2091-01-01",
+      "date_end": "",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    },
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-post-date-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "self",
+      "subscriber_ss": "111-22-3333",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "",
+      "date_end": "",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    }
+  },
+  {
+    "name": "api-insurance-policy-post-numbers",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009801/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": 9851.5,
+      "plan_name": "Gold Plan",
+      "policy_number": 12345,
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "other",
+      "subscriber_ss": "1",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": 20,
+      "date": "2092-01-01",
+      "date_end": "2092-02-01",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": ""
+    },
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-swap-same-type",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/insurance/$swap-insurance?type=tertiary&uuid=00000000-0000-4005-8000-000000009806",
+    "auth": "staff"
+  },
+  {
+    "name": "api-insurance-policy-swap-second-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/insurance",
+    "auth": "staff",
+    "json": {
+      "provider": "9851",
+      "plan_name": "Gold Plan",
+      "policy_number": "PN-100",
+      "group_number": "GR-100",
+      "subscriber_lname": "Other",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Bob",
+      "subscriber_relationship": "other",
+      "subscriber_ss": "1",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2024-01-01",
+      "date_end": "",
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": "",
+      "type": "secondary"
+    },
+    "varies": [
+      "/data/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-swap-same-date",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/insurance/$swap-insurance?type=secondary&uuid=00000000-0000-4005-8000-000000009806",
+    "auth": "staff",
+    "varies": [
+      "/data/target/uuid"
+    ]
+  },
+  {
+    "name": "api-insurance-policy-swap-other-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009802/insurance/$swap-insurance?type=primary&uuid=00000000-0000-4005-8000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-primary",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-secondary",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009792/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-tertiary",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009793/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-ended",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009794/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-unknown-policy",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009799/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-bad-policy",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/9791/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-other-patient-policy",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009801/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-bad-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/9805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-unknown-patient",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009809/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-secondary-alone",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009804/insurance/00000000-0000-4005-8000-000000009795/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-post-no-list",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {}
+  },
+  {
+    "name": "api-reopen-post-not-array",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": 98051
+    }
+  },
+  {
+    "name": "api-reopen-post-not-json",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "raw_json": "nope"
+  },
+  {
+    "name": "api-reopen-post-fraction",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": [
+        98051,
+        1.5
+      ]
+    }
+  },
+  {
+    "name": "api-reopen-post-zero",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": [
+        "0"
+      ]
+    }
+  },
+  {
+    "name": "api-reopen-post-word",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": [
+        "x"
+      ]
+    }
+  },
+  {
+    "name": "api-reopen-post-empty",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": []
+    }
+  },
+  {
+    "name": "api-reopen-post-bad-patient",
+    "method": "POST",
+    "path": "/apis/default/api/patient/9805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": [
+        98051
+      ]
+    }
+  },
+  {
+    "name": "api-reopen-post-unknown-policy",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009799/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": [
+        98051
+      ]
+    }
+  },
+  {
+    "name": "api-reopen-post-none-eligible",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": [
+        98052,
+        98053,
+        98054,
+        98011
+      ]
+    }
+  },
+  {
+    "name": "api-reopen-post",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": [
+        " 98056 ",
+        98051,
+        "098051",
+        98053
+      ]
+    }
+  },
+  {
+    "name": "api-reopen-after-primary",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009791/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-after-secondary",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009792/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-post-object",
+    "method": "POST",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009792/$reopen-charges",
+    "auth": "staff",
+    "json": {
+      "encounters": {
+        "a": 98052
+      }
+    }
+  },
+  {
+    "name": "api-reopen-after-reopen-secondary",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009792/$reopen-charges",
+    "auth": "staff"
+  },
+  {
+    "name": "api-reopen-after-reopen-tertiary",
+    "method": "GET",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805/insurance/00000000-0000-4005-8000-000000009793/$reopen-charges",
+    "auth": "staff"
   }
 ]

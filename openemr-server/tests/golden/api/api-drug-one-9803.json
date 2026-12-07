@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "drug_id": 9803,
+      "uuid": "00000000-0000-4000-f000-000000009803",
+      "name": "Synthetic Inhaler",
+      "ndc_number": "",
+      "form": "0",
+      "size": "",
+      "unit": "0",
+      "route": "0",
+      "related_code": "",
+      "active": 1,
+      "drug_code": {
+        "860975": {
+          "code": "860975",
+          "description": "Synthetic Inhaler",
+          "code_type": null,
+          "system": null
+        }
+      },
+      "rxnorm_drugcode": "860975",
+      "manufacturer": null,
+      "lot_number": null,
+      "expiration": null,
+      "drug_last_updated": "2025-05-03 10:05:00",
+      "drug_date_created": "2025-05-03 10:00:00"
+    },
+    "links": []
+  }
+}

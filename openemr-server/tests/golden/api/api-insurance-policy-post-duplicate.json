@@ -1,0 +1,17 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "date": {
+        "Record::DUPLICATE_RECORD": "A policy for this type with the same effective date already exists for this patient"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

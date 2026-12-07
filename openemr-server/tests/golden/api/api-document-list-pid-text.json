@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "filename": "gold-missing.txt",
+      "hash": "synthetic-hash-9804",
+      "id": 9804,
+      "mimetype": "text/plain",
+      "docdate": "2025-08-04"
+    },
+    {
+      "filename": "gold-note.txt",
+      "hash": "synthetic-hash-9801",
+      "id": 9801,
+      "mimetype": "text/plain",
+      "docdate": "2025-08-01"
+    }
+  ]
+}

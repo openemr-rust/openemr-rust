@@ -1,0 +1,40 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": 9802,
+        "uuid": "00000000-0000-4004-8000-000000009802",
+        "name": "Old Gold 50% Ltd",
+        "street": "",
+        "street_line_2": null,
+        "postal_code": "",
+        "city": "",
+        "state": "",
+        "country": "",
+        "date": "2024-01-02 03:04:05",
+        "start_date": "2018-01-15 12:30:00",
+        "end_date": "2020-02-28 00:00:00",
+        "pid": 9801,
+        "puuid": "00000000-0000-4000-8000-000000009801",
+        "created_by": null,
+        "user_uuid": null,
+        "occupation": "",
+        "occupation_codes": null,
+        "industry_codes_display": null,
+        "industry": null,
+        "industry_codes": null,
+        "occupation_codes_display": null
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/patient/00000000-0000-4000-8000-000000009801/employer?end_date=2020-02&_offset=0&_count=0"
+    }
+  }
+}

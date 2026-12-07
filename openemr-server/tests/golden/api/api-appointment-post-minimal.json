@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "pc_hometext": {
+      "NotEmpty::EMPTY_VALUE": "pc hometext must not be empty"
+    },
+    "pc_apptstatus": {
+      "NotEmpty::EMPTY_VALUE": "pc apptstatus must not be empty"
+    }
+  }
+}

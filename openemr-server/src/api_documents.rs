@@ -1,0 +1,486 @@
+//! The standard API's patient documents (`spec/api` `AP6.92`–`AP6.97`), as
+//! `DocumentRestController` and `DocumentService` answer them.
+
+use std::fmt::Write as _;
+use std::io::Write as _;
+use std::path::{Component, Path, PathBuf};
+
+use axum::Json;
+use axum::http::{StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use openemr_db::login::{global, php_bool};
+use openemr_db::records::{Table, fill_missing_uuids};
+use openemr_db::site_keys::SiteKeys;
+use openemr_db::{access, documents, encounters};
+use serde_json::json;
+use sha3::{Digest as _, Sha3_512};
+use sqlx::PgConnection;
+
+use crate::api_soap::nothing;
+use crate::api_validate::mysql_number;
+
+/// Why a route could not answer; the caller answers `500`.
+#[derive(Debug, thiserror::Error)]
+pub enum Failure {
+    /// The database failed.
+    #[error(transparent)]
+    Db(#[from] openemr_db::Error),
+    /// The database failed.
+    #[error(transparent)]
+    Sqlx(#[from] sqlx::Error),
+    /// A key could not be had, or a file does not authenticate.
+    #[error(transparent)]
+    Key(#[from] openemr_db::site_keys::KeyError),
+    /// A file could not be written. The path is not given, as it names the
+    /// patient.
+    #[error("a document file could not be written: {0}")]
+    File(std::io::ErrorKind),
+}
+
+impl From<std::io::Error> for Failure {
+    fn from(error: std::io::Error) -> Self {
+        Self::File(error.kind())
+    }
+}
+
+/// An upload as the request gives it.
+#[derive(Debug, Clone, Copy)]
+pub struct Upload<'a> {
+    /// The raw query string.
+    pub query: Option<&'a str>,
+    /// The `Content-Type` header.
+    pub content_type: Option<&'a str>,
+    /// The body.
+    pub body: &'a [u8],
+    /// The token's user.
+    pub username: &'a str,
+}
+
+fn refused(field: &str, message: &str) -> Response {
+    let body = json!({ "validationErrors": { field: [message] } });
+    (StatusCode::BAD_REQUEST, Json(body)).into_response()
+}
+
+/// The patient `pid` begins with the number of, if there is one.
+#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+async fn patient(conn: &mut PgConnection, pid: &str) -> Result<Option<i64>, Failure> {
+    let number = mysql_number(pid);
+    if number.fract() != 0.0 || number < 1.0 || number > i64::MAX as f64 {
+        return Ok(None);
+    }
+    let found: Option<i64> =
+        sqlx::query_scalar("SELECT pid FROM patient_data WHERE pid = $1 LIMIT 1")
+            .bind(number as i64)
+            .fetch_optional(conn)
+            .await?;
+    Ok(found)
+}
+
+fn parameter(query: Option<&str>, name: &str) -> String {
+    form_urlencoded::parse(query.unwrap_or_default().as_bytes())
+        .filter(|(key, _)| key == name)
+        .last()
+        .map_or_else(String::new, |(_, value)| value.into_owned())
+}
+
+/// The category `path` names, or `Err` when its parts do not follow one
+/// another (`AP6.92`).
+async fn category(conn: &mut PgConnection, path: &str) -> Result<Result<Option<i64>, ()>, Failure> {
+    let mut found = None;
+    let mut parent = None;
+    for (index, part) in path.split('/').enumerate() {
+        let name = part.replace('_', "");
+        found = documents::category(conn, name.trim_end_matches(' ')).await?;
+        if index > 1 && found.map(|c| c.parent) != parent {
+            return Ok(Err(()));
+        }
+        if index > 0 {
+            parent = found.map(|c| c.id);
+        }
+    }
+    Ok(Ok(found.map(|c| c.id)))
+}
+
+/// `GET /api/patient/:pid/document` (`AP6.93`).
+///
+/// # Errors
+///
+/// A [`Failure`] when the database fails.
+pub async fn list(
+    conn: &mut PgConnection,
+    pid: &str,
+    query: Option<&str>,
+) -> Result<Response, Failure> {
+    fill_missing_uuids(conn, Table::Documents).await?;
+    let Some(pid) = patient(conn, pid).await? else {
+        return Ok(refused("pid", "Invalid pid"));
+    };
+    let Ok(Some(category)) = category(conn, &parameter(query, "path")).await? else {
+        return Ok(nothing());
+    };
+    let rows = documents::list(conn, category, pid).await?;
+    if rows.is_empty() {
+        return Ok(nothing());
+    }
+    let rows: Vec<_> = rows
+        .into_iter()
+        .map(|d| {
+            json!({
+                "filename": d.name,
+                "hash": d.hash,
+                "id": d.id,
+                "mimetype": d.mimetype,
+                "docdate": d.docdate,
+            })
+        })
+        .collect();
+    Ok(Json(rows).into_response())
+}
+
+/// An empty `400`, as for a document with no file.
+fn no_file() -> Response {
+    (
+        StatusCode::BAD_REQUEST,
+        [(header::CONTENT_TYPE, "text/html;charset=utf-8")],
+        "",
+    )
+        .into_response()
+}
+
+/// `AccessDeniedHelper::deny`'s answer; plain words, not a page (`W0.42`).
+fn denied() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        [
+            (header::CONTENT_TYPE, "text/html;charset=utf-8"),
+            (header::CACHE_CONTROL, "max-age=0, private, must-revalidate"),
+        ],
+        "Access denied",
+    )
+        .into_response()
+}
+
+/// The file under `<site>/documents` that `url` names with `depth`
+/// directories; nothing for a name that would leave it.
+fn file_of(site_dir: &Path, url: &str, depth: i16) -> Option<PathBuf> {
+    let path = url.split_once("://").map_or(url, |(_, path)| path);
+    let mut parts = path.rsplit('/');
+    let name = parts.next().filter(|name| !name.is_empty())?;
+    let mut below: Vec<&str> = parts.take(usize::try_from(depth).unwrap_or(0)).collect();
+    below.reverse();
+    below.push(name);
+    let relative: PathBuf = below.iter().collect();
+    relative
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)))
+        .then(|| site_dir.join("documents").join(relative))
+}
+
+/// `HeaderUtils::makeDisposition` for an attachment, with a stand-in for a
+/// name it would refuse.
+fn attachment(name: &str) -> String {
+    let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let name = match name {
+        "" | "." | ".." => "document",
+        other => other,
+    };
+    let plain = |c: char| (' '..='~').contains(&c) && c != '%';
+    let stand_in: String = name
+        .chars()
+        .map(|c| if plain(c) { c } else { '_' })
+        .collect();
+    let token = |c: char| c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~".contains(c);
+    let quoted = if stand_in.chars().all(token) {
+        stand_in.clone()
+    } else {
+        format!(
+            "\"{}\"",
+            stand_in.replace('\\', "\\\\").replace('"', "\\\"")
+        )
+    };
+    if stand_in == name {
+        return format!("attachment; filename={quoted}");
+    }
+    let mut encoded = String::new();
+    for byte in name.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) {
+            encoded.push(char::from(byte));
+        } else {
+            let _ = write!(encoded, "%{byte:02X}");
+        }
+    }
+    format!("attachment; filename={quoted}; filename*=utf-8''{encoded}")
+}
+
+fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<u8>) -> Response {
+    let mimetype = mimetype
+        .filter(|m| !m.is_empty())
+        .unwrap_or("application/octet-stream");
+    let mimetype = if mimetype.starts_with("text/") {
+        format!("{mimetype}; charset=UTF-8")
+    } else {
+        mimetype.to_owned()
+    };
+    let name = name.filter(|n| !n.is_empty()).unwrap_or("unknownName");
+    let expires = "Thu, 01 Jan 1970 00:00:00 GMT";
+    let headers = [
+        (header::CONTENT_TYPE, mimetype),
+        (header::CONTENT_DISPOSITION, attachment(name)),
+        (
+            header::CACHE_CONTROL,
+            "must-revalidate, no-store, private".to_owned(),
+        ),
+        (header::EXPIRES, expires.to_owned()),
+    ];
+    (headers, content).into_response()
+}
+
+/// `GET /api/patient/:pid/document/:did` (`AP6.94`).
+///
+/// # Errors
+///
+/// A [`Failure`] when the database or a key fails.
+#[allow(clippy::cast_possible_truncation)]
+pub async fn one(
+    conn: &mut PgConnection,
+    site: &SiteKeys,
+    username: &str,
+    (pid, did): (&str, &str),
+) -> Result<Response, Failure> {
+    fill_missing_uuids(conn, Table::Documents).await?;
+    let Some(pid) = patient(conn, pid).await? else {
+        return Ok(refused("pid", "Invalid pid"));
+    };
+    let did = mysql_number(did);
+    let document = if did.fract() == 0.0 {
+        documents::stored(conn, did as i64).await?
+    } else {
+        None
+    };
+    let Some(document) = document.filter(|d| d.pid == Some(pid)) else {
+        return Ok(denied());
+    };
+    for spec in documents::access_specs(conn, did as i64).await? {
+        if !access::check_aco_spec(conn, username, &spec, &[]).await? {
+            return Ok(denied());
+        }
+    }
+    if document.deleted {
+        return Ok(no_file());
+    }
+    if document.couch {
+        let message = "CouchDB documents are not supported";
+        return Ok(crate::api::failure(StatusCode::NOT_IMPLEMENTED, message, 0));
+    }
+    let url = document.url.as_deref().unwrap_or_default();
+    let path = file_of(site.site_dir(), url, document.path_depth.unwrap_or(1));
+    let Some(Ok(mut content)) = path.map(std::fs::read) else {
+        return Ok(no_file());
+    };
+    if document.encrypted {
+        content = site.decrypt_from_filesystem(conn, &content).await?;
+    }
+    if content.is_empty() {
+        return Ok(no_file());
+    }
+    let (name, mimetype) = (document.name.as_deref(), document.mimetype.as_deref());
+    Ok(download(name, mimetype, content))
+}
+
+/// The name and content of the file part `document`, if there is one.
+async fn file_part(content_type: Option<&str>, body: &[u8]) -> Option<(String, Vec<u8>)> {
+    let boundary = multer::parse_boundary(content_type?).ok()?;
+    let body = axum::body::Bytes::copy_from_slice(body);
+    let stream = futures_util::stream::once(std::future::ready(Ok::<_, std::io::Error>(body)));
+    let mut form = multer::Multipart::new(stream, boundary);
+    while let Ok(Some(field)) = form.next_field().await {
+        if field.name() != Some("document") {
+            continue;
+        }
+        let name = field.file_name()?.rsplit(['/', '\\']).next()?.to_owned();
+        let content = field.bytes().await.ok()?;
+        return (!name.is_empty()).then(|| (name, content.to_vec()));
+    }
+    None
+}
+
+/// Whether `white_list` admits `kind` (`isWhiteFile`).
+fn admitted(white_list: &[String], kind: &str) -> bool {
+    let all = kind.split_once('/').map(|(first, _)| format!("{first}/*"));
+    white_list
+        .iter()
+        .any(|entry| entry == kind || Some(entry) == all.as_ref())
+}
+
+/// Write a new file that only its owner can read.
+fn write_private(dir: &Path, name: &str, content: &[u8]) -> std::io::Result<()> {
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+        builder.mode(0o700);
+        options.mode(0o600);
+    }
+    builder.create(dir)?;
+    options.open(dir.join(name))?.write_all(content)
+}
+
+/// A file accepted for storing.
+struct Accepted<'a> {
+    pid: i64,
+    name: &'a str,
+    content: &'a [u8],
+    mimetype: &'a str,
+    category: Option<i64>,
+}
+
+/// Write the file and its row (`AP6.95`, `AP6.96`).
+#[allow(clippy::cast_possible_truncation)]
+async fn store(
+    conn: &mut PgConnection,
+    site: &SiteKeys,
+    upload: &Upload<'_>,
+    file: &Accepted<'_>,
+) -> Result<(), Failure> {
+    let encrypted = php_bool(&global(conn, "drive_encryption", "1").await?);
+    let written = site
+        .encrypt_for_filesystem(conn, file.content, encrypted)
+        .await?;
+    let drive_uuid = documents::new_uuid(conn, true).await?;
+    let uuid = documents::new_uuid(conn, false).await?;
+    let dir = std::path::absolute(site.site_dir())?
+        .join("documents")
+        .join(file.pid.to_string());
+    let disk_name = drive_uuid.to_string();
+    write_private(&dir, &disk_name, &written)?;
+    let url = format!("file://{}", dir.join(&disk_name).display());
+    let hash = Sha3_512::digest(file.content)
+        .iter()
+        .fold(String::new(), |mut hex, byte| {
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        });
+    let encounter = mysql_number(&parameter(upload.query, "eid"));
+    let new = documents::New {
+        id: encounters::next_number(conn).await?,
+        uuid,
+        drive_uuid,
+        pid: file.pid,
+        name: &file.name.chars().take(255).collect::<String>(),
+        mimetype: file.mimetype,
+        url: &url,
+        size: i64::try_from(file.content.len()).unwrap_or(i64::MAX),
+        hash: &hash,
+        owner: upload.username,
+        encounter: encounter.round() as i64,
+        encrypted,
+        category: file.category,
+    };
+    if let Err(error) = documents::insert(conn, &new).await {
+        // The row was not made, so nothing would ever name the file.
+        std::fs::remove_file(dir.join(&disk_name))?;
+        return Err(error.into());
+    }
+    Ok(())
+}
+
+/// `POST /api/patient/:pid/document` (`AP6.95`).
+///
+/// # Errors
+///
+/// A [`Failure`] when the database, a key, or the disk fails.
+pub async fn create(
+    conn: &mut PgConnection,
+    site: &SiteKeys,
+    pid_text: &str,
+    upload: &Upload<'_>,
+) -> Result<Response, Failure> {
+    fill_missing_uuids(conn, Table::Documents).await?;
+    let digits = !pid_text.is_empty() && pid_text.bytes().all(|b| b.is_ascii_digit());
+    let pid = if digits {
+        patient(conn, pid_text).await?
+    } else {
+        None
+    };
+    let Some(pid) = pid else {
+        return Ok(refused("pid", "Invalid pid"));
+    };
+    let Some((name, content)) = file_part(upload.content_type, upload.body).await else {
+        return Ok(refused("document", "A valid document file is required"));
+    };
+    let method = global(conn, "document_storage_method", "0").await?;
+    if method != "0" {
+        let message = "CouchDB documents are not supported";
+        return Ok(crate::api::failure(StatusCode::NOT_IMPLEMENTED, message, 0));
+    }
+    let mimetype = crate::media_type::of(&content);
+    let secure = global(conn, "secure_upload", "1").await?;
+    if php_bool(&secure) && !admitted(&documents::white_list(conn).await?, mimetype) {
+        return Ok(nothing());
+    }
+    let Ok(category) = category(conn, &parameter(upload.query, "path")).await? else {
+        return Ok(nothing());
+    };
+    if content.is_empty() {
+        return Ok(nothing());
+    }
+    let file = Accepted {
+        pid,
+        name: &name,
+        content: &content,
+        mimetype,
+        category,
+    };
+    store(conn, site, upload, &file).await?;
+    Ok(Json(true).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::{admitted, attachment, file_of};
+
+    #[test]
+    fn a_name_is_given_as_symfony_gives_it() {
+        assert_eq!(attachment("note.txt"), "attachment; filename=note.txt");
+        assert_eq!(
+            attachment("a card.pdf"),
+            "attachment; filename=\"a card.pdf\""
+        );
+        assert_eq!(attachment("../x"), "attachment; filename=x");
+        assert_eq!(attachment(".."), "attachment; filename=document");
+        assert_eq!(
+            attachment("é 1%.txt"),
+            "attachment; filename=\"_ 1_.txt\"; filename*=utf-8''%C3%A9%201%25.txt"
+        );
+        assert!(!attachment("a\r\nSet-Cookie: x").contains('\n'));
+    }
+
+    #[test]
+    fn a_stored_url_cannot_leave_the_documents() {
+        let site = Path::new("/site");
+        assert_eq!(
+            file_of(site, "file:///old/documents/7/abc", 1).as_deref(),
+            Some(Path::new("/site/documents/7/abc"))
+        );
+        assert_eq!(
+            file_of(site, "file:///etc/passwd", 1).as_deref(),
+            Some(Path::new("/site/documents/etc/passwd"))
+        );
+        assert_eq!(file_of(site, "file:///a/../x", 1), None);
+        assert_eq!(file_of(site, "file:///a/..", 1), None);
+        assert_eq!(file_of(site, "", 1), None);
+    }
+
+    #[test]
+    fn the_white_list_admits_a_type_or_its_family() {
+        let list = ["application/pdf".to_owned(), "image/*".to_owned()];
+        assert!(admitted(&list, "application/pdf"));
+        assert!(admitted(&list, "image/png"));
+        assert!(!admitted(&list, "text/plain"));
+    }
+}

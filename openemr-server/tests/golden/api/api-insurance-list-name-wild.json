@@ -1,0 +1,42 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": 9851,
+        "uuid": "00000000-0000-4003-8000-000000009851",
+        "name": "Synthetic Mutual",
+        "attn": "Claims",
+        "cms_id": "SYN01",
+        "ins_type_code": 2,
+        "x12_receiver_id": "RCV1",
+        "x12_default_partner_id": 9851,
+        "x12_default_partner_name": "Synthetic Clearinghouse",
+        "alt_cms_id": "ALT01",
+        "inactive": 0,
+        "work_id": 9851,
+        "fax_id": 9852,
+        "work_number": "+15550100200",
+        "fax_number": "0201",
+        "line1": "10 Payer Way",
+        "line2": "Suite 2",
+        "city": "Lakeside",
+        "state": "CA",
+        "zip": "90210",
+        "plus_four": "1234",
+        "country": "US",
+        "date_created": "2025-07-01 08:00:00",
+        "last_updated": "2025-07-01 08:05:00"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/insurance_company?name=Syn%25ual&_offset=0&_count=0"
+    }
+  }
+}

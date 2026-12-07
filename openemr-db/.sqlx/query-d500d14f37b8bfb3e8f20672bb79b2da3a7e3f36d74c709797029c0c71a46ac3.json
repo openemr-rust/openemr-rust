@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(c.aco_spec, '') AS \"spec!\"\n           FROM categories c JOIN categories_to_documents d ON d.category_id = c.id\n           WHERE d.document_id::bigint = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "spec!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d500d14f37b8bfb3e8f20672bb79b2da3a7e3f36d74c709797029c0c71a46ac3"
+}

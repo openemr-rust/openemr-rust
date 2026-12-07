@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "must-revalidate, no-store, private",
+    "content-disposition": "attachment; filename=unknownName",
+    "content-type": "application/octet-stream"
+  },
+  "body": {
+    "text": "Synthetic file 9807\n"
+  }
+}

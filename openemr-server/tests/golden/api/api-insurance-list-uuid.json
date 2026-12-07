@@ -1,0 +1,42 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": [
+      {
+        "id": 9853,
+        "uuid": "00000000-0000-4003-8000-000000009853",
+        "name": "Example Health",
+        "attn": "",
+        "cms_id": "syn01",
+        "ins_type_code": 3,
+        "x12_receiver_id": "",
+        "x12_default_partner_id": 0,
+        "x12_default_partner_name": null,
+        "alt_cms_id": "",
+        "inactive": 0,
+        "work_id": null,
+        "fax_id": null,
+        "work_number": null,
+        "fax_number": null,
+        "line1": "11 Payer Way",
+        "line2": null,
+        "city": "Vale",
+        "state": "NY",
+        "zip": null,
+        "plus_four": null,
+        "country": null,
+        "date_created": "2025-07-03 08:00:00",
+        "last_updated": "2025-07-03 08:05:00"
+      }
+    ],
+    "links": {
+      "first": "https://emr.example/apis/default/api/insurance_company?uuid=00000000-0000-4003-8000-000000009853&_offset=0&_count=0"
+    }
+  }
+}

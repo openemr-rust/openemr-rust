@@ -1,0 +1,15 @@
+{
+  "status": 500,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [
+      "Failed to update insurance policy with uuid: 00000000-0000-4005-8000-000000009806"
+    ],
+    "data": [],
+    "links": []
+  }
+}

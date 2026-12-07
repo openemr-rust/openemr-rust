@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO categories_to_documents (category_id, document_id) VALUES ($1::bigint, $2::bigint)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1564a78a21913268a26c82599acbfcddd0bf9516a76f0d5c4c631256d4a74bc9"
+}

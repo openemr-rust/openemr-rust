@@ -1,0 +1,17 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "uuid": {
+        "invalid or nonexisting value": " value 00000000-0000-4002-8000-000000000000"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

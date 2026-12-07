@@ -14,6 +14,7 @@ in `Cargo.lock` is missing here, or a crate here is gone from it.
 | `sha2`, `hmac`, `hkdf`, `digest`, `subtle` | `sqlx-postgres` | SCRAM-SHA-256 authentication | allowed |
 | `sha1`, `sha2`, `digest` | `sqlx-mysql`, via `openemr-migrate` | the importer's source connection: `mysql_native_password` (SHA-1) and `caching_sha2_password` (SHA-256) scrambles; built without `mysql-rsa`, so `caching_sha2_password` needs TLS (`MG3`) | allowed |
 | `sha1`, `sha3` | `openemr-migrate` | the verifier's document digests as OpenEMR stores them: SHA-1 hex for a hash under 50 characters, otherwise SHA3-512 (`MG3.14`); integrity against the stored value, not a secret | allowed |
+| `sha3` | `openemr-server` | the SHA3-512 digest a new document stores, as OpenEMR does (`AP6.95`); integrity, not a secret | allowed |
 | `sha2` | `openemr-migrate` | the verifier's SHA-256 row hashes, summed per table (`MG3.16`); a comparison of the copy with its source, not a secret | allowed |
 | `md-5` | `sqlx-postgres` | the legacy `md5` password method | allowed; servers SHOULD require SCRAM |
 | `rand`, `getrandom` | `sqlx-postgres` | SCRAM nonce | allowed |

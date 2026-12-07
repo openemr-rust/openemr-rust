@@ -69,5 +69,155 @@
       "spec": "W-06",
       "reason": "Pending W-06: OpenEMR's kernel error ('Could not decode request body.'); here invalid_client_metadata."
     }
+  ],
+  "api-procedure-one": [
+    {
+      "part": "status",
+      "spec": "AP6.86",
+      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.86",
+      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text."
+    }
+  ],
+  "api-procedure-one-no-results": [
+    {
+      "part": "status",
+      "spec": "AP6.86",
+      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.86",
+      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text."
+    }
+  ],
+  "api-document-one-deleted": [
+    {
+      "part": "status",
+      "spec": "AP6.94",
+      "reason": "a deleted document is not sent"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.94",
+      "reason": "a deleted document is not sent"
+    },
+    {
+      "part": "header:content-disposition",
+      "spec": "AP6.94",
+      "reason": "a deleted document is not sent"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.94",
+      "reason": "a deleted document is not sent"
+    }
+  ],
+  "api-document-one-accents": [
+    {
+      "part": "status",
+      "spec": "AP6.94",
+      "reason": "a name outside ASCII is sent, where OpenEMR fails"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.94",
+      "reason": "a name outside ASCII is sent, where OpenEMR fails"
+    },
+    {
+      "part": "header:content-disposition",
+      "spec": "AP6.94",
+      "reason": "a name outside ASCII is sent, where OpenEMR fails"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.94",
+      "reason": "a name outside ASCII is sent, where OpenEMR fails"
+    }
+  ],
+  "api-document-one-pid-text-other": [
+    {
+      "part": "status",
+      "spec": "AP6.94",
+      "reason": "another patient's document is not sent"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.94",
+      "reason": "another patient's document is not sent"
+    },
+    {
+      "part": "header:content-disposition",
+      "spec": "AP6.94",
+      "reason": "another patient's document is not sent"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.94",
+      "reason": "another patient's document is not sent"
+    }
+  ],
+  "api-document-post-pid-text": [
+    {
+      "part": "status",
+      "spec": "AP6.95",
+      "reason": "nothing is stored under no patient"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.95",
+      "reason": "nothing is stored under no patient"
+    }
+  ],
+  "api-employer-id": [
+    {
+      "part": "status",
+      "spec": "AP6.101",
+      "reason": "refused as unsupported; OpenEMR fails and sends its SQL"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.101",
+      "reason": "refused as unsupported; OpenEMR fails and sends its SQL"
+    }
+  ],
+  "api-insurance-policy-swap-no-params": [
+    {
+      "part": "status",
+      "spec": "AP6.108",
+      "reason": "the missing keys are named; OpenEMR sends its PHP file and line"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.108",
+      "reason": "the missing keys are named; OpenEMR sends its PHP file and line"
+    }
+  ],
+  "api-insurance-policy-swap-no-uuid": [
+    {
+      "part": "status",
+      "spec": "AP6.108",
+      "reason": "the missing keys are named; OpenEMR sends its PHP file and line"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.108",
+      "reason": "the missing keys are named; OpenEMR sends its PHP file and line"
+    }
+  ],
+  "api-insurance-policy-swap-other-patient": [
+    {
+      "part": "status",
+      "spec": "AP6.108",
+      "reason": "another patient's policy is not changed"
+    },
+    {
+      "part": "body",
+      "spec": "AP6.108",
+      "reason": "another patient's policy is not changed"
+    }
   ]
 }

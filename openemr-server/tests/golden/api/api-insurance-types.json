@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "1": "Other HCFA",
+    "2": "Medicare Part B",
+    "3": "Medicaid",
+    "4": "ChampUSVA",
+    "5": "ChampUS",
+    "6": "Blue Cross Blue Shield",
+    "7": "FECA",
+    "8": "Self Pay",
+    "9": "Central Certification",
+    "10": "Other Non-Federal Programs",
+    "11": "Preferred Provider Organization (PPO)",
+    "12": "Point of Service (POS)",
+    "13": "Exclusive Provider Organization (EPO)",
+    "14": "Indemnity Insurance",
+    "15": "Health Maintenance Organization (HMO) Medicare Risk",
+    "16": "Automobile Medical",
+    "17": "Commercial Insurance Co.",
+    "18": "Disability",
+    "19": "Health Maintenance Organization",
+    "20": "Liability",
+    "21": "Liability Medical",
+    "22": "Other Federal Program",
+    "23": "Title V",
+    "24": "Veterans Administration Plan",
+    "25": "Workers Compensation Health Plan",
+    "26": "Mutually Defined"
+  }
+}

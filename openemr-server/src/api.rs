@@ -9,8 +9,11 @@ use axum::Json;
 use axum::extract::{Extension, Path, State};
 
 use crate::{
-    api_conditions, api_encounters, api_issues, api_patients, api_records, api_soap, api_vitals,
+    api_appointments, api_conditions, api_documents, api_drugs, api_employers, api_encounters,
+    api_immunizations, api_insurance_companies, api_insurance_policies, api_issues, api_patients,
+    api_prescriptions, api_procedures, api_records, api_reopen, api_soap, api_vitals,
 };
+use axa::middleware::body_limit;
 use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::any;
@@ -22,6 +25,7 @@ use openemr_db::api_access::{self, Account};
 use openemr_db::conditions::Issue;
 use openemr_db::login::{global, php_bool};
 use openemr_db::oauth_keys::OauthKeys;
+use openemr_db::site_keys::SiteKeys;
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -312,12 +316,15 @@ const NO_PERMISSION: &str =
 /// The clock skew a token's times are allowed (`AP6.12`).
 const LEEWAY: f64 = 60.0;
 
+/// The largest document upload: OpenEMR's image takes 30 MiB (`AP6.95`).
+const BODY_LIMIT: usize = 30 << 20;
+
 /// The API's routes.
 #[must_use]
 pub fn routes() -> Routes {
     Routes::new()
         .prefix("/apis")
-        .add("/{site}/api/{*rest}", any(dispatch))
+        .add("/{site}/api/{*rest}", body_limit(any(dispatch), BODY_LIMIT))
 }
 
 /// An OpenEMR error body (`AP6.5`).
@@ -350,7 +357,7 @@ async fn dispatch(
     keys: Option<Extension<Keys>>,
     Peer(peer): Peer,
     parts: axum::http::request::Parts,
-    body: axum::body::Bytes,
+    body: axum::body::Body,
 ) -> Response {
     let (method, headers, query) = (&parts.method, &parts.headers, parts.uri.query());
     if !site_served(&site) {
@@ -378,6 +385,14 @@ async fn dispatch(
             ip: &ip,
         };
         let caller = authorize(&mut conn, &signing, &request).await?;
+        // The body is read only for an accepted token (`AP6.95`), and with no
+        // database connection held while the client sends it.
+        drop(conn);
+        let limit = body_allowed(method, &path, ctx.config.http.body_limit);
+        let body = axum::body::to_bytes(body, limit)
+            .await
+            .map_err(|_| failure(StatusCode::PAYLOAD_TOO_LARGE, "Payload Too Large", 0))?;
+        let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
         let call = Call {
             method,
             path: &path,
@@ -385,11 +400,24 @@ async fn dispatch(
             query,
             body: &body,
             username: &caller.username,
+            content_type: headers
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok()),
+            site_keys: keys.site(),
         };
         route(&mut conn, &caller, &call).await
     }
     .await;
     outcome.unwrap_or_else(|refused| refused)
+}
+
+/// The largest body for `method` and `path`: a document upload's own limit,
+/// else the service's (`usual`).
+fn body_allowed(method: &Method, path: &str, usual: usize) -> usize {
+    let upload = method == Method::POST
+        && resolve(method.as_str(), path)
+            .is_some_and(|(index, _)| ROUTES[index].1 == "/api/patient/:pid/document");
+    if upload { BODY_LIMIT } else { usual }
 }
 
 /// The route for `method` and `path` (`AP6.21`, `AP6.24`–`AP6.27`).
@@ -527,6 +555,19 @@ async fn answer(
         p if p.contains("/medical_problem") || p.contains("/allergy") => {
             problem_answer(conn, call, pattern, params).await
         }
+        p if p.contains("/appointment") => appointment_answer(conn, call, pattern, params).await,
+        p if p.starts_with("/api/immunization") => immunization_answer(conn, call, params).await,
+        p if p.starts_with("/api/drug") => drug_answer(conn, call, params).await,
+        p if p.contains("/document") => document_answer(conn, call, params).await,
+        p if p.ends_with("/employer") => employer_answer(conn, call, params).await,
+        p if p.contains("/insurance") && p.starts_with("/api/patient/") => {
+            policy_answer(conn, call, pattern, params).await
+        }
+        p if p.starts_with("/api/insurance_") => {
+            insurance_answer(conn, call, pattern, params).await
+        }
+        p if p.starts_with("/api/prescription") => prescription_answer(conn, call, params).await,
+        p if p.starts_with("/api/procedure") => procedure_answer(conn, call, params).await,
         _ => Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
 }
@@ -627,6 +668,200 @@ async fn issue_answer(
         ("POST", None) => api_issues::create(conn, kind, pid, call.body).await,
         ("PUT", Some(id)) => api_issues::update(conn, kind, (pid, id), call.body).await,
         ("DELETE", Some(id)) => api_issues::delete(conn, kind, pid, id).await,
+        _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
+    }
+    .map_err(|_| server_error())
+}
+
+/// The answer of a drug route (`AP6.79`, `AP6.80`), as [`answer`].
+async fn drug_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let db = |_| server_error();
+    if let Some(uuid) = params.first() {
+        return api_drugs::one(conn, uuid).await.map_err(db);
+    }
+    let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+    let base = format!("{site_address}/apis/{}{}", call.site, call.path);
+    api_drugs::list(conn, (&base, call.site, call.query))
+        .await
+        .map_err(db)
+}
+
+/// The answer of a prescription route (`AP6.81`–`AP6.84`), as [`answer`].
+async fn prescription_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let db = |_| server_error();
+    let user = call.username;
+    match (call.method.as_str(), params.first()) {
+        ("GET", Some(uuid)) => api_prescriptions::one(conn, user, uuid).await,
+        ("DELETE", Some(uuid)) => api_prescriptions::delete(conn, user, uuid, call.query).await,
+        ("POST", None) => api_prescriptions::create(conn, user, call.body).await,
+        _ => {
+            let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+            let base = format!("{site_address}/apis/{}{}", call.site, call.path);
+            api_prescriptions::list(conn, user, &base, call.query).await
+        }
+    }
+    .map_err(db)
+}
+
+/// The answer of a procedure route (`AP6.85`, `AP6.86`), as [`answer`].
+async fn procedure_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let db = |_| server_error();
+    if let Some(uuid) = params.first() {
+        return api_procedures::one(conn, uuid).await.map_err(db);
+    }
+    let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+    let base = format!("{site_address}/apis/{}{}", call.site, call.path);
+    api_procedures::list(conn, (&base, call.site, call.query))
+        .await
+        .map_err(db)
+}
+
+/// The answer of a document route (`AP6.92`–`AP6.97`), as [`answer`].
+async fn document_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let answer = if call.method == Method::POST {
+        let upload = api_documents::Upload {
+            query: call.query,
+            content_type: call.content_type,
+            body: call.body,
+            username: call.username,
+        };
+        api_documents::create(conn, call.site_keys, params[0], &upload).await
+    } else if let [pid, did] = params {
+        api_documents::one(conn, call.site_keys, call.username, (pid, did)).await
+    } else {
+        api_documents::list(conn, params[0], call.query).await
+    };
+    answer.map_err(|_| server_error())
+}
+
+/// The answer of an insurance company route (`AP6.87`–`AP6.91`), as
+/// [`answer`].
+async fn insurance_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    use api_insurance_companies as companies;
+    let db = |_| server_error();
+    if pattern == "/api/insurance_type" {
+        return companies::types(conn).await.map_err(db);
+    }
+    match (call.method.as_str(), params.first()) {
+        ("GET", Some(iid)) => companies::one(conn, iid).await,
+        ("PUT", Some(iid)) => companies::update(conn, iid, call.body).await,
+        ("POST", None) => companies::create(conn, call.body).await,
+        _ => {
+            let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+            let base = format!("{site_address}/apis/{}{}", call.site, call.path);
+            companies::list(conn, &base, call.query).await
+        }
+    }
+    .map_err(db)
+}
+
+/// The answer of the employer route (`AP6.98`), as [`answer`].
+async fn employer_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let db = |_| server_error();
+    let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+    let base = format!("{site_address}/apis/{}{}", call.site, call.path);
+    api_employers::list(conn, &base, params[0], call.query)
+        .await
+        .map_err(db)
+}
+
+/// The answer of a patient insurance route (`AP6.102`–`AP6.112`), as
+/// [`answer`].
+async fn policy_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    use api_insurance_policies as policies;
+    if pattern.ends_with("/$reopen-charges") {
+        let answered = if call.method == Method::POST {
+            api_reopen::post(conn, params[0], params[1], call.body).await
+        } else {
+            api_reopen::list(conn, params[0], params[1]).await
+        };
+        return answered.map_err(|_| server_error());
+    }
+    if pattern.ends_with("/$swap-insurance") {
+        return policies::swap(conn, params[0], call.query).await;
+    }
+    match (call.method.as_str(), params) {
+        ("GET", [puuid, uuid]) => policies::one(conn, puuid, uuid).await,
+        ("PUT", [puuid, uuid]) => policies::update(conn, puuid, uuid, call.body).await,
+        ("POST", [puuid]) => policies::create(conn, puuid, call.body).await,
+        _ => {
+            let db = |_| server_error();
+            let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+            let base = format!("{site_address}/apis/{}{}", call.site, call.path);
+            policies::list(conn, &base, params[0], call.query).await
+        }
+    }
+}
+
+/// The answer of an immunization route (`AP6.77`, `AP6.78`), as [`answer`].
+async fn immunization_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    params: &[&str],
+) -> Result<Response, Response> {
+    let db = |_| server_error();
+    if let Some(uuid) = params.first() {
+        return api_immunizations::one(conn, uuid).await.map_err(db);
+    }
+    let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+    let base = format!("{site_address}/apis/{}{}", call.site, call.path);
+    api_immunizations::list(conn, (&base, call.site, call.query))
+        .await
+        .map_err(db)
+}
+
+/// The answer of an appointment route (`AP6.73`–`AP6.76`), as [`answer`].
+async fn appointment_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    match (call.method.as_str(), pattern) {
+        ("GET", "/api/appointment") => api_appointments::list(conn, None).await,
+        ("GET", "/api/appointment/:eid") => api_appointments::one(conn, params[0]).await,
+        ("GET", "/api/patient/:pid/appointment") => {
+            api_appointments::list(conn, Some(params[0])).await
+        }
+        ("POST", "/api/patient/:pid/appointment") => {
+            api_appointments::create(conn, call.username, params[0], call.body).await
+        }
+        ("GET", "/api/patient/:pid/appointment/:eid") => {
+            api_appointments::patient_one(conn, params[0], params[1]).await
+        }
+        ("DELETE", "/api/patient/:pid/appointment/:eid") => {
+            api_appointments::delete(conn, params[0], params[1]).await
+        }
         _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
     .map_err(|_| server_error())
@@ -806,6 +1041,10 @@ struct Call<'a> {
     body: &'a [u8],
     /// The token's user.
     username: &'a str,
+    /// The `Content-Type` header.
+    content_type: Option<&'a str>,
+    /// The site's keys and directory.
+    site_keys: &'a SiteKeys,
 }
 
 /// The token's user and scopes, once the bearer check passes.

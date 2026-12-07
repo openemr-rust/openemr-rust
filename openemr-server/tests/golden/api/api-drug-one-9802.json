@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "drug_id": 9802,
+      "uuid": "00000000-0000-4000-f000-000000009802",
+      "name": "Synthetic Statin",
+      "ndc_number": "",
+      "form": "0",
+      "size": "",
+      "unit": "0",
+      "route": "0",
+      "related_code": "CPT4:99213",
+      "active": 1,
+      "drug_code": {
+        "9802": {
+          "code": "9802",
+          "description": "Synthetic Statin",
+          "code_type": "RXCUI",
+          "system": "http://www.nlm.nih.gov/research/umls/rxnorm"
+        }
+      },
+      "rxnorm_drugcode": "RXCUI:9802",
+      "manufacturer": "Globex",
+      "lot_number": "S1",
+      "expiration": "2026-06-30",
+      "drug_last_updated": "2025-05-02 10:05:00",
+      "drug_date_created": "2025-05-02 10:00:00"
+    },
+    "links": []
+  }
+}

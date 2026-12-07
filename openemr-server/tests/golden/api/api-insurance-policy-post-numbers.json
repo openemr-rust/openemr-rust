@@ -1,0 +1,48 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "id": 9811,
+      "uuid": "<varies>",
+      "type": "primary",
+      "provider": "9851.5",
+      "plan_name": "Gold Plan",
+      "policy_number": "12345",
+      "group_number": "GR-100",
+      "subscriber_lname": "Goldpat",
+      "subscriber_mname": "Q",
+      "subscriber_fname": "Alice",
+      "subscriber_relationship": "other",
+      "subscriber_ss": "1",
+      "subscriber_DOB": "1980-02-03",
+      "subscriber_street": "1 Gold St",
+      "subscriber_postal_code": "90210",
+      "subscriber_city": "Lakeside",
+      "subscriber_state": "CA",
+      "subscriber_country": "USA",
+      "subscriber_phone": "555-0101",
+      "subscriber_employer": "Gold Works",
+      "subscriber_employer_street": "3 Mint Rd",
+      "subscriber_employer_postal_code": "90210",
+      "subscriber_employer_state": "CA",
+      "subscriber_employer_country": "USA",
+      "subscriber_employer_city": "Lakeside",
+      "copay": "20",
+      "date": "2092-01-01",
+      "pid": 9801,
+      "subscriber_sex": "Female",
+      "accept_assignment": "TRUE",
+      "policy_type": "",
+      "subscriber_street_line_2": null,
+      "subscriber_employer_street_line_2": null,
+      "date_end": "2092-02-01"
+    },
+    "links": []
+  }
+}

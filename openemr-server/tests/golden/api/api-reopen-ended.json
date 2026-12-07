@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "encounters": [
+        {
+          "encounter": 98055,
+          "date": "2019-06-01",
+          "last_billed_to": null,
+          "balance": "30.00"
+        }
+      ]
+    },
+    "links": []
+  }
+}

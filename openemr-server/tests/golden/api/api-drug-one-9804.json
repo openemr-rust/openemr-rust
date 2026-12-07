@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": [],
+    "internalErrors": [],
+    "data": {
+      "drug_id": 9804,
+      "uuid": "00000000-0000-4000-f000-000000009804",
+      "name": "Synthetic Retired",
+      "ndc_number": "",
+      "form": "0",
+      "size": "",
+      "unit": "0",
+      "route": "0",
+      "related_code": "",
+      "active": 0,
+      "drug_code": "",
+      "rxnorm_drugcode": "",
+      "manufacturer": null,
+      "lot_number": null,
+      "expiration": null,
+      "drug_last_updated": "2025-05-04 10:05:00",
+      "drug_date_created": "2025-05-04 10:00:00"
+    },
+    "links": []
+  }
+}

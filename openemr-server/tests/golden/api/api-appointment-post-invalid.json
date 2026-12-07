@@ -1,0 +1,42 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "pc_catid": {
+      "Numeric::NOT_NUMERIC": "pc catid must be numeric"
+    },
+    "pc_title": {
+      "LengthBetween::TOO_SHORT": "pc title must be 2 characters or longer"
+    },
+    "pc_duration": {
+      "Numeric::NOT_NUMERIC": "pc duration must be numeric"
+    },
+    "pc_hometext": {
+      "IsString::NOT_A_STRING": "pc hometext must be a string"
+    },
+    "pc_apptstatus": {
+      "IsString::NOT_A_STRING": "pc apptstatus must be a string"
+    },
+    "pc_eventDate": {
+      "DateTime::INVALID_VALUE": "pc eventDate must be a valid date"
+    },
+    "pc_startTime": {
+      "Length::TOO_SHORT": "pc startTime is too short and must be 5 characters long"
+    },
+    "pc_facility": {
+      "Numeric::NOT_NUMERIC": "pc facility must be numeric"
+    },
+    "pc_billing_location": {
+      "NotEmpty::EMPTY_VALUE": "pc billing location must not be empty"
+    },
+    "pc_aid": {
+      "pc_aid": "pc_aid must be for a valid user"
+    },
+    "pc_website": {
+      "IsString::NOT_A_STRING": "pc website must be a string"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": 9851,
+    "uuid": "00000000-0000-4003-8000-000000009851",
+    "name": "Synthetic Mutual",
+    "attn": "Claims",
+    "cms_id": "SYN01",
+    "ins_type_code": 2,
+    "x12_receiver_id": "RCV1",
+    "x12_default_partner_id": 9851,
+    "alt_cms_id": "ALT01",
+    "inactive": 0,
+    "eligibility_id": null,
+    "x12_default_eligibility_id": null,
+    "cqm_sop": 1,
+    "date_created": "2025-07-01 08:00:00",
+    "last_updated": "2025-07-01 08:05:00"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "drug": "This field is required",
+      "patient_id": "This field is required"
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}
