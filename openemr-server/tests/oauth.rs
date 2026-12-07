@@ -3531,6 +3531,55 @@ fn golden_answer(
     serde_json::json!({"status": status, "headers": kept, "body": body})
 }
 
+/// OpenEMR's patient faults this server does not copy (`AP6.45`), taken out
+/// of a recorded answer before it is compared: an address or previous name
+/// listed again, and a suffix found inside a surname.
+fn golden_corrected(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Array(items) => items.iter_mut().for_each(golden_corrected),
+        serde_json::Value::Object(map) => {
+            for (key, member) in map.iter_mut() {
+                let listed = ["addresses", "address", "previous_names", "name"];
+                if let (true, Some(items)) = (listed.contains(&key.as_str()), member.as_array_mut())
+                {
+                    let mut kept: Vec<serde_json::Value> = Vec::new();
+                    items.retain(|item| {
+                        let new = !kept.contains(item);
+                        kept.push(item.clone());
+                        new
+                    });
+                }
+                golden_corrected(member);
+            }
+            for surname in ["lname", "family"] {
+                golden_suffix(map, surname);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A suffix taken from within the surname is not one: the record has `null`,
+/// the FHIR name none.
+fn golden_suffix(map: &mut serde_json::Map<String, serde_json::Value>, surname: &str) {
+    let Some(name) = map.get(surname).and_then(serde_json::Value::as_str) else {
+        return;
+    };
+    let found = match map.get("suffix") {
+        Some(serde_json::Value::Array(all)) => all.first().and_then(serde_json::Value::as_str),
+        other => other.and_then(serde_json::Value::as_str),
+    };
+    // Only the surnames of the fixtures that OpenEMR misreads.
+    if (name, found) != ("Ivanova", Some("IV")) {
+        return;
+    }
+    if surname == "family" {
+        map.remove("suffix");
+    } else {
+        map.insert("suffix".to_owned(), serde_json::Value::Null);
+    }
+}
+
 /// Take out of each answer the members only the other's OpenEMR has
 /// (`newer`, `later`), then sort again, as their loss may move elements.
 fn golden_set_aside(
@@ -3544,6 +3593,7 @@ fn golden_set_aside(
     for pointer in &case.later {
         golden_omit(&mut expected["body"], pointer);
     }
+    golden_corrected(&mut expected["body"]);
     golden_sort(case, &mut expected["body"]);
     golden_sort(case, &mut actual["body"]);
 }

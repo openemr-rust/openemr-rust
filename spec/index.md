@@ -279,6 +279,7 @@ Requirement prefix for this document: `W0`.
 | 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
 | 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |
 | 2026-12-07 | `AP6.21` amended; `AP6.113`–`AP6.118` written: patient messages and transactions. |
+| 2026-12-07 | `AP6.45` amended at the maintainer's request: a surname's suffix only as its last word, and no repeated addresses or previous names. |
 | 2026-12-07 | `FH7.17`–`FH7.22` written: `GET /fhir/Patient`. |
 | 2026-12-07 | `FH7.12`–`FH7.16` written: `GET /fhir/Patient/:uuid`. |
 | 2026-12-07 | `FH7.4` amended; `FH7.6`–`FH7.11` written: the checks every FHIR request passes. |

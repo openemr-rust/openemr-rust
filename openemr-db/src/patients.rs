@@ -359,9 +359,22 @@ async fn patients(
     Ok(out)
 }
 
-/// The suffixes OpenEMR looks for in a last name, in order
-/// (`PatientService::getPatientSuffixKeys`).
-const SUFFIXES: [&str; 7] = ["Jr.", " Jr", "Sr.", " Sr", "II", "III", "IV"];
+/// The suffix written at the end of a last name (`AP6.45`): its last word,
+/// after at least one other.
+fn suffix_in(lname: &str) -> Option<&'static str> {
+    let mut words = lname
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|w| !w.is_empty());
+    words.next()?;
+    let last = words.next_back()?;
+    let titles = ["Jr", "Jr.", "Sr", "Sr."];
+    // In capitals only: "Ii", for one, is a surname.
+    let numerals = ["II", "III", "IV"];
+    titles
+        .into_iter()
+        .find(|t| t.eq_ignore_ascii_case(last))
+        .or_else(|| numerals.into_iter().find(|n| *n == last))
+}
 
 /// PHP's `empty` for a value from the database.
 fn php_empty(value: Option<&Value>) -> bool {
@@ -426,8 +439,8 @@ pub fn formatted_name(name: &Map<String, Value>, date_format: u8) -> String {
 }
 
 /// A patient row made into OpenEMR's record (`hydrateSearchResultsFromQueryResource`):
-/// the suffix, `provider_uuid`, the name history, and the addresses, with
-/// the repetitions OpenEMR's join makes (`AP6.45`).
+/// the suffix, `provider_uuid`, the name history, and the addresses, each
+/// once (`AP6.45`).
 #[must_use]
 pub fn hydrate(
     mut patient: Map<String, Value>,
@@ -436,10 +449,7 @@ pub fn hydrate(
     date_format: u8,
 ) -> Map<String, Value> {
     if php_empty(patient.get("suffix")) {
-        let lname = text(&patient, "lname").to_ascii_lowercase();
-        let found = SUFFIXES
-            .iter()
-            .find(|s| lname.contains(&s.to_ascii_lowercase()));
+        let found = suffix_in(text(&patient, "lname"));
         patient.insert("suffix".to_owned(), found.map_or(Value::Null, |s| json!(s)));
     }
     let provider = patient.remove("provider_uuid").unwrap_or(Value::Null);
@@ -477,45 +487,37 @@ pub fn hydrate(
         initial.insert(key.to_owned(), value);
     }
     let mut names = Vec::new();
-    let mut seen: Vec<String> = Vec::new();
-    let mut all_addresses = vec![Value::Object(initial)];
-    let none = [None];
-    let history_rows: Vec<Option<&Map<String, Value>>> = if histories.is_empty() {
-        none.to_vec()
-    } else {
-        histories.iter().map(Some).collect()
-    };
-    for history in history_rows {
-        let repeats = addresses.len().max(1);
-        for index in 0..repeats {
-            if let Some(h) = history.filter(|h| text(h, "kind") == "name_history") {
-                let uuid = h.get("uuid").and_then(Value::as_str);
-                let new = uuid.is_none_or(|u| !seen.iter().any(|s| s == u));
-                if new {
-                    if let Some(u) = uuid {
-                        seen.push(u.to_owned());
-                    }
-                    let mut name = Map::new();
-                    for key in [
-                        "previous_name_first",
-                        "previous_name_prefix",
-                        "previous_name_middle",
-                        "previous_name_last",
-                        "previous_name_suffix",
-                        "previous_name_enddate",
-                    ] {
-                        name.insert(key.to_owned(), h.get(key).cloned().unwrap_or(Value::Null));
-                    }
-                    let formatted = formatted_name(&name, date_format);
-                    name.insert("formatted_name".to_owned(), json!(formatted));
-                    names.push(Value::Object(name));
-                }
+    let mut seen: Vec<&str> = Vec::new();
+    for history in histories
+        .iter()
+        .filter(|h| text(h, "kind") == "name_history")
+    {
+        if let Some(uuid) = history.get("uuid").and_then(Value::as_str) {
+            if seen.contains(&uuid) {
+                continue;
             }
-            if let Some(address) = addresses.get(index) {
-                all_addresses.push(Value::Object(address.clone()));
-            }
+            seen.push(uuid);
         }
+        let mut name = Map::new();
+        for key in [
+            "previous_name_first",
+            "previous_name_prefix",
+            "previous_name_middle",
+            "previous_name_last",
+            "previous_name_suffix",
+            "previous_name_enddate",
+        ] {
+            name.insert(
+                key.to_owned(),
+                history.get(key).cloned().unwrap_or(Value::Null),
+            );
+        }
+        let formatted = formatted_name(&name, date_format);
+        name.insert("formatted_name".to_owned(), json!(formatted));
+        names.push(Value::Object(name));
     }
+    let mut all_addresses = vec![Value::Object(initial)];
+    all_addresses.extend(addresses.iter().cloned().map(Value::Object));
     patient.insert("previous_names".to_owned(), Value::Array(names));
     patient.insert("addresses".to_owned(), Value::Array(all_addresses));
     patient
@@ -852,16 +854,35 @@ mod tests {
     }
 
     #[test]
-    fn suffixes_come_from_the_column_or_the_last_name() {
+    fn suffixes_come_from_the_column_or_the_end_of_the_last_name() {
         let row = |lname: &str, suffix: Value| {
             map(json!({"lname": lname, "suffix": suffix, "provider_uuid": null}))
         };
         let suffix = |p: Map<String, Value>| hydrate(p, &[], &[], 0)["suffix"].clone();
-        assert_eq!(suffix(row("Goldpat Jr.", json!(""))), json!("Jr."));
-        assert_eq!(suffix(row("Ivanova", Value::Null)), json!("IV"));
-        assert_eq!(suffix(row("Ishii", json!("0"))), json!("II"));
-        assert_eq!(suffix(row("Smith", json!("MD"))), json!("MD"));
-        assert_eq!(suffix(row("Smith", json!(""))), Value::Null);
+        for (lname, found) in [
+            ("Goldpat Jr.", "Jr."),
+            ("Goldpat jr", "Jr"),
+            ("Smith, Sr.", "Sr."),
+            ("Smith III", "III"),
+            ("Smith IV", "IV"),
+        ] {
+            assert_eq!(suffix(row(lname, json!(""))), json!(found), "{lname}");
+        }
+        // Not a word of its own, not last, or the whole surname.
+        for lname in [
+            "Ivanova",
+            "Ishii",
+            "Hawaii Jrado",
+            "Jr. Smith",
+            "IV",
+            "Ii",
+            "Smith Ii",
+            "Sr",
+        ] {
+            assert_eq!(suffix(row(lname, Value::Null)), Value::Null, "{lname}");
+        }
+        assert_eq!(suffix(row("Smith Jr.", json!("MD"))), json!("MD"));
+        assert_eq!(suffix(row("Smith", json!("0"))), Value::Null);
     }
 
     #[test]
@@ -885,7 +906,7 @@ mod tests {
     }
 
     #[test]
-    fn the_join_repeats_addresses_and_unnamed_histories() {
+    fn each_address_and_previous_name_is_listed_once() {
         let patient = map(
             json!({"lname": "X", "suffix": "", "date": "2026-01-02 03:04:05", "provider_uuid": null}),
         );
@@ -899,25 +920,14 @@ mod tests {
         ];
         let addresses = [map(json!({"id": 1})), map(json!({"id": 2}))];
         let out = hydrate(patient, &histories, &addresses, 0);
-        assert_eq!(out["previous_names"].as_array().map(Vec::len), Some(3));
+        assert_eq!(out["previous_names"].as_array().map(Vec::len), Some(2));
         let ids: Vec<Value> = out["addresses"]
             .as_array()
             .expect("addresses")
             .iter()
             .map(|a| a["id"].clone())
             .collect();
-        assert_eq!(
-            ids,
-            vec![
-                Value::Null,
-                json!(1),
-                json!(2),
-                json!(1),
-                json!(2),
-                json!(1),
-                json!(2)
-            ]
-        );
+        assert_eq!(ids, vec![Value::Null, json!(1), json!(2)]);
         let keys: Vec<&String> = out.keys().collect();
         assert_eq!(
             keys,

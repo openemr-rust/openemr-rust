@@ -423,18 +423,14 @@ From `PatientRestController::getAll` and `getOne`, `PatientService::getAll`,
 - **AP6.45** A patient is every `patient_data` column, in table order
   (`DOB`, `referrerID`, `providerID`, `ref_providerID` so named, dates
   `YYYY-MM-DD`, timestamps `YYYY-MM-DD HH:MM:SS`, uuid as text), with:
-  `suffix`, when empty (PHP's `empty`), the first of `Jr.`, ` Jr`,
-  `Sr.`, ` Sr`, `II`, `III`, `IV` that `lname` contains without regard to
-  case, else `null`; then `provider_uuid`, the uuid of the user
+  `suffix`, when empty (PHP's `empty`), the last word of `lname` when there
+  is another word before it and it is `Jr`, `Jr.`, `Sr` or `Sr.` (without
+  regard to case, written so) or `II`, `III` or `IV` (in capitals), else
+  `null`; words being separated by spaces or commas; then `provider_uuid`, the uuid of the user
   `providerID` names when that user's `npi` is neither null nor empty,
-  else `null`; `previous_names`; and `addresses`. OpenEMR joins each
-  patient's `patient_history` rows (by `id`, any `history_type_key`; one
-  empty row when none) with its active addresses (`contact` rows for
-  `patient_data` and the patient's `pid`, their `contact_address` rows
-  with `status` `A`, by `id`, and their `addresses` row; one empty row
-  when none), and walks the joined rows in that order. `previous_names`
-  takes a row's history when its `history_type_key` is `name_history`
-  and its uuid is null or not yet taken: `previous_name_first`,
+  else `null`; `previous_names`; and `addresses`. `previous_names` takes the
+  patient's `patient_history` rows, by `id`, whose `history_type_key` is
+  `name_history`, each once, and one of those sharing a uuid: `previous_name_first`,
   `previous_name_prefix`, `previous_name_middle`, `previous_name_last`,
   `previous_name_suffix`, `previous_name_enddate`, and `formatted_name`:
   the prefix and a space when not empty (PHP's `empty`), the first name,
@@ -447,13 +443,19 @@ From `PatientRestController::getAll` and `getOne`, `PatientService::getAll`,
   `date`, `period_end` `null`, `type` `both`, `use` `home`, `priority`
   `0`, `line1` `street`, `line2` `street_line_2`, `city`, `district`
   `county`, `state`, `postal_code`, `country_code` (each `""` when null);
-  then, for every joined row with an address, so repeated once per
-  history row: the address's `id`, its contact's `id`, its
+  then each of its active addresses once (`contact` rows for `patient_data`
+  and the patient's `pid`, their `contact_address` rows with `status` `A`,
+  by `id`, and their `addresses` row): the address's `id`, its contact's `id`, its
   `contact_address` `id`, `period_start` (today at `00:00:00` when null),
   `period_end`, `type` (`both` when null), `use` (`home` when null),
   `priority` `0`, `line1`, `line2`, `city`, `district`, `state`,
   `postal_code` (its `zip`), `country_code` (its `country`), each `""`
   when null.
+  **Differs from OpenEMR** (decided by the maintainer 2026-12-07): it finds
+  the suffix anywhere inside the surname, so that "Ivanova" gets `IV` and
+  "Smith III" `II`; and it joins the history rows with the addresses, so
+  that each address is repeated once per history row and each history row
+  without a uuid once per address.
 - **AP6.46** `GET /api/patient/:puuid` (ACL `patients/demo`) answers
   `200` with the patient (`AP6.45`) whose uuid is `puuid` (any case) as a
   single record, `links` `[]`. None, or a `puuid` that is not a uuid, is
@@ -1491,7 +1493,7 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.53–AP6.55 | `api_encounters::tests` (integers, empty, taxonomy codes); golden cases `api-encounter-post*`, `api-encounter-put*`, `api-encounter-after-p*` (valid, minimal, missing, a bad or empty class, unknown and not-uuid patients, not JSON, the created rows, no user, an update, a facility, bad fields, unknown encounter, another patient's, nothing to set, the updated row) |
 | AP6.50–AP6.52 | golden cases `api-encounter-*` with `golden/fixtures.sql` (a list, query parameters, unknown codes and missing facilities, none, not a uuid, unknown patient, one, upper case, another patient's, unknown, a bad patient); `newer` drops `provider_taxonomy`, which the recorded image predates |
 | AP6.47–AP6.49 | `api_validate::tests::dates_are_real_and_written_in_full`; `api_patients::tests::values_are_stored_as_openemr_builds_its_columns`; `openemr-db` `patients::tests::the_active_status_is_settled_as_openemr_settles_it`; golden cases `api-patient-post*`, `api-patient-put*`, `api-patient-after-post` (valid, missing, invalid, types, not JSON, inactive, the created rows, an update with a death date, no fields, invalid, not a uuid, unknown uuid, reactivating the dead) |
-| AP6.44–AP6.46 | `api_patients::tests` (pages, sorts, links); `openemr-db` `patients::tests` (suffixes, formatted names, the join's repetitions); golden cases `api-patient-*` with `golden/fixtures.sql` (the list, contains and exact searches, case, wildcards, unknown parameters, limits, offsets, `_maxresults`, sorts, negative pages, one with name history and addresses, suffixes, not a uuid, unknown uuid) |
+| AP6.44–AP6.46 | `api_patients::tests` (pages, sorts, links); `openemr-db` `patients::tests` (suffixes, formatted names, each address and name once); golden cases `api-patient-*` with `golden/fixtures.sql` (the list, contains and exact searches, case, wildcards, unknown parameters, limits, offsets, `_maxresults`, sorts, negative pages, one with name history and addresses, suffixes, not a uuid, unknown uuid) |
 | AP6.41–AP6.43 | `api_validate::tests::mysql_reads_the_number_text_begins_with`; golden cases `api-practitioner-post*`, `api-practitioner-put*`, `api-practitioner-after-put` (valid, missing, invalid, an unknown facility, a facility id as text with a space, an update and its read back, no fields, not a uuid, unknown uuid) |
 | AP6.38–AP6.40 | `api_validate::tests` (PHP's `is_numeric`, email and URL filters, Particle's messages, bodies that are not objects); golden cases `api-facility-post*`, `api-facility-put*`, `api-facility-after-put` (valid, missing, invalid, empty, not JSON, typed values and unknown fields, an update and its read back, no fields, not a uuid, unknown uuid) |
 | AP6.36, AP6.37 | `api_records::tests` (`site_is_set_in_place_or_last`, `an_unbound_query_answers_text`); golden cases `api-user-*` (a field, `id`, `username`, `title`, `notes`, case, unknown parameters, one in either case, not a uuid, unknown uuid) |

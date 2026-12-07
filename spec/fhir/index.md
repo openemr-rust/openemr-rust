@@ -70,9 +70,9 @@ standard API's error bodies (`AP6.5`), not `OperationOutcome`s, and carry
 
 From `FhirPatientRestController::getOne`, `FhirPatientService::parseOpenEMRRecord`
 and `UtilsService`. The patient read is the standard API's record
-(`AP6.45`), so what that derives holds here too: a suffix found inside the
-surname when the column is empty, and contact addresses repeated once for
-each history row.
+(`AP6.45`), so what that derives holds here too: a suffix from the end of
+the surname when the column is empty, and each address and previous name
+once, where OpenEMR differs (`AP6.45`).
 
 - **FH7.12** `GET /fhir/Patient/:uuid` answers `200` with the `Patient`
   resource. No patient with that uuid is `404` with the body `[]`; an id
