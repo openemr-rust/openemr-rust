@@ -2495,7 +2495,7 @@ async fn a_standalone_launch_chooses_its_patient() {
         )
     );
     let jar = merge_cookies(&jar, &chosen);
-    let body = consented_tokens(&app, &jar, &token, &id, secret).await;
+    let body = consented_tokens(&app, &jar, &token, &id, secret, "").await;
     assert_eq!(
         (body["patient"].as_str(), &body["need_patient_banner"]),
         (Some(PATIENT), &serde_json::json!(true))
@@ -2521,12 +2521,13 @@ async fn consented_tokens(
     token: &str,
     id: &str,
     secret: Option<String>,
+    more: &str,
 ) -> serde_json::Value {
     let done = app
         .clone()
         .oneshot(consent_post(
             jar,
-            &format!("csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid&scope%5Blaunch%2Fpatient%5D=launch%2Fpatient&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r"),
+            &format!("csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid&scope%5Blaunch%2Fpatient%5D=launch%2Fpatient&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r{more}"),
         ))
         .await
         .expect("response");
@@ -2807,6 +2808,188 @@ async fn staff_call_the_standard_api() {
     )
     .await;
     forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// A `GET` under the FHIR base with `token`: the status and the body.
+async fn fhir_get(app: &axum::Router, token: &str, path: &str) -> (StatusCode, serde_json::Value) {
+    let path = format!("/apis/default/fhir{path}");
+    let (status, _, body) = api_call(app, Some(token), "GET", &path).await;
+    (status, body)
+}
+
+/// The ids of a `Bundle`'s entries.
+fn bundled(body: &serde_json::Value) -> Vec<&str> {
+    let entries = body["entry"].as_array();
+    entries
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e["resource"]["id"].as_str())
+        .collect()
+}
+
+/// Everything a token bound to `own` can and cannot reach (`FH7.28`).
+async fn only_its_patient(app: &axum::Router, token: &str, own: &str, other: &str) {
+    for id in [own.to_owned(), own.to_uppercase()] {
+        let (status, body) = fhir_get(app, token, &format!("/Patient/{id}")).await;
+        assert_eq!(
+            (status, body["id"].as_str()),
+            (StatusCode::OK, Some(own)),
+            "{body}"
+        );
+    }
+    for id in [other, "90000000-0000-4000-8000-000000000000", "nope"] {
+        let (status, body) = fhir_get(app, token, &format!("/Patient/{id}")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "another patient: {body}");
+        assert_eq!(body["message"], "patient id invalid");
+    }
+    let (_, body) = fhir_get(app, token, "/Patient").await;
+    assert_eq!(bundled(&body), [own], "the list is only one's own: {body}");
+    for query in [
+        format!("?_id={other}"),
+        "?family=Otherpatient".to_owned(),
+        format!("?_id={other}&_count=10"),
+    ] {
+        let (status, body) = fhir_get(app, token, &format!("/Patient{query}")).await;
+        assert_eq!(status, StatusCode::OK, "{query}");
+        assert_eq!(bundled(&body), Vec::<&str>::new(), "{query}");
+    }
+    let (_, body) = fhir_get(app, token, &format!("/Patient?_id={own},{other}")).await;
+    assert_eq!(bundled(&body), [own]);
+    // No other resource, and none of another patient through it.
+    let (status, _) = fhir_get(app, token, "/Coverage").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "no scope for it");
+}
+
+/// The binding is read at each request: with the user's access gone, or the
+/// stored context, nothing is reached (`FH7.27`).
+async fn binding_is_read_each_time(
+    app: &axum::Router,
+    pool: &sqlx::PgPool,
+    access: &str,
+    own: &str,
+) {
+    let jti = |c: &str| {
+        use base64::Engine as _;
+        let payload = c.split('.').nth(1).expect("jwt");
+        let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(payload)
+            .expect("base64");
+        let claims: serde_json::Value = serde_json::from_slice(&bytes).expect("claims");
+        claims["jti"].as_str().expect("jti").to_owned()
+    };
+    // Take the user's groups away, then give them back.
+    let groups: Vec<(i32, i32)> = sqlx::query_as(
+        "SELECT group_id::int4, aro_id::int4 FROM gacl_groups_aro_map WHERE aro_id IN \
+         (SELECT id FROM gacl_aro WHERE value = 'ac4_oli')",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("groups");
+    for (group, aro) in &groups {
+        sqlx::query("DELETE FROM gacl_groups_aro_map WHERE group_id = $1 AND aro_id = $2")
+            .bind(group)
+            .bind(aro)
+            .execute(pool)
+            .await
+            .expect("revoke");
+    }
+    let (status, _) = fhir_get(app, access, &format!("/Patient/{own}")).await;
+    assert_eq!(
+        status,
+        StatusCode::UNAUTHORIZED,
+        "no longer allowed patients"
+    );
+    for (group, aro) in &groups {
+        sqlx::query("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES ($1, $2)")
+            .bind(group)
+            .bind(aro)
+            .execute(pool)
+            .await
+            .expect("restore");
+    }
+    let (status, _) = fhir_get(app, access, &format!("/Patient/{own}")).await;
+    assert_eq!(status, StatusCode::OK, "allowed again");
+    for context in [
+        "{}",
+        "[]",
+        r#"{"patient":"90000000-0000-4000-8000-000000000000"}"#,
+    ] {
+        sqlx::query("UPDATE api_token SET context = $1 WHERE token = $2")
+            .bind(context)
+            .bind(jti(access))
+            .execute(pool)
+            .await
+            .expect("context");
+        let (status, _) = fhir_get(app, access, &format!("/Patient/{own}")).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{context}");
+        let (status, _) = fhir_get(app, access, "/Patient").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{context}");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_patient_token_reaches_only_its_patient() {
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000000aa";
+    const OTHER: &str = "9a0e0000-0000-4000-8000-0000000000ab";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::query("INSERT INTO patient_data (id, pid, uuid, fname, lname) VALUES (9460, 9460, $1::uuid, 'Quinn', 'Ownpatient'), (9461, 9461, $2::uuid, 'Robin', 'Otherpatient')")
+        .bind(OWN)
+        .bind(OTHER)
+        .execute(&pool)
+        .await
+        .expect("patients");
+    let scope = "openid launch/patient patient/Patient.rs";
+    let (jar, token, id, secret) =
+        open_login_with(&app, "FH7 patient test", scope, scope, true).await;
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &signed);
+    let chosen = app
+        .clone()
+        .oneshot(
+            Request::post("/oauth2/default/smart/patient-select-confirm")
+                .header("cookie", &jar)
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(format!("csrf_token={token}&patient_id={OWN}")))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &chosen);
+    let search = "&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=s";
+    let tokens = consented_tokens(&app, &jar, &token, &id, secret, search).await;
+    assert_eq!(tokens["patient"], OWN);
+    let access = tokens["access_token"].as_str().expect("token");
+
+    only_its_patient(&app, access, OWN, OTHER).await;
+
+    binding_is_read_each_time(&app, &pool, access, OWN).await;
+
+    forget_client(&pool, &id).await;
+    sqlx::query("DELETE FROM patient_data WHERE id IN (9460, 9461)")
+        .execute(&pool)
+        .await
+        .expect("cleanup");
     sqlx::raw_sql(LOGIN_CLEANUP)
         .execute(&pool)
         .await

@@ -73,6 +73,37 @@ pub async fn expired(
     Ok(row.and_then(|(expired,)| expired))
 }
 
+/// The launch context stored with the token `token_id`, JSON.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn token_context(
+    conn: &mut PgConnection,
+    token_id: &str,
+) -> Result<Option<String>, Error> {
+    let context: Option<Option<String>> =
+        sqlx::query_scalar("SELECT context FROM api_token WHERE token = $1 LIMIT 1")
+            .bind(token_id)
+            .fetch_optional(conn)
+            .await?;
+    Ok(context.flatten())
+}
+
+/// Whether `uuid` is a patient with a `pid` above 0.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn is_patient(conn: &mut PgConnection, uuid: Uuid) -> Result<bool, Error> {
+    let found: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM patient_data WHERE uuid = $1 AND pid > 0 LIMIT 1")
+            .bind(uuid)
+            .fetch_optional(conn)
+            .await?;
+    Ok(found.is_some())
+}
+
 /// The account a token's user names (`UuidUserAccount`, `AP6.18`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Account {

@@ -1225,6 +1225,10 @@ pub(crate) struct Caller {
     group: String,
     /// The token's client.
     client_id: String,
+    /// The token's id, `jti`.
+    pub(crate) token_id: String,
+    /// The token's user, `sub`: a uuid.
+    pub(crate) subject: String,
     /// The token's scopes.
     pub(crate) scopes: Vec<String>,
 }
@@ -1423,6 +1427,8 @@ async fn authorize(
         username,
         group: group.unwrap_or_default(),
         client_id,
+        token_id,
+        subject: user,
         scopes: scopes.iter().map(|s| (*s).to_owned()).collect(),
     })
 }

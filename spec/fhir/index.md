@@ -4,7 +4,8 @@ OpenEMR 8.6.0's FHIR R4 API, from
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
 controllers it names. Built so far: the checks every request passes,
 the writes OpenEMR does not implement, the read and search of patients
-(`FH7.12`, `FH7.17`), and the documents that say so (`FH7.23`, `FH7.24`);
+(`FH7.12`, `FH7.17`) by staff and in a patient's own context (`FH7.26`),
+and the documents that say so (`FH7.23`, `FH7.24`);
 every other resource answers `501` (`FH7.11`).
 
 Requirement ids are `FH7.n` (`W0`).
@@ -61,11 +62,34 @@ standard API's error bodies (`AP6.5`), not `OperationOutcome`s, and carry
   resource only in that context (a request in a patient's context,
   `FH7.3`). Without it, `401` "Unauthorized". Then `FH7.2`'s checks.
 - **FH7.11** **Interim:** a route not yet built answers `501` "Not
-  implemented" after these checks, and so does every request in a patient's
-  context, whose restriction to one patient is not yet built. Each FHIR
+  implemented" after these checks, in a patient's context as well
+  (`FH7.28`). Each FHIR
   request is audited as `AU5.16`–`AU5.19` audit the standard API's.
   **Not yet:** a client limited to an address book entry (`AP6.15`) may call
   nothing here, where OpenEMR lets it read its Tasks and referrals.
+
+## A request in a patient's context
+
+From `BearerTokenAuthorizationStrategy` (`populateTokenContextForRequest`,
+`checkUserHasAccessToPatient`), `AuthorizationListener`, the Patient routes,
+and OpenEMR's answers to a token bound to a synthetic patient.
+
+- **FH7.26** The token's patient is, for a patient user, that patient; for a
+  staff user, the `patient` of the token's stored launch context
+  (`api_token.context`), and only when the token holds the scope
+  `launch/patient` or `launch`, that uuid is a patient with a `pid` above 0,
+  and the user still holds ACL `patients`/`demo`. A system user has none.
+- **FH7.27** A request in a patient's context (`FH7.10`) without such a
+  patient is `401` "Unauthorized". With one, no ACL check is made and only
+  that patient's data is answered.
+- **FH7.28** `GET /fhir/Patient/:uuid` answers the token's patient (the uuid
+  in either case) and refuses any other, existing or not, with "patient id
+  invalid"; `GET /fhir/Patient` finds only the token's patient, every search
+  parameter holding as well. Nothing else is built for a patient's context
+  (`501`).
+- **FH7.29** **Differs from OpenEMR:** the refusal of another patient is
+  `403`, where OpenEMR answers `500`; and an `_id` naming another patient finds
+  no one, where OpenEMR replaces it with the token's patient.
 
 ## What the server says it can do
 
@@ -84,13 +108,12 @@ OpenEMR's.
   `launch-standalone`, `client-confidential-symmetric`,
   `client-confidential-asymmetric`, `client-public`, `context-banner`,
   `context-style`, `context-standalone-patient`, `sso-openid-connect`,
-  `permission-user`, `permission-offline`, `permission-v1`, `permission-v2`
+  `permission-user`, `permission-patient`, `permission-offline`, `permission-v1`, `permission-v2`
   and `authorize-post`. **Differs from OpenEMR:** `issuer` is the one in the
   ID tokens, `<base>` (`AC4.80`); OpenEMR gives the FHIR base, which does not
   match its own tokens, so an app that checks them refuses them. Not claimed
   until built: `launch-ehr`, `context-ehr-patient`,
-  `context-ehr-encounter` (nothing here launches an app) and
-  `permission-patient` (`FH7.11`).
+  `context-ehr-encounter` (nothing here launches an app).
 - **FH7.24** `GET /fhir/metadata` answers a `CapabilityStatement` (FHIR
   4.0.1, `application/json`): `status` `draft`, `experimental` true, the SMART
   security service with the capabilities of `FH7.23`, and one resource,
@@ -335,6 +358,7 @@ review; and the Task writes' `If-Match`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |
 | FH7.12–FH7.16 | golden cases `api-fhir-patient-*` (recorded from OpenEMR); `fhir_patient::tests` |

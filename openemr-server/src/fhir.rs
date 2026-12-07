@@ -13,12 +13,13 @@ use axum::routing::any;
 use openemr_core::scope::{Groups, Scope};
 use openemr_db::login::{global, php_bool};
 use serde_json::json;
+use sqlx::PgConnection;
 
 use crate::api::{self, Caller, failure, server_error};
 use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
 use crate::oauth::{Keys, SITE, Settings};
-use crate::{fhir_capability, fhir_patient, fhir_search};
+use crate::{fhir_capability, fhir_context, fhir_patient, fhir_search};
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
 /// joined by `;`.
@@ -441,29 +442,68 @@ async fn answer(
         let refused = failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0);
         return (String::new(), refused);
     }
-    // Not yet: the restriction to the token's patient (`FH7.11`).
-    if context == "patient" {
-        return (resource, not_implemented());
-    }
     let Ok(mut conn) = ctx.db.acquire().await else {
         return (resource, server_error());
     };
-    if let Err(refused) = api::allowed(&mut conn, &caller.username, acl).await {
-        return (resource, refused);
+    let route = (method, pattern);
+    let answered = if context == "patient" {
+        for_patient(&mut conn, caller, route, &params, query).await
+    } else {
+        for_staff(&mut conn, caller, (index, acl), route, &params, query).await
+    };
+    (resource, answered)
+}
+
+/// The answer in a patient's context (`FH7.27`, `FH7.28`): no ACL check, and
+/// only the token's patient.
+async fn for_patient(
+    conn: &mut PgConnection,
+    caller: &Caller,
+    route: (&str, &str),
+    params: &[&str],
+    query: Option<&str>,
+) -> Response {
+    let bound = match fhir_context::patient(conn, caller).await {
+        Ok(Some(bound)) => bound,
+        Ok(None) => return failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0),
+        Err(_) => return server_error(),
+    };
+    let answered = match route {
+        ("GET", "/fhir/Patient/:uuid") => {
+            if !params[0].eq_ignore_ascii_case(&bound.to_string()) {
+                return failure(StatusCode::FORBIDDEN, "patient id invalid", 0);
+            }
+            fhir_patient::one(conn, params[0]).await
+        }
+        ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, Some(bound)).await,
+        _ => return not_implemented(),
+    };
+    answered.unwrap_or_else(|_| server_error())
+}
+
+/// The answer to a staff or system caller, once the ACL allows (`FH7.2`).
+async fn for_staff(
+    conn: &mut PgConnection,
+    caller: &Caller,
+    (index, acl): (usize, &str),
+    route: (&str, &str),
+    params: &[&str],
+    query: Option<&str>,
+) -> Response {
+    if let Err(refused) = api::allowed(conn, &caller.username, acl).await {
+        return refused;
     }
-    if (method, pattern) == ("GET", "/fhir/Patient/:uuid") {
-        let answer = fhir_patient::one(&mut conn, params[0]).await;
-        return (resource, answer.unwrap_or_else(|_| server_error()));
-    }
-    if (method, pattern) == ("GET", "/fhir/Patient") {
-        let answer = fhir_search::list(&mut conn, SITE, query).await;
-        return (resource, answer.unwrap_or_else(|_| server_error()));
-    }
-    let answer = NOT_SUPPORTED
-        .iter()
-        .find(|(number, _)| *number == index + 1)
-        .map_or_else(not_implemented, |(_, reason)| not_supported(reason));
-    (resource, answer)
+    let answered = match route {
+        ("GET", "/fhir/Patient/:uuid") => fhir_patient::one(conn, params[0]).await,
+        ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, None).await,
+        _ => {
+            return NOT_SUPPORTED
+                .iter()
+                .find(|(number, _)| *number == index + 1)
+                .map_or_else(not_implemented, |(_, reason)| not_supported(reason));
+        }
+    };
+    answered.unwrap_or_else(|_| server_error())
 }
 
 /// Whether the FHIR API is turned on (`FH7.6`).

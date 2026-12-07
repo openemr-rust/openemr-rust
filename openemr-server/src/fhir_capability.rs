@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::oauth::{Settings, discovery_document};
 
 /// The SMART capabilities this server has (`FH7.23`).
-const CAPABILITIES: [&str; 13] = [
+const CAPABILITIES: [&str; 14] = [
     "launch-standalone",
     "client-confidential-symmetric",
     "client-confidential-asymmetric",
@@ -17,6 +17,7 @@ const CAPABILITIES: [&str; 13] = [
     "context-standalone-patient",
     "sso-openid-connect",
     "permission-user",
+    "permission-patient",
     "permission-offline",
     "permission-v1",
     "permission-v2",
@@ -146,7 +147,7 @@ mod tests {
         let smart = smart_configuration(&settings);
         assert_eq!(smart["issuer"], "https://emr.example/oauth2/default");
         let claimed = smart["capabilities"].to_string();
-        for not_yet in ["launch-ehr", "context-ehr", "permission-patient"] {
+        for not_yet in ["launch-ehr", "context-ehr"] {
             assert!(!claimed.contains(not_yet), "{not_yet}");
         }
         let statement = capability_statement("https://emr.example/apis/default/fhir", "2026-12-07");

@@ -228,14 +228,19 @@ pub async fn list(
     conn: &mut PgConnection,
     site: &str,
     query: Option<&str>,
+    only: Option<Uuid>,
 ) -> Result<Response, openemr_db::Error> {
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match search(&pairs) {
+    let mut search = match search(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
+    // A patient's context: their own record and no other (`FH7.28`).
+    if let Some(patient) = only {
+        search.criteria.push(Criterion::Uuid(vec![patient]));
+    }
     records::fill_missing_uuids(conn, Table::PatientData).await?;
     let found = patients::matching(conn, &search.criteria, (search.limit, search.offset)).await?;
     let site_address = global(conn, "site_addr_oath", "").await?;
