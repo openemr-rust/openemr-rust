@@ -17,6 +17,7 @@ pub mod api_insurance_companies;
 pub mod api_insurance_policies;
 pub mod api_issues;
 pub mod api_log;
+pub mod api_log_redact;
 pub mod api_notes;
 pub mod api_patients;
 pub mod api_prescriptions;
@@ -111,6 +112,11 @@ pub fn router(
     let sessions = sessions.cloned();
     let audit_ctx = ctx.clone();
     app_routes.into_app_with(ctx, move |router| {
+        // Under the session layer, so that its `AU5.13` row comes first.
+        let router = router.layer(axum::middleware::from_fn_with_state(
+            audit_ctx.clone(),
+            api_log::oauth,
+        ));
         let router = match &sessions {
             Some(sessions) => auth::layer(router, sessions, audit_ctx.clone())
                 .layer(axum::Extension(oauth::Keys::new(sessions.site.clone()))),

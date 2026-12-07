@@ -2740,6 +2740,83 @@ async fn api_rows(pool: &sqlx::PgPool, url: &str) -> Vec<ApiRow> {
     .expect("api_log")
 }
 
+/// Every `api_log` row of the authorization server, as one text to search.
+async fn oauth_rows(pool: &sqlx::PgPool, after: i64) -> Vec<(String, i64, String, String, String)> {
+    sqlx::query_as(
+        "SELECT a.request_url::text, a.user_id::int8, a.client_id::text, \
+                COALESCE(a.request_body, ''), COALESCE(a.response, '') \
+         FROM api_log a WHERE a.id > $1 AND a.request_url LIKE '/oauth2/%' ORDER BY a.id",
+    )
+    .bind(after)
+    .fetch_all(pool)
+    .await
+    .expect("api_log")
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn the_authorization_server_audits_without_secrets() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+        ("api_log_option", "2"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let before: i64 = sqlx::query_scalar("SELECT COALESCE(max(id), 0)::int8 FROM api_log")
+        .fetch_one(&pool)
+        .await
+        .expect("last");
+
+    // Registration, then a password grant, then a sign-out with a query.
+    let (id, token) = api_token(&live, "openid%20api%3Aoemr").await;
+    let (_, _) = get(&app, "/oauth2/default/logout?id_token_hint=hint.to.hide").await;
+
+    let rows = oauth_rows(&pool, before).await;
+    let urls: Vec<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "/oauth2/default/registration",
+            "/oauth2/default/token",
+            "/oauth2/default/logout?[REDACTED]",
+        ],
+        "AU5.21"
+    );
+    assert!(
+        rows.iter().all(|r| r.1 == 0 && r.2.is_empty()),
+        "AU5.21: no user, no client"
+    );
+    let all = format!("{rows:?}");
+    for secret in [
+        "correct+horse",
+        "correct horse",
+        token.as_str(),
+        "hint.to.hide",
+    ] {
+        assert!(!all.contains(secret), "AU5.22: a secret was stored");
+    }
+    let (_, _, _, sent, answered) = &rows[1];
+    assert!(sent.contains("username=ac4_oli"), "{sent}");
+    assert!(sent.contains("password=%5BREDACTED%5D"), "{sent}");
+    assert!(sent.contains("client_secret=%5BREDACTED%5D"), "{sent}");
+    // A successful token answer is not exactly `application/json` (AU5.18).
+    assert_eq!(answered, "");
+    let registered: serde_json::Value = serde_json::from_str(&rows[0].4).expect("registration");
+    assert_eq!(registered["client_secret"], "[REDACTED]");
+    assert_eq!(registered["registration_access_token"], "[REDACTED]");
+    assert_eq!(registered["client_id"], id.as_str());
+
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
 /// `api_log_option` 1 keeps no bodies, and 0 writes nothing (`AU5.18`).
 async fn api_log_options(pool: &sqlx::PgPool, app: &axum::Router, token: &str) {
     for (option, expected) in [("1", 1), ("0", 0)] {

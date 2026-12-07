@@ -744,7 +744,14 @@ async fn audit_request(
     use axum::response::IntoResponse as _;
     let path = request.uri().path().to_owned();
     let method = request.method().as_str().to_owned();
-    let query = request.uri().query().map(str::to_owned);
+    // An authorization server's query may hold a token (`AU5.22`).
+    let query = request.uri().query().map(|query| {
+        if path.starts_with("/oauth2/") && !query.is_empty() {
+            "[REDACTED]".to_owned()
+        } else {
+            query.to_owned()
+        }
+    });
     if path == "/_health" || path.starts_with("/_health/") {
         return next.run(request).await;
     }

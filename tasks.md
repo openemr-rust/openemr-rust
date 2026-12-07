@@ -546,8 +546,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       live and 36 golden cases. The background services (`AP6.119`–
       `AP6.123`), 2026-12-07: unit, live, and 25 golden cases. All 100
       routes are served, each with a golden case. The `api_log` row of each standard API
-      request (`AU5.16`–`AU5.20`), 2026-12-07: unit and live tests. Next: the
-      events of the authorization server's requests (`AU5.20`).
+      request (`AU5.16`–`AU5.20`), 2026-12-07: unit and live tests. The same for the
+      authorization server's requests, secrets removed (`AU5.21`–`AU5.23`),
+      2026-12-07. Next: an email loop that obeys `Email_Service` (`AP6.123`).
       Owed: the work of the `phimail`, `MedEx`, `X12_SFTP`,
       `X12_SFTP_Receive` and `UUID_Service` services, and an email loop that
       obeys `Email_Service`'s row (`AP6.123`); the FHIR Task of a referral (`AP6.118`); CouchDB document

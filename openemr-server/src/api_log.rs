@@ -1,14 +1,21 @@
 //! The `api` event of each standard API request (`AU5.16`–`AU5.19`), as
 //! OpenEMR's `ApiResponseLoggerListener` writes it.
 
+use std::net::SocketAddr;
+
+use axa::AppContext;
 use axum::body::{Body, to_bytes};
-use axum::http::{HeaderMap, Method, header};
-use axum::response::Response;
+use axum::extract::{ConnectInfo, Request, State};
+use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::middleware::Next;
+use axum::response::{IntoResponse as _, Response};
 use openemr_db::audit::{self, Api};
 use openemr_db::login::global;
 use sqlx::PgPool;
 
 use crate::api::server_error;
+use crate::api_log_redact;
+use crate::auth::client_of;
 
 /// Who asked, and the resource the request reached.
 #[derive(Debug, Clone, Default)]
@@ -86,15 +93,56 @@ async fn written(
         ip_address: asked.ip.clone(),
         method: asked.method.to_string(),
         request: who.resource.clone(),
-        request_url: Some(stored(asked.url.as_bytes())),
-        request_body: Some(kept(
-            full && request_stored(asked.content_type.as_deref()),
-            body,
+        request_url: Some(stored(api_log_redact::url(&asked.url).as_bytes())),
+        request_body: Some(api_log_redact::request(
+            &asked.url,
+            kept(full && request_stored(asked.content_type.as_deref()), body),
         )),
-        response: Some(kept(full && response_stored(headers), answered)),
+        response: Some(api_log_redact::response(
+            &asked.url,
+            kept(full && response_stored(headers), answered),
+        )),
     };
     audit::api_event(&mut conn, &who.username, &who.group, &api).await?;
     Ok(())
+}
+
+/// Audit each request to the authorization server (`AU5.21`), around its
+/// handler.
+pub async fn oauth(State(ctx): State<AppContext>, request: Request, next: Next) -> Response {
+    let path = request.uri().path();
+    if !path.starts_with("/oauth2/default/") {
+        return next.run(request).await;
+    }
+    let (parts, body) = request.into_parts();
+    let peer = parts
+        .extensions
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|c| c.0);
+    let asked = Asked {
+        method: parts.method.clone(),
+        url: parts
+            .uri
+            .path_and_query()
+            .map_or_default(|p| p.as_str().to_owned()),
+        ip: client_of(peer, &parts.headers).display(),
+        content_type: parts
+            .headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned),
+    };
+    let Ok(body) = to_bytes(body, ctx.config.http.body_limit).await else {
+        let refused = StatusCode::PAYLOAD_TOO_LARGE.into_response();
+        return record(&ctx.db, &Who::default(), &asked, &[], refused).await;
+    };
+    let request = Request::from_parts(parts, Body::from(body.clone()));
+    // A task of its own, as for the API (`AU5.19`).
+    let work = tokio::spawn(async move {
+        let answer = next.run(request).await;
+        record(&ctx.db, &Who::default(), &asked, &body, answer).await
+    });
+    work.await.unwrap_or_else(|_| server_error())
 }
 
 /// Write the request's event and give back its answer; a `GET` whose event
