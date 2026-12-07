@@ -85,7 +85,8 @@ What OpenEMR 8.6.0 writes when it records an event, from
 - **AU5.23** **Differs from OpenEMR:** `client_secret` and
   `registration_access_token` are also removed from what a registered
   client reads back at `client/…`, which OpenEMR stores; no introspection
-  answer is stored, as OpenEMR stores none (`AC4.136`); and a problem
+  answer is stored, as OpenEMR stores none (`AC4.136`); none of
+  `login/state` (`AC4.183`), which holds a CSRF token; and a problem
   document (`W-06`), not being `application/json`, is not stored.
 
 ## Tamper report

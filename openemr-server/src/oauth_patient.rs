@@ -269,9 +269,5 @@ pub async fn confirm(
             form_encode(LOAD_FAILED)
         )
     };
-    Ok((
-        StatusCode::TEMPORARY_REDIRECT,
-        [(header::LOCATION, location)],
-    )
-        .into_response())
+    Ok((StatusCode::SEE_OTHER, [(header::LOCATION, location)]).into_response())
 }

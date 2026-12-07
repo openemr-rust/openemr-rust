@@ -58,7 +58,11 @@ pub fn routes() -> Routes {
         .add("/{site}/registration", post(registration))
         .add("/{site}/client/{path}", any(client))
         .add("/{site}/authorize", get(authorize).post(authorize))
-        .add("/{site}/provider/login", get(crate::oauth_login::form))
+        .add(
+            "/{site}/provider/login",
+            get(crate::oauth_login::form).post(crate::oauth_login::form),
+        )
+        .add("/{site}/login/state", get(crate::oauth_login::state))
         .add(
             "/{site}/login",
             get(crate::oauth_login::form).post(crate::oauth_login::submit),

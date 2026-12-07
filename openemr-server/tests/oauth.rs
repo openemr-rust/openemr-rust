@@ -928,24 +928,17 @@ async fn staff_sign_in_to_an_app() {
         )
         .await
         .expect("response");
-    assert_eq!(shown.status(), StatusCode::OK);
-    assert_eq!(shown.headers()["x-frame-options"], "DENY");
+    assert_eq!(shown.status(), StatusCode::SEE_OTHER, "AC4.100");
+    assert_eq!(shown.headers()["location"], "/oauth/sign-in");
     jar = merge_cookies(&jar, &shown);
-    let page = text(shown).await;
-    assert!(
-        page.contains("AC4 &lt;login&gt; test"),
-        "the client's name, escaped"
-    );
-    assert!(
-        page.contains("value=\"portal-api\""),
-        "patients offered while the FHIR API is on"
-    );
-    let token = page
-        .split("name=\"csrf_token_form\" value=\"")
-        .nth(1)
-        .and_then(|s| s.split('"').next())
-        .expect("csrf token")
-        .to_owned();
+    let (after, page) = sign_in_state(&app, &jar).await;
+    jar = after;
+    assert_eq!(page["client_name"], "AC4 <login> test", "AC4.183");
+    assert_eq!(page["step"], "password");
+    assert_eq!(page["patients"], true, "offered while the FHIR API is on");
+    assert_eq!(page["ask_email"], false);
+    assert_eq!(page["message"], serde_json::Value::Null);
+    let token = page["csrf_token"].as_str().expect("csrf token").to_owned();
 
     login_refusals(&app, &jar, &token).await;
 
@@ -954,7 +947,7 @@ async fn staff_sign_in_to_an_app() {
         .oneshot(login_post(&jar, &format!("username=ac4_oli&password=correct+horse&user_role=api&persist_login=1&csrf_token_form={token}")))
         .await
         .expect("response");
-    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(signed.status(), StatusCode::SEE_OTHER);
     assert_eq!(
         signed.headers()["location"],
         "https://emr.example/oauth2/default/scope-authorize-confirm"
@@ -1041,9 +1034,37 @@ async fn login_refusals(app: &axum::Router, jar: &str, token: &str) {
             .oneshot(login_post(jar, &body))
             .await
             .expect("response");
-        assert_eq!(response.status(), StatusCode::OK);
-        assert!(text(response).await.contains(message), "{body}: {message}");
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "AC4.184");
+        let jar = merge_cookies(jar, &response);
+        let (jar, page) = sign_in_state(app, &jar).await;
+        assert!(
+            page["message"]
+                .as_str()
+                .is_some_and(|m| m.contains(message)),
+            "{body}: {message}"
+        );
+        let (_, again) = sign_in_state(app, &jar).await;
+        assert_eq!(again["message"], serde_json::Value::Null, "given once");
     }
+}
+
+/// What the sign-in page reads (`AC4.183`), and the cookies after it.
+async fn sign_in_state(app: &axum::Router, jar: &str) -> (String, serde_json::Value) {
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/login/state")
+                .header("cookie", jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    let jar = merge_cookies(jar, &response);
+    let page = serde_json::from_str(&text(response).await).expect("json");
+    (jar, page)
 }
 
 /// Register a client, authorize, and open the login form: the session's
@@ -1105,13 +1126,8 @@ async fn open_login_with(
         .await
         .expect("response");
     let jar = merge_cookies(&jar, &shown);
-    let page = text(shown).await;
-    let token = page
-        .split("name=\"csrf_token_form\" value=\"")
-        .nth(1)
-        .and_then(|s| s.split('"').next())
-        .expect("csrf token")
-        .to_owned();
+    let (jar, page) = sign_in_state(app, &jar).await;
+    let token = page["csrf_token"].as_str().expect("csrf token").to_owned();
     let secret = registered["client_secret"].as_str().map(str::to_owned);
     (jar, token, id, secret)
 }
@@ -1147,12 +1163,10 @@ async fn a_second_factor_comes_before_the_binding() {
         ))
         .await
         .expect("response");
-    assert_eq!(asked.status(), StatusCode::OK);
+    assert_eq!(asked.status(), StatusCode::SEE_OTHER);
     let jar = merge_cookies(&jar, &asked);
-    assert!(
-        text(asked).await.contains("name=\"mfa_token\""),
-        "the code form"
-    );
+    let (jar, page) = sign_in_state(&app, &jar).await;
+    assert_eq!(page["step"], "code", "the code step");
 
     let wrong = app
         .clone()
@@ -1162,7 +1176,10 @@ async fn a_second_factor_comes_before_the_binding() {
         ))
         .await
         .expect("response");
-    assert!(text(wrong).await.contains("Sorry, Invalid code!"));
+    let jar = merge_cookies(&jar, &wrong);
+    let (jar, page) = sign_in_state(&app, &jar).await;
+    assert_eq!(page["message"], "Sorry, Invalid code!");
+    assert_eq!(page["step"], "code");
     let logged: String = sqlx::query_scalar(
         "SELECT convert_from(decode(comments, 'base64'), 'UTF8') FROM log WHERE event = 'mfa' AND \"user\" = 'ac4_oli' ORDER BY id DESC LIMIT 1",
     )
@@ -1187,7 +1204,7 @@ async fn a_second_factor_comes_before_the_binding() {
         ))
         .await
         .expect("response");
-    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(signed.status(), StatusCode::SEE_OTHER);
     assert_eq!(
         signed.headers()["location"],
         "https://emr.example/oauth2/default/scope-authorize-confirm"
@@ -1234,7 +1251,7 @@ async fn consent_issues_a_code_or_denies() {
         .oneshot(login_post(&jar, &format!("username=ac4_oli&password=correct+horse&user_role=api&persist_login=1&csrf_token_form={token}")))
         .await
         .expect("response");
-    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(signed.status(), StatusCode::SEE_OTHER);
     let jar = merge_cookies(&jar, &signed);
 
     let page = app
@@ -2433,7 +2450,7 @@ async fn a_standalone_launch_chooses_its_patient() {
             chosen.headers()["location"].to_str().expect("location")
         ),
         (
-            StatusCode::TEMPORARY_REDIRECT,
+            StatusCode::SEE_OTHER,
             "https://emr.example/oauth2/default/scope-authorize-confirm"
         )
     );

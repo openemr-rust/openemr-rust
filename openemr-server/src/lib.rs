@@ -57,6 +57,7 @@ use axa::{AppContext, Result};
 use axum::Router;
 use axum::body::Body;
 use axum::extract::Request;
+use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse as _, Response};
 use tower::ServiceExt as _;
 use tower_http::services::{ServeDir, ServeFile};
@@ -136,10 +137,18 @@ async fn serve_web(web: ServeDir<ServeFile>, request: Request) -> Response {
     if is_reserved(request.uri().path()) {
         return axa::Error::NotFound.into_response();
     }
-    match web.oneshot(request).await {
+    let mut response = match web.oneshot(request).await {
         Ok(response) => response.map(Body::new),
         Err(never) => match never {},
-    }
+    };
+    // No page of the interface is shown in another site's frame (`OS1.11`).
+    let headers = response.headers_mut();
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("frame-ancestors 'none'"),
+    );
+    response
 }
 
 /// Whether `path` is under a reserved prefix: equal to it, or below it.

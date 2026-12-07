@@ -24,6 +24,8 @@ enum Endpoint {
     Registration,
     Client,
     Introspect,
+    /// What the sign-in page reads, which holds a CSRF token.
+    SignIn,
     Other,
 }
 
@@ -37,6 +39,7 @@ fn endpoint(url: &str) -> Option<Endpoint> {
         "token" => Endpoint::Token,
         "registration" => Endpoint::Registration,
         "introspect" => Endpoint::Introspect,
+        "login/state" => Endpoint::SignIn,
         _ if rest.starts_with("client/") => Endpoint::Client,
         _ => Endpoint::Other,
     })
@@ -72,7 +75,7 @@ pub fn response(url: &str, body: String) -> String {
         _ if body.is_empty() => body,
         Some(Endpoint::Token) => members(body, TOKEN_RESPONSE),
         Some(Endpoint::Registration | Endpoint::Client) => members(body, REGISTRATION),
-        Some(Endpoint::Introspect) => String::new(),
+        Some(Endpoint::Introspect | Endpoint::SignIn) => String::new(),
         _ => body,
     }
 }
@@ -177,6 +180,8 @@ mod tests {
             r#"{"active":true}"#.to_owned(),
         );
         assert_eq!(claims, "");
+        let page = r#"{"csrf_token":"t"}"#.to_owned();
+        assert_eq!(response("/oauth2/default/login/state", page), "");
     }
 
     #[test]

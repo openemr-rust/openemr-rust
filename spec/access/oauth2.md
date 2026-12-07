@@ -257,7 +257,8 @@ league/oauth2-server 8's `AuthCodeGrant`.
 - **AC4.98** A valid request is held server side (`state`, `scope`,
   `client_id`, the client's role, `launch`, the redirect URI, and `nonce`
   when sent, for the ID token) and answered with 307 to
-  `<base>/provider/login`. When `launch` is sent and the client may skip
+  `<base>/provider/login`, which takes the request's method, `GET` or
+  `POST`. When `launch` is sent and the client may skip
   the authorization screens for an EHR launch, a user already signed in to
   the EHR goes straight to the launch (`AC4.170`).
 - **AC4.99** A refusal before the redirect URI is validated is an RFC 6749
@@ -271,18 +272,26 @@ league/oauth2-server 8's `AuthCodeGrant`.
 From `AuthorizationController::userLogin` and `verifyLogin`. Each message
 shown passes through `xl()` (`TR13`).
 
-- **AC4.100** `GET provider/login`, or `login` without credentials, shows
-  the login form for the request held by `AC4.98`; with none held it is a
-  500 error page. The form names the client, posts to `<base>/login`, and
-  sends `username`, `password`, `email` (asked when the global
+- **AC4.100** `GET provider/login` and `GET login`, for the request held by
+  `AC4.98`, answer `303` to the front end's sign-in page,
+  `/oauth/sign-in`; with none held, a `500` problem document. The page
+  names the client, posts a form to `<base>/login`, and sends `username`, `password`, `email` (asked when the global
   `enforce_signin_email` is on), `user_role` (`api` for staff; `portal-api`
   for a patient, offered while `rest_portal_api` or `rest_fhir_api` is on),
-  `persist_login`, and a CSRF token bound to the session. The page is
-  rendered by the server (interim, `W0.42`), with no script, `Cache-Control: no-store`,
-  `X-Frame-Options: DENY` and a `Content-Security-Policy` allowing no
-  resource and posting only to the same origin; the client's name is
-  HTML-escaped. A post with neither username nor password shows the form
-  as `GET` does.
+  `persist_login`, and a CSRF token bound to the session. A post with
+  neither username nor password answers as `GET` does. Amended 2026-12-07:
+  the server rendered the page itself before (`W0.42`).
+- **AC4.183** `GET login/state` tells the sign-in page what to show, as
+  JSON, `Cache-Control: no-store`: `client_name`; `step`, `password` or
+  `code` (`AC4.103`); `csrf_token`; `ask_email` and `patients`, whether to
+  ask for an email and to offer a patient sign-in (`AC4.100`); and
+  `message`, the English constant of the last refusal or `null`. A message
+  is given once. With no request held it is a `404` problem document.
+- **AC4.184** **Shows** and **asks** in `AC4.101`–`AC4.105` mean: a `POST
+  login` that does not go on to `AC4.106` answers `303` to
+  `/oauth/sign-in`, which then reads `AC4.183`'s `step` and `message`. The
+  page translates the message (`TR13`) and gives the client's name as text,
+  never as markup.
 - **AC4.101** A `user_role` other than `api` or `portal-api` shows the form
   again with "Sorry, verify the information you have entered is correct";
   a CSRF token that does not match shows it with "Sorry. Invalid CSRF!" and
@@ -308,9 +317,9 @@ shown passes through `xl()` (`TR13`).
   held in the session for at most 300 seconds (`AC4.58`'s challenge
   time), and on a correct code the account must still be active with the
   same password hash, else the login form shows the message of `AC4.102`.
-  A security key needs a script, which this page does not have, so a user
-  whose only second factor is a key gets the error message above; one
-  with both is asked for the TOTP code.
+  **Not yet:** a security key on this page, so a user whose only second
+  factor is a key gets the error message above; one with both is asked for
+  the TOTP code.
 - **AC4.104** The request is bound to the user only once the password and
   any second factor have both passed; an intermediate step (the code form,
   a wrong code, an error) leaves no identity on it. The password is then
@@ -320,16 +329,22 @@ shown passes through `xl()` (`TR13`).
   `portal-api` login is refused with the message of `AC4.102`. **Differs
   from OpenEMR** for now, which checks the portal credentials and binds the
   request to the patient's UUID, with no second factor.
-- **AC4.106** After login: 307 to the SMART patient selection when the
+- **AC4.106** After login: `303` to the SMART patient selection when the
   request needs a patient context (`AC4.171`), otherwise to
-  `<base>/scope-authorize-confirm`.
+  `<base>/scope-authorize-confirm`. **Differs from OpenEMR**, which answers
+  `307`: that makes the browser send the form, with the password, again
+  (RFC 9700 §4.12), and those pages take a `GET`. Amended 2026-12-07: with
+  `307` a browser got `405` and no sign-in could finish.
 
 ## Consent and the code
 
 From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
 `denyAuthorizationRequest`, and `saveTrustedUser`.
 
-- **AC4.107** `GET scope-authorize-confirm` shows the consent page for the
+- **AC4.107** `GET scope-authorize-confirm` shows the consent page (served
+  with `Cache-Control: no-store`, `X-Frame-Options: DENY`, and a
+  `Content-Security-Policy` that loads nothing and does not restrict where
+  the form leads, since the answer goes on to the application) for the
   held request (`AC4.98`) and its signed-in user (`AC4.104`); with no
   held client, or one no longer registered, it is a 400 error page. The
   page offers the requested scopes the client is registered for, others
@@ -911,8 +926,8 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
   administrator for assistance".
 - **AC4.173** `POST smart/patient-select-confirm` takes `patient_id` (a
   patient UUID) and `csrf_token` (`AC4.100`'s token; a mismatch is 401),
-  checks `AC4.172`, holds the patient for the request, and answers 307 to
-  `<base>/scope-authorize-confirm`. **Differs from OpenEMR:** a UUID that
+  checks `AC4.172`, holds the patient for the request, and answers `303` to
+  `<base>/scope-authorize-confirm` (`303` for the reason in `AC4.106`). **Differs from OpenEMR:** a UUID that
   names no patient is refused as `AC4.172`'s other failure; OpenEMR holds
   it and issues a token for a patient that does not exist.
 - **AC4.174** `GET smart/smart-style` answers the SMART style object

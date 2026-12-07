@@ -105,6 +105,24 @@ async fn a_standard_api_path_is_json_never_html() {
 }
 
 #[tokio::test]
+async fn no_page_may_be_framed_by_another_site() {
+    let dir = build();
+    for path in ["/", "/oauth/sign-in", "/_app/app.js"] {
+        let response = router(dir.path())
+            .oneshot(Request::get(path).body(Body::empty()).expect("request"))
+            .await
+            .expect("response");
+        let header = |name| response.headers().get(name).and_then(|v| v.to_str().ok());
+        assert_eq!(header(header::X_FRAME_OPTIONS), Some("DENY"), "{path}");
+        assert!(
+            header(header::CONTENT_SECURITY_POLICY)
+                .is_some_and(|v| v.contains("frame-ancestors 'none'")),
+            "{path}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn health_probes_still_answer_with_a_web_directory() {
     let dir = build();
     let (status, _, _, _) = get(router(dir.path()), "/_health/live").await;
