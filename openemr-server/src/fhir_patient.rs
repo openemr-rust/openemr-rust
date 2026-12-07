@@ -47,7 +47,12 @@ impl Context {
         self.lists.get(list)?.get(id)
     }
 
-    async fn load(conn: &mut PgConnection) -> Result<Self, openemr_db::Error> {
+    /// Read the lists and the offset.
+    ///
+    /// # Errors
+    ///
+    /// [`openemr_db::Error`] when the database fails.
+    pub async fn load(conn: &mut PgConnection) -> Result<Self, openemr_db::Error> {
         let mut context = Self::default();
         for list in LISTS {
             let options = lists::options(conn, list).await?;

@@ -7676,6 +7676,323 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?_id=00000000-0000-4000-8000-000000009801,00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-id-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?_id=nope",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-family",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-family-middle",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=pat",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-family-underscore",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=Goldpat_",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-family-percent",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=%25",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-family-exact",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family:exact=goldpat",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-family-either",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=gold,iva",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-modifier-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family:nope=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-given-middle",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?given=q",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-name-title",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?name=ms.&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-name-contains",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?name:contains=lic",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=1980-02-03",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-month",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=eq1980-02&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=gt1980&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-from",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=ge1980&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-until",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=le1980&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=lt1980&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-not",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=ne1980&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-either",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=1980-02-03,1975-06-07&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-impossible",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=1980-02-30",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-born-text",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?birthdate=abc",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-search-gender",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?gender=FEMALE&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-identifier",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=g9801,G9803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-identifier-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=http://terminology.hl7.org/CodeSystem/v2-0203%7CG9801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-identifier-part",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G98",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-both",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?name=al&family=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-count",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=gold&_count=2",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-count-offset",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_count=2&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-offset-alone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=gold&_offset=2",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=gold&_format=json",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-empty-value",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?family=gold&name=",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-patient-fill",
     "method": "PUT",
     "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805",

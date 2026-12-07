@@ -2848,7 +2848,8 @@ async fn fhir_requests_pass_the_same_gate() {
     assert_eq!(status, StatusCode::UNAUTHORIZED, "FH7.8");
     // No api: scope is needed; the resource scope and the ACL are.
     let (status, body) = call(Some(&token), "GET", "/Patient").await;
-    assert_eq!(status, StatusCode::NOT_IMPLEMENTED, "FH7.8, FH7.11: {body}");
+    assert_eq!(status, StatusCode::OK, "FH7.8, FH7.17: {body}");
+    assert_eq!(body["resourceType"], "Bundle");
     let (status, body) = call(Some(&token), "GET", "/Coverage").await;
     assert_eq!(status, StatusCode::FORBIDDEN, "FH7.2 admin/super: {body}");
     let (status, _) = call(Some(&token), "GET", "/Encounter").await;

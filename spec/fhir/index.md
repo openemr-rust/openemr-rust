@@ -3,8 +3,8 @@
 OpenEMR 8.6.0's FHIR R4 API, from
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
 controllers it names. Built so far: the checks every request passes,
-the writes OpenEMR does not implement, and the read of one patient
-(`FH7.12`); every other resource answers `501` (`FH7.11`).
+the writes OpenEMR does not implement, and the read and search of patients
+(`FH7.12`, `FH7.17`); every other resource answers `501` (`FH7.11`).
 
 Requirement ids are `FH7.n` (`W0`).
 
@@ -104,6 +104,48 @@ each history row.
   write markup into the document a viewer shows (the golden case
   `api-fhir-patient-unknown-values` leaves `text.div` out of the comparison
   for this).
+
+## Patient search
+
+From `FhirPatientRestController::getAll`, `FhirPatientService`'s search
+parameters, `FhirServiceBase::getAll` and `FhirResourcesService::createBundle`,
+and OpenEMR's answers.
+
+- **FH7.17** `GET /fhir/Patient` answers `200` with a `Bundle` of type
+  `collection`: `meta.lastUpdated` the local time without offset, `total` the
+  number of entries, a `self` link to the path without its query, and an
+  entry per patient (`fullUrl`, then the `Patient` of `FH7.13`), in uuid
+  order; no `entry` member when none is found.
+- **FH7.18** Parameters all hold together; a parameter's comma-separated
+  values are alternatives; a value that is empty is not a parameter. `name`
+  searches first, middle and last names and the title, `family` the last
+  name, `given` the first and middle: a value matches the start of one,
+  without regard to case or accents, `%` and `_` being themselves;
+  `:contains` matches anywhere, `:exact` the whole, with case; another
+  modifier is ignored. `_id` is the uuid; `identifier` the social security or
+  patient number, `gender` the sex, each the whole value without regard to
+  case, a system before `|` ignored.
+- **FH7.19** `birthdate` is a year, month or day, with an optional prefix:
+  `eq` (the default) and `ne` inside and outside that period, `gt` and `sa`
+  after it, `lt` and `eb` before it, `ge` and `le` from its start and to its
+  end. A patient with no birth date is not found. A date that does not exist
+  finds no one; text that is not a date is `400` with an `OperationOutcome`
+  (`error`, `invalid`, diagnostics "Search parameter 'birthdate' must be a
+  FHIR date or dateTime, such as 2020-01-31 or 2020-01-31T13:45:00Z.").
+- **FH7.20** `_count`, when a whole number above 0, is the most patients
+  returned, and only then does `_offset` skip that many patients. Any
+  parameter OpenEMR does not know finds no one. **Differs from OpenEMR:**
+  with a name search its later pages can repeat a patient and leave another
+  out.
+- **FH7.21** **Differs from OpenEMR:** a parameter given twice holds both
+  times, as FHIR requires; OpenEMR keeps the last, so that
+  `birthdate=ge1975&birthdate=le1980` also returns those born before 1975.
+- **FH7.22** **Not yet:** `address`, `address-city`, `address-postalcode`,
+  `address-state`, `active`, `email`, `phone`, `telecom`, `_lastUpdated`,
+  `generalPractitioner`, `_sort`, `_revinclude`, the `:missing` modifier,
+  modifiers of `_id`, `identifier`, `gender` and `birthdate`, the `ap` prefix
+  and a time of day. A search that uses one answers `501`, rather than a
+  result that ignores it.
 
 ## Route table
 
@@ -258,6 +300,7 @@ review; and the Task writes' `If-Match`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |
 | FH7.12–FH7.16 | golden cases `api-fhir-patient-*` (recorded from OpenEMR); `fhir_patient::tests` |
 | FH7.4, FH7.7–FH7.10 | golden cases `api-fhir-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_requests_pass_the_same_gate`; `fhir::tests` |
 | FH7.3, FH7.5 | none yet: read from the route file and `FhirGenericRestController`, not built or compared with a running OpenEMR |

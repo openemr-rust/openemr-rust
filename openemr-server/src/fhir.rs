@@ -17,8 +17,8 @@ use serde_json::json;
 use crate::api::{self, Caller, failure, server_error};
 use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
-use crate::fhir_patient;
 use crate::oauth::{Keys, SITE};
+use crate::{fhir_patient, fhir_search};
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
 /// joined by `;`.
@@ -419,7 +419,13 @@ fn not_implemented() -> Response {
 }
 
 /// The answer to an accepted caller, and the resource the audit event names.
-async fn answer(ctx: &AppContext, caller: &Caller, method: &str, path: &str) -> (String, Response) {
+async fn answer(
+    ctx: &AppContext,
+    caller: &Caller,
+    method: &str,
+    path: &str,
+    query: Option<&str>,
+) -> (String, Response) {
     let Some((index, params)) = resolve(method, path) else {
         let missing = failure(StatusCode::NOT_FOUND, "Route not found", 0);
         return (String::new(), missing);
@@ -447,6 +453,10 @@ async fn answer(ctx: &AppContext, caller: &Caller, method: &str, path: &str) -> 
     }
     if (method, pattern) == ("GET", "/fhir/Patient/:uuid") {
         let answer = fhir_patient::one(&mut conn, params[0]).await;
+        return (resource, answer.unwrap_or_else(|_| server_error()));
+    }
+    if (method, pattern) == ("GET", "/fhir/Patient") {
+        let answer = fhir_search::list(&mut conn, SITE, query).await;
         return (resource, answer.unwrap_or_else(|_| server_error()));
     }
     let answer = NOT_SUPPORTED
@@ -509,7 +519,14 @@ async fn dispatch(
     };
     let (who, answered) = match accepted.await {
         Ok(Some(caller)) => {
-            let (resource, answered) = answer(&ctx, &caller, parts.method.as_str(), &path).await;
+            let (resource, answered) = answer(
+                &ctx,
+                &caller,
+                parts.method.as_str(),
+                &path,
+                parts.uri.query(),
+            )
+            .await;
             (caller.who(resource), answered)
         }
         Ok(None) => (Who::default(), not_implemented()),

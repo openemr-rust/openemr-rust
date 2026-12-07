@@ -34,6 +34,7 @@ pub mod auth;
 pub mod authorize;
 pub mod fhir;
 pub mod fhir_patient;
+pub mod fhir_search;
 pub mod jwks_fetch;
 pub mod launch;
 pub mod mail;

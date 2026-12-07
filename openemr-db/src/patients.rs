@@ -145,6 +145,142 @@ pub async fn page(
     patients(conn, &ids, date_format).await
 }
 
+/// How a FHIR text search compares a value (`fhir:FH7.18`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Text {
+    /// The start of the column, without regard to case or accents.
+    Starts,
+    /// Anywhere in it, likewise.
+    Contains,
+    /// The whole of it, likewise.
+    Whole,
+    /// The whole of it, with case.
+    Exact,
+}
+
+/// How a birth date compares with a period (`fhir:FH7.19`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Born {
+    /// Inside it.
+    In,
+    /// Outside it.
+    Outside,
+    /// After its end.
+    After,
+    /// Before its start.
+    Before,
+    /// From its start on.
+    From,
+    /// Up to its end.
+    Until,
+}
+
+/// One condition of a FHIR search, true when any of its values holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Criterion {
+    /// Any of the columns (the caller's constants) matches any value.
+    Text(&'static [&'static str], Text, Vec<String>),
+    /// The uuid is one of these.
+    Uuid(Vec<Uuid>),
+    /// The birth date meets any of these: how, and the period's first and
+    /// last day, `YYYY-MM-DD`.
+    Born(Vec<(Born, String, String)>),
+}
+
+/// `value` with `LIKE`'s wildcards made ordinary.
+fn literal(value: &str) -> String {
+    value
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
+/// The SQL of `criterion` on alias `t`, its values added to `binds`.
+fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
+    let mut bind = |value: Bind| {
+        binds.push(value);
+        binds.len()
+    };
+    let mut any = Vec::new();
+    match criterion {
+        Criterion::Text(columns, how, values) => {
+            for value in values {
+                let n = bind(Bind::Text(match how {
+                    Text::Starts => format!("{}%", literal(value)),
+                    Text::Contains => format!("%{}%", literal(value)),
+                    Text::Whole => literal(value),
+                    Text::Exact => value.clone(),
+                }));
+                for column in *columns {
+                    any.push(match how {
+                        Text::Exact => format!("t.\"{column}\"::text COLLATE \"C\" = ${n}"),
+                        _ => format!("t.\"{column}\"::text COLLATE openemr_ci LIKE ${n}"),
+                    });
+                }
+            }
+        }
+        Criterion::Uuid(uuids) => {
+            for uuid in uuids {
+                any.push(format!("t.uuid = ${}", bind(Bind::Uuid(*uuid))));
+            }
+        }
+        Criterion::Born(periods) => {
+            for (how, first, last) in periods {
+                let a = bind(Bind::Text(first.clone()));
+                let b = bind(Bind::Text(last.clone()));
+                let (a, b) = (format!("${a}::text::date"), format!("${b}::text::date"));
+                // Both are mentioned, so that each bound value has a type.
+                let both = format!("({a} <= {b})");
+                let met = match how {
+                    Born::In => format!("t.dob BETWEEN {a} AND {b}"),
+                    Born::Outside => format!("t.dob NOT BETWEEN {a} AND {b}"),
+                    Born::After => format!("t.dob > {b}"),
+                    Born::Before => format!("t.dob < {a}"),
+                    Born::From => format!("t.dob >= {a}"),
+                    Born::Until => format!("t.dob <= {b}"),
+                };
+                any.push(format!("({met} AND {both})"));
+            }
+        }
+    }
+    if any.is_empty() {
+        "FALSE".to_owned()
+    } else {
+        format!("({})", any.join(" OR "))
+    }
+}
+
+/// The patients meeting every criterion, in uuid order, at most `limit` of
+/// them after `offset` (both `0` for all), each as [`hydrate`] makes it.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn matching(
+    conn: &mut PgConnection,
+    criteria: &[Criterion],
+    (limit, offset): (i64, i64),
+) -> Result<Vec<Map<String, Value>>, Error> {
+    let mut binds = Vec::new();
+    let mut conditions = vec!["t.uuid IS NOT NULL".to_owned()];
+    for criterion in criteria {
+        conditions.push(criterion_sql(criterion, &mut binds));
+    }
+    let mut select = format!(
+        "SELECT t.id FROM patient_data t WHERE {} ORDER BY t.uuid",
+        conditions.join(" AND ")
+    );
+    if limit > 0 {
+        select = format!("{select} LIMIT {limit} OFFSET {}", offset.max(0));
+    }
+    let ids: Vec<i64> = objects(conn, select, binds)
+        .await?
+        .iter()
+        .filter_map(|r| r.get("id").and_then(Value::as_i64))
+        .collect();
+    patients(conn, &ids, 0).await
+}
+
 /// The patient whose uuid is `uuid`, as [`hydrate`] makes it.
 ///
 /// # Errors

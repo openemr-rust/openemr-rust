@@ -576,8 +576,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       2026-12-07: the route table and access rules (`FH7.1`–`FH7.5`), read
       from the source. The request checks (`FH7.6`–`FH7.11`), built and
       compared with OpenEMR, 2026-12-07. `GET /fhir/Patient/:uuid`
-      (`FH7.12`–`FH7.16`), 2026-12-07: unit and 9 golden cases. Next:
-      `GET /fhir/Patient` (search, `Bundle`).
+      (`FH7.12`–`FH7.16`), 2026-12-07: unit and 9 golden cases.
+      `GET /fhir/Patient` (`FH7.17`–`FH7.22`), 2026-12-07: unit, live, and 32
+      golden cases. Owed: the search parameters of `FH7.22`. Next:
+      `CapabilityStatement` and the SMART configuration (`/fhir/metadata`).
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
