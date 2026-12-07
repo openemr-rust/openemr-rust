@@ -17,6 +17,7 @@ use serde_json::json;
 use crate::api::{self, Caller, failure, server_error};
 use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
+use crate::fhir_patient;
 use crate::oauth::{Keys, SITE};
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
@@ -419,7 +420,7 @@ fn not_implemented() -> Response {
 
 /// The answer to an accepted caller, and the resource the audit event names.
 async fn answer(ctx: &AppContext, caller: &Caller, method: &str, path: &str) -> (String, Response) {
-    let Some((index, _)) = resolve(method, path) else {
+    let Some((index, params)) = resolve(method, path) else {
         let missing = failure(StatusCode::NOT_FOUND, "Route not found", 0);
         return (String::new(), missing);
     };
@@ -443,6 +444,10 @@ async fn answer(ctx: &AppContext, caller: &Caller, method: &str, path: &str) -> 
     };
     if let Err(refused) = api::allowed(&mut conn, &caller.username, acl).await {
         return (resource, refused);
+    }
+    if (method, pattern) == ("GET", "/fhir/Patient/:uuid") {
+        let answer = fhir_patient::one(&mut conn, params[0]).await;
+        return (resource, answer.unwrap_or_else(|_| server_error()));
     }
     let answer = NOT_SUPPORTED
         .iter()

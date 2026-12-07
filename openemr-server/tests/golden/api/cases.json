@@ -7630,5 +7630,131 @@
     "json": {
       "resourceType": "Group"
     }
+  },
+  {
+    "name": "api-fhir-patient-9801",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/address/2/period/start",
+      "/address/4/period/start",
+      "/address/6/period/start"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-9802",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/address/0/period/start"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-9803",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/address/0/period/start"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-patient-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-patient-fill",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "json": {
+      "title": "Dr.",
+      "fname": "Frances",
+      "mname": "M",
+      "lname": "Zzfhir",
+      "suffix": "III",
+      "DOB": "1950-12-31",
+      "sex": "Female",
+      "ss": "999-88-7777",
+      "phone_home": "555-0801",
+      "phone_biz": "555-0802",
+      "phone_cell": "555-0803",
+      "email": "frances@example.org",
+      "email_direct": "frances@direct.example.org",
+      "race": "white",
+      "ethnicity": "not_hisp_or_latin",
+      "language": "Spanish",
+      "gender_identity": "446141000124107",
+      "sex_identified": "Female",
+      "tribal_affiliations": "cherokee_nation",
+      "interpreter_needed": "yes",
+      "deceased_date": "2025-05-05 10:00:00"
+    },
+    "varies": [
+      "/data/date",
+      "/data/last_updated",
+      "/data/addresses/0/period_start",
+      "/data/regdate",
+      "/data/updated_by"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/address/0/period/start"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-blur",
+    "method": "PUT",
+    "path": "/apis/default/api/patient/00000000-0000-4000-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "fname": "Synthetic",
+      "lname": "Zz<unknown>&",
+      "sex": "Other",
+      "race": "decline_to_specify",
+      "ethnicity": "decline_to_specify",
+      "language": "nosuch",
+      "gender_identity": "asked-declined",
+      "sex_identified": "nosuch",
+      "tribal_affiliations": "nosuch",
+      "interpreter_needed": "nosuch"
+    },
+    "varies": [
+      "/data/date",
+      "/data/last_updated",
+      "/data/addresses/0/period_start",
+      "/data/regdate",
+      "/data/updated_by"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-unknown-values",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/address/0/period/start",
+      "/text/div"
+    ]
   }
 ]

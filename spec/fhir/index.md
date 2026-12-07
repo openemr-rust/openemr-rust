@@ -3,8 +3,8 @@
 OpenEMR 8.6.0's FHIR R4 API, from
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
 controllers it names. Built so far: the checks every request passes,
-and the writes OpenEMR does not implement; no resource is read or written
-yet (`FH7.11`).
+the writes OpenEMR does not implement, and the read of one patient
+(`FH7.12`); every other resource answers `501` (`FH7.11`).
 
 Requirement ids are `FH7.n` (`W0`).
 
@@ -65,6 +65,45 @@ standard API's error bodies (`AP6.5`), not `OperationOutcome`s, and carry
   request is audited as `AU5.16`–`AU5.19` audit the standard API's.
   **Not yet:** a client limited to an address book entry (`AP6.15`) may call
   nothing here, where OpenEMR lets it read its Tasks and referrals.
+
+## Patient
+
+From `FhirPatientRestController::getOne`, `FhirPatientService::parseOpenEMRRecord`
+and `UtilsService`. The patient read is the standard API's record
+(`AP6.45`), so what that derives holds here too: a suffix found inside the
+surname when the column is empty, and contact addresses repeated once for
+each history row.
+
+- **FH7.12** `GET /fhir/Patient/:uuid` answers `200` with the `Patient`
+  resource. No patient with that uuid is `404` with the body `[]`; an id
+  that is not a uuid is `400` `{"validationErrors": {"_id": "The search field
+  argument was invalid, improperly formatted, or could not be parsed.  Inner
+  message: UUID columns must be a valid UUID string"}}`.
+- **FH7.13** The resource holds: `id`; `meta` with `versionId` "1",
+  `lastUpdated` from `last_updated`, and the three US Core patient profiles;
+  `active`; a generated narrative of first and last name; the `official`
+  name and an `old` one for each previous name (without its prefix, which
+  OpenEMR looks for under a name no record has); each address that has a
+  line, city, district, state, postal code or country, `old` once it has
+  ended; phones and emails; `birthDate`; `gender`; `deceasedDateTime` or
+  `deceasedBoolean` false; the social security and patient numbers as
+  identifiers; the language, or data-absent `unknown`; and the provider with
+  an NPI as `generalPractitioner`. A member with no value is left out.
+- **FH7.14** The US Core extensions come from OpenEMR's lists: birth sex,
+  race, sex and interpreter needed always; ethnicity, gender identity and
+  tribal affiliation only when the patient has a value. A value its list does
+  not know is the unknown code of that extension; a declined race is
+  `ASKU`.
+- **FH7.15** Times are the stored local time with the database session's
+  offset written after it, as OpenEMR appends its own; addresses' carry
+  milliseconds. Titles are not translated. **Differs from OpenEMR**, which
+  translates race and language names into the session's language, English for
+  an API request unless the site sets otherwise.
+- **FH7.16** The narrative escapes `&`, `<` and `>` in the names. **Differs from
+  OpenEMR**, which puts them into the XHTML as they are, so that a name can
+  write markup into the document a viewer shows (the golden case
+  `api-fhir-patient-unknown-values` leaves `text.div` out of the comparison
+  for this).
 
 ## Route table
 
@@ -219,5 +258,6 @@ review; and the Task writes' `If-Match`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.12–FH7.16 | golden cases `api-fhir-patient-*` (recorded from OpenEMR); `fhir_patient::tests` |
 | FH7.4, FH7.7–FH7.10 | golden cases `api-fhir-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_requests_pass_the_same_gate`; `fhir::tests` |
 | FH7.3, FH7.5 | none yet: read from the route file and `FhirGenericRestController`, not built or compared with a running OpenEMR |

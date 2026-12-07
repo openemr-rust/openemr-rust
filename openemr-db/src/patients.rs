@@ -558,6 +558,21 @@ pub async fn update(
     Ok(())
 }
 
+/// The session's offset from UTC, `+hh:mm`, and this moment a year ago, for
+/// times written as OpenEMR writes them (`fhir:FH7.15`).
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn offset(conn: &mut PgConnection) -> Result<(String, String), Error> {
+    Ok(sqlx::query_as(
+        "SELECT to_char(now(), 'TZH:TZM'), \
+                to_char(LOCALTIMESTAMP - interval '1 year', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS')",
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
 /// PHP's reading of an active flag (`PatientActiveStatus::toBool`).
 #[must_use]
 pub fn to_bool(value: &Value) -> bool {
