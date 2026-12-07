@@ -9,13 +9,16 @@ use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use openemr_auth::login::Mode;
+use openemr_auth::u2f::Assertion;
 use openemr_db::login::{attempt, global, php_bool, settings};
 use openemr_db::mfa;
 use openemr_db::site_keys::SiteKeys;
 use serde::{Deserialize, Serialize};
 
-use crate::auth::{Peer, client_of};
+use crate::auth::{Peer, U2fRequest, client_of, u2f_request};
 use crate::authorize::Held;
 use crate::oauth::{HELD_KEY, served};
 
@@ -89,6 +92,8 @@ pub async fn form(
 struct Shown {
     client_name: String,
     step: &'static str,
+    totp: bool,
+    u2f: Option<U2fRequest>,
     csrf_token: String,
     ask_email: bool,
     patients: bool,
@@ -121,14 +126,19 @@ pub async fn state(
     let patients = !matches!(portal.as_str(), "" | "0") || !matches!(fhir.as_str(), "" | "0");
     let message = session.get::<String>(MESSAGE_KEY);
     session.remove(MESSAGE_KEY);
-    let step = if session.get::<Pending>(PENDING_KEY).is_some() {
+    let pending = session.get::<Pending>(PENDING_KEY);
+    let step = if pending.is_some() {
         "code"
     } else {
         "password"
     };
+    let totp = pending.as_ref().is_some_and(|p| p.totp);
+    let u2f = pending.and_then(|p| p.u2f);
     let shown = Shown {
         client_name: held.client_name,
         step,
+        totp,
+        u2f,
         csrf_token: axa_web_session::csrf_token(&session),
         ask_email,
         patients,
@@ -233,21 +243,41 @@ pub async fn submit(
         persist_login: fields.contains_key("persist_login"),
     };
     if !methods.is_empty() {
-        if !methods.iter().any(|m| m == "TOTP") {
-            // Not yet: a security key on this page (AC4.103).
-            return Ok(show(&session, Some(FAILED)));
-        }
-        session.set(
-            PENDING_KEY,
-            Pending {
-                bound,
-                password: account.password,
-                held_at: unix_now(),
-            },
-        );
-        return Ok(show(&session, None));
+        return second_factor(&ctx, &session, &headers, &methods, bound, account.password).await;
     }
     Ok(bind(&session, &held, bound, &settings_here.base()))
+}
+
+/// Hold the login for its second factor, offering what the user has
+/// (`AC4.103`).
+async fn second_factor(
+    ctx: &AppContext,
+    session: &Session<SessionPgPool>,
+    headers: &HeaderMap,
+    methods: &[String],
+    bound: Bound,
+    password: String,
+) -> Result<Response> {
+    let totp = methods.iter().any(|m| m == "TOTP");
+    let u2f = if methods.iter().any(|m| m == "U2F") {
+        Some(u2f_request(ctx, headers, bound.user_id).await?)
+    } else {
+        None
+    };
+    if !totp && u2f.is_none() {
+        return Ok(show(session, Some(FAILED)));
+    }
+    session.set(
+        PENDING_KEY,
+        Pending {
+            bound,
+            password,
+            held_at: unix_now(),
+            totp,
+            u2f,
+        },
+    );
+    Ok(show(session, None))
 }
 
 /// Bind the request to `bound` and go on (`AC4.104`, `AC4.106`).
@@ -276,6 +306,10 @@ struct Pending {
     /// The password hash when the password passed, to notice a change.
     password: String,
     held_at: u64,
+    /// Whether the user has an authenticator app.
+    totp: bool,
+    /// The security key request given out, when the user has keys.
+    u2f: Option<U2fRequest>,
 }
 
 fn unix_now() -> u64 {
@@ -350,17 +384,22 @@ async fn check_code(
     let mut tx = ctx.db.begin().await?;
     let limits = settings(&mut tx).await?.limits;
     let bound = &pending.bound;
-    let passed = kind == "TOTP"
-        && mfa::check_totp(
-            &mut tx,
-            keys,
-            bound.user_id,
-            token,
-            client,
-            &limits,
-            unix_now(),
-        )
-        .await?;
+    let passed = match kind {
+        "TOTP" => {
+            mfa::check_totp(
+                &mut tx,
+                keys,
+                bound.user_id,
+                token,
+                client,
+                &limits,
+                unix_now(),
+            )
+            .await?
+        }
+        "U2F" => check_key(&mut tx, pending, token, client, &limits).await?,
+        _ => false,
+    };
     if !passed {
         let shown = match kind {
             "TOTP" | "U2F" => kind,
@@ -389,4 +428,33 @@ async fn check_code(
     } else {
         Checked::Stale
     })
+}
+
+/// Whether the security key's answer `token` is accepted (`AC4.67`); a
+/// refusal, a malformed answer included, counts against the MFA limits.
+async fn check_key(
+    conn: &mut sqlx::PgConnection,
+    pending: &Pending,
+    token: &str,
+    client: &openemr_db::login::Client,
+    limits: &openemr_auth::login::Limits,
+) -> std::result::Result<bool, Box<dyn std::error::Error + Send + Sync>> {
+    let bound = &pending.bound;
+    let (Some(request), Ok(assertion)) = (&pending.u2f, serde_json::from_str::<Assertion>(token))
+    else {
+        mfa::record_failure(conn, Some(&bound.username), &client.remote_addr, limits).await?;
+        return Ok(false);
+    };
+    let challenge = URL_SAFE_NO_PAD.decode(&request.challenge)?;
+    let checked = mfa::check_u2f(
+        conn,
+        bound.user_id,
+        &request.app_id,
+        &challenge,
+        &assertion,
+        client,
+        limits,
+    )
+    .await?;
+    Ok(checked.is_ok())
 }

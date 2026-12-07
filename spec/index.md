@@ -279,6 +279,7 @@ Requirement prefix for this document: `W0`.
 | 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
 | 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |
 | 2026-12-07 | `AP6.21` amended; `AP6.113`–`AP6.118` written: patient messages and transactions. |
+| 2026-12-07 | `AC4.103` and `AC4.183` amended: security keys on the OAuth 2 sign-in page. |
 | 2026-12-07 | `W0.42`, `AC4.74`, `AC4.170`–`AC4.173`, and `AU5.23` amended; `AC4.186` written: patient selection moves to the front end, and the back end renders no page. |
 | 2026-12-07 | `W0.42`, `AC4.107`–`AC4.109`, and `AU5.23` amended; `AC4.185` written: the consent page moves to the front end. |
 | 2026-12-07 | `W0.42`, `AC4.98`, `AC4.100`, `AC4.103`, `AC4.106`, `AC4.107`, `AC4.173`, and `AU5.23` amended; `AC4.183`, `AC4.184`, `OS1.11` written: the OAuth 2 sign-in page moves to the front end, and a browser can finish the code flow. |

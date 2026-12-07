@@ -4,6 +4,8 @@ import { loadConsent, loadPatients, loadSignIn, post, type SignIn } from "./oaut
 const signIn: SignIn = {
   client_name: "An app",
   step: "password",
+  totp: false,
+  u2f: null,
   csrf_token: "t",
   ask_email: false,
   patients: false,

@@ -1,7 +1,13 @@
+import type { U2fRequest } from "./auth.ts";
+
 /** What the OAuth 2 sign-in page shows (AC4.183). */
 export type SignIn = {
   client_name: string;
   step: "password" | "code";
+  /** In the code step: whether to ask for an authenticator code. */
+  totp: boolean;
+  /** In the code step: what to ask a security key, if the user has one. */
+  u2f: U2fRequest | null;
   csrf_token: string;
   ask_email: boolean;
   patients: boolean;

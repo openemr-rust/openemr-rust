@@ -467,7 +467,12 @@ fn app_id(headers: &HeaderMap) -> String {
     format!("https://{host}")
 }
 
-async fn u2f_request(ctx: &AppContext, headers: &HeaderMap, user_id: i64) -> Result<U2fRequest> {
+/// The security key request for `user_id` (`AC4.67`).
+pub(crate) async fn u2f_request(
+    ctx: &AppContext,
+    headers: &HeaderMap,
+    user_id: i64,
+) -> Result<U2fRequest> {
     let mut conn = ctx.db.acquire().await?;
     let key_handles = mfa::u2f_key_handles(&mut conn, user_id)
         .await

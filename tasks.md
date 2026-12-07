@@ -173,7 +173,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       test of the whole code flow, which found that no sign-in could finish
       in a browser: `AC4.106`, `AC4.107`). Consent done 2026-12-07
       (`AC4.185`, `/oauth/authorize`). Patient selection done 2026-12-07
-      (`AC4.186`, `/oauth/patient`): the back end renders no page.
+      (`AC4.186`, `/oauth/patient`): the back end renders no page. Security
+      keys on the sign-in page (`AC4.103`), 2026-12-07.
 - [ ] **Decide the name and trademark position** (S, maintainer). Record it
       in `TRADEMARKS.md`. The crate name `openemr` is held on crates.io by a
       placeholder, `openemr` 0.0.1 (`openemr/`), published 2026-12-06 at the

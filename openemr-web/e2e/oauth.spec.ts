@@ -137,3 +137,25 @@ test("with no signed-in request, the patient page says so", async ({ page }) => 
   await expect(page.getByRole("alert")).toContainText("No application is waiting");
   expect(await violations(page)).toEqual([]);
 });
+
+// The service's app id is always https (AC4.67), so no key can pass over the
+// test's http; this shows the page asks the key and posts what it says.
+test("a user with a security key is asked for it, and its answer is checked", async ({ page, request }) => {
+  psql(`INSERT INTO login_mfa_registrations (user_id, name, method, var1)
+    VALUES (9701, 'e2e key', 'U2F', '{"keyHandle":"ZTJlIGtleQ","publicKey":"AAAA","certificate":"","counter":0}');`);
+  await page.addInitScript(() => {
+    const bytes = () => new TextEncoder().encode("synthetic").buffer;
+    navigator.credentials.get = async () =>
+      ({
+        rawId: new TextEncoder().encode("e2e key").buffer,
+        response: { clientDataJSON: bytes(), authenticatorData: bytes(), signature: bytes() },
+      }) as unknown as Credential;
+  });
+  await askAndSignIn(page, request, false);
+  await expect(page.getByRole("button", { name: "Use security key" })).toBeVisible();
+  await expect(page.getByLabel("Code")).toHaveCount(0);
+  expect(await violations(page), "security key").toEqual([]);
+  await page.getByRole("button", { name: "Use security key" }).click();
+  await expect(page.getByRole("alert")).toContainText("Invalid code");
+  psql("DELETE FROM login_mfa_registrations WHERE user_id = 9701;");
+});

@@ -285,7 +285,8 @@ shown passes through `xl()` (`TR13`).
   the server rendered the page itself before (`W0.42`).
 - **AC4.183** `GET login/state` tells the sign-in page what to show, as
   JSON, `Cache-Control: no-store`: `client_name`; `step`, `password` or
-  `code` (`AC4.103`); `csrf_token`; `ask_email` and `patients`, whether to
+  `code` (`AC4.103`); in the `code` step, `totp`, whether to ask for a code,
+  and `u2f`, the security key request or `null`; `csrf_token`; `ask_email` and `patients`, whether to
   ask for an email and to offer a patient sign-in (`AC4.100`); and
   `message`, the English constant of the last refusal or `null`. A message
   is given once. With no request held it is a `404` problem document.
@@ -319,9 +320,13 @@ shown passes through `xl()` (`TR13`).
   held in the session for at most 300 seconds (`AC4.58`'s challenge
   time), and on a correct code the account must still be active with the
   same password hash, else the login form shows the message of `AC4.102`.
-  **Not yet:** a security key on this page, so a user whose only second
-  factor is a key gets the error message above; one with both is asked for
-  the TOTP code.
+  A user with security keys is also, or only, offered them (`AC4.67`'s
+  request, in `AC4.183`'s `u2f`): the page posts `mfa_type` `U2F` with
+  `mfa_token` the JSON of the key's answer (`key_handle`,
+  `client_data_json`, `authenticator_data`, `signature`), checked as
+  `AC4.67` checks it; a refusal, a malformed answer included, is the wrong
+  code of this requirement, of type `U2F`. Amended 2026-12-07: keys were not
+  offered here before.
 - **AC4.104** The request is bound to the user only once the password and
   any second factor have both passed; an intermediate step (the code form,
   a wrong code, an error) leaves no identity on it. The password is then
