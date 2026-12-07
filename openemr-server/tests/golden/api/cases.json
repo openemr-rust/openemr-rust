@@ -7575,5 +7575,60 @@
       "/*/date",
       "/*/modifydate"
     ]
+  },
+  {
+    "name": "api-fhir-without-token",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient"
+  },
+  {
+    "name": "api-fhir-public-without-token-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Nope"
+  },
+  {
+    "name": "api-fhir-no-scope",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-no-scope-write",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    }
+  },
+  {
+    "name": "api-fhir-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-bad-segment",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient/a.b",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-group-post",
+    "method": "POST",
+    "path": "/apis/default/fhir/Group",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Group"
+    }
+  },
+  {
+    "name": "api-fhir-group-put",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Group/00000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Group"
+    }
   }
 ]

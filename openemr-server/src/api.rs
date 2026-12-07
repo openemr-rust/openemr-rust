@@ -308,7 +308,7 @@ pub const ROUTES: [(&str, &str, &str); 100] = [
 /// league's `access_denied` message (`AP6.12`).
 pub const DENIED: &str = "The resource owner or authorization server denied the request.";
 
-const SITE_ERROR: &str = "OpenEMR Error: api site error, so forced exit.  Please ensure that the site is set up correctly in the OpenEMR configuration.";
+pub(crate) const SITE_ERROR: &str = "OpenEMR Error: api site error, so forced exit.  Please ensure that the site is set up correctly in the OpenEMR configuration.";
 const NO_ATTRIBUTES: &str = "OpenEMR Error: userid or tokenid not available, so forced exit. Please ensure that the access token is valid and contains the necessary attributes.";
 const ADDRESS_BOOK: &str = "This client is limited to its own Tasks and referrals.";
 const NOT_TRUSTED: &str = "Refresh Token revoked or logged out";
@@ -319,7 +319,7 @@ const NO_PERMISSION: &str =
 const LEEWAY: f64 = 60.0;
 
 /// The largest document upload: OpenEMR's image takes 30 MiB (`AP6.95`).
-const BODY_LIMIT: usize = 30 << 20;
+pub(crate) const BODY_LIMIT: usize = 30 << 20;
 
 /// The API's routes.
 #[must_use]
@@ -451,7 +451,6 @@ async fn accept(
     path: &str,
     ip: &str,
 ) -> Result<Caller, Response> {
-    let signing = keys.get(ctx).await.map_err(|_| server_error())?;
     let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
     let rest_api = global(&mut conn, "rest_api", "0")
         .await
@@ -459,6 +458,20 @@ async fn accept(
     if !php_bool(&rest_api) {
         return Err(failure(StatusCode::NOT_FOUND, "Route not found", 0));
     }
+    drop(conn);
+    bearer(ctx, keys, headers, path, ip).await
+}
+
+/// The caller of a request to `path`, when its bearer token passes.
+pub(crate) async fn bearer(
+    ctx: &AppContext,
+    keys: &Keys,
+    headers: &axum::http::HeaderMap,
+    path: &str,
+    ip: &str,
+) -> Result<Caller, Response> {
+    let signing = keys.get(ctx).await.map_err(|_| server_error())?;
+    let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
     let request = Bearer {
         header: headers
             .get(header::AUTHORIZATION)
@@ -528,6 +541,17 @@ async fn route(
     if !Groups::new(caller.scopes.iter().map(String::as_str)).contains(&needed) {
         return Err(unauthorized());
     }
+    allowed(conn, &caller.username, acl).await?;
+    answer(conn, call, pattern, &params).await
+}
+
+/// Each ACL check of `acl`, joined by `;`, for `username` (`AP6.27`).
+pub(crate) async fn allowed(
+    conn: &mut PgConnection,
+    username: &str,
+    acl: &str,
+) -> Result<(), Response> {
+    let db = |_| server_error();
     for check in acl.split(';').filter(|c| !c.is_empty()) {
         let mut parts = check.splitn(3, '/');
         let (section, value) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
@@ -539,7 +563,7 @@ async fn route(
         } else {
             Wanted::OneOf(&values)
         };
-        if !openemr_db::access::check(conn, &caller.username, section, value, wanted)
+        if !openemr_db::access::check(conn, username, section, value, wanted)
             .await
             .map_err(db)?
         {
@@ -550,7 +574,7 @@ async fn route(
             ));
         }
     }
-    answer(conn, call, pattern, &params).await
+    Ok(())
 }
 
 /// The answer of the route `pattern` with path parameters `params`, once
@@ -1190,17 +1214,32 @@ struct Call<'a> {
 
 /// The token's user and scopes, once the bearer check passes.
 #[derive(Debug, Clone)]
-struct Caller {
+pub(crate) struct Caller {
     /// `users.id`.
     user_id: i64,
+    /// `users`, `system`, or `patient`.
+    pub(crate) role: &'static str,
     /// The staff user's username, for the ACL.
-    username: String,
+    pub(crate) username: String,
     /// The user's group.
     group: String,
     /// The token's client.
     client_id: String,
     /// The token's scopes.
-    scopes: Vec<String>,
+    pub(crate) scopes: Vec<String>,
+}
+
+impl Caller {
+    /// The caller as the audit event of a request for `resource` names them.
+    pub(crate) fn who(&self, resource: String) -> Who {
+        Who {
+            user_id: self.user_id,
+            username: self.username.clone(),
+            group: self.group.clone(),
+            client_id: self.client_id.clone(),
+            resource,
+        }
+    }
 }
 
 /// A request as the bearer check reads it.
@@ -1380,6 +1419,7 @@ async fn authorize(
     let group = api_access::group(conn, &username).await.map_err(db)?;
     Ok(Caller {
         user_id,
+        role: account.role(),
         username,
         group: group.unwrap_or_default(),
         client_id,

@@ -32,6 +32,7 @@ pub mod assertion;
 pub mod audit;
 pub mod auth;
 pub mod authorize;
+pub mod fhir;
 pub mod jwks_fetch;
 pub mod launch;
 pub mod mail;
@@ -105,7 +106,8 @@ pub fn router(
     });
     let mut app_routes = AppRoutes::with_default_routes()
         .add_route(oauth::routes())
-        .add_route(api::routes());
+        .add_route(api::routes())
+        .add_route(fhir::routes());
     if sessions.is_some() {
         app_routes = app_routes.add_route(auth::routes());
         app_routes = app_routes.add_route(audit::routes());

@@ -1,0 +1,572 @@
+//! The FHIR API's gate (`fhir:FH7.6`–`FH7.11`): the checks every request
+//! passes, as OpenEMR's dispatcher makes them, and the writes it does not
+//! implement. No resource is read or written yet.
+
+use axa::AppContext;
+use axa::middleware::body_limit;
+use axa::routes::Routes;
+use axum::Json;
+use axum::extract::{Extension, Path, State};
+use axum::http::{StatusCode, header};
+use axum::response::{IntoResponse as _, Response};
+use axum::routing::any;
+use openemr_core::scope::{Groups, Scope};
+use openemr_db::login::{global, php_bool};
+use serde_json::json;
+
+use crate::api::{self, Caller, failure, server_error};
+use crate::api_log::{self, Asked, Who};
+use crate::auth::{Peer, client_of};
+use crate::oauth::{Keys, SITE};
+
+/// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
+/// joined by `;`.
+const ROUTES: [(&str, &str, &str); 136] = [
+    ("GET", "/fhir/AllergyIntolerance", "patients/med"),
+    ("GET", "/fhir/AllergyIntolerance/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/AllergyIntolerance",
+        "patients/med/write,addonly;patients/med",
+    ),
+    (
+        "PUT",
+        "/fhir/AllergyIntolerance/:uuid",
+        "patients/med/write;patients/med",
+    ),
+    (
+        "POST",
+        "/fhir/Appointment",
+        "patients/appt/write,addonly;patients/appt",
+    ),
+    ("GET", "/fhir/Appointment", "patients/appt"),
+    ("GET", "/fhir/Appointment/:uuid", "patients/appt"),
+    ("GET", "/fhir/CarePlan", "patients/med"),
+    ("GET", "/fhir/CarePlan/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/CarePlan",
+        "patients/med/write,addonly;patients/med",
+    ),
+    (
+        "PUT",
+        "/fhir/CarePlan/:uuid",
+        "patients/med/write;patients/med",
+    ),
+    ("GET", "/fhir/CareTeam", "patients/med"),
+    ("GET", "/fhir/CareTeam/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/CareTeam",
+        "patients/demo/write,addonly;patients/demo",
+    ),
+    (
+        "PUT",
+        "/fhir/CareTeam/:uuid",
+        "patients/demo/write;patients/demo",
+    ),
+    ("GET", "/fhir/Condition", "patients/med"),
+    ("GET", "/fhir/Condition/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/Condition",
+        "patients/med/write,addonly;patients/med",
+    ),
+    (
+        "PUT",
+        "/fhir/Condition/:uuid",
+        "patients/med/write;patients/med",
+    ),
+    ("GET", "/fhir/Coverage", "admin/super"),
+    ("GET", "/fhir/Coverage/:uuid", "admin/super"),
+    ("POST", "/fhir/Coverage", "admin/super"),
+    ("PUT", "/fhir/Coverage/:uuid", "admin/super"),
+    ("GET", "/fhir/Device", "admin/super"),
+    ("GET", "/fhir/Device/:uuid", "admin/super"),
+    ("POST", "/fhir/Device", "admin/super"),
+    ("PUT", "/fhir/Device/:uuid", "admin/super"),
+    ("GET", "/fhir/DiagnosticReport", "patients/med"),
+    ("GET", "/fhir/DiagnosticReport/:uuid", "patients/med"),
+    ("GET", "/fhir/DocumentReference", "admin/super"),
+    ("POST", "/fhir/DocumentReference/$docref", "admin/super"),
+    ("GET", "/fhir/DocumentReference/:uuid", "admin/super"),
+    ("GET", "/fhir/Binary/:id", "admin/users"),
+    ("GET", "/fhir/Encounter", "encounters/auth_a"),
+    ("GET", "/fhir/Encounter/:uuid", "admin/super"),
+    (
+        "POST",
+        "/fhir/Encounter",
+        "encounters/auth_a/write,addonly;encounters/auth_a",
+    ),
+    (
+        "PUT",
+        "/fhir/Encounter/:uuid",
+        "encounters/auth_a/write;encounters/auth_a",
+    ),
+    ("GET", "/fhir/Goal", "admin/super"),
+    ("GET", "/fhir/Goal/:uuid", "admin/super"),
+    ("POST", "/fhir/Goal", "admin/super"),
+    ("PUT", "/fhir/Goal/:uuid", "admin/super"),
+    ("GET", "/fhir/Group", "admin/users"),
+    ("GET", "/fhir/Group/:uuid", "admin/users"),
+    ("GET", "/fhir/Group/:id/$export", "admin/users"),
+    ("POST", "/fhir/Group", ""),
+    ("PUT", "/fhir/Group/:uuid", ""),
+    ("GET", "/fhir/Immunization", "patients/med"),
+    ("GET", "/fhir/Immunization/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/Immunization",
+        "patients/med/write,addonly;patients/med",
+    ),
+    (
+        "PUT",
+        "/fhir/Immunization/:uuid",
+        "patients/med/write;patients/med",
+    ),
+    ("GET", "/fhir/Location", ""),
+    ("GET", "/fhir/Location/:uuid", ""),
+    ("POST", "/fhir/Location", ""),
+    ("PUT", "/fhir/Location/:uuid", ""),
+    ("GET", "/fhir/Media", "patients/demo"),
+    ("GET", "/fhir/Media/:uuid", "patients/demo"),
+    ("GET", "/fhir/Medication", "patients/med"),
+    ("GET", "/fhir/Medication/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/Medication",
+        "admin/drugs/write,addonly;admin/drugs",
+    ),
+    (
+        "PUT",
+        "/fhir/Medication/:uuid",
+        "admin/drugs/write;admin/drugs",
+    ),
+    ("GET", "/fhir/MedicationDispense", "patients/med"),
+    ("GET", "/fhir/MedicationDispense/:uuid", "patients/med"),
+    ("GET", "/fhir/MedicationRequest", "patients/med"),
+    ("GET", "/fhir/MedicationRequest/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/MedicationRequest",
+        "patients/rx/write,addonly;patients/rx",
+    ),
+    (
+        "PUT",
+        "/fhir/MedicationRequest/:uuid",
+        "patients/rx/write;patients/rx",
+    ),
+    ("GET", "/fhir/Observation", "patients/med"),
+    ("GET", "/fhir/Observation/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/Observation",
+        "encounters/notes/write,addonly;encounters/notes",
+    ),
+    (
+        "PUT",
+        "/fhir/Observation/:uuid",
+        "encounters/notes/write;encounters/notes",
+    ),
+    ("GET", "/fhir/Organization", "admin/users"),
+    ("GET", "/fhir/Organization/:uuid", "admin/users"),
+    ("GET", "/fhir/Specimen", "admin/super"),
+    ("GET", "/fhir/Specimen/:uuid", "admin/super"),
+    ("POST", "/fhir/Organization", "admin/super"),
+    ("PUT", "/fhir/Organization/:uuid", "admin/super"),
+    ("POST", "/fhir/Patient", "patients/demo/write,addonly"),
+    ("PUT", "/fhir/Patient/:uuid", "patients/demo/write"),
+    ("GET", "/fhir/Patient", "patients/demo"),
+    ("GET", "/fhir/Patient/$export", "admin/users"),
+    ("GET", "/fhir/Patient/:uuid", "patients/demo"),
+    ("GET", "/fhir/Person", "admin/users"),
+    ("GET", "/fhir/Person/:uuid", "admin/users"),
+    (
+        "POST",
+        "/fhir/Person",
+        "admin/users/write,addonly;admin/users",
+    ),
+    ("PUT", "/fhir/Person/:uuid", "admin/users/write;admin/users"),
+    ("GET", "/fhir/Practitioner", "admin/users"),
+    ("GET", "/fhir/Practitioner/:uuid", "admin/users"),
+    ("POST", "/fhir/Practitioner", "admin/users/write,addonly"),
+    ("PUT", "/fhir/Practitioner/:uuid", "admin/users/write"),
+    ("GET", "/fhir/PractitionerRole", "admin/users"),
+    ("GET", "/fhir/PractitionerRole/:uuid", "admin/users"),
+    (
+        "POST",
+        "/fhir/PractitionerRole",
+        "admin/users/write,addonly;admin/users",
+    ),
+    (
+        "PUT",
+        "/fhir/PractitionerRole/:uuid",
+        "admin/users/write;admin/users",
+    ),
+    ("GET", "/fhir/Procedure", "patients/med"),
+    ("GET", "/fhir/RelatedPerson", "patients/demo"),
+    ("GET", "/fhir/RelatedPerson/:uuid", "patients/demo"),
+    (
+        "POST",
+        "/fhir/RelatedPerson",
+        "patients/demo/write,addonly;patients/demo",
+    ),
+    (
+        "PUT",
+        "/fhir/RelatedPerson/:uuid",
+        "patients/demo/write;patients/demo",
+    ),
+    ("GET", "/fhir/ServiceRequest", "patients/med"),
+    ("GET", "/fhir/ServiceRequest/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/ServiceRequest",
+        "patients/med/write,addonly;patients/med",
+    ),
+    (
+        "PUT",
+        "/fhir/ServiceRequest/:uuid",
+        "patients/med/write;patients/med",
+    ),
+    ("GET", "/fhir/Task", "patients/med"),
+    ("GET", "/fhir/Task/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/Task",
+        "patients/med/write,addonly;patients/med",
+    ),
+    ("PUT", "/fhir/Task/:uuid", "patients/med/write;patients/med"),
+    ("GET", "/fhir/Procedure/:uuid", "patients/med"),
+    ("GET", "/fhir/Provenance/:uuid", "admin/super"),
+    ("POST", "/fhir/DiagnosticReport", ""),
+    ("PUT", "/fhir/DiagnosticReport/:uuid", ""),
+    ("POST", "/fhir/DocumentReference", ""),
+    ("PUT", "/fhir/DocumentReference/:uuid", ""),
+    ("POST", "/fhir/MedicationDispense", ""),
+    ("PUT", "/fhir/MedicationDispense/:uuid", ""),
+    ("POST", "/fhir/Procedure", ""),
+    ("PUT", "/fhir/Procedure/:uuid", ""),
+    ("POST", "/fhir/Provenance", ""),
+    ("PUT", "/fhir/Provenance/:uuid", ""),
+    ("GET", "/fhir/Provenance", "admin/super"),
+    ("GET", "/fhir/Questionnaire", ""),
+    ("GET", "/fhir/Questionnaire/:uuid", ""),
+    ("POST", "/fhir/Questionnaire", "admin/super"),
+    ("PUT", "/fhir/Questionnaire/:uuid", "admin/super"),
+    ("GET", "/fhir/QuestionnaireResponse", "patients/med"),
+    ("GET", "/fhir/QuestionnaireResponse/:uuid", "patients/med"),
+    (
+        "POST",
+        "/fhir/QuestionnaireResponse",
+        "patients/med/write,addonly;patients/med",
+    ),
+    (
+        "PUT",
+        "/fhir/QuestionnaireResponse/:uuid",
+        "patients/med/write;patients/med",
+    ),
+    ("GET", "/fhir/ValueSet", "admin/super"),
+    ("GET", "/fhir/ValueSet/:uuid", "admin/super"),
+    ("GET", "/fhir/metadata", ""),
+    ("GET", "/fhir/.well-known/smart-configuration", ""),
+    ("GET", "/fhir/OperationDefinition", ""),
+    ("GET", "/fhir/OperationDefinition/:operation", ""),
+    ("GET", "/fhir/$export", "admin/users"),
+    ("GET", "/fhir/$bulkdata-status", "admin/users"),
+    ("DELETE", "/fhir/$bulkdata-status", "admin/users/write"),
+];
+
+/// The writes OpenEMR does not implement (`FH7.4`): the route's number in
+/// the table, and its reason.
+const NOT_SUPPORTED: [(usize, &str); 14] = [
+    (
+        45,
+        "FHIR Group is a computed aggregation in OpenEMR (e.g. patients-by-provider); it has no persistent storage and cannot be written directly.",
+    ),
+    (
+        46,
+        "FHIR Group is a computed aggregation in OpenEMR (e.g. patients-by-provider); it has no persistent storage and cannot be written directly.",
+    ),
+    (
+        53,
+        "FHIR Location is a virtual projection over patient_data/users/facility in OpenEMR; writes are not supported. Create the underlying Patient, Practitioner, or Organization instead.",
+    ),
+    (
+        54,
+        "FHIR Location is a virtual projection over patient_data/users/facility in OpenEMR; writes are not supported. Update the underlying Patient, Practitioner, or Organization instead.",
+    ),
+    (
+        109,
+        "FHIR DiagnosticReport writes are not yet supported. The OpenEMR read path federates Laboratory and ClinicalNotes sub-services; writing requires choosing a target sub-service per request (typically via category code) which is being designed in a follow-up PR.",
+    ),
+    (
+        110,
+        "FHIR DiagnosticReport writes are not yet supported. See POST /fhir/DiagnosticReport for the rationale.",
+    ),
+    (
+        111,
+        "FHIR DocumentReference writes are not yet supported. The OpenEMR read path federates three sub-services (clinical notes, patient documents, advance care directives); writing requires routing per sub-service which is being designed in a follow-up PR. The existing $docref operation remains available.",
+    ),
+    (
+        112,
+        "FHIR DocumentReference writes are not yet supported. See POST /fhir/DocumentReference for the rationale.",
+    ),
+    (
+        113,
+        "FHIR MedicationDispense writes are not yet supported. Pharmacy dispensary persistence in OpenEMR varies by deployment (drug_inventory, pharmacy module, external dispensary integrations); writing needs a per-deployment design that is being scoped in a follow-up PR.",
+    ),
+    (
+        114,
+        "FHIR MedicationDispense writes are not yet supported. See POST /fhir/MedicationDispense for the rationale.",
+    ),
+    (
+        115,
+        "FHIR Procedure writes are not yet supported. The OpenEMR read path federates clinical procedures (procedure_order/procedure_order_code) with surgery procedures; writing overlaps with ServiceRequest writes already provided. Use POST /fhir/ServiceRequest with intent=order for procedure orders; standalone Procedure writes are being designed in a follow-up PR.",
+    ),
+    (
+        116,
+        "FHIR Procedure writes are not yet supported. See POST /fhir/Procedure for the rationale.",
+    ),
+    (
+        117,
+        "FHIR Provenance is a derived audit-trail resource; it is synthesized from other domain resources and cannot be written directly.",
+    ),
+    (
+        118,
+        "FHIR Provenance is a derived audit-trail resource; it is synthesized from other domain resources and cannot be written directly.",
+    ),
+];
+
+/// The routes of the FHIR API.
+#[must_use]
+pub fn routes() -> Routes {
+    Routes::new().prefix("/apis").add(
+        "/{site}/fhir/{*rest}",
+        body_limit(any(dispatch), api::BODY_LIMIT),
+    )
+}
+
+/// Whether `path` needs no token (`FH7.7`).
+fn public(path: &str) -> bool {
+    path == "/fhir/metadata"
+        || path == "/fhir/.well-known/smart-configuration"
+        || path
+            .strip_prefix("/fhir/OperationDefinition")
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// The first route matching `method` and `path` (`FH7.9`): its number from 0
+/// and its path parameters.
+fn resolve<'p>(method: &str, path: &'p str) -> Option<(usize, Vec<&'p str>)> {
+    ROUTES
+        .iter()
+        .enumerate()
+        .find_map(|(index, (m, pattern, _))| {
+            if *m != method {
+                return None;
+            }
+            api::matches(pattern, path).map(|params| (index, params))
+        })
+}
+
+/// The scope a route needs in `context`, and its resource (`FH7.10`).
+fn needed(pattern: &str, context: &str, method: &str) -> (String, Option<Scope>) {
+    let mut parts: Vec<&str> = pattern.split('/').collect();
+    let mut operation = None;
+    if parts.last().is_some_and(|p| p.contains('$')) {
+        operation = parts.pop();
+    }
+    let instance = parts.last().is_some_and(|p| p.starts_with(':'));
+    let resource = parts.get(2).copied().unwrap_or("*").to_owned();
+    let permission = operation.unwrap_or(match method {
+        "GET" if instance => "r",
+        "GET" => "s",
+        "POST" => "c",
+        "PUT" | "PATCH" => "u",
+        _ => "d",
+    });
+    let scope = Scope::parse(&format!("{context}/{resource}.{permission}")).ok();
+    (resource, scope)
+}
+
+/// The context of the user's scopes, `patient` for a request in a patient's
+/// context (`FH7.10`).
+fn context(caller: &Caller, resource: &str) -> &'static str {
+    match caller.role {
+        "patient" => "patient",
+        _ if api::patient_only(&caller.scopes, resource) => "patient",
+        "system" => "system",
+        _ => "user",
+    }
+}
+
+/// A write OpenEMR does not implement (`FH7.4`).
+fn not_supported(reason: &str) -> Response {
+    let outcome = json!({
+        "resourceType": "OperationOutcome",
+        "issue": [{
+            "severity": "error",
+            "code": "not-supported",
+            "details": { "text": reason },
+        }],
+    });
+    (StatusCode::METHOD_NOT_ALLOWED, Json(outcome)).into_response()
+}
+
+fn not_implemented() -> Response {
+    failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)
+}
+
+/// The answer to an accepted caller, and the resource the audit event names.
+async fn answer(ctx: &AppContext, caller: &Caller, method: &str, path: &str) -> (String, Response) {
+    let Some((index, _)) = resolve(method, path) else {
+        let missing = failure(StatusCode::NOT_FOUND, "Route not found", 0);
+        return (String::new(), missing);
+    };
+    let (_, pattern, acl) = ROUTES[index];
+    let resource = pattern.split('/').nth(2).unwrap_or_default();
+    let context = context(caller, resource);
+    let (resource, scope) = needed(pattern, context, method);
+    let held = scope.is_some_and(|scope| {
+        Groups::new(caller.scopes.iter().map(String::as_str)).contains(&scope)
+    });
+    if !held {
+        let refused = failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0);
+        return (String::new(), refused);
+    }
+    // Not yet: the restriction to the token's patient (`FH7.11`).
+    if context == "patient" {
+        return (resource, not_implemented());
+    }
+    let Ok(mut conn) = ctx.db.acquire().await else {
+        return (resource, server_error());
+    };
+    if let Err(refused) = api::allowed(&mut conn, &caller.username, acl).await {
+        return (resource, refused);
+    }
+    let answer = NOT_SUPPORTED
+        .iter()
+        .find(|(number, _)| *number == index + 1)
+        .map_or_else(not_implemented, |(_, reason)| not_supported(reason));
+    (resource, answer)
+}
+
+/// Whether the FHIR API is turned on (`FH7.6`).
+async fn enabled(ctx: &AppContext) -> Result<(), Response> {
+    let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
+    let setting = global(&mut conn, "rest_fhir_api", "0")
+        .await
+        .map_err(|_| server_error())?;
+    if php_bool(&setting) {
+        Ok(())
+    } else {
+        Err(failure(StatusCode::NOT_FOUND, "Route not found", 0))
+    }
+}
+
+async fn dispatch(
+    State(ctx): State<AppContext>,
+    Path((site, rest)): Path<(String, String)>,
+    keys: Option<Extension<Keys>>,
+    Peer(peer): Peer,
+    parts: axum::http::request::Parts,
+) -> Response {
+    if site != SITE {
+        return failure(StatusCode::BAD_REQUEST, api::SITE_ERROR, 0);
+    }
+    let path = format!("/fhir/{rest}");
+    let asked = Asked {
+        method: parts.method.clone(),
+        url: parts
+            .uri
+            .path_and_query()
+            .map_or_default(|p| p.as_str().to_owned()),
+        ip: client_of(peer, &parts.headers).display(),
+        content_type: parts
+            .headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned),
+    };
+    let accepted = async {
+        enabled(&ctx).await?;
+        if public(&path) {
+            return Ok(None);
+        }
+        let Some(Extension(keys)) = keys else {
+            return Err(server_error());
+        };
+        let remote = client_of(peer, &parts.headers).remote_addr;
+        let full = format!("/{site}{path}");
+        api::bearer(&ctx, &keys, &parts.headers, &full, &remote)
+            .await
+            .map(Some)
+    };
+    let (who, answered) = match accepted.await {
+        Ok(Some(caller)) => {
+            let (resource, answered) = answer(&ctx, &caller, parts.method.as_str(), &path).await;
+            (caller.who(resource), answered)
+        }
+        Ok(None) => (Who::default(), not_implemented()),
+        Err(refused) => (Who::default(), refused),
+    };
+    // No route built here changes anything, and no body is read (`AU5.20`).
+    api_log::record(&ctx.db, &who, &asked, &[], answered).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{NOT_SUPPORTED, ROUTES, needed, public, resolve};
+
+    const SPEC: &str = include_str!("../../spec/fhir/index.md");
+
+    #[test]
+    fn the_routes_are_those_of_the_specification() {
+        let rows: Vec<(String, String, String)> = SPEC
+            .lines()
+            .map(|line| line.split('|').map(str::trim).collect::<Vec<_>>())
+            .filter(|cells| cells.get(1).is_some_and(|c| c.parse::<u32>().is_ok()))
+            .map(|cells| {
+                let code = |c: &str| c.trim_matches('`').to_owned();
+                let checks: Vec<&str> = cells[4]
+                    .split('`')
+                    .skip(1)
+                    .step_by(2)
+                    .filter(|c| c.contains('/'))
+                    .collect();
+                (code(cells[2]), code(cells[3]), checks.join(";"))
+            })
+            .collect();
+        let ours: Vec<(String, String, String)> = ROUTES
+            .iter()
+            .map(|(m, p, a)| ((*m).to_owned(), (*p).to_owned(), (*a).to_owned()))
+            .collect();
+        assert_eq!(ours, rows);
+        for (number, _) in NOT_SUPPORTED {
+            assert!(SPEC.lines().any(|l| l.starts_with(&format!("| {number} |"))
+                && l.contains("answers `405`")));
+        }
+    }
+
+    #[test]
+    fn the_scope_names_the_second_segment() {
+        let scope = |pattern, method| needed(pattern, "user", method);
+        assert_eq!(scope("/fhir/Patient/:uuid", "GET").0, "Patient");
+        assert_eq!(scope("/fhir/Patient", "GET").0, "Patient");
+        assert_eq!(scope("/fhir/$export", "GET").0, "*");
+        assert!(scope("/fhir/DocumentReference/$docref", "POST").1.is_some());
+    }
+
+    #[test]
+    fn routes_match_in_table_order() {
+        let found = |path| resolve("GET", path).map(|(index, _)| ROUTES[index].1);
+        assert_eq!(
+            found("/fhir/Patient/$export"),
+            Some("/fhir/Patient/$export")
+        );
+        assert_eq!(found("/fhir/Patient/abc"), Some("/fhir/Patient/:uuid"));
+        assert_eq!(found("/fhir/Patient/a.b"), None);
+        assert!(public("/fhir/OperationDefinition/x"));
+        assert!(!public("/fhir/OperationDefinitionx"));
+    }
+}

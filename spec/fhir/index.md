@@ -2,8 +2,9 @@
 
 OpenEMR 8.6.0's FHIR R4 API, from
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
-controllers it names. **Nothing here is built yet.** This first part fixes
-which routes exist and what each asks of its caller.
+controllers it names. Built so far: the checks every request passes,
+and the writes OpenEMR does not implement; no resource is read or written
+yet (`FH7.11`).
 
 Requirement ids are `FH7.n` (`W0`).
 
@@ -25,10 +26,45 @@ Requirement ids are `FH7.n` (`W0`).
   to patients; **refused**; **ACL applies**, the staff check of `FH7.2`; and
   **no restriction**, as for everyone.
 - **FH7.4** A write OpenEMR does not implement answers `405` with an
-  `OperationOutcome` of severity `error` and code `not-supported`, carrying
-  the route file's reason.
+  `OperationOutcome` of severity `error` and code `not-supported`, its
+  `details.text` the route file's reason.
 - **FH7.5** Of the writes, only `QuestionnaireResponse`'s take a patient's
   token, as patient app writes held for review; any other write refuses it.
+
+## Requests
+
+From `AuthorizationListener`, `BearerTokenAuthorizationStrategy`,
+`HttpRestRouteHandler`, `HttpRestParsedRoute` and
+`HttpRestRequest::buildResourceScopeContexts`. Refusals here are the
+standard API's error bodies (`AP6.5`), not `OperationOutcome`s, and carry
+`Content-Type: application/json`.
+
+- **FH7.6** A site is checked as `AP6.10` checks it. When the global
+  `rest_fhir_api` is off, every FHIR path is `404` "Route not found".
+  **Differs from OpenEMR**, whose dispatcher does not read it, as in
+  `AP6.11`.
+- **FH7.7** `/fhir/metadata`, `/fhir/.well-known/smart-configuration`, and
+  `/fhir/OperationDefinition` with anything below it need no token.
+- **FH7.8** Every other path needs a bearer token checked as
+  `AP6.12`–`AP6.18` and `AP6.20`. Unlike the standard API (`AP6.19`), no
+  `api:` scope is required, `api:fhir` included, and a staff, system or
+  patient user may call.
+- **FH7.9** A request takes the first route of the table whose method and
+  path match, as `AP6.24` matches; none is `404` "Route not found". An
+  `OPTIONS` request is answered by the server's cross-origin handling before
+  this. **Differs from OpenEMR**, which answers it `404`.
+- **FH7.10** It needs the scope `<context>/<resource>.<p>`: the resource the
+  path's second segment, `*` for an operation with none; `<p>` the operation,
+  else `r` or `s`, `c`, `u`, `d` as `AP6.26`; the context `user`, `system` or
+  `patient` by the user, and `patient` when the token's scopes name the
+  resource only in that context (a request in a patient's context,
+  `FH7.3`). Without it, `401` "Unauthorized". Then `FH7.2`'s checks.
+- **FH7.11** **Interim:** a route not yet built answers `501` "Not
+  implemented" after these checks, and so does every request in a patient's
+  context, whose restriction to one patient is not yet built. Each FHIR
+  request is audited as `AU5.16`–`AU5.19` audit the standard API's.
+  **Not yet:** a client limited to an address book entry (`AP6.15`) may call
+  nothing here, where OpenEMR lets it read its Tasks and referrals.
 
 ## Route table
 
@@ -173,8 +209,7 @@ Requirement ids are `FH7.n` (`W0`).
 
 ## Not yet specified
 
-The bearer token and scope rules (`AC4` and `AP6` give those of the standard
-API); search parameters; the content of each resource and its US Core 3.1.0
+Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the patient app write
 review; and the Task writes' `If-Match`.
@@ -184,4 +219,5 @@ review; and the Task writes' `If-Match`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
-| FH7.3–FH7.5 | none yet: read from the route file and `FhirGenericRestController`, not built or compared with a running OpenEMR |
+| FH7.4, FH7.7–FH7.10 | golden cases `api-fhir-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_requests_pass_the_same_gate`; `fhir::tests` |
+| FH7.3, FH7.5 | none yet: read from the route file and `FhirGenericRestController`, not built or compared with a running OpenEMR |

@@ -1,0 +1,19 @@
+{
+  "status": 405,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "resourceType": "OperationOutcome",
+    "issue": [
+      {
+        "severity": "error",
+        "code": "not-supported",
+        "details": {
+          "text": "FHIR Group is a computed aggregation in OpenEMR (e.g. patients-by-provider); it has no persistent storage and cannot be written directly."
+        }
+      }
+    ]
+  }
+}

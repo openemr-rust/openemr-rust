@@ -574,8 +574,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
 - [~] **`spec/fhir/`** (L). The 136 routes and 35 resource types, US Core
       3.1.0 profiles, search parameters, and `uuid_registry` identifiers.
       2026-12-07: the route table and access rules (`FH7.1`–`FH7.5`), read
-      from the source. Next: bearer tokens and scopes, then one resource
-      (`Patient`) end to end with its golden cases.
+      from the source. The request checks (`FH7.6`–`FH7.11`), built and
+      compared with OpenEMR, 2026-12-07. Next: one resource (`Patient`) read
+      end to end with its golden cases.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

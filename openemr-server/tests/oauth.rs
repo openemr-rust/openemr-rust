@@ -2653,10 +2653,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -2806,6 +2806,74 @@ async fn staff_call_the_standard_api() {
         &pattern,
     )
     .await;
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_requests_pass_the_same_gate() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+        ("api_log_option", "2"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let scope = "openid%20user%2FPatient.rs%20user%2FCoverage.rs%20user%2FGroup.cruds";
+    let (id, token) = api_token(&live, scope).await;
+    let call = async |token: Option<&str>, method: &str, path: &str| {
+        let path = format!("/apis/default/fhir{path}");
+        let (status, _, body) = api_call(&app, token, method, &path).await;
+        (status, body)
+    };
+
+    // The three public paths need no token; nothing is built behind them yet.
+    for path in [
+        "/metadata",
+        "/.well-known/smart-configuration",
+        "/OperationDefinition",
+    ] {
+        let (status, _) = call(None, "GET", path).await;
+        assert_eq!(status, StatusCode::NOT_IMPLEMENTED, "FH7.7: {path}");
+    }
+    let (status, _) = call(None, "GET", "/Patient").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "FH7.8");
+    // No api: scope is needed; the resource scope and the ACL are.
+    let (status, body) = call(Some(&token), "GET", "/Patient").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED, "FH7.8, FH7.11: {body}");
+    let (status, body) = call(Some(&token), "GET", "/Coverage").await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "FH7.2 admin/super: {body}");
+    let (status, _) = call(Some(&token), "GET", "/Encounter").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "FH7.10");
+    let (status, body) = call(Some(&token), "POST", "/Group").await;
+    assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED, "FH7.4");
+    assert_eq!(body["issue"][0]["code"], "not-supported");
+
+    let rows = api_rows(&pool, "/apis/default/fhir/Patient").await;
+    assert!(
+        rows.iter()
+            .any(|r| r.request == "Patient" && r.client_id == id),
+        "FH7.11: {rows:?}"
+    );
+
+    // Off with the FHIR setting alone.
+    exec(
+        &pool,
+        "UPDATE globals SET gl_value = $1 WHERE gl_name = 'rest_fhir_api'",
+        "0",
+    )
+    .await;
+    let (status, _) = call(Some(&token), "GET", "/Patient").await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "FH7.6");
+
     forget_client(&pool, &id).await;
     sqlx::raw_sql(LOGIN_CLEANUP)
         .execute(&pool)
