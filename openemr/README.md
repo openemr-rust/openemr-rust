@@ -85,24 +85,46 @@ Only `openemr` is published to crates.io.
 
 ## Where things stand
 
-- **Working:** sign-in with multi-factor authentication, access control,
-  audit logging, an OAuth 2 server with SMART support, most of the standard
-  REST API, and the database importer.
-- **Early:** the web interface has sign-in, password, multi-factor, and
-  audit report pages. It is not yet something a clinician could work in.
-- **Not started:** the FHIR API, billing claims, interoperability formats,
-  quality measures, and the patient portal.
+As of 7 December 2026. The newest work is on the
+[development branch](https://github.com/openemr-rust/openemr-rust/tree/oauth-and-foundations),
+which is ahead of `main`.
 
-The newest work may be on a development branch before it reaches `main`.
-Routes not yet built answer `501 Not implemented`. The
-[task list](https://github.com/openemr-rust/openemr-rust/blob/main/tasks.md) records what has been verified and how.
+| Area | State |
+| --- | --- |
+| Sign-in, multi-factor authentication, access control | Working |
+| OAuth 2 server with SMART support | Working |
+| Standard REST API | All 100 routes answer, with the gaps below |
+| Database importer and verifier | Working, tried on test data, not yet on a real clinic's database |
+| Audit logging and tamper report | Partly done |
+| Web interface | Early: sign-in, password, multi-factor, and audit report pages. Not something a clinician could work in |
+| FHIR API, billing claims, interoperability formats, quality measures, patient portal | Not started |
+
+Known gaps in the standard API:
+
+- Of OpenEMR's background services, only the email one does its work. The
+  others answer `error` when asked to run.
+- Documents stored in CouchDB are not supported.
+
+The [task list](https://github.com/openemr-rust/openemr-rust/blob/oauth-and-foundations/tasks.md)
+records what has been verified and how.
+
+## How it is checked against OpenEMR
+
+Requests are sent to a real PHP OpenEMR 8.6.0 in a container, and its
+answers are recorded. The tests send the same requests to the Rust server
+and fail on any difference that is not written down with its reason. The
+standard API has 670 recorded requests, at least one for each of its 100
+routes.
+
+This shows agreement only for the requests that were recorded, using
+synthetic data. It is not proof that the two behave alike everywhere.
 
 ## Try it
 
 You need Rust, Git, and Podman or Docker.
 
 ```sh
-git clone https://github.com/openemr-rust/openemr-rust
+git clone --branch oauth-and-foundations https://github.com/openemr-rust/openemr-rust
 cd openemr-rust
 podman compose up -d          # PostgreSQL 19 on 127.0.0.1:55419
 export DB_URL=postgres://openemr:openemr@127.0.0.1:55419/openemr
