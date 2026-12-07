@@ -171,8 +171,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       the golden replay's status and redirects, and remove the HTML.
       Login done 2026-12-07 (`AC4.183`, `AC4.184`, `/oauth/sign-in`, browser
       test of the whole code flow, which found that no sign-in could finish
-      in a browser: `AC4.106`, `AC4.107`). Next: consent, then patient
-      selection.
+      in a browser: `AC4.106`, `AC4.107`). Consent done 2026-12-07
+      (`AC4.185`, `/oauth/authorize`). Next: patient selection.
 - [ ] **Decide the name and trademark position** (S, maintainer). Record it
       in `TRADEMARKS.md`. The crate name `openemr` is held on crates.io by a
       placeholder, `openemr` 0.0.1 (`openemr/`), published 2026-12-06 at the

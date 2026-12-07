@@ -1264,18 +1264,10 @@ async fn consent_issues_a_code_or_denies() {
         )
         .await
         .expect("response");
-    assert_eq!(page.status(), StatusCode::OK);
+    assert_eq!(page.status(), StatusCode::SEE_OTHER, "AC4.107");
+    assert_eq!(page.headers()["location"], "/oauth/authorize");
     let jar = merge_cookies(&jar, &page);
-    let page = text(page).await;
-    assert!(
-        page.contains("name=\"grant[patient-Observation][categories][]\""),
-        "Observation offers its categories"
-    );
-    assert!(
-        page.contains("type=\"hidden\" name=\"scope[openid]\""),
-        "openid carried as given"
-    );
-    assert!(page.contains("name=\"scope[offline_access]\""));
+    let jar = consent_state(&app, &jar).await;
 
     let bad = app
         .clone()
@@ -1333,6 +1325,59 @@ async fn consent_issues_a_code_or_denies() {
         .await
         .expect("cleanup");
     live.finish().await;
+}
+
+/// What the consent page reads (`AC4.185`), checked; the cookies after it.
+async fn consent_state(app: &axum::Router, jar: &str) -> String {
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/consent/state")
+                .header("cookie", jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    let jar = merge_cookies(jar, &response);
+    let page: serde_json::Value = serde_json::from_str(&text(response).await).expect("json");
+    assert_eq!(page["client_name"], "AC4 consent test");
+    assert_eq!(page["username"], "ac4_oli");
+    assert_eq!(
+        page["carried"],
+        serde_json::json!(["openid"]),
+        "carried as given"
+    );
+    assert_eq!(page["scopes"], serde_json::json!(["fhirUser"]));
+    assert!(
+        page["offline_until"]
+            .as_str()
+            .is_some_and(|d| d.len() == 10)
+    );
+    let keys: Vec<&str> = page["cards"]
+        .as_array()
+        .expect("cards")
+        .iter()
+        .filter_map(|c| c["key"].as_str())
+        .collect();
+    assert_eq!(keys, ["patient-Observation", "patient-Patient"], "AC4.164");
+    let observation = &page["cards"][0];
+    assert!(
+        observation["categories"]
+            .as_array()
+            .is_some_and(|c| c.len() == 6),
+        "every ONC category: {observation}"
+    );
+    assert_eq!(
+        observation["actions"],
+        serde_json::json!([
+            {"value": "r", "label": observation["actions"][0]["label"]},
+            {"value": "s", "label": observation["actions"][1]["label"]},
+        ])
+    );
+    jar
 }
 
 fn form_encode_test(value: &str) -> String {

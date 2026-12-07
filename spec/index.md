@@ -46,7 +46,7 @@ Requirement prefix for this document: `W0`.
 | `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.8`, `OS1.10`, `OS1.11` |
 | `SC2` | schema: MySQL to PostgreSQL generation rules | [`schema/index.md`](schema/index.md) | written: `SC2.1`–`SC2.23` |
 | `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.17` |
-| `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.184` |
+| `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.185` |
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page, API request events written: `AU5.1`–`AU5.23` |
 | `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues, appointments, immunizations, drugs, prescriptions, procedures, insurance companies, documents, employers, insurance policies, charge reopening, messages, transactions, background services written: `AP6.1`–`AP6.123` |
 | `FH7` | FHIR R4, US Core, Bulk Data | `fhir/index.md` | planned |
@@ -136,8 +136,8 @@ Requirement prefix for this document: `W0`.
   includes, or generates code from the other.
 - **W0.42** The back end MUST answer only data: JSON, FHIR JSON, RFC 9457
   problem documents, files a user asked for, and redirects. It MUST NOT
-  render HTML pages. **Interim:** the OAuth 2 consent (`AC4.107`) and
-  patient-selection (`AC4.173`) pages are rendered by the
+  render HTML pages. **Interim:** the OAuth 2 patient-selection page
+  (`AC4.173`) is rendered by the
   back end, as OpenEMR renders them; they move to the front end
   (`tasks.md`), and no other page may be added to the back end.
 - **W0.43** The only interface between them MUST be the HTTP API this
@@ -281,6 +281,7 @@ Requirement prefix for this document: `W0`.
 | 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
 | 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |
 | 2026-12-07 | `AP6.21` amended; `AP6.113`–`AP6.118` written: patient messages and transactions. |
+| 2026-12-07 | `W0.42`, `AC4.107`–`AC4.109`, and `AU5.23` amended; `AC4.185` written: the consent page moves to the front end. |
 | 2026-12-07 | `W0.42`, `AC4.98`, `AC4.100`, `AC4.103`, `AC4.106`, `AC4.107`, `AC4.173`, and `AU5.23` amended; `AC4.183`, `AC4.184`, `OS1.11` written: the OAuth 2 sign-in page moves to the front end, and a browser can finish the code flow. |
 | 2026-12-07 | `AC4.65` and `AP6.123` amended: the email loop obeys its background service row. |
 | 2026-12-07 | `AU5.13` and `AU5.20` amended; `AU5.21`–`AU5.23` written: the events of authorization server requests, without secrets. |

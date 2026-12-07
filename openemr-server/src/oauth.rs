@@ -71,6 +71,7 @@ pub fn routes() -> Routes {
             "/{site}/scope-authorize-confirm",
             get(crate::oauth_consent::page),
         )
+        .add("/{site}/consent/state", get(crate::oauth_consent::state))
         .add("/{site}/device/code", post(crate::oauth_consent::submit))
         .add(
             "/{site}/token",

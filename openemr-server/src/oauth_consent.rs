@@ -1,5 +1,5 @@
-//! Consent and the code (`AC4.107`–`AC4.113`): `scope-authorize-confirm`
-//! shows what the app asks for; `device/code` takes the user's answer and,
+//! Consent and the code (`AC4.107`–`AC4.113`, `AC4.185`): the front end's
+//! page reads what the app asks for; `device/code` takes the user's answer and,
 //! on `proceed`, sends the app its authorization code.
 
 use std::collections::BTreeMap;
@@ -16,14 +16,12 @@ use openemr_core::consent::{self, Answer, Card};
 use openemr_core::oauth::{OPENID_CONNECT, REQUIRED_SMART};
 use openemr_core::scope::Groups;
 use openemr_db::oauth_clients::{self, TrustedUser};
-use openemr_db::translation::xl;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 
-use crate::auth::session_language;
 use crate::authorize::{Held, form_encode};
-use crate::oauth::{HELD_KEY, SITE, served};
-use crate::oauth_login::{BOUND_KEY, Bound, escape, html};
+use crate::oauth::{HELD_KEY, served};
+use crate::oauth_login::{BOUND_KEY, Bound};
 use crate::oauth_patient::PATIENT_KEY;
 
 /// How long a code lives (`AC4.77`).
@@ -75,12 +73,12 @@ pub(crate) fn unix_now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// The 400 page (`AC4.107`–`AC4.109`).
+/// The front end's consent page (`AC4.107`).
+const CONSENT_PAGE: &str = "/oauth/authorize";
+
+/// The `400` of `AC4.107`–`AC4.109`.
 fn bad_request() -> Response {
-    html(
-        StatusCode::BAD_REQUEST,
-        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>400</title></head><body><h1>400 Bad Request</h1></body></html>\n".to_owned(),
-    )
+    Error::BadRequest("Bad Request".to_owned()).into_response()
 }
 
 /// The 500 answer of `AC4.113`.
@@ -117,50 +115,89 @@ fn identity_scope(scope: &str) -> bool {
     scope == "openid" || (OPENID_CONNECT.contains(&scope) && !REQUIRED_SMART.contains(&scope))
 }
 
-struct Text<'a> {
-    conn: &'a mut PgConnection,
-    lang: i32,
+/// A choice and its label, an English constant.
+#[derive(Debug, Serialize)]
+struct Choice {
+    value: String,
+    label: String,
 }
 
-impl Text<'_> {
-    async fn t(&mut self, text: &str) -> Result<String> {
-        Ok(escape(
-            &xl(self.conn, self.lang, text).await.map_err(Error::wrap)?,
-        ))
-    }
+/// A data category on a card.
+#[derive(Debug, Serialize)]
+struct Category {
+    value: String,
+    label: String,
+    selected: bool,
 }
 
-/// A card's HTML.
-async fn card_html(text: &mut Text<'_>, key: &str, card: &Card) -> Result<String> {
+/// A resource's card (`AC4.164`).
+#[derive(Debug, Serialize)]
+struct ShownCard {
+    key: String,
+    name: String,
+    context: String,
+    description: Vec<&'static str>,
+    actions: Vec<Choice>,
+    categories: Vec<Category>,
+}
+
+fn shown_card(key: String, card: Card) -> ShownCard {
     let (base, added) = consent::resource_description(&card.name, &card.context);
-    let mut description = text.t(base).await?;
-    if let Some(added) = added {
-        description = format!("{description}. {}", text.t(added).await?);
+    ShownCard {
+        description: [Some(base), added].into_iter().flatten().collect(),
+        actions: card
+            .actions
+            .iter()
+            .filter(|(_, on)| *on)
+            .map(|(action, _)| Choice {
+                value: action.to_string(),
+                label: consent::action_label(*action).to_owned(),
+            })
+            .collect(),
+        categories: card
+            .restrictions
+            .into_iter()
+            .map(|r| Category {
+                value: r.value,
+                label: r.label,
+                selected: r.selected,
+            })
+            .collect(),
+        key,
+        name: card.name,
+        context: card.context,
     }
-    let mut out = format!(
-        "<fieldset>\n<legend>{} ({})</legend>\n<p>{description}</p>\n",
-        escape(&card.name),
-        escape(&card.context)
-    );
-    let key = escape(key);
-    for (action, _) in card.actions.iter().filter(|(_, on)| *on) {
-        let _ = writeln!(
-            out,
-            "<label><input type=\"checkbox\" name=\"grant[{key}][actions][]\" value=\"{action}\" checked> {}</label>",
-            text.t(consent::action_label(*action)).await?
-        );
-    }
-    for restriction in &card.restrictions {
-        let _ = writeln!(
-            out,
-            "<label><input type=\"checkbox\" name=\"grant[{key}][categories][]\" value=\"{}\"{}> {}</label>",
-            escape(&restriction.value),
-            if restriction.selected { " checked" } else { "" },
-            text.t(&restriction.label).await?
-        );
-    }
-    out.push_str("</fieldset>\n");
-    Ok(out)
+}
+
+/// What the consent page shows (`AC4.185`).
+#[derive(Debug, Serialize)]
+struct Shown {
+    client_name: String,
+    username: String,
+    csrf_token: String,
+    cards: Vec<ShownCard>,
+    carried: Vec<String>,
+    scopes: Vec<String>,
+    offline_until: Option<String>,
+}
+
+/// The request waiting for consent and its user, with what its client is
+/// registered for; `None` when there is nothing to consent to (`AC4.107`).
+async fn waiting(
+    ctx: &AppContext,
+    session: &Session<SessionPgPool>,
+) -> Result<Option<(Held, Bound, String)>> {
+    let (Some(held), Some(bound)) = (
+        session.get::<Held>(HELD_KEY),
+        session.get::<Bound>(BOUND_KEY),
+    ) else {
+        return Ok(None);
+    };
+    let mut conn = ctx.db.acquire().await?;
+    let client = oauth_clients::scope_and_enabled(&mut conn, &held.client_id)
+        .await
+        .map_err(Error::wrap)?;
+    Ok(client.map(|(registered, _)| (held, bound, registered)))
 }
 
 /// `GET scope-authorize-confirm` (`AC4.107`).
@@ -176,18 +213,34 @@ pub async fn page(
     if let Err(refused) = served(&ctx, &site).await? {
         return Ok(refused);
     }
-    let (Some(held), Some(bound)) = (
-        session.get::<Held>(HELD_KEY),
-        session.get::<Bound>(BOUND_KEY),
-    ) else {
+    if waiting(&ctx, &session).await?.is_none() {
         return Ok(bad_request());
-    };
-    let mut conn = ctx.db.acquire().await?;
-    let Some((registered, _)) = oauth_clients::scope_and_enabled(&mut conn, &held.client_id)
-        .await
-        .map_err(Error::wrap)?
-    else {
-        return Ok(bad_request());
+    }
+    Ok((
+        StatusCode::SEE_OTHER,
+        [
+            (header::LOCATION, CONSENT_PAGE),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+    )
+        .into_response())
+}
+
+/// `GET consent/state` (`AC4.185`).
+///
+/// # Errors
+///
+/// A database failure, or nothing to consent to.
+pub async fn state(
+    State(ctx): State<AppContext>,
+    Path(site): Path<String>,
+    session: Session<SessionPgPool>,
+) -> Result<Response> {
+    if let Err(refused) = served(&ctx, &site).await? {
+        return Ok(refused);
+    }
+    let Some((held, bound, registered)) = waiting(&ctx, &session).await? else {
+        return Err(Error::NotFound);
     };
     let offline = held.scopes.iter().any(|s| s == "offline_access");
     let requested: Vec<String> = held
@@ -196,21 +249,11 @@ pub async fn page(
         .filter(|s| *s != "offline_access")
         .cloned()
         .collect();
-    let scopes = offered(&requested, &registered);
-    let cards = consent::cards(&scopes);
-    let csrf = escape(&axa_web_session::csrf_token(&session));
-    let lang = session_language(&session);
-    let mut text = Text {
-        conn: &mut conn,
-        lang,
-    };
-    let mut body = String::new();
-    for (key, card) in &cards {
-        body.push_str(&card_html(&mut text, key, card).await?);
-    }
-    let mut hidden = String::new();
-    for scope in &scopes {
-        let on_card = openemr_core::scope::Scope::parse(scope).is_ok_and(|p| {
+    let offered = offered(&requested, &registered);
+    let cards = consent::cards(&offered);
+    let (mut carried, mut scopes) = (Vec::new(), Vec::new());
+    for scope in offered {
+        let on_card = openemr_core::scope::Scope::parse(&scope).is_ok_and(|p| {
             p.is_resource_permission()
                 && cards.contains_key(&format!(
                     "{}-{}",
@@ -221,40 +264,25 @@ pub async fn page(
         if scope.is_empty() || on_card {
             continue;
         }
-        let value = escape(scope);
-        if identity_scope(scope) {
-            let _ = writeln!(
-                hidden,
-                "<input type=\"hidden\" name=\"scope[{value}]\" value=\"{value}\">"
-            );
-        } else if consent::has_supported_constraint(scope) {
-            let _ = writeln!(
-                body,
-                "<label><input type=\"checkbox\" name=\"scope[{value}]\" value=\"{value}\" checked> {value}</label>"
-            );
+        if identity_scope(&scope) {
+            carried.push(scope);
+        } else if consent::has_supported_constraint(&scope) {
+            scopes.push(scope);
         }
     }
-    if offline {
-        let until = (chrono_today_plus_months(3)).unwrap_or_default();
-        let _ = writeln!(
-            body,
-            "<p><label><input type=\"checkbox\" name=\"scope[offline_access]\" value=\"offline_access\" checked> {} {until}</label></p>",
-            text.t("Offline access until").await?
-        );
-    }
-    let title = text.t("Authorize").await?;
-    let wants = text.t("is requesting access to your account").await?;
-    let signed = text.t("Signed in as").await?;
-    let allow = text.t("Authorize").await?;
-    let deny = text.t("Deny").await?;
-    Ok(html(
-        StatusCode::OK,
-        format!(
-            "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{title}</title></head>\n<body>\n<main>\n<h1>{title}</h1>\n<p><strong>{client}</strong> {wants}</p>\n<p>{signed} {user}</p>\n<form method=\"post\" action=\"/oauth2/{SITE}/device/code\">\n<input type=\"hidden\" name=\"csrf_token_form\" value=\"{csrf}\">\n{hidden}{body}<button type=\"submit\" name=\"proceed\" value=\"1\">{allow}</button>\n<button type=\"submit\" name=\"deny\" value=\"1\" formnovalidate>{deny}</button>\n</form>\n</main>\n</body>\n</html>\n",
-            client = escape(&held.client_name),
-            user = escape(&bound.username),
-        ),
-    ))
+    let shown = Shown {
+        client_name: held.client_name,
+        username: bound.username,
+        csrf_token: axa_web_session::csrf_token(&session),
+        cards: cards
+            .into_iter()
+            .map(|(key, card)| shown_card(key, card))
+            .collect(),
+        carried,
+        scopes,
+        offline_until: offline.then(|| chrono_today_plus_months(3).unwrap_or_default()),
+    };
+    Ok(([(header::CACHE_CONTROL, "no-store")], axum::Json(shown)).into_response())
 }
 
 /// The date `months` months from today, `YYYY-MM-DD` (PHP's `P3M`: the

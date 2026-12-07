@@ -341,13 +341,11 @@ shown passes through `xl()` (`TR13`).
 From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
 `denyAuthorizationRequest`, and `saveTrustedUser`.
 
-- **AC4.107** `GET scope-authorize-confirm` shows the consent page (served
-  with `Cache-Control: no-store`, `X-Frame-Options: DENY`, and a
-  `Content-Security-Policy` that loads nothing and does not restrict where
-  the form leads, since the answer goes on to the application) for the
-  held request (`AC4.98`) and its signed-in user (`AC4.104`); with no
-  held client, or one no longer registered, it is a 400 error page. The
-  page offers the requested scopes the client is registered for, others
+- **AC4.107** `GET scope-authorize-confirm`, for the held request
+  (`AC4.98`) and its signed-in user (`AC4.104`), answers `303` to the front
+  end's consent page, `/oauth/authorize`; with no held client, or one no
+  longer registered, a `400` problem document. Amended 2026-12-07: the
+  server rendered the page itself before (`W0.42`). The page offers the requested scopes the client is registered for, others
   dropped unshown: resource permission scopes as cards with a choice per
   permission, `openid` and the OpenID Connect identity scopes not as
   choices but carried as given, a scope whose constraint the page cannot
@@ -355,12 +353,22 @@ From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
   description (or the scope itself). `offline_access` is shown as a notice
   that access lasts until the date three months from today (`AC4.77`).
   The form posts to `<base>/device/code` with the CSRF token of `AC4.100`
-  and either `proceed` or `deny`.
+  and either `proceed` or `deny`. The page MUST NOT restrict where that
+  form may lead (a `form-action` policy would), since its answer goes on to
+  the application.
+- **AC4.185** `GET consent/state` tells that page what to show, as JSON,
+  `Cache-Control: no-store`: `client_name`; `username`; `csrf_token`;
+  `cards` (`AC4.164`), each its `key`, `name`, `context`, `description`
+  (English constants, `AC4.161`), requested `actions` (`value`, `label`)
+  and `categories` (`value`, `label`, `selected`); `carried`, the scopes
+  sent as given; `scopes`, the other choices; and `offline_until`, the date,
+  or `null`. With nothing to consent to (`AC4.107`'s `400`) it is a `404`
+  problem document. The page translates the constants (`TR13`).
 - **AC4.108** A consent submission with no held request is 204 with no
   body. When the client has since been deleted or disabled, it is a 400
-  error page and the held request ends.
+  problem document and the held request ends.
 - **AC4.109** A CSRF token that does not match is recorded as a CSRF
-  violation and answered with a 400 error page, ending the held request,
+  violation and answered with a 400 problem document, ending the held request,
   with no redirect. `deny` wins over `proceed`: it ends the request and
   redirects to the request's redirect URI (else the client's first) with
   the request's `state` first (as OpenEMR builds it), then league's
@@ -368,7 +376,7 @@ From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
   resource owner or authorization server denied the request.", `hint`
   "The user denied the request", and `message` (`AC4.180`), issuing no
   code. A submission with
-  neither is a 400 error page.
+  neither is a 400 problem document.
 - **AC4.110** On `proceed` the granted scopes are those the user left
   chosen, each kept only when a requested scope (after `AC4.107`'s
   filtering) grants it: a user may narrow the request, as by unticking a

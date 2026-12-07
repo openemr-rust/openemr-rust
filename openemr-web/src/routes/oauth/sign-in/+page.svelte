@@ -16,16 +16,13 @@
   } from "@lilydesignsystem/svelte-headless";
   import { onMount } from "svelte";
   import { i18n } from "#lib/i18n.svelte.ts";
-  import { loadSignIn, SIGN_IN_ACTION, type SignInResult } from "#lib/oauth.ts";
+  import { loadSignIn, post, SIGN_IN_ACTION, type Loaded, type SignIn } from "#lib/oauth.ts";
 
-  let result: SignInResult | null = $state(null);
+  let result: Loaded<SignIn> | null = $state(null);
 
   onMount(async () => {
     result = await loadSignIn();
-  });
-
-  const post = (event: SubmitEvent) => (event.target as HTMLFormElement).submit();
-</script>
+  });</script>
 
 <svelte:head>
   <title>{i18n.xl("Sign in")} · OpenEMR Rust</title>
@@ -37,7 +34,7 @@
 {:else if result?.kind === "unreachable"}
   <p role="alert">{i18n.xl("The service cannot be reached. Try again shortly.")}</p>
 {:else if result?.kind === "shown"}
-  {@const signIn = result.signIn}
+  {@const signIn = result.shown}
   <p><strong>{signIn.client_name}</strong> {i18n.xl("is requesting access")}</p>
   {#if signIn.message}
     <ErrorMessage role="alert">{i18n.xl(signIn.message)}</ErrorMessage>

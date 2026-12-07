@@ -24,7 +24,7 @@ enum Endpoint {
     Registration,
     Client,
     Introspect,
-    /// What the sign-in page reads, which holds a CSRF token.
+    /// What a front-end page reads, which holds a CSRF token.
     SignIn,
     Other,
 }
@@ -39,7 +39,7 @@ fn endpoint(url: &str) -> Option<Endpoint> {
         "token" => Endpoint::Token,
         "registration" => Endpoint::Registration,
         "introspect" => Endpoint::Introspect,
-        "login/state" => Endpoint::SignIn,
+        "login/state" | "consent/state" => Endpoint::SignIn,
         _ if rest.starts_with("client/") => Endpoint::Client,
         _ => Endpoint::Other,
     })
@@ -181,7 +181,8 @@ mod tests {
         );
         assert_eq!(claims, "");
         let page = r#"{"csrf_token":"t"}"#.to_owned();
-        assert_eq!(response("/oauth2/default/login/state", page), "");
+        assert_eq!(response("/oauth2/default/login/state", page.clone()), "");
+        assert_eq!(response("/oauth2/default/consent/state", page), "");
     }
 
     #[test]
