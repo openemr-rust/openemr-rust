@@ -7,6 +7,10 @@
 #   scripts/tls-postgres.sh [dir] [port]
 #   export OPENEMR_TEST_TLS_DIR=dir OPENEMR_TEST_TLS_PORT=port
 #
+# The curve is named and the signature is SHA-256, both said explicitly:
+# macOS's LibreSSL otherwise writes the curve's parameters and signs with
+# SHA-1, and rustls refuses either.
+#
 # The keys and the password are for a disposable local container only.
 set -eu
 
@@ -20,16 +24,16 @@ cd "$dir"
 dir=$(pwd)
 
 ca() {
-  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 30 \
+  openssl req -x509 -sha256 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -nodes -days 30 \
     -subj "/CN=$2" -keyout "$1.key" -out "$1.crt" 2>/dev/null
 }
 ca ca "openemr-rust test CA"
 ca other-ca "openemr-rust unrelated CA"
 
-openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -nodes \
   -subj "/CN=localhost" -keyout server.key -out server.csr 2>/dev/null
 printf 'subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth\n' > server.ext
-openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+openssl x509 -req -sha256 -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -days 30 -extfile server.ext -out server.crt 2>/dev/null
 chmod 0644 server.crt server.key
 

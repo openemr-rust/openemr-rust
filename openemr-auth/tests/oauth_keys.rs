@@ -33,7 +33,11 @@ fn the_jwk_is_openemrs() {
 #[test]
 #[ignore = "writes keys for the PHP round trip"]
 fn write_a_pair_for_php() {
-    let dir = std::path::PathBuf::from(std::env::var("OPENEMR_KEY_OUT").expect("OPENEMR_KEY_OUT"));
+    // Skipped when no directory is asked for: CI runs every ignored test.
+    let Ok(out) = std::env::var("OPENEMR_KEY_OUT") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(out);
     let passphrase = new_passphrase().expect("passphrase");
     let (private, public) = new_key_pair(&passphrase).expect("pair");
     std::fs::write(dir.join("oaprivate.key"), private.as_bytes()).expect("write");

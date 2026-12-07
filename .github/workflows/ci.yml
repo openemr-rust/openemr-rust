@@ -66,7 +66,10 @@ jobs:
           OPENEMR_TEST_TLS_DIR: ${{ github.workspace }}/target/tls-postgres
           OPENEMR_TEST_TLS_PORT: "55420"
       - run: cargo install sqlx-cli --version ^0.9 --no-default-features --features postgres --locked
-      - run: cargo sqlx prepare --workspace --check
+      # The cache is openemr-db's own (openemr-db/.sqlx/), not the
+      # workspace's: --workspace would look for one at the root.
+      - run: cargo sqlx prepare --check
+        working-directory: openemr-db
         env:
           SQLX_OFFLINE: "false"
           DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
