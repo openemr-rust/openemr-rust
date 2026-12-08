@@ -1,0 +1,60 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 1,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Organization"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Organization",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"> <p>Golden Clinic</p></div>"
+          },
+          "identifier": [
+            {
+              "system": "http://hl7.org/fhir/sid/us-npi",
+              "value": "1234567893"
+            }
+          ],
+          "active": true,
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                  "code": "prov",
+                  "display": "Healthcare Provider"
+                }
+              ]
+            }
+          ],
+          "name": "Golden Clinic",
+          "address": [
+            null
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1498,6 +1498,81 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-organization-insurer",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization/00000000-0000-4003-8000-000000009851",
+    "auth": "staff",
+    "later": [
+      "/address/0/period"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-insurer-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization/00000000-0000-4003-8000-000000009852",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-organization-insurer-part",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization/00000000-0000-4003-8000-000000009853",
+    "auth": "staff",
+    "later": [
+      "/address/0/period"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-laboratory",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization/00000000-0000-4002-b000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-organization-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-organization-search-facility",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?name=golden",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "later": [
+      "/entry/*/resource/address"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-insurers",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?name=synthetic",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "later": [
+      "/entry/*/resource/address/0/period"
+    ]
+  },
+  {
     "name": "api-fhir-practitioner-one",
     "method": "GET",
     "path": "/apis/default/fhir/Practitioner/00000000-0000-4001-8900-000000009601",

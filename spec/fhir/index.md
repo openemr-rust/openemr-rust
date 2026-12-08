@@ -123,8 +123,8 @@ OpenEMR's.
   `search-type` and those of `FH7.30`; `Condition`, with those of
   `FH7.38`; `AllergyIntolerance`, with those of `FH7.44`; `Immunization`, with those
   of `FH7.50`; `MedicationRequest`, with those of `FH7.55`;
-  `Observation`, with those of `FH7.61`; and `Practitioner`, with those of
-  `FH7.73`. **Differs from OpenEMR**, whose
+  `Observation`, with those of `FH7.61`; `Practitioner`, with those of
+  `FH7.73`; and `Organization`, with those of `FH7.78`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -507,6 +507,31 @@ From `FhirPractitionerService`, `PractitionerService::search`,
 - **FH7.77** **Not yet:** a staff search by e-mail, telephone or address,
   `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`.
 
+## Organization
+
+From `FhirOrganizationService` and its `Organization/` services,
+`AddressBookOrganizationService` and OpenEMR's answers.
+
+- **FH7.78** An organization is, in this order: a facility with a name, NPI or
+  CLIA number; an insurance company with a name or CMS id; a procedure
+  provider (laboratory) with a name; or an address book entry of type
+  `external_org` without a username, named by its organization or person.
+  `GET /fhir/Organization/:uuid` answers one as `FH7.30`; `GET
+  /fhir/Organization` takes `_id` and `name` (a case-insensitive start), paged
+  by `_count` and `_offset`. A patient's token may read any (`FH7.3`).
+- **FH7.79** The resource: `id`; `meta`; `active` (a facility always, an
+  insurer unless marked inactive); the name, or data-absent; a narrative of
+  it; the NPI, and a facility's CLIA number or an insurer's CMS ids; `type`
+  `prov` or `ins`; the address; and work telephone, fax and e-mail. An address
+  book entry has no narrative or `type`, and may have a web address.
+- **FH7.80** **Differs from OpenEMR:** an address has no `period` (OpenEMR says
+  each began a year before the request), and none is sent as `null` when
+  there is nothing; the narrative is escaped (`FH7.16`); an unknown parameter
+  finds nothing and `_count` and `_offset` page, where OpenEMR ignores all
+  three and answers every organization.
+- **FH7.81** **Not yet:** a search by e-mail, telephone or address,
+  `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -669,6 +694,7 @@ review; and the Task writes' `If-Match`.
 | FH7.65–FH7.68 | golden cases `api-fhir-lab-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (results too); `fhir_observation::lab::tests` |
 | FH7.69–FH7.72 | golden cases `api-fhir-smoking-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (smoking too); `fhir_observation::smoking::tests` |
 | FH7.73–FH7.77 | golden cases `api-fhir-practitioner-*`; `openemr-server` live `tests/oauth.rs` `fhir_practitioners_show_patients_a_directory`; `fhir_practitioner::tests` |
+| FH7.78–FH7.81 | golden cases `api-fhir-organization-*`; `fhir_organization::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |
