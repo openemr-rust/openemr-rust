@@ -22,7 +22,7 @@ use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
 use crate::{
     fhir_allergy, fhir_capability, fhir_condition, fhir_context, fhir_immunization,
-    fhir_medication_request, fhir_patient, fhir_search,
+    fhir_medication_request, fhir_observation, fhir_patient, fhir_search,
 };
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
@@ -467,7 +467,9 @@ async fn answer(
         scope.filter(|scope| Groups::new(caller.scopes.iter().map(String::as_str)).contains(scope));
     // A limit to categories is kept where it can be, else refused (`FH7.43`).
     let only = held.as_ref().and_then(|s| limited_to(&caller.scopes, s));
-    if held.is_none() || (only.is_some() && resource != "Condition") {
+    if held.is_none()
+        || (only.is_some() && !["Condition", "Observation"].contains(&resource.as_str()))
+    {
         let refused = failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0);
         return (String::new(), refused);
     }
@@ -507,6 +509,13 @@ async fn for_patient(
             fhir_patient::one(conn, params[0]).await
         }
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, Some(bound)).await,
+        ("GET", "/fhir/Observation/:uuid") => {
+            fhir_observation::one(conn, params[0], Asking::Patient(bound), only).await
+        }
+        ("GET", "/fhir/Observation") => {
+            let asking = Asking::Patient(bound);
+            fhir_observation::list(conn, SITE, query, asking, only).await
+        }
         ("GET", "/fhir/MedicationRequest/:uuid") => {
             fhir_medication_request::one(conn, params[0], Asking::Patient(bound)).await
         }
@@ -558,6 +567,13 @@ async fn for_staff(
     let answered = match route {
         ("GET", "/fhir/Patient/:uuid") => fhir_patient::one(conn, params[0]).await,
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, None).await,
+        ("GET", "/fhir/Observation/:uuid") => {
+            fhir_observation::one(conn, params[0], Asking::Staff(&caller.username), only).await
+        }
+        ("GET", "/fhir/Observation") => {
+            let asking = Asking::Staff(&caller.username);
+            fhir_observation::list(conn, SITE, query, asking, only).await
+        }
         ("GET", "/fhir/MedicationRequest/:uuid") => {
             fhir_medication_request::one(conn, params[0], Asking::Staff(&caller.username)).await
         }

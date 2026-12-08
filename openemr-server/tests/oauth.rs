@@ -3201,6 +3201,109 @@ async fn fhir_allergies_and_immunizations_are_limited() {
     live.finish().await;
 }
 
+const READINGS: &str = "
+INSERT INTO form_vitals (id, uuid, pid, date, pulse) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000071', 9470, '2025-01-02 10:00:00', 61),
+  (9471, '9a0e0000-0000-4000-8000-000000000072', 9470, '2025-01-03 10:00:00', 62),
+  (9472, '9a0e0000-0000-4000-8000-000000000073', 9471, '2025-01-05 10:00:00', 63);
+INSERT INTO forms (id, pid, encounter, form_id, formdir, deleted) VALUES
+  (9470, 9470, 94701, 9470, 'vitals', 0),
+  (9471, 9470, 94702, 9471, 'vitals', 0),
+  (9472, 9471, 94711, 9472, 'vitals', 0);";
+
+const READINGS_GONE: &str = "
+DELETE FROM uuid_mapping WHERE target_uuid::text LIKE '9a0e0000-0000-4000-8000-00000000007%';
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;";
+
+/// The pulses a search for heart rates finds, in order.
+async fn pulses(app: &axum::Router, token: &str, more: &str) -> Vec<i64> {
+    let (status, body) = fhir_get(app, token, &format!("/Observation?code=8867-4{more}")).await;
+    assert_eq!(status, StatusCode::OK, "{more}: {body}");
+    let entries = body["entry"].as_array().cloned().unwrap_or_default();
+    let mut found: Vec<i64> = entries
+        .iter()
+        .filter_map(|e| e["resource"]["valueQuantity"]["value"].as_i64())
+        .collect();
+    found.sort_unstable();
+    found
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_vital_signs_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [READINGS_GONE, VISITS_GONE, VISITS, READINGS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FObservation.rs").await;
+    let all = format!("&patient={VERA}");
+    // The reading of a sensitive encounter is hidden (FH7.62), and forms with
+    // no observation uuids are given them (FH7.63).
+    assert_eq!(pulses(&app, &staff, &all).await, [61]);
+
+    let actions = "&grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=r\
+                   &grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=s";
+    let category = |code: &str| {
+        let value = format!("http://terminology.hl7.org/CodeSystem/observation-category|{code}");
+        format!(
+            "&grant%5Bpatient-Observation%5D%5Bcategories%5D%5B%5D={}",
+            openemr_server::authorize::form_encode(&value)
+        )
+    };
+    let scope = "openid launch/patient patient/Patient.rs patient/Observation.rs";
+    // Granted laboratory results only, no vital sign is found.
+    let grants = format!("{actions}{}", category("laboratory"));
+    let (labs_client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let labs = tokens["access_token"].as_str().expect("token");
+    assert!(
+        tokens["scope"]
+            .as_str()
+            .expect("scope")
+            .contains("Observation.rs?category="),
+        "{tokens}"
+    );
+    assert_eq!(pulses(&app, labs, "").await, Vec::<i64>::new());
+    forget_client(&pool, &labs_client).await;
+
+    // Granted vital signs: the token's patient's only, sensitive ones too.
+    let grants = format!("{actions}{}", category("vital-signs"));
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    assert_eq!(pulses(&app, vera, "").await, [61, 62]);
+    let other = "&patient=9a0e0000-0000-4000-8000-0000000000bb";
+    assert_eq!(pulses(&app, vera, other).await, Vec::<i64>::new());
+    let theirs: uuid::Uuid = sqlx::query_scalar(
+        "SELECT uuid FROM uuid_mapping WHERE target_uuid = '9a0e0000-0000-4000-8000-000000000071' \
+           AND resource_path = 'category=vital-signs&code=8867-4'",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("mapped");
+    let (status, body) = fhir_get(&app, vera, &format!("/Observation/{theirs}")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [READINGS_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
 /// Everything a token bound to `own` can and cannot reach (`FH7.28`).
 async fn only_its_patient(app: &axum::Router, token: &str, own: &str, other: &str) {
     for id in [own.to_owned(), own.to_uppercase()] {
@@ -4302,6 +4405,68 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     SELECT setval(pg_get_serial_sequence('form_soap', 'id'), (SELECT max(id) FROM form_soap)); \
     UPDATE form_vitals SET uuid = ('00000000-0000-4000-b000-' || lpad(id::text, 12, '0'))::uuid \
      WHERE pid BETWEEN 9801 AND 9809; \
+    DELETE FROM uuid_mapping WHERE \"table\" = 'form_vitals' AND target_uuid::text LIKE '00000000-0000-4000-b000-%'; \
+    INSERT INTO uuid_mapping (uuid, resource, resource_path, \"table\", target_uuid, created) VALUES \
+    ('00000000-0000-4200-8000-000000980100', 'Observation', 'category=vital-signs&code=85353-1', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980101', 'Observation', 'category=vital-signs&code=9279-1', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980102', 'Observation', 'category=vital-signs&code=8867-4', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980103', 'Observation', 'category=vital-signs&code=2708-6', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980104', 'Observation', 'category=vital-signs&code=59408-5', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980105', 'Observation', 'category=vital-signs&code=8310-5', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980106', 'Observation', 'category=vital-signs&code=8327-9', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980107', 'Observation', 'category=vital-signs&code=8302-2', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980108', 'Observation', 'category=vital-signs&code=9843-4', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980109', 'Observation', 'category=vital-signs&code=29463-7', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980110', 'Observation', 'category=vital-signs&code=39156-5', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980111', 'Observation', 'category=vital-signs&code=85354-9', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980112', 'Observation', 'category=vital-signs&code=8289-1', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980113', 'Observation', 'category=vital-signs&code=59576-9', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980114', 'Observation', 'category=vital-signs&code=77606-2', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980200', 'Observation', 'category=vital-signs&code=85353-1', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980201', 'Observation', 'category=vital-signs&code=9279-1', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980202', 'Observation', 'category=vital-signs&code=8867-4', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980203', 'Observation', 'category=vital-signs&code=2708-6', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980204', 'Observation', 'category=vital-signs&code=59408-5', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980205', 'Observation', 'category=vital-signs&code=8310-5', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980206', 'Observation', 'category=vital-signs&code=8327-9', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980207', 'Observation', 'category=vital-signs&code=8302-2', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980208', 'Observation', 'category=vital-signs&code=9843-4', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980209', 'Observation', 'category=vital-signs&code=29463-7', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980210', 'Observation', 'category=vital-signs&code=39156-5', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980211', 'Observation', 'category=vital-signs&code=85354-9', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980212', 'Observation', 'category=vital-signs&code=8289-1', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980213', 'Observation', 'category=vital-signs&code=59576-9', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980214', 'Observation', 'category=vital-signs&code=77606-2', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980300', 'Observation', 'category=vital-signs&code=85353-1', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980301', 'Observation', 'category=vital-signs&code=9279-1', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980302', 'Observation', 'category=vital-signs&code=8867-4', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980303', 'Observation', 'category=vital-signs&code=2708-6', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980304', 'Observation', 'category=vital-signs&code=59408-5', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980305', 'Observation', 'category=vital-signs&code=8310-5', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980306', 'Observation', 'category=vital-signs&code=8327-9', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980307', 'Observation', 'category=vital-signs&code=8302-2', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980308', 'Observation', 'category=vital-signs&code=9843-4', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980309', 'Observation', 'category=vital-signs&code=29463-7', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980310', 'Observation', 'category=vital-signs&code=39156-5', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980311', 'Observation', 'category=vital-signs&code=85354-9', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980312', 'Observation', 'category=vital-signs&code=8289-1', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980313', 'Observation', 'category=vital-signs&code=59576-9', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980314', 'Observation', 'category=vital-signs&code=77606-2', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980400', 'Observation', 'category=vital-signs&code=85353-1', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980401', 'Observation', 'category=vital-signs&code=9279-1', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980402', 'Observation', 'category=vital-signs&code=8867-4', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980403', 'Observation', 'category=vital-signs&code=2708-6', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980404', 'Observation', 'category=vital-signs&code=59408-5', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980405', 'Observation', 'category=vital-signs&code=8310-5', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980406', 'Observation', 'category=vital-signs&code=8327-9', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980407', 'Observation', 'category=vital-signs&code=8302-2', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980408', 'Observation', 'category=vital-signs&code=9843-4', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980409', 'Observation', 'category=vital-signs&code=29463-7', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980410', 'Observation', 'category=vital-signs&code=39156-5', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980411', 'Observation', 'category=vital-signs&code=85354-9', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980412', 'Observation', 'category=vital-signs&code=8289-1', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980413', 'Observation', 'category=vital-signs&code=59576-9', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980414', 'Observation', 'category=vital-signs&code=77606-2', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP); \
     SELECT setval(pg_get_serial_sequence('form_vitals', 'id'), (SELECT max(id) FROM form_vitals)); \
     SELECT setval(pg_get_serial_sequence('form_vital_details', 'id'), (SELECT max(id) FROM form_vital_details)); \
     UPDATE lists SET uuid = ('00000000-0000-4000-c000-' || lpad(id::text, 12, '0'))::uuid \

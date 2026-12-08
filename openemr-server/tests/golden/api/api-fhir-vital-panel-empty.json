@@ -1,0 +1,108 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4200-8000-000000980200",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/R4/observation-vitalsigns",
+        "http://hl7.org/fhir/R4/observation-vitalsigns|3.1.1",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-vital-signs",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-vital-signs|7.0.0",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-vital-signs|8.0.0"
+      ]
+    },
+    "resourceType": "Observation",
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+            "code": "vital-signs"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "coding": [
+        {
+          "system": "http://loinc.org",
+          "code": "85353-1",
+          "display": "Vital signs, weight, height, head circumference, oxygen saturation and BMI panel"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "encounter": {
+      "reference": "Encounter/00000000-0000-4000-a000-000000009802",
+      "type": "Encounter"
+    },
+    "effectiveDateTime": "2025-02-03T09:15:00+00:00",
+    "hasMember": [
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980201",
+        "type": "Observation",
+        "display": "Respiratory Rate"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980202",
+        "type": "Observation",
+        "display": "Heart rate"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980203",
+        "type": "Observation",
+        "display": "Oxygen saturation in Arterial blood"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980204",
+        "type": "Observation",
+        "display": "Oxygen saturation in Arterial blood by Pulse oximetry"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980205",
+        "type": "Observation",
+        "display": "Body Temperature"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980206",
+        "type": "Observation",
+        "display": "Temperature Location"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980207",
+        "type": "Observation",
+        "display": "Body height"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980208",
+        "type": "Observation",
+        "display": "Head Occipital-frontal circumference"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980209",
+        "type": "Observation",
+        "display": "Body weight"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980210",
+        "type": "Observation",
+        "display": "Body mass index (BMI) [Ratio]"
+      },
+      {
+        "reference": "Observation/00000000-0000-4200-8000-000000980211",
+        "type": "Observation",
+        "display": "Blood pressure systolic and diastolic"
+      }
+    ]
+  }
+}

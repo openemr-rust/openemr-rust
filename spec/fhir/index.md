@@ -122,7 +122,8 @@ OpenEMR's.
   parameters of `FH7.18` and `FH7.19`; and `Encounter`, with `read`,
   `search-type` and those of `FH7.30`; `Condition`, with those of
   `FH7.38`; `AllergyIntolerance`, with those of `FH7.44`; `Immunization`, with those
-  of `FH7.50`; and `MedicationRequest`, with those of `FH7.55`. **Differs from OpenEMR**, whose
+  of `FH7.50`; `MedicationRequest`, with those of `FH7.55`; and
+  `Observation`, with those of `FH7.61`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -389,6 +390,42 @@ that have none.
   modifiers: `501`. A prescription is not hidden with a sensitive encounter,
   as the medication list shows them all.
 
+## Observation: vital signs
+
+From `FhirObservationService`, `FhirObservationVitalsService`,
+`VitalsService::search` and OpenEMR's answers. Only vital signs are built.
+
+- **FH7.59** Each vital signs form gives fifteen observations: the panel, and
+  one for each of respiratory rate, heart rate, oxygen saturation (twice,
+  under its two LOINC codes, each with both codings), temperature and its
+  location, height, head circumference, weight, BMI, blood pressure, and the
+  three pediatric percentiles. Each has its own uuid in `uuid_mapping`.
+- **FH7.60** Each has `id`, `meta` with `versionId` "1", `lastUpdated` and its
+  US Core profiles, `status` `final`, category `vital-signs`, its LOINC code,
+  `subject`, `encounter`, `effectiveDateTime` and the user with an NPI as
+  `performer`. The value is a UCUM quantity, in the units the global
+  `units_of_measurement` selects (`AP6.67`), or data-absent `unknown` when not
+  recorded, with the recorded interpretation. Blood pressure and oxygen
+  saturation have components; the panel names its members and carries the
+  note.
+- **FH7.61** `GET /fhir/Observation/:uuid` answers one. `GET /fhir/Observation`
+  needs `category=vital-signs` or a vital sign's `code`, and takes `_id`,
+  `patient` and `date`; a component's code finds its observation; `_count` and
+  `_offset` page.
+- **FH7.62** A patient's context (`FH7.32`), a sensitive encounter
+  (`FH7.33`) and a scope limited to categories (`FH7.43`) apply: a scope
+  limited to other categories finds no vital sign.
+- **FH7.63** **Differs from OpenEMR:** the second oxygen saturation carries the
+  reading (OpenEMR sends it with neither a value nor a reason for none); and
+  every vital signs form is answered, uuids made as needed, where OpenEMR
+  leaves out a form that has none yet. A recorded detail with no
+  interpretation adds none, where OpenEMR sends an empty code.
+- **FH7.64** **Not yet:** any other category or code, and a search naming
+  none, since the answer would silently lack laboratory results and the rest:
+  `501`. The average blood pressures (`96607-7`) are not calculated.
+  `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`. A read of an
+  observation that is not a vital sign is `404`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -547,6 +584,7 @@ review; and the Task writes' `If-Match`.
 | FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |
 | FH7.50–FH7.54 | golden cases `api-fhir-immunization-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_immunization::tests` |
 | FH7.55–FH7.58 | golden cases `api-fhir-medication-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited` (medications too); `fhir_medication_request::tests` |
+| FH7.59–FH7.64 | golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

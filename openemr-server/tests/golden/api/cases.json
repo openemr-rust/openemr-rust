@@ -1498,6 +1498,210 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-vital-panel",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980100",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-respiration",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980101",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-pulse",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980102",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/interpretation"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-saturation",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980103",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-oximetry",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980104",
+    "auth": "staff",
+    "newer": [
+      "/valueQuantity"
+    ],
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-temperature",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980105",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-temperature-place",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980106",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-height",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980107",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-head",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980108",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-weight",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980109",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-bmi",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980110",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-blood-pressure",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980111",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-head-percentile",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980112",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-bmi-percentile",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980113",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-weight-for-height",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980114",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-panel-empty",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980200",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-blood-pressure-empty",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980211",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-deleted",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980409",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-vital-search-weight",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=29463-7&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-search-component",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=8480-6&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-vital-search-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=8867-4&date=2025-01-02&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
     "name": "api-fhir-medication-request-bare",
     "method": "GET",
     "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009801",

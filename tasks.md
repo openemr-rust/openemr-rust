@@ -594,7 +594,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Decide (maintainer): the status of a dose with no completion status,
       or partly given (`FH7.53`). `MedicationRequest` read and search
       (`FH7.55`–`FH7.58`), 2026-12-08: unit, live, and 16 golden cases.
-      Next: `Observation`.
+      `Observation`, vital signs only (`FH7.59`–`FH7.64`), 2026-12-08:
+      unit, live, and 21 golden cases. Next: laboratory results, then the
+      other kinds of observation; average blood pressures.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

@@ -58,6 +58,15 @@ const MEDICATION_SEARCH: [(&str, &str); 4] = [
     ("intent", "token"),
 ];
 
+/// The vital sign search parameters built (`FH7.61`).
+const OBSERVATION_SEARCH: [(&str, &str); 5] = [
+    ("_id", "token"),
+    ("patient", "reference"),
+    ("category", "token"),
+    ("code", "token"),
+    ("date", "date"),
+];
+
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient";
 
 /// `GET /fhir/.well-known/smart-configuration` (`FH7.23`): what the sign-in
@@ -125,6 +134,7 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("AllergyIntolerance", &BY_PATIENT),
         served("Immunization", &BY_PATIENT),
         served("MedicationRequest", &MEDICATION_SEARCH),
+        served("Observation", &OBSERVATION_SEARCH),
     ];
     json!({
         "resourceType": "CapabilityStatement",
@@ -195,7 +205,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 6);
+        assert_eq!(resources.len(), 7);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

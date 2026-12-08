@@ -4,6 +4,7 @@
 
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::Error;
 use crate::password::comb_uuid;
@@ -50,6 +51,9 @@ pub async fn rows(conn: &mut PgConnection, by: By<'_>) -> Result<Vec<Map<String,
             vec![Bind::Text(pid.to_owned()), Bind::Text(eid.to_owned())],
         ),
         By::Form(id) => (" AND v.id::text = $1", vec![Bind::Text(id.to_owned())]),
+        By::Uuid(uuid) => (" AND v.uuid = $1", vec![Bind::Uuid(uuid)]),
+        By::Patient(uuid) => (" AND p.uuid = $1", vec![Bind::Uuid(uuid)]),
+        By::All => ("", Vec::new()),
     };
     let select = format!(
         "{SELECT}{clause} ORDER BY e.date DESC NULLS LAST, v.date DESC NULLS LAST, v.id, d.id"
@@ -64,6 +68,12 @@ pub enum By<'a> {
     Encounter(&'a str, &'a str),
     /// A vitals id, as written.
     Form(&'a str),
+    /// The form with this uuid.
+    Uuid(Uuid),
+    /// The forms of the patient with this uuid.
+    Patient(Uuid),
+    /// Every form.
+    All,
 }
 
 /// The measurements and their units, metric (when converted) and not; the
