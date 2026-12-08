@@ -599,8 +599,9 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
 
 - **FH7.93** A laboratory report is a report of an active order's code whose
   title is `laboratory_test`. `GET /fhir/DiagnosticReport/:uuid` answers one as
-  `FH7.30`; `GET /fhir/DiagnosticReport` needs `category=LAB` or `_id`, and takes
-  `patient` and `date`, paged by `_count` and `_offset`. `FH7.32` and `FH7.33`
+  `FH7.30`; `GET /fhir/DiagnosticReport` takes `_id`, `category`, `patient` and `date`;
+  `category=LAB` is these, and a search naming none is the clinical note
+  reports (`FH7.128`) and then these, paged by `_count` and `_offset`. `FH7.32` and `FH7.33`
   apply.
 - **FH7.94** The resource: `id`; `meta` with the US Core profile; `basedOn` the
   order; `status`; category `LAB`; the panel's code and name; `subject`,
@@ -615,9 +616,34 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
   its name (OpenEMR sends "unknown"); every report of an order is answered
   (OpenEMR keeps one of each order); and the laboratory is named even when its
   director has no NPI.
-- **FH7.96** **Not yet:** the clinical note reports, so any other category and a
-  search naming none are `501`; `code`, `_lastUpdated`, `_sort`, `_revinclude`
+- **FH7.96** **Not yet:** `code`, `_lastUpdated`, `_sort`, `_revinclude`
   and modifiers: `501`.
+
+## DiagnosticReport: clinical notes
+
+From `FhirDiagnosticReportClinicalNotesService`, `ClinicalNotesService::search`
+and OpenEMR's answers.
+
+- **FH7.128** A clinical note report is a `form_clinical_notes` row, with its
+  `clinical_notes` form, whose category is in the list
+  `Clinical_Note_Category` with a code. A search takes `category` as that code,
+  with or without the LOINC system, by note id. `FH7.30`, `FH7.32` and
+  `FH7.33` apply.
+- **FH7.129** The resource: `id`; `meta` with the US Core profile and when the
+  note changed; `status` `final`; the category and its name; the note's codes,
+  else unknown; `subject`, `encounter`, `effectiveDateTime` and `issued` from
+  the note's date; the author as `performer` and `resultsInterpreter` (a
+  practitioner with an NPI, else the author's facility, else the primary
+  business entity); and the text as `presentedForm`, else data-absent.
+- **FH7.130** **Differs from OpenEMR:**
+  - a note of a deleted form, or marked inactive, is not answered, where OpenEMR
+    answers it as `final`;
+  - a note with no author is not attributed to whichever user has a blank
+    username, nor listed once for each;
+  - a note without a date has no `effectiveDateTime`.
+- **FH7.131** **Not yet:** a category that is neither `LAB` nor a note's is
+  `501`; `media` and `result` links of a note; searching by both kinds of
+  category at once.
 
 ## Goal
 
@@ -995,6 +1021,7 @@ review; and the Task writes' `If-Match`.
 | FH7.82–FH7.86 | golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
 | FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
 | FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
+| FH7.128–FH7.131 | golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

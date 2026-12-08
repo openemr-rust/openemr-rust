@@ -23,6 +23,7 @@ pub mod fhir_devices;
 pub mod fhir_history;
 pub mod fhir_labs;
 pub mod fhir_locations;
+pub mod fhir_notes;
 pub mod fhir_orders;
 pub mod fhir_organizations;
 pub mod fhir_practitioners;

@@ -10063,5 +10063,57 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-note-report-radiology",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport/00000000-0000-4002-e000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-note-report-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport/00000000-0000-4002-e000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/performer/0/reference",
+      "/resultsInterpreter/0/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-note-report-uncategorised",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport/00000000-0000-4002-e000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-note-report-search-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=LP29684-5&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-report-search-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=http%3A%2F%2Floinc.org%7CLP29708-2&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-report-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

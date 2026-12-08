@@ -625,7 +625,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       2026-12-08: unit, live, and 8 golden cases.
       Referrals as `ServiceRequest` (`FH7.126`, `FH7.127`), 2026-12-08: unit,
       live, and 3 golden cases.
-      Next: the clinical note reports and documents; the other kinds of observation; average blood pressures; a UCUM validator.
+      Clinical note reports (`FH7.128`–`FH7.131`), 2026-12-08: unit, live, and
+      6 golden cases.
+      Next: the clinical note documents (`DocumentReference`); the other kinds of observation; average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

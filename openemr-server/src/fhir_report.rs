@@ -1,13 +1,16 @@
 //! The FHIR `DiagnosticReport` resource for laboratory reports
 //! (`fhir:FH7.93`–`FH7.96`), as OpenEMR's
-//! `FhirDiagnosticReportLaboratoryService` builds it.
+//! `FhirDiagnosticReportLaboratoryService` builds it, and for clinical notes
+//! ([`note`]).
+
+mod note;
 
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
-use openemr_db::fhir_reports;
 use openemr_db::prescriptions::business_entity;
 use openemr_db::records::{self, Table};
+use openemr_db::{fhir_notes, fhir_reports};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -121,27 +124,26 @@ fn resource(
     out
 }
 
-/// A search: by id and patient, and the days.
+/// A search: by id and patient, the categories, and the days.
 #[derive(Debug, Default)]
 struct Search {
     by: ByPatient,
+    /// The category codes asked for; none means every kind.
+    categories: Vec<String>,
     days: Vec<Vec<(openemr_db::patients::Born, String, String)>>,
 }
 
 /// The search of the parameters `pairs` (`FH7.93`, `FH7.96`).
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
-    let (mut days, mut rest) = (Vec::new(), Vec::new());
-    let mut laboratory = false;
+    let (mut days, mut rest, mut categories) = (Vec::new(), Vec::new(), Vec::new());
     for (key, value) in pairs {
         let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
         match key.as_str() {
-            "category" if !values.is_empty() => {
-                if values.iter().any(|v| v.rsplit('|').next() != Some("LAB")) {
-                    return Err(Refused::NotBuilt);
-                }
-                laboratory = true;
-            }
-            "category" => {}
+            "category" => categories.extend(
+                values
+                    .iter()
+                    .map(|v| v.rsplit('|').next().unwrap_or(v).to_owned()),
+            ),
             "date" => {
                 if !values.is_empty() {
                     days.push(dates("date", &values)?);
@@ -153,25 +155,113 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     let by = by_patient(&rest)?;
-    if !laboratory && by.ids.is_empty() {
-        return Err(Refused::NotBuilt);
-    }
-    Ok(Search { by, days })
+    Ok(Search {
+        by,
+        categories,
+        days,
+    })
 }
 
-/// The resources of `search` that `asking` may see, one page of them.
+/// Which kinds of report a search asks for.
+#[derive(Debug, Clone, Copy)]
+struct Kinds<'a> {
+    laboratory: bool,
+    /// The note categories wanted; empty means every one, `None` no note.
+    notes: Option<&'a [String]>,
+}
+
+/// The kinds of `categories`, given the codes that note reports have: a mixture,
+/// or an unknown one, is not built (`FH7.131`).
+fn kinds<'a>(categories: &'a [String], noted: &[String]) -> Option<Kinds<'a>> {
+    if categories.iter().all(|c| c == "LAB") {
+        return Some(Kinds {
+            laboratory: true,
+            notes: categories.is_empty().then_some(categories),
+        });
+    }
+    categories
+        .iter()
+        .all(|c| noted.contains(c))
+        .then_some(Kinds {
+            laboratory: false,
+            notes: Some(categories),
+        })
+}
+
+/// Whether a record of `date` is on the days and may be seen.
+async fn shown(
+    conn: &mut PgConnection,
+    search: &Search,
+    record: &Map<String, Value>,
+    date: &str,
+    asking: Asking<'_>,
+) -> Result<bool, openemr_db::Error> {
+    let day = given(record, date).and_then(|d| d.get(..10));
+    let on_the_days = search
+        .days
+        .iter()
+        .all(|periods| day.is_some_and(|day| on(day, periods)));
+    Ok(match asking {
+        Asking::Staff(username) => on_the_days && may_see(conn, username, record).await?,
+        Asking::Patient(_) => on_the_days,
+    })
+}
+
+/// A report found, not yet built.
+enum Found {
+    Note(Map<String, Value>),
+    Laboratory(Vec<Map<String, Value>>),
+}
+
+/// The reports of `search` that `asking` may see: notes, then laboratory.
+async fn reports(
+    conn: &mut PgConnection,
+    search: &Search,
+    kinds: Kinds<'_>,
+    asking: Asking<'_>,
+) -> Result<Vec<Found>, openemr_db::Error> {
+    let (ids, patients) = (&search.by.ids, &search.by.patients);
+    let mut reports = Vec::new();
+    if let Some(wanted) = kinds.notes {
+        for note in fhir_notes::reports(conn, ids, patients).await? {
+            let code = given(&note, "category_code").unwrap_or_default();
+            let code = code.rsplit(':').next().unwrap_or(code);
+            if (wanted.is_empty() || wanted.iter().any(|w| w == code))
+                && shown(conn, search, &note, "date", asking).await?
+            {
+                reports.push(Found::Note(note));
+            }
+        }
+    }
+    if kinds.laboratory {
+        let rows = fhir_reports::rows(conn, ids, patients).await?;
+        for rows in rows.chunk_by(|a, b| a.get("uuid") == b.get("uuid")) {
+            if let Some(first) = rows.first()
+                && shown(conn, search, first, "report_date", asking).await?
+            {
+                reports.push(Found::Laboratory(rows.to_vec()));
+            }
+        }
+    }
+    Ok(reports)
+}
+
+/// The resources of `search` that `asking` may see, one page of them; none
+/// when it asks for a kind not built.
 async fn found(
     conn: &mut PgConnection,
     mut search: Search,
     asking: Asking<'_>,
-) -> Result<Vec<Value>, openemr_db::Error> {
+) -> Result<Option<Vec<Value>>, openemr_db::Error> {
     for table in [
         Table::ProcedureOrders,
         Table::ProcedureReports,
         Table::ProcedureResults,
         Table::ProcedureProviders,
+        Table::ClinicalNotes,
         Table::PatientData,
         Table::Users,
+        Table::Facility,
         Table::FormEncounter,
     ] {
         records::fill_missing_uuids(conn, table).await?;
@@ -179,35 +269,27 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.by.patients.push(vec![patient]);
     }
-    let rows = fhir_reports::rows(conn, &search.by.ids, &search.by.patients).await?;
-    let mut reports = Vec::new();
-    for rows in rows.chunk_by(|a, b| a.get("uuid") == b.get("uuid")) {
-        let Some(first) = rows.first() else {
-            continue;
-        };
-        let day = given(first, "report_date").and_then(|d| d.get(..10));
-        if !search
-            .days
-            .iter()
-            .all(|periods| day.is_some_and(|day| on(day, periods)))
-        {
-            continue;
-        }
-        if let Asking::Staff(username) = asking
-            && !may_see(conn, username, first).await?
-        {
-            continue;
-        }
-        reports.push(rows.to_vec());
-    }
+    let noted = fhir_notes::report_categories(conn).await?;
+    let Some(kinds) = kinds(&search.categories, &noted) else {
+        return Ok(None);
+    };
+    let reports = reports(conn, &search, kinds, asking).await?;
     let entity = business_entity(conn).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
-    Ok(search
-        .by
-        .page(reports)
-        .iter()
-        .filter_map(|rows| Some(resource(rows.first()?, rows, entity, &offset)))
-        .collect())
+    let mut resources = Vec::new();
+    for report in search.by.page(reports) {
+        match report {
+            Found::Note(note) => {
+                resources.push(note::resource(conn, &note, entity, &offset).await?);
+            }
+            Found::Laboratory(rows) => {
+                if let Some(first) = rows.first() {
+                    resources.push(resource(first, &rows, entity, &offset));
+                }
+            }
+        }
+    }
+    Ok(Some(resources))
 }
 
 /// `GET /fhir/DiagnosticReport/:uuid` (`FH7.93`).
@@ -225,9 +307,9 @@ pub(crate) async fn one(
     };
     let by_id = Search {
         by: ByPatient::one(uuid),
-        days: Vec::new(),
+        ..Search::default()
     };
-    let mut resources = found(conn, by_id, asking).await?;
+    let mut resources = found(conn, by_id, asking).await?.unwrap_or_default();
     Ok(resources.pop().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -252,7 +334,9 @@ pub(crate) async fn list(
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
-    let resources = found(conn, search, asking).await?;
+    let Some(resources) = found(conn, search, asking).await? else {
+        return Ok(refused(&Refused::NotBuilt));
+    };
     bundle(conn, site, "DiagnosticReport", resources).await
 }
 

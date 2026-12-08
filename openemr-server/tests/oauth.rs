@@ -4151,6 +4151,81 @@ async fn fhir_referrals_say_what_became_of_them() {
     live.finish().await;
 }
 
+const NOTED: &str = "
+DELETE FROM form_clinical_notes WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO form_clinical_notes (id, uuid, form_id, pid, activity, description, clinical_notes_category) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000001a1', 9470, 9470, 1, 'Synthetic own', 'radiology'),
+  (9471, '9a0e0000-0000-4000-8000-0000000001a2', 9471, 9470, 1, 'Synthetic deleted', 'radiology'),
+  (9472, '9a0e0000-0000-4000-8000-0000000001a3', 9472, 9470, 0, 'Synthetic inactive', 'radiology'),
+  (9473, '9a0e0000-0000-4000-8000-0000000001a4', 9473, 9470, 1, 'Synthetic secret', 'radiology'),
+  (9474, '9a0e0000-0000-4000-8000-0000000001a5', 9474, 9471, 1, 'Synthetic other', 'radiology');
+INSERT INTO forms (id, form_id, pid, encounter, deleted, formdir) VALUES
+  (9470, 9470, 9470, 94701, 0, 'clinical_notes'),
+  (9471, 9471, 9470, 94701, 1, 'clinical_notes'),
+  (9472, 9472, 9470, 94701, 0, 'clinical_notes'),
+  (9473, 9473, 9470, 94702, 0, 'clinical_notes'),
+  (9474, 9474, 9471, 94711, 0, 'clinical_notes');";
+
+const NOTED_GONE: &str = "
+DELETE FROM form_clinical_notes WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_note_reports_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000001a1";
+    const SECRET: &str = "9a0e0000-0000-4000-8000-0000000001a4";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, NOTED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-DiagnosticReport%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-DiagnosticReport%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/DiagnosticReport.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The token's patient's notes, not a deleted or inactive one (FH7.130).
+    let (status, body) = fhir_get(&app, vera, "/DiagnosticReport?category=LP29684-5").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN, SECRET]);
+    for hidden in ["a2", "a3", "a5"] {
+        let path = format!("/DiagnosticReport/9a0e0000-0000-4000-8000-0000000001{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+    let (status, _) = fhir_get(&app, vera, "/DiagnosticReport?category=nonsense").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+
+    // A sensitive encounter hides its note from staff who may not see it.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FDiagnosticReport.rs").await;
+    let search = format!("/DiagnosticReport?category=LP29684-5&patient={VERA}");
+    let (status, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN]);
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [NOTED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
 /// Everything a token bound to `own` can and cannot reach (`FH7.28`).
 async fn only_its_patient(app: &axum::Router, token: &str, own: &str, other: &str) {
     for id in [own.to_owned(), own.to_uppercase()] {
@@ -5369,6 +5444,10 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
         WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
     UPDATE procedure_specimen SET updated_at = TIMESTAMP '2025-06-10 10:00:00' \
         WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
+    UPDATE form_clinical_notes SET uuid = ('00000000-0000-4002-e000-' || lpad(id::text, 12, '0'))::uuid, \
+        \"user\" = CASE id WHEN 9801 THEN 'gold_prac' ELSE 'nobody' END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE form_clinical_notes SET last_updated = date + TIME '10:00:00' \
+        WHERE id BETWEEN 9801 AND 9809; \
     UPDATE procedure_providers SET uuid = ('00000000-0000-4002-b000-' || lpad(ppid::text, 12, '0'))::uuid \
         WHERE ppid > 9800; \
     UPDATE procedure_result SET \"range\" = '70-99' WHERE procedure_result_id = 9801; \
@@ -5442,22 +5521,8 @@ async fn golden_uuids(
     (uuids, unnamed)
 }
 
-/// Take back the uuids the replay gave the facility rows `unnamed`, and
-/// the fixtures.
-async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
-    let taken: Vec<uuid::Uuid> =
-        sqlx::query_scalar("UPDATE facility f SET uuid = NULL FROM facility o WHERE f.id = o.id AND f.id = ANY($1) RETURNING o.uuid")
-            .bind(unnamed)
-            .fetch_all(pool)
-            .await
-            .expect("uuids back");
-    sqlx::query("DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid = ANY($1)")
-        .bind(&taken)
-        .execute(pool)
-        .await
-        .expect("registry");
-    sqlx::raw_sql(
-        "DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
+/// The golden fixtures' rows, taken away again.
+const GOLDEN_FIXTURES_GONE: &str = "DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
            (SELECT uuid FROM users WHERE id BETWEEN 9601 AND 9604); \
          DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
            (SELECT uuid FROM users WHERE lname = 'Postgold'); \
@@ -5487,6 +5552,7 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
          DELETE FROM prescriptions WHERE id > 9800; \
          DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_order WHERE procedure_order_id > 9800); \
          DELETE FROM procedure_specimen WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
+         DELETE FROM form_clinical_notes WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM procedure_order WHERE procedure_order_id > 9800; \
          DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_report WHERE procedure_report_id > 9800); \
          DELETE FROM procedure_report WHERE procedure_report_id > 9800; \
@@ -5538,11 +5604,26 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
          DELETE FROM addresses WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM uuid_registry WHERE table_name = 'patient_data' AND uuid IN \
            (SELECT uuid FROM patient_data WHERE pid BETWEEN 9801 AND 9809); \
-         DELETE FROM patient_data WHERE pid BETWEEN 9801 AND 9809;",
-    )
-    .execute(pool)
-    .await
-    .expect("fixtures gone");
+         DELETE FROM patient_data WHERE pid BETWEEN 9801 AND 9809;";
+
+/// Take back the uuids the replay gave the facility rows `unnamed`, and
+/// the fixtures.
+async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
+    let taken: Vec<uuid::Uuid> =
+        sqlx::query_scalar("UPDATE facility f SET uuid = NULL FROM facility o WHERE f.id = o.id AND f.id = ANY($1) RETURNING o.uuid")
+            .bind(unnamed)
+            .fetch_all(pool)
+            .await
+            .expect("uuids back");
+    sqlx::query("DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid = ANY($1)")
+        .bind(&taken)
+        .execute(pool)
+        .await
+        .expect("registry");
+    sqlx::raw_sql(GOLDEN_FIXTURES_GONE)
+        .execute(pool)
+        .await
+        .expect("fixtures gone");
 }
 
 fn golden_request(case: &GoldenCase) -> (Vec<(String, String)>, Vec<u8>) {
