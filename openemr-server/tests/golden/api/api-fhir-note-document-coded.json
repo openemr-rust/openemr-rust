@@ -1,0 +1,90 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4002-e000-000000009804",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-documentreference",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-documentreference|3.1.1",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-documentreference|7.0.0",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-documentreference|8.0.0"
+      ]
+    },
+    "resourceType": "DocumentReference",
+    "identifier": [
+      {
+        "value": "00000000-0000-4002-e000-000000009804"
+      }
+    ],
+    "status": "current",
+    "type": {
+      "coding": [
+        {
+          "system": "http://loinc.org",
+          "code": "34109-9",
+          "display": "Evaluation and management note"
+        }
+      ]
+    },
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+            "code": "clinical-note",
+            "display": "Clinical Note"
+          }
+        ]
+      }
+    ],
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "date": "2025-06-18T00:00:00+00:00",
+    "author": [
+      {
+        "reference": "<varies>",
+        "type": "Practitioner"
+      },
+      {
+        "reference": "<varies>",
+        "type": "Organization"
+      }
+    ],
+    "custodian": {
+      "reference": "<varies>",
+      "type": "Organization"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "text/plain",
+          "data": "U3ludGhldGljIHByb2dyZXNzIG5vdGU="
+        },
+        "format": {
+          "system": "http://ihe.net/fhir/ValueSet/IHE.FormatCode.codesystem",
+          "code": "urn:ihe:iti:xds:2017:mimeTypeSufficient",
+          "display": "mimeType Sufficient"
+        }
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/00000000-0000-4000-a000-000000009802",
+          "type": "Encounter"
+        }
+      ],
+      "period": {
+        "start": "2025-02-03T09:00:00+00:00"
+      }
+    }
+  }
+}

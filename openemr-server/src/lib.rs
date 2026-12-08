@@ -40,6 +40,7 @@ mod fhir_care_team;
 mod fhir_condition;
 mod fhir_context;
 mod fhir_device;
+mod fhir_document;
 mod fhir_encounter;
 mod fhir_goal;
 mod fhir_immunization;

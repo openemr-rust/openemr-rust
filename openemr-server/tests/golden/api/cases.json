@@ -10115,5 +10115,65 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-note-document-coded",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-e000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/author/*/reference",
+      "/custodian/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-uncoded",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-e000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/author/*/reference",
+      "/custodian/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-a-report",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-e000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-note-document-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-note-document-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-note-document-search",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?category=clinical-note&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?category=clinical-note&patient=00000000-0000-4000-8000-000000009801&date=2025-06-18",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

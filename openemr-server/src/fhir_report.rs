@@ -3,14 +3,15 @@
 //! `FhirDiagnosticReportLaboratoryService` builds it, and for clinical notes
 //! ([`note`]).
 
-mod note;
+pub(crate) mod note;
 
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
+use openemr_db::fhir_notes::{self, Kind};
+use openemr_db::fhir_reports;
 use openemr_db::prescriptions::business_entity;
 use openemr_db::records::{self, Table};
-use openemr_db::{fhir_notes, fhir_reports};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -223,7 +224,7 @@ async fn reports(
     let (ids, patients) = (&search.by.ids, &search.by.patients);
     let mut reports = Vec::new();
     if let Some(wanted) = kinds.notes {
-        for note in fhir_notes::reports(conn, ids, patients).await? {
+        for note in fhir_notes::search(conn, Kind::Reports, ids, patients).await? {
             let code = given(&note, "category_code").unwrap_or_default();
             let code = code.rsplit(':').next().unwrap_or(code);
             if (wanted.is_empty() || wanted.iter().any(|w| w == code))

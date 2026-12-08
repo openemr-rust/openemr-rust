@@ -86,6 +86,14 @@ const REPORT_SEARCH: [(&str, &str); 4] = [
     ("date", "date"),
 ];
 
+/// The clinical note document search parameters built (`FH7.132`).
+const DOCUMENT_SEARCH: [(&str, &str); 4] = [
+    ("_id", "token"),
+    ("patient", "reference"),
+    ("category", "token"),
+    ("date", "date"),
+];
+
 /// The care team search parameters built (`FH7.105`).
 const TEAM_SEARCH: [(&str, &str); 3] = [
     ("_id", "token"),
@@ -173,6 +181,7 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("Device", &BY_PATIENT),
         served("Specimen", &BY_PATIENT),
         served("ServiceRequest", &BY_PATIENT),
+        served("DocumentReference", &DOCUMENT_SEARCH),
     ];
     json!({
         "resourceType": "CapabilityStatement",
@@ -243,7 +252,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 19);
+        assert_eq!(resources.len(), 20);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

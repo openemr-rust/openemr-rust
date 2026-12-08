@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -645,6 +645,36 @@ and OpenEMR's answers.
   `501`; `media` and `result` links of a note; searching by both kinds of
   category at once.
 
+## DocumentReference: clinical notes
+
+From `FhirDocumentReferenceService`, `DocumentReference/FhirClinicalNotesService`
+and OpenEMR's answers.
+
+- **FH7.132** A clinical note document is a note of `FH7.128`'s table and form
+  that is not a note report: it has no category, or one without a code.
+  `GET /fhir/DocumentReference/:uuid` answers one as `FH7.30`; `GET
+  /fhir/DocumentReference` needs `category=clinical-note` or `_id`, and takes
+  `patient` and `date`, the latest first, paged by `_count` and `_offset`. In a
+  patient's context, only that patient's (`FH7.32`). Staff need `admin/super`
+  (`FH7.1`), which holds every sensitivity.
+- **FH7.133** The resource: `id`, and it as an identifier; `meta` with the US
+  Core profile and when the note changed; `status` `current`; the note's codes
+  as `type`, else unknown; category `clinical-note`; `subject`; `date`; as
+  `author` a practitioner with an NPI when one wrote it, and the primary
+  business entity; that entity as `custodian`; the text as `content`, else
+  data-absent; and the encounter, with its start, as `context`.
+- **FH7.134** **Differs from OpenEMR:**
+  - a note of a deleted form, or marked inactive, is not answered, where OpenEMR
+    answers it as `current`;
+  - a note with no author is not attributed to a user with a blank username;
+  - a note whose category has no code is answered here, where OpenEMR answers it
+    neither as a document nor as a report;
+  - `meta.lastUpdated` is when the note changed, not its date.
+- **FH7.135** **Not yet:** patients' filed documents and advance directives, so a
+  search naming no category, or another, is `501`, and reading one is `404`;
+  `type`, `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`;
+  `$docref`.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1022,6 +1052,7 @@ review; and the Task writes' `If-Match`.
 | FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
 | FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
 | FH7.128–FH7.131 | golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
+| FH7.132–FH7.135 | golden cases `api-fhir-note-document-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_documents_are_limited`; `fhir_document::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

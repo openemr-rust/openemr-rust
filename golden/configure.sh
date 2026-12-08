@@ -127,7 +127,7 @@ UPDATE prescriptions SET `interval` = 1 WHERE id = 9803;
 UPDATE procedure_order SET uuid = UNHEX(CONCAT('00000000000040028000', LPAD(procedure_order_id, 12, '0'))) WHERE procedure_order_id > 9800;
 UPDATE procedure_report SET uuid = UNHEX(CONCAT('00000000000040029000', LPAD(procedure_report_id, 12, '0'))) WHERE procedure_report_id > 9800;
 UPDATE procedure_specimen SET uuid = UNHEX(CONCAT('0000000000004002C000', LPAD(procedure_specimen_id, 12, '0'))), updated_at = updated_at WHERE procedure_specimen_id BETWEEN 9801 AND 9809;
-UPDATE form_clinical_notes SET uuid = UNHEX(CONCAT('0000000000004002E000', LPAD(id, 12, '0'))), `user` = IF(id = 9801, 'gold_prac', 'nobody'), last_updated = last_updated WHERE id BETWEEN 9801 AND 9809;
+UPDATE form_clinical_notes SET uuid = UNHEX(CONCAT('0000000000004002E000', LPAD(id, 12, '0'))), `user` = IF(id IN (9801, 9804), 'gold_prac', 'nobody'), last_updated = last_updated WHERE id BETWEEN 9801 AND 9809;
 UPDATE procedure_result SET uuid = UNHEX(CONCAT('0000000000004002A000', LPAD(procedure_result_id, 12, '0'))) WHERE procedure_result_id > 9800;
 UPDATE procedure_providers SET uuid = UNHEX(CONCAT('0000000000004002B000', LPAD(ppid, 12, '0'))) WHERE ppid > 9800;
 UPDATE procedure_result SET `range` = '70-99' WHERE procedure_result_id = 9801;

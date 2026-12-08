@@ -15,7 +15,7 @@ const PROFILE: &str =
     "http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-note";
 
 /// The note's codes, else unknown.
-async fn code(
+pub(crate) async fn code(
     conn: &mut PgConnection,
     record: &Map<String, Value>,
 ) -> Result<Value, openemr_db::Error> {
@@ -46,7 +46,7 @@ fn author(record: &Map<String, Value>, entity: Option<Uuid>) -> Option<Value> {
 }
 
 /// The note's text, as it was written.
-fn text(record: &Map<String, Value>) -> Value {
+pub(crate) fn text(record: &Map<String, Value>) -> Value {
     match given(record, "description") {
         Some(written) => json!({
             "contentType": "text/plain",

@@ -398,7 +398,7 @@ VALUES
   (9803, 9801, 1, 'Mislabelled', 1, '2025-06-10 10:00:00'),
   (9804, 9802, 1, '', 0, '2025-06-10 10:00:00');
 DELETE FROM form_clinical_notes WHERE id BETWEEN 9801 AND 9809;
-DELETE FROM forms WHERE id IN (9784, 9785, 9786);
+DELETE FROM forms WHERE id IN (9784, 9785, 9786, 9787);
 INSERT INTO form_clinical_notes (id, form_id, date, pid, encounter, groupname, authorized, activity, code, codetext, description, clinical_notes_category, last_updated)
 VALUES
   (9801, 9784, '2025-06-15', 9801, '98011', 'Default', 1, 1, 'LOINC:18748-4', 'Diagnostic imaging study', 'Synthetic radiology note', 'radiology', '2025-06-15 10:00:00'),
@@ -409,3 +409,9 @@ VALUES
   (9784, '2025-06-15 10:00:00', 98011, 'Clinical Notes Form', 9784, 9801, 'Default', 1, 0, 'clinical_notes'),
   (9785, '2025-06-16 10:00:00', 98012, 'Clinical Notes Form', 9785, 9801, 'Default', 1, 0, 'clinical_notes'),
   (9786, '2025-06-17 10:00:00', 98011, 'Clinical Notes Form', 9786, 9801, 'Default', 1, 0, 'clinical_notes');
+INSERT INTO form_clinical_notes (id, form_id, date, pid, encounter, groupname, authorized, activity, code, codetext, description, clinical_notes_category, last_updated)
+VALUES
+  (9804, 9787, '2025-06-18', 9801, '98012', 'Default', 1, 1, 'LOINC:34109-9', 'Evaluation and management note', 'Synthetic progress note', '', '2025-06-18 10:00:00');
+INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, authorized, deleted, formdir)
+VALUES
+  (9787, '2025-06-18 10:00:00', 98012, 'Clinical Notes Form', 9787, 9801, 'Default', 1, 0, 'clinical_notes');
