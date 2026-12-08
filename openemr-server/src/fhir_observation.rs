@@ -17,7 +17,7 @@ use openemr_db::login::global;
 
 use crate::fhir_encounter::{Asking, given, instant, may_see};
 use crate::fhir_search::{
-    ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, refused,
+    ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
 };
 
 mod lab;
@@ -113,22 +113,6 @@ fn takes(search: &Search, only: Option<&[String]>, category: &str) -> bool {
         .all(|set| set.iter().any(|c| c == category));
     let reached = only.is_none_or(|only| only.iter().any(|c| tokens(c) == [category]));
     named && reached
-}
-
-/// Whether the day `day` meets one of the periods.
-fn on(day: &str, periods: &[(openemr_db::patients::Born, String, String)]) -> bool {
-    use openemr_db::patients::Born;
-    periods.iter().any(|(how, first, last)| {
-        let (first, last) = (first.as_str(), last.as_str());
-        match how {
-            Born::In => day >= first && day <= last,
-            Born::Outside => day < first || day > last,
-            Born::After => day > last,
-            Born::Before => day < first,
-            Born::From => day >= first,
-            Born::Until => day <= last,
-        }
-    })
 }
 
 /// The forms to read: the observation's, each named patient's, or all.

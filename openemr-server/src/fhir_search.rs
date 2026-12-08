@@ -337,6 +337,22 @@ pub(crate) fn by_patient(pairs: &[(String, String)]) -> Result<ByPatient, Refuse
     Ok(search)
 }
 
+/// Whether the day `day` meets one of the periods.
+pub(crate) fn on(day: &str, periods: &[(openemr_db::patients::Born, String, String)]) -> bool {
+    use openemr_db::patients::Born;
+    periods.iter().any(|(how, first, last)| {
+        let (first, last) = (first.as_str(), last.as_str());
+        match how {
+            Born::In => day >= first && day <= last,
+            Born::Outside => day < first || day > last,
+            Born::After => day > last,
+            Born::Before => day < first,
+            Born::From => day >= first,
+            Born::Until => day <= last,
+        }
+    })
+}
+
 /// The `Bundle` of `resources`, of the type `kind` (`FH7.17`).
 pub(crate) async fn bundle(
     conn: &mut PgConnection,

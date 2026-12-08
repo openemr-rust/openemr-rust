@@ -124,8 +124,8 @@ OpenEMR's.
   `FH7.38`; `AllergyIntolerance`, with those of `FH7.44`; `Immunization`, with those
   of `FH7.50`; `MedicationRequest`, with those of `FH7.55`;
   `Observation`, with those of `FH7.61`; `Practitioner`, with those of
-  `FH7.73`; `Organization`, with those of `FH7.78`; and `Location`, with
-  those of `FH7.82`. **Differs from OpenEMR**, whose
+  `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
+  `FH7.82`; and `Procedure`, with those of `FH7.87`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -556,6 +556,39 @@ OpenEMR's answers.
 - **FH7.86** **Not yet:** a search by address, `_lastUpdated`, `_sort`,
   `_revinclude` and modifiers: `501`.
 
+## Procedure
+
+From `FhirProcedureService`, its `Procedure/` services,
+`ProcedureService::search`, `SurgeryService::search` and OpenEMR's answers.
+
+- **FH7.87** A procedure is an active order with a code whose title is not
+  `laboratory_test` (one with no title is not taken either), by its order's
+  uuid; or a `surgery` entry of `lists`. Orders come first. `GET
+  /fhir/Procedure/:uuid` answers one as `FH7.30`; `GET /fhir/Procedure` takes
+  `_id`, `patient` and `date`, paged by `_count` and `_offset`. `FH7.32` and
+  `FH7.33` apply, a surgery by the encounter it is linked to.
+- **FH7.88** An order: `basedOn` its `ServiceRequest`; `status` `preparation`
+  without a report, `in-progress` while a result is not `final`, else
+  `completed`, `unknown` when that has no date; performed on the report's date,
+  else the order's; the standard code, else the name, else data-absent;
+  `subject`, `encounter`, the provider as `performer`, the diagnoses as
+  `reasonCode` and the report's notes.
+- **FH7.89** A surgery: `subject`, `encounter`, `status`, its codes, the date it
+  was performed, the comments, and the entering user with an NPI as
+  `recorder`.
+- **FH7.90** **Differs from OpenEMR:** a surgery keeps its name, as the code's
+  text; OpenEMR drops it, so a surgery without codes arrives unnamed. Its
+  encounter is the linked one (OpenEMR matches the encounter number against
+  the wrong column), and no `recorder` is named without an entering user.
+  `_count` and `_offset` page.
+- **FH7.91** A surgery's `status` is as OpenEMR's: `completed` only with an end
+  date, else `in-progress`. **To be confirmed by the maintainer:** OpenEMR
+  records most past surgeries with a date alone, so they are reported as
+  still going on. Reporting an entry with a past date `completed` states what
+  the surgical history means; `unknown` states nothing.
+- **FH7.92** **Not yet:** `code`, `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -720,6 +753,7 @@ review; and the Task writes' `If-Match`.
 | FH7.73–FH7.77 | golden cases `api-fhir-practitioner-*`; `openemr-server` live `tests/oauth.rs` `fhir_practitioners_show_patients_a_directory`; `fhir_practitioner::tests` |
 | FH7.78–FH7.81 | golden cases `api-fhir-organization-*`; `fhir_organization::tests` |
 | FH7.82–FH7.86 | golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
+| FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

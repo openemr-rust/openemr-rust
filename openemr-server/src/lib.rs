@@ -45,6 +45,7 @@ mod fhir_observation;
 mod fhir_organization;
 pub mod fhir_patient;
 mod fhir_practitioner;
+mod fhir_procedure;
 pub mod fhir_search;
 pub mod jwks_fetch;
 pub mod launch;

@@ -35,7 +35,8 @@ const PATIENT_SEARCH: [(&str, &str); 7] = [
     ("gender", "token"),
 ];
 
-/// The encounter search parameters built (`FH7.30`).
+/// The parameters of the resources searched by id, patient and date
+/// (`FH7.30`, `FH7.87`).
 const ENCOUNTER_SEARCH: [(&str, &str); 3] =
     [("_id", "token"), ("patient", "reference"), ("date", "date")];
 
@@ -147,6 +148,7 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("Practitioner", &PRACTITIONER_SEARCH),
         served("Organization", &[("_id", "token"), ("name", "string")]),
         served("Location", &[("_id", "token"), ("name", "string")]),
+        served("Procedure", &ENCOUNTER_SEARCH),
     ];
     json!({
         "resourceType": "CapabilityStatement",
@@ -217,7 +219,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 10);
+        assert_eq!(resources.len(), 11);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

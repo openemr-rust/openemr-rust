@@ -1498,6 +1498,73 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-procedure-order",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure/00000000-0000-4002-8000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-procedure-surgery",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure/00000000-0000-4000-c000-000000009813",
+    "auth": "staff",
+    "newer": [
+      "/code"
+    ]
+  },
+  {
+    "name": "api-fhir-procedure-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-procedure-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-procedure-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-procedure-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-procedure-search-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure?date=2000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-procedure-search-other-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure?patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-organization-insurer",
     "method": "GET",
     "path": "/apis/default/fhir/Organization/00000000-0000-4003-8000-000000009851",
