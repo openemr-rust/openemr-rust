@@ -27,6 +27,7 @@ pub mod fhir_orders;
 pub mod fhir_organizations;
 pub mod fhir_practitioners;
 pub mod fhir_procedures;
+pub mod fhir_referrals;
 pub mod fhir_related_persons;
 pub mod fhir_reports;
 pub mod fhir_specimens;

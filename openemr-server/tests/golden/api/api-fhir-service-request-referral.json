@@ -1,0 +1,70 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4002-d000-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest"
+      ]
+    },
+    "resourceType": "ServiceRequest",
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "3457005",
+            "display": "Patient referral"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "3457005",
+          "display": "Patient referral"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009803",
+      "type": "Patient"
+    },
+    "authoredOn": "2025-03-04",
+    "requester": {
+      "reference": "<varies>",
+      "type": "Practitioner",
+      "display": "Renamed Ialist"
+    },
+    "performer": [
+      {
+        "display": "Ven Dor"
+      }
+    ],
+    "reasonCode": [
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10-cm",
+            "code": "Z00.00"
+          }
+        ]
+      }
+    ],
+    "note": [
+      {
+        "text": "Only the body"
+      }
+    ]
+  }
+}

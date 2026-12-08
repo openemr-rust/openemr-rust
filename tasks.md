@@ -623,7 +623,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       live, and 8 golden cases.
       `ServiceRequest` read and search for procedure orders (`FH7.122`–`FH7.125`),
       2026-12-08: unit, live, and 8 golden cases.
-      Next: referrals as `ServiceRequest` (`FH7.125`); the clinical note reports and documents; the other kinds of observation; average blood pressures; a UCUM validator.
+      Referrals as `ServiceRequest` (`FH7.126`, `FH7.127`), 2026-12-08: unit,
+      live, and 3 golden cases.
+      Next: the clinical note reports and documents; the other kinds of observation; average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

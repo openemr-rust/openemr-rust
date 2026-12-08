@@ -10037,5 +10037,31 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-service-request-referral",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-d000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/requester/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-not-a-referral",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-d000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-service-request-search-referred",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

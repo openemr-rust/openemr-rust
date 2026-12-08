@@ -780,7 +780,8 @@ From `FhirSpecimenService` and OpenEMR's answers.
 From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 `ProcedureService::search` and OpenEMR's answers.
 
-- **FH7.122** A service request is a procedure order that is not deleted.
+- **FH7.122** A service request is a procedure order that is not deleted, or a
+  referral (`FH7.126`), orders first.
   `GET /fhir/ServiceRequest/:uuid` answers one as `FH7.30`; `GET
   /fhir/ServiceRequest` takes `_id` and `patient`, by order id, paged by
   `_count` and `_offset`. In a patient's context, only that patient's
@@ -807,10 +808,26 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
     director to have an NPI);
   - the order's specimens are referred to;
   - a sensitive encounter hides the order.
-- **FH7.125** **Not yet:** referrals, which OpenEMR also answers as service
-  requests; the `category`, `code`, `authored`, `status`, `intent` and
+- **FH7.125** **Not yet:** the `category`, `code`, `authored`, `status`, `intent` and
   `_lastUpdated` parameters, `_sort`, `_revinclude` and modifiers: `501`;
   `locationReference`, `supportingInfo` and `insurance`; creating and updating.
+- **FH7.126** A referral is a `transactions` row of the form `LBTref`, with its
+  fields in `lbt_data` (`ReferralService::search`,
+  `FhirServiceRequestReferralService`). The resource: `id`; `meta` with the US
+  Core profile and the later of the referral's and its task's changes;
+  `status`: `completed` with a reply date or a completed task, `revoked` or
+  `entered-in-error` as the task says, else `active`; the task is the
+  recipient's own `fulfill` task, one set aside by OpenEMR itself not counting;
+  `intent` `order`; `category` patient referral (SNOMED CT `3457005`); `code`,
+  the requested service's codes, else the same; `subject`; `authoredOn`, the
+  referral date; `requester` and `performer`, a practitioner or (the performer)
+  an address book organization when they are one, else a name; each diagnosis
+  as `reasonCode`, words as text; and the reason as a `note`.
+- **FH7.127** **Differs from OpenEMR:** a referral whose task was `rejected` or
+  `failed` is `revoked`, where OpenEMR calls it `active`; a requested service
+  with no known code keeps its words as the code's `text`; a referral date that
+  is no date is left out; and a referral with no date of change has no
+  `lastUpdated`.
 
 ## Route table
 
@@ -984,7 +1001,7 @@ review; and the Task writes' `If-Match`.
 | FH7.109–FH7.113 | golden cases `api-fhir-related-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_related_persons_are_ones_own`; `fhir_related_person::tests` |
 | FH7.114–FH7.117 | golden cases `api-fhir-device-*`; `openemr-server` live `tests/oauth.rs` `fhir_devices_say_what_and_whether`; `fhir_device::tests` |
 | FH7.118–FH7.121 | golden cases `api-fhir-specimen-*`; `openemr-server` live `tests/oauth.rs` `fhir_specimens_are_ones_own`; `fhir_specimen::tests` |
-| FH7.122–FH7.125 | golden cases `api-fhir-service-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_service_requests_are_limited`; `fhir_service_request::tests` |
+| FH7.122–FH7.127 | golden cases `api-fhir-service-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_service_requests_are_limited` and `fhir_referrals_say_what_became_of_them`; `fhir_service_request::tests`, `fhir_service_request::referral::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

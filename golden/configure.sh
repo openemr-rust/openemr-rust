@@ -156,6 +156,7 @@ ALTER TABLE prescriptions AUTO_INCREMENT = 1;
 ALTER TABLE insurance_data AUTO_INCREMENT = 1;
 ALTER TABLE pnotes AUTO_INCREMENT = 1;
 ALTER TABLE transactions AUTO_INCREMENT = 1;
+UPDATE transactions SET uuid = UNHEX(CONCAT('0000000000004002D000', LPAD(id, 12, '0'))) WHERE id IN (9801, 9802, 9803);
 UPDATE contact_address SET `use` = 'home' WHERE id IN (9802, 9803, 9804);
 SQL
 # The documents' files (golden/fixtures.sql), unencrypted; 9804 has none.

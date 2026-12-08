@@ -4076,6 +4076,81 @@ async fn fhir_service_requests_are_limited() {
     live.finish().await;
 }
 
+const REFERRED: &str = "
+DELETE FROM task WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM lbt_data WHERE form_id BETWEEN 9470 AND 9479;
+DELETE FROM transactions WHERE id BETWEEN 9470 AND 9479;
+UPDATE users SET uuid = '9a0e0000-0000-4000-8000-0000000000a9' WHERE id = 9450;
+INSERT INTO transactions (id, uuid, title, pid) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000000e1', 'LBTref', 9470),
+  (9471, '9a0e0000-0000-4000-8000-0000000000e2', 'LBTref', 9470),
+  (9472, '9a0e0000-0000-4000-8000-0000000000e3', 'LBTref', 9470),
+  (9473, '9a0e0000-0000-4000-8000-0000000000e4', 'LBTref', 9471),
+  (9474, '9a0e0000-0000-4000-8000-0000000000e5', 'LBTptreq', 9470);
+INSERT INTO lbt_data (form_id, field_id, field_value) VALUES
+  (9470, 'refer_to', '9450'), (9471, 'refer_to', '9450'), (9472, 'refer_to', '9450'),
+  (9470, 'refer_date', 'soon'), (9470, 'refer_related_code', 'Synthetic words');
+INSERT INTO task (id, status, status_reason, code, focus_type, focus_uuid, owner_uuid) VALUES
+  (9470, 'rejected', NULL, 'fulfill', 'ServiceRequest', '9a0e0000-0000-4000-8000-0000000000e1',
+   '9a0e0000-0000-4000-8000-0000000000a9'),
+  (9471, 'cancelled', 'The referral was deleted.', 'fulfill', 'ServiceRequest',
+   '9a0e0000-0000-4000-8000-0000000000e2', '9a0e0000-0000-4000-8000-0000000000a9'),
+  (9472, 'completed', NULL, 'fulfill', 'ServiceRequest', '9a0e0000-0000-4000-8000-0000000000e3',
+   '9a0e0000-0000-4000-8000-0000000000a9');";
+
+const REFERRED_GONE: &str = "
+DELETE FROM task WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM lbt_data WHERE form_id BETWEEN 9470 AND 9479;
+DELETE FROM transactions WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_referrals_say_what_became_of_them() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, REFERRED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-ServiceRequest%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-ServiceRequest%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/ServiceRequest.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's referrals, and no other transaction
+    // (FH7.122, FH7.126). A rejected one is not active (FH7.127); a task that
+    // OpenEMR set aside does not count.
+    let (status, body) = fhir_get(&app, vera, "/ServiceRequest").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let said: Vec<&str> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .map(|e| e["resource"]["status"].as_str().expect("status"))
+        .collect();
+    assert_eq!(said, ["revoked", "active", "completed"], "{body}");
+    let first = &body["entry"][0]["resource"];
+    assert_eq!(first["code"]["text"], "Synthetic words", "{body}");
+    assert!(first.get("authoredOn").is_none(), "no date: {body}");
+    let other = "/ServiceRequest/9a0e0000-0000-4000-8000-0000000000e4";
+    let (status, _) = fhir_get(&app, vera, other).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's");
+
+    forget_client(&pool, &client).await;
+    for sql in [REFERRED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
 /// Everything a token bound to `own` can and cannot reach (`FH7.28`).
 async fn only_its_patient(app: &axum::Router, token: &str, own: &str, other: &str) {
     for id in [own.to_owned(), own.to_uppercase()] {
@@ -5306,6 +5381,8 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     SELECT setval(pg_get_serial_sequence('insurance_data', 'id'), (SELECT max(id) FROM insurance_data)); \
     SELECT setval(pg_get_serial_sequence('pnotes', 'id'), (SELECT max(id) FROM pnotes)); \
     SELECT setval(pg_get_serial_sequence('transactions', 'id'), (SELECT max(id) FROM transactions)); \
+    UPDATE transactions SET uuid = ('00000000-0000-4002-d000-' || lpad(id::text, 12, '0'))::uuid \
+      WHERE id IN (9801, 9802, 9803); \
     UPDATE insurance_companies SET last_updated = date_created + interval '5 minutes' \
         WHERE id > 9850; \
     SELECT setval(pg_get_serial_sequence('prescriptions', 'id'), (SELECT max(id) FROM prescriptions)); \

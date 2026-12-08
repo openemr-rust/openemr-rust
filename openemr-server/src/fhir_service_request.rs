@@ -1,12 +1,14 @@
 //! The FHIR `ServiceRequest` resource (`fhir:FH7.122`–`FH7.125`), as OpenEMR's
 //! `FhirServiceRequestProcedureOrderService` builds it.
 
+mod referral;
+
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
 use openemr_db::fhir_orders::{self, Parts};
 use openemr_db::records::{self, Table};
-use openemr_db::{codes, patients};
+use openemr_db::{codes, fhir_referrals, patients};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
@@ -236,6 +238,7 @@ async fn found(
         Table::ProcedureOrders,
         Table::ProcedureProviders,
         Table::ProcedureSpecimens,
+        Table::Transactions,
         Table::PatientData,
         Table::Users,
         Table::FormEncounter,
@@ -245,20 +248,28 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.patients.push(vec![patient]);
     }
-    let mut orders = Vec::new();
+    // Each with whether it is a referral; orders come first (`FH7.122`).
+    let mut rows = Vec::new();
     for order in fhir_orders::search(conn, &search.ids, &search.patients).await? {
         let shown = match asking {
             Asking::Staff(username) => may_see(conn, username, &order).await?,
             Asking::Patient(_) => true,
         };
         if shown {
-            orders.push(order);
+            rows.push((false, order));
         }
+    }
+    for record in fhir_referrals::search(conn, &search.ids, &search.patients).await? {
+        rows.push((true, record));
     }
     let (offset, _) = patients::offset(conn).await?;
     let mut resources = Vec::new();
-    for order in search.page(orders) {
-        resources.push(resource(conn, &order, &offset).await?);
+    for (referred, row) in search.page(rows) {
+        resources.push(if referred {
+            referral::resource(conn, &row, &offset).await?
+        } else {
+            resource(conn, &row, &offset).await?
+        });
     }
     Ok(resources)
 }
