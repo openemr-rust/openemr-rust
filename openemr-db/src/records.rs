@@ -60,6 +60,8 @@ pub enum Table {
     CareTeams,
     /// `person`.
     Person,
+    /// `procedure_specimen`.
+    ProcedureSpecimens,
 }
 
 impl Table {
@@ -91,6 +93,7 @@ impl Table {
             Self::HistoryData => "history_data",
             Self::CareTeams => "care_teams",
             Self::Person => "person",
+            Self::ProcedureSpecimens => "procedure_specimen",
         }
     }
 }
@@ -111,6 +114,7 @@ pub async fn fill_missing_uuids(conn: &mut PgConnection, table: Table) -> Result
         Table::ProcedureReports => "procedure_report_id",
         Table::ProcedureResults => "procedure_result_id",
         Table::ProcedureProviders => "ppid",
+        Table::ProcedureSpecimens => "procedure_specimen_id",
         _ => "id",
     };
     // Safe: `name` and `key` are constants.

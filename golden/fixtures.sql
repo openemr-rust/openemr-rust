@@ -386,3 +386,14 @@ VALUES
   (9796, '2025-08-02 09:00:00', 'medical_device', 'Removed stent', '2015-01-01 00:00:00', '2018-01-01 00:00:00', '', 0, 9801, '', '', '2025-08-02 09:05:00'),
   (9797, '2025-08-03 09:00:00', 'medical_device', 'Typed-in implant', NULL, NULL, '', 1, 9801, '(01)00000000000002', NULL, '2025-08-03 09:05:00'),
   (9798, '2025-08-04 09:00:00', 'medical_device', 'Other patient device', NULL, NULL, '', 1, 9803, '', 'not json', '2025-08-04 09:05:00');
+DELETE FROM procedure_specimen WHERE procedure_specimen_id BETWEEN 9801 AND 9809;
+INSERT INTO procedure_specimen (procedure_specimen_id, procedure_order_id, procedure_order_seq, specimen_identifier, accession_identifier, specimen_type_code, specimen_type, collection_method_code, collection_method, specimen_location, collected_date, volume_value, volume_unit, condition_code, specimen_condition, comments, updated_at)
+VALUES
+  (9801, 9801, 1, 'SYN-TUBE-1', 'SYN-ACC-1', '122555007', 'Venous blood specimen', '129300006', 'Puncture', 'Left arm', '2025-06-10 09:30:00', 5.000, 'mL', 'HEM', 'Hemolyzed', 'Synthetic specimen note', '2025-06-10 10:00:00');
+INSERT INTO procedure_specimen (procedure_specimen_id, procedure_order_id, procedure_order_seq, specimen_type, collection_date_low, collection_date_high, volume_value, volume_unit, updated_at)
+VALUES
+  (9802, 9801, 1, 'Urine', '2025-06-09 08:00:00', '2025-06-10 08:00:00', 2.500, 'drops', '2025-06-10 10:00:00');
+INSERT INTO procedure_specimen (procedure_specimen_id, procedure_order_id, procedure_order_seq, specimen_type, deleted, updated_at)
+VALUES
+  (9803, 9801, 1, 'Mislabelled', 1, '2025-06-10 10:00:00'),
+  (9804, 9802, 1, '', 0, '2025-06-10 10:00:00');

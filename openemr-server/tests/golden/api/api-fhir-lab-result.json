@@ -73,8 +73,15 @@
     "note": [
       {
         "text": "Synthetic comment"
+      },
+      {
+        "text": "Multiple specimens collected: SYN-TUBE-1, Urine, Mislabelled"
       }
     ],
+    "specimen": {
+      "reference": "Specimen/00000000-0000-4002-c000-000000009801",
+      "type": "Specimen"
+    },
     "referenceRange": [
       {
         "low": {

@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -458,7 +458,8 @@ From `FhirObservationLaboratoryService`, `ProcedureService::search`,
   a reference range with a zero, such as `0-5`, is sent (OpenEMR drops it), and
   one that is not two numbers is sent as text; and OpenEMR's own result
   statuses `prelim`, `correct`, `cancel` and `error` are `preliminary`,
-  `corrected`, `cancelled` and `entered-in-error`, not `unknown`.
+  `corrected`, `cancelled` and `entered-in-error`, not `unknown`; and a specimen
+  marked deleted is not referred to.
 - **FH7.68** **Not yet:** a unit has its UCUM system and code only when it is
   one of the common laboratory units listed in `lab.rs`, else its text alone
   (OpenEMR runs a UCUM validator). A note of further specimens is not sent.
@@ -747,6 +748,33 @@ From `FhirDeviceService`, `DeviceService::search` and OpenEMR's answers.
 - **FH7.117** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`. Creating and updating.
 
+## Specimen
+
+From `FhirSpecimenService` and OpenEMR's answers.
+
+- **FH7.118** A specimen is a `procedure_specimen` row of an order, and not
+  marked deleted. `GET /fhir/Specimen/:uuid` answers one as `FH7.30`;
+  `GET /fhir/Specimen` takes `_id` and `patient`, the latest collected first,
+  undated last, paged by `_count` and `_offset`. In a patient's context, only
+  that patient's (`FH7.32`). Staff need `admin/super` (`FH7.1`).
+- **FH7.119** The resource: `id`; `meta` with the US Core profile and when the
+  row changed; `identifier`; `accessionIdentifier`, typed `ACSN`; `status`
+  `available`; `type`; `subject`; `collection` with when (a time, else a
+  period), `method`, `bodySite` and `quantity`; `condition`; and the comments
+  as a `note`.
+- **FH7.120** **Differs from OpenEMR:**
+  - a specimen of a deleted order is not answered, as its results are not
+    (`FH7.65`);
+  - the collected volume is `collection.quantity`, not a container's
+    `capacity`;
+  - words without a code are `text`, not a coding that claims SNOMED CT; a code
+    is called SNOMED CT only when it is a number;
+  - the specimen's own identifier has no `system`, where OpenEMR names the table
+    of identifier types.
+- **FH7.121** **Not yet:** the `identifier`, `accession`, `type`, `collected`,
+  `status` and `_lastUpdated` parameters, `_sort`, `_revinclude` and modifiers:
+  `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -918,6 +946,7 @@ review; and the Task writes' `If-Match`.
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
 | FH7.109–FH7.113 | golden cases `api-fhir-related-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_related_persons_are_ones_own`; `fhir_related_person::tests` |
 | FH7.114–FH7.117 | golden cases `api-fhir-device-*`; `openemr-server` live `tests/oauth.rs` `fhir_devices_say_what_and_whether`; `fhir_device::tests` |
+| FH7.118–FH7.121 | golden cases `api-fhir-specimen-*`; `openemr-server` live `tests/oauth.rs` `fhir_specimens_are_ones_own`; `fhir_specimen::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

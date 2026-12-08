@@ -2099,7 +2099,13 @@
     "name": "api-fhir-lab-result",
     "method": "GET",
     "path": "/apis/default/fhir/Observation/00000000-0000-4002-a000-000000009801",
-    "auth": "staff"
+    "auth": "staff",
+    "newer": [
+      "/note"
+    ],
+    "later": [
+      "/note"
+    ]
   },
   {
     "name": "api-fhir-lab-not-reported",
@@ -9876,6 +9882,79 @@
     "name": "api-fhir-device-search-other",
     "method": "GET",
     "path": "/apis/default/fhir/Device?patient=00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen/00000000-0000-4002-c000-000000009801",
+    "auth": "staff",
+    "newer": [
+      "/collection/bodySite",
+      "/collection/quantity"
+    ],
+    "later": [
+      "/collection/bodySite",
+      "/container",
+      "/identifier/0/system"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-period",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen/00000000-0000-4002-c000-000000009802",
+    "auth": "staff",
+    "newer": [
+      "/type",
+      "/collection/quantity"
+    ],
+    "later": [
+      "/type",
+      "/container"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-deleted",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen/00000000-0000-4002-c000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-specimen-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen/00000000-0000-4002-c000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-specimen-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-specimen-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-specimen-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?patient=00000000-0000-4000-8000-000000009802",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",

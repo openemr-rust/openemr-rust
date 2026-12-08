@@ -17,7 +17,7 @@ const SELECT: &str = "SELECT r.uuid::text AS uuid, p.uuid::text AS puuid, r.resu
     CASE WHEN u.npi <> '' THEN u.uuid::text END AS provider_uuid, \
     (SELECT s.uuid::text FROM procedure_specimen s \
       WHERE s.procedure_order_id = o.procedure_order_id \
-        AND s.procedure_order_seq = c.procedure_order_seq AND s.deleted = 0 \
+        AND s.procedure_order_seq = c.procedure_order_seq AND coalesce(s.deleted, 0) = 0 \
       ORDER BY s.procedure_specimen_id LIMIT 1) AS specimen_uuid \
   FROM procedure_order o \
   JOIN procedure_order_code c ON c.procedure_order_id = o.procedure_order_id \
