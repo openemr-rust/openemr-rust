@@ -77,6 +77,14 @@ const PRACTITIONER_SEARCH: [(&str, &str); 5] = [
     ("active", "token"),
 ];
 
+/// The laboratory report search parameters built (`FH7.93`).
+const REPORT_SEARCH: [(&str, &str); 4] = [
+    ("_id", "token"),
+    ("patient", "reference"),
+    ("category", "token"),
+    ("date", "date"),
+];
+
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient";
 
 /// `GET /fhir/.well-known/smart-configuration` (`FH7.23`): what the sign-in
@@ -149,6 +157,7 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("Organization", &[("_id", "token"), ("name", "string")]),
         served("Location", &[("_id", "token"), ("name", "string")]),
         served("Procedure", &ENCOUNTER_SEARCH),
+        served("DiagnosticReport", &REPORT_SEARCH),
     ];
     json!({
         "resourceType": "CapabilityStatement",
@@ -219,7 +228,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 11);
+        assert_eq!(resources.len(), 12);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

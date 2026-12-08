@@ -125,7 +125,8 @@ OpenEMR's.
   of `FH7.50`; `MedicationRequest`, with those of `FH7.55`;
   `Observation`, with those of `FH7.61`; `Practitioner`, with those of
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
-  `FH7.82`; and `Procedure`, with those of `FH7.87`. **Differs from OpenEMR**, whose
+  `FH7.82`; `Procedure`, with those of `FH7.87`; and `DiagnosticReport`,
+  with those of `FH7.93`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -589,6 +590,33 @@ From `FhirProcedureService`, its `Procedure/` services,
 - **FH7.92** **Not yet:** `code`, `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`.
 
+## DiagnosticReport: laboratory
+
+From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
+`ProcedureService::search` and OpenEMR's answers.
+
+- **FH7.93** A laboratory report is a report of an active order's code whose
+  title is `laboratory_test`. `GET /fhir/DiagnosticReport/:uuid` answers one as
+  `FH7.30`; `GET /fhir/DiagnosticReport` needs `category=LAB` or `_id`, and takes
+  `patient` and `date`, paged by `_count` and `_offset`. `FH7.32` and `FH7.33`
+  apply.
+- **FH7.94** The resource: `id`; `meta` with the US Core profile; `basedOn` the
+  order; `status`; category `LAB`; the panel's code and name; `subject`,
+  `encounter`, `effectiveDateTime` and `issued`; the laboratory, else the
+  primary business entity, and its director with an NPI as `performer`; the
+  ordering provider as `resultsInterpreter`; and each result's observation
+  (`FH7.65`) with its name.
+- **FH7.95** **Differs from OpenEMR**, which answers **every report as
+  `final`**: the status is the report's (`prelim` `preliminary`, `correct`
+  `corrected`, `cancel` `cancelled`, `error` `entered-in-error`, `final` and
+  `review` `final`, else `unknown`). Also: a panel with no standard code keeps
+  its name (OpenEMR sends "unknown"); every report of an order is answered
+  (OpenEMR keeps one of each order); and the laboratory is named even when its
+  director has no NPI.
+- **FH7.96** **Not yet:** the clinical note reports, so any other category and a
+  search naming none are `501`; `code`, `_lastUpdated`, `_sort`, `_revinclude`
+  and modifiers: `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -754,6 +782,7 @@ review; and the Task writes' `If-Match`.
 | FH7.78–FH7.81 | golden cases `api-fhir-organization-*`; `fhir_organization::tests` |
 | FH7.82–FH7.86 | golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
 | FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
+| FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

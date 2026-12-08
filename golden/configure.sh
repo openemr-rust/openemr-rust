@@ -124,6 +124,9 @@ UPDATE procedure_result SET uuid = UNHEX(CONCAT('0000000000004002A000', LPAD(pro
 UPDATE procedure_providers SET uuid = UNHEX(CONCAT('0000000000004002B000', LPAD(ppid, 12, '0'))) WHERE ppid > 9800;
 UPDATE procedure_result SET `range` = '70-99' WHERE procedure_result_id = 9801;
 -- Registered, which OpenEMR's FHIR read by id needs.
+DELETE FROM uuid_registry WHERE HEX(uuid) LIKE '00000000000040029000%';
+INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created)
+SELECT uuid, 'procedure_report', 'procedure_report_id', '', '', 0, 0, NOW() FROM procedure_report WHERE procedure_report_id > 9800;
 DELETE FROM uuid_registry WHERE HEX(uuid) LIKE '0000000000004002A000%';
 INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created)
 SELECT uuid, 'procedure_result', 'procedure_result_id', '', '', 0, 0, NOW() FROM procedure_result WHERE procedure_result_id > 9800;

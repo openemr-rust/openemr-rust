@@ -23,6 +23,7 @@ pub mod fhir_locations;
 pub mod fhir_organizations;
 pub mod fhir_practitioners;
 pub mod fhir_procedures;
+pub mod fhir_reports;
 pub mod fhir_vitals;
 pub mod first_user;
 pub mod immunizations;

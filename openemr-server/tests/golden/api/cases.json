@@ -1498,6 +1498,68 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-report-final",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport/00000000-0000-4002-9000-000000009801",
+    "auth": "staff",
+    "newer": [
+      "/code"
+    ],
+    "later": [
+      "/code"
+    ]
+  },
+  {
+    "name": "api-fhir-report-preliminary",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport/00000000-0000-4002-9000-000000009805",
+    "auth": "staff",
+    "newer": [
+      "/code",
+      "/status"
+    ],
+    "later": [
+      "/code",
+      "/status"
+    ]
+  },
+  {
+    "name": "api-fhir-report-not-laboratory",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport/00000000-0000-4002-9000-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-report-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=LAB&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=LAB&date=2025-06-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-other-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=LAB&patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-procedure-order",
     "method": "GET",
     "path": "/apis/default/fhir/Procedure/00000000-0000-4002-8000-000000009804",
