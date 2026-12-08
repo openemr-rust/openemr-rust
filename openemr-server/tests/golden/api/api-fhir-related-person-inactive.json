@@ -1,0 +1,45 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4700-8000-000000009802",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|7.0.0",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|8.0.0"
+      ]
+    },
+    "resourceType": "RelatedPerson",
+    "active": false,
+    "patient": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "relationship": [
+      {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/role-code",
+            "code": "FRND",
+            "display": "Friend Unrelated"
+          }
+        ]
+      }
+    ],
+    "name": [
+      {
+        "use": "official",
+        "family": "Friend",
+        "given": [
+          "Formerly"
+        ]
+      }
+    ]
+  }
+}

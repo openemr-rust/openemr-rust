@@ -9732,5 +9732,90 @@
     "later": [
       "/entry/*/resource/address"
     ]
+  },
+  {
+    "name": "api-fhir-related-person-current",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/name/0/given",
+      "/name/0/prefix",
+      "/address/0/country",
+      "/telecom",
+      "/relationship/0/coding/0/system"
+    ],
+    "later": [
+      "/name/0/given",
+      "/telecom",
+      "/relationship/0/coding/0/system"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-inactive",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/relationship/0/coding/0/system"
+    ],
+    "later": [
+      "/relationship/0/coding/0/system"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-ended",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/active",
+      "/relationship"
+    ],
+    "later": [
+      "/active",
+      "/relationship"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-related-person-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-related-person-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-search-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson?patient=00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

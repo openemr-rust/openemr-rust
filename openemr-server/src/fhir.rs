@@ -23,7 +23,8 @@ use crate::oauth::{Keys, SITE, Settings};
 use crate::{
     fhir_allergy, fhir_capability, fhir_care_plan, fhir_care_team, fhir_condition, fhir_context,
     fhir_goal, fhir_immunization, fhir_location, fhir_medication_request, fhir_observation,
-    fhir_organization, fhir_patient, fhir_practitioner, fhir_procedure, fhir_report, fhir_search,
+    fhir_organization, fhir_patient, fhir_practitioner, fhir_procedure, fhir_related_person,
+    fhir_report, fhir_search,
 };
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
@@ -537,6 +538,7 @@ async fn built(
         "AllergyIntolerance" => serve!(fhir_allergy),
         "CarePlan" => serve!(fhir_care_plan),
         "CareTeam" => serve!(fhir_care_team),
+        "RelatedPerson" => serve!(fhir_related_person),
         "Condition" => serve!(fhir_condition, only),
         "DiagnosticReport" => serve!(fhir_report),
         "Encounter" => serve!(fhir_encounter),

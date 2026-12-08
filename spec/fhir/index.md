@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -688,8 +688,39 @@ From `FhirCareTeamService`, `CareTeamService::search` and OpenEMR's answers.
   where OpenEMR sends only the person's specialty; and `_count` and `_offset`
   page.
 - **FH7.108** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
-  modifiers: `501`. `RelatedPerson`, which a participant may name, is not
-  answered.
+  modifiers: `501`.
+
+## RelatedPerson
+
+From `FhirRelatedPersonService`, `ContactRelationService::searchPatientRelationships`,
+`UtilsService` and OpenEMR's answers.
+
+- **FH7.109** A related person is a `person` that a patient's `contact` names in
+  `contact_relation`. `GET /fhir/RelatedPerson/:uuid` answers one as `FH7.30`;
+  `GET /fhir/RelatedPerson` takes `_id` and `patient`, by person id, paged by
+  `_count` and `_offset`. In a patient's context, only those related to that
+  patient (`FH7.32`). A person related to several patients is one resource:
+  the relationship is the current one, else the oldest, among the patients
+  asked for.
+- **FH7.110** The resource: `id`; `meta` with the US Core profile and when the
+  relationship changed; `active`; `patient`; `relationship`, coded from the
+  list `related_person_relationship`; the name; `telecom`; and `address`.
+- **FH7.111** **Differs from OpenEMR**, which says each of these otherwise:
+  - a relationship whose end date has passed is not `active`;
+  - the coding system is HL7's `v3-RoleCode`, not `role-code`, and a
+    relationship the list does not hold is sent as its stored words, or left
+    out when there are none, not as an invented code `U`;
+  - a telephone or address marked inactive, and a telephone whose period has
+    ended, are left out; an ended address stays, as `old`;
+  - an address without a start has no period start, where OpenEMR invents one a
+    year ago; and the country is sent;
+  - the name has the title and middle name;
+  - `meta.lastUpdated` is the relationship's, not the time of the request;
+  - a person with no `contact` row of their own is still answered.
+- **FH7.112** Nothing else of the person is sent: not the birth date, sex, social
+  security number or notes, as OpenEMR.
+- **FH7.113** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`. Creating and updating.
 
 ## Route table
 
@@ -860,6 +891,7 @@ review; and the Task writes' `If-Match`.
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
+| FH7.109–FH7.113 | golden cases `api-fhir-related-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_related_persons_are_ones_own`; `fhir_related_person::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

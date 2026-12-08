@@ -14,6 +14,9 @@ VALUES (9701, 'Golden Fixture Clinic', '555-0100', '555-0101', '1 Main St', 'Lak
 DELETE FROM users WHERE lname = 'Postgold';
 DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809;
+DELETE FROM contact_telecom WHERE contact_id BETWEEN 9801 AND 9809;
+DELETE FROM contact_relation WHERE contact_id BETWEEN 9801 AND 9809;
+DELETE FROM person WHERE id BETWEEN 9801 AND 9809;
 DELETE FROM contact WHERE id BETWEEN 9801 AND 9809;
 DELETE FROM addresses WHERE id BETWEEN 9801 AND 9809;
 DELETE FROM patient_data WHERE pid BETWEEN 9801 AND 9809;
@@ -349,3 +352,28 @@ VALUES
   (9801, 9801, 9601, NULL, 'primary_care_provider', 9701, '2024-01-01', 'active'),
   (9802, 9801, 9602, NULL, 'nurse', NULL, NULL, 'inactive'),
   (9803, 9803, 9601, NULL, 'physician', NULL, NULL, 'active');
+INSERT INTO contact (id, foreign_table_name, foreign_id)
+VALUES (9804, 'person', 9801), (9805, 'person', 9802), (9806, 'person', 9803), (9807, 'patient_data', 9803);
+INSERT INTO person (id, title, first_name, middle_name, last_name, gender, birth_date)
+VALUES
+  (9801, 'Mrs.', 'Synthia', 'Q', 'Relative', 'female', '1955-01-02'),
+  (9802, NULL, 'Formerly', NULL, 'Friend', NULL, NULL),
+  (9803, NULL, 'Past', NULL, 'Guardian', NULL, NULL),
+  (9804, NULL, 'Without', NULL, 'Contact', NULL, NULL);
+INSERT INTO contact_relation (id, contact_id, target_table, target_id, active, relationship, end_date, updated_date)
+VALUES
+  (9801, 9801, 'person', 9801, 1, 'MTH', NULL, '2025-07-01 09:00:00'),
+  (9802, 9801, 'person', 9802, 0, 'FRND', NULL, '2025-07-02 09:00:00'),
+  (9803, 9801, 'person', 9803, 1, 'legal guardian', '2020-01-01 00:00:00', '2025-07-03 09:00:00'),
+  (9804, 9807, 'person', 9804, 1, 'BRO', NULL, '2025-07-04 09:00:00');
+INSERT INTO contact_telecom (id, contact_id, value, status)
+VALUES
+  (9801, 9804, '555-0201', 'A'),
+  (9802, 9804, '555-0202', 'I'),
+  (9803, 9804, 'synthia@example.org', 'A');
+INSERT INTO addresses (id, line1, line2, city, state, zip, country) VALUES
+  (9807, '7 Kin Rd', '', 'Lakeside', 'CA', '90210', 'US'),
+  (9808, '8 Old Rd', '', 'Elsewhere', 'NY', '10001', '');
+INSERT INTO contact_address (id, contact_id, address_id, priority, type, status, period_start, period_end, created_date) VALUES
+  (9807, 9804, 9807, 1, 'physical', 'A', '2021-01-01 00:00:00', NULL, '2021-01-01 00:00:00'),
+  (9808, 9804, 9808, 2, 'postal', 'A', '2019-01-01 00:00:00', '2022-01-01 00:00:00', '2019-01-01 00:00:00');

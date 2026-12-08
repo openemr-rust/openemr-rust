@@ -25,6 +25,9 @@ INSERT INTO uuid_mapping (uuid, resource, resource_path, `table`, target_uuid, c
 (UNHEX('00000000000045008000000000009803'), 'Location', NULL, 'patient_data', UNHEX('00000000000040008000000000009803'), NOW());
 INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created)
 SELECT uuid, 'patient_data', 'uuid', '', '', 0, 1, NOW() FROM uuid_mapping WHERE HEX(uuid) LIKE '00000000000045008000%';
+UPDATE person SET uuid = UNHEX(CONCAT('00000000000047008000', LPAD(id, 12, '0'))) WHERE id BETWEEN 9801 AND 9809;
+UPDATE contact_telecom SET `system` = IF(id = 9803, 'email', 'phone'), `use` = IF(id = 9802, 'mobile', 'home') WHERE id BETWEEN 9801 AND 9809;
+UPDATE contact_address SET `use` = 'home' WHERE id IN (9807, 9808);
 UPDATE care_teams SET uuid = UNHEX(CONCAT('00000000000046008000', LPAD(id, 12, '0'))), date_updated = date_updated WHERE id BETWEEN 9801 AND 9809;
 -- A column named `user`, which PostgreSQL would quote.
 UPDATE form_care_plan SET `user` = IF(id IN (9871, 9873), 'gold_prac', '') WHERE id IN (9871, 9872, 9873, 9874);

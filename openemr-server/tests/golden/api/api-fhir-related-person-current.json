@@ -1,0 +1,91 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4700-8000-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|7.0.0",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|8.0.0"
+      ]
+    },
+    "resourceType": "RelatedPerson",
+    "active": true,
+    "patient": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "relationship": [
+      {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/role-code",
+            "code": "MTH",
+            "display": "Mother"
+          }
+        ]
+      }
+    ],
+    "name": [
+      {
+        "use": "official",
+        "family": "Relative",
+        "given": [
+          "Synthia"
+        ]
+      }
+    ],
+    "telecom": [
+      {
+        "system": "phone",
+        "value": "555-0201",
+        "use": "home"
+      },
+      {
+        "system": "phone",
+        "value": "555-0202",
+        "use": "mobile"
+      },
+      {
+        "system": "email",
+        "value": "synthia@example.org",
+        "use": "home"
+      }
+    ],
+    "address": [
+      {
+        "use": "home",
+        "type": "physical",
+        "line": [
+          "7 Kin Rd"
+        ],
+        "city": "Lakeside",
+        "state": "CA",
+        "postalCode": "90210",
+        "period": {
+          "start": "2021-01-01T00:00:00.000+00:00"
+        }
+      },
+      {
+        "use": "old",
+        "type": "postal",
+        "line": [
+          "8 Old Rd"
+        ],
+        "city": "Elsewhere",
+        "state": "NY",
+        "postalCode": "10001",
+        "period": {
+          "start": "2019-01-01T00:00:00.000+00:00",
+          "end": "2022-01-01T00:00:00.000+00:00"
+        }
+      }
+    ]
+  }
+}

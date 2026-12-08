@@ -211,6 +211,7 @@ async fn found(
         Table::PatientData,
         Table::Users,
         Table::Facility,
+        Table::Person,
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
