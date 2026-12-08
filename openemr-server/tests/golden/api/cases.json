@@ -1498,6 +1498,100 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-allergy-coded",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance/00000000-0000-4000-c000-000000009805",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-allergy-uncoded",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance/00000000-0000-4000-c000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-allergy-unlisted-reaction",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance/00000000-0000-4000-c000-000000009806",
+    "auth": "staff",
+    "newer": [
+      "/reaction"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance/00000000-0000-4000-c000-000000009807",
+    "auth": "staff",
+    "later": [
+      "/recorder"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-allergy-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-allergy-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?_id=00000000-0000-4000-c000-000000009806",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?bogus=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
     "name": "api-fhir-condition-diagnosis",
     "method": "GET",
     "path": "/apis/default/fhir/Condition/00000000-0000-4100-8000-000000009802",

@@ -258,6 +258,17 @@ pub async fn list(
     bundle(conn, site, "Patient", resources).await
 }
 
+/// The answer to a read of an id that is not a uuid (`FH7.12`).
+pub(crate) fn not_a_uuid() -> Response {
+    let body = json!({"validationErrors": {"_id": "The search field argument was invalid, improperly formatted, or could not be parsed.  Inner message: UUID columns must be a valid UUID string"}});
+    (StatusCode::BAD_REQUEST, Json(body)).into_response()
+}
+
+/// A uuid written in full.
+pub(crate) fn full_uuid(value: &str) -> Option<Uuid> {
+    Uuid::try_parse(value).ok().filter(|_| value.len() == 36)
+}
+
 /// The `Bundle` of `resources`, of the type `kind` (`FH7.17`).
 pub(crate) async fn bundle(
     conn: &mut PgConnection,

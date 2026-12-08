@@ -20,7 +20,9 @@ use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
-use crate::{fhir_capability, fhir_condition, fhir_context, fhir_patient, fhir_search};
+use crate::{
+    fhir_allergy, fhir_capability, fhir_condition, fhir_context, fhir_patient, fhir_search,
+};
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
 /// joined by `;`.
@@ -504,6 +506,12 @@ async fn for_patient(
             fhir_patient::one(conn, params[0]).await
         }
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, Some(bound)).await,
+        ("GET", "/fhir/AllergyIntolerance/:uuid") => {
+            fhir_allergy::one(conn, params[0], Asking::Patient(bound)).await
+        }
+        ("GET", "/fhir/AllergyIntolerance") => {
+            fhir_allergy::list(conn, SITE, query, Asking::Patient(bound)).await
+        }
         ("GET", "/fhir/Encounter/:uuid") => {
             fhir_encounter::one(conn, params[0], Asking::Patient(bound)).await
         }
@@ -536,6 +544,12 @@ async fn for_staff(
     let answered = match route {
         ("GET", "/fhir/Patient/:uuid") => fhir_patient::one(conn, params[0]).await,
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, None).await,
+        ("GET", "/fhir/AllergyIntolerance/:uuid") => {
+            fhir_allergy::one(conn, params[0], Asking::Staff(&caller.username)).await
+        }
+        ("GET", "/fhir/AllergyIntolerance") => {
+            fhir_allergy::list(conn, SITE, query, Asking::Staff(&caller.username)).await
+        }
         ("GET", "/fhir/Encounter/:uuid") => {
             fhir_encounter::one(conn, params[0], Asking::Staff(&caller.username)).await
         }

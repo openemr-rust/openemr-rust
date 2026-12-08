@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::fhir_search::{Refused, bundle, dates, refused};
+use crate::fhir_search::{Refused, bundle, dates, full_uuid, not_a_uuid, refused};
 
 /// Who is asking: a staff user, whose sensitivity ACLs apply, or a patient's
 /// context, which finds only that patient.
@@ -188,9 +188,8 @@ pub(crate) async fn one(
     id: &str,
     asking: Asking<'_>,
 ) -> Result<Response, openemr_db::Error> {
-    let Some(uuid) = Uuid::try_parse(id).ok().filter(|_| id.len() == 36) else {
-        let body = json!({"validationErrors": {"_id": "The search field argument was invalid, improperly formatted, or could not be parsed.  Inner message: UUID columns must be a valid UUID string"}});
-        return Ok((StatusCode::BAD_REQUEST, Json(body)).into_response());
+    let Some(uuid) = full_uuid(id) else {
+        return Ok(not_a_uuid());
     };
     let rows = visible(conn, vec![Visit::Ids(vec![uuid])], asking).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
@@ -206,7 +205,6 @@ type Page = (Vec<Visit>, usize, usize);
 /// The search of the parameters `pairs` (`FH7.30`, `FH7.34`, `FH7.35`).
 fn search(pairs: &[(String, String)]) -> Result<Page, Refused> {
     let (mut criteria, mut limit, mut offset) = (Vec::new(), 0, 0);
-    let uuid = |v: &str| Uuid::try_parse(v).ok().filter(|_| v.len() == 36);
     for (key, value) in pairs {
         let (name, modifier) = match key.split_once(':') {
             Some((name, modifier)) => (name, Some(modifier)),
@@ -225,11 +223,13 @@ fn search(pairs: &[(String, String)]) -> Result<Page, Refused> {
         match name {
             "_count" => limit = value.parse().unwrap_or(0),
             "_offset" => offset = value.parse().unwrap_or(0),
-            "_id" => criteria.push(Visit::Ids(values.iter().filter_map(|v| uuid(v)).collect())),
+            "_id" => criteria.push(Visit::Ids(
+                values.iter().filter_map(|v| full_uuid(v)).collect(),
+            )),
             "patient" => criteria.push(Visit::Patients(
                 values
                     .iter()
-                    .filter_map(|v| uuid(v.strip_prefix("Patient/").unwrap_or(v)))
+                    .filter_map(|v| full_uuid(v.strip_prefix("Patient/").unwrap_or(v)))
                     .collect(),
             )),
             "date" => criteria.push(Visit::On(dates("date", &values)?)),

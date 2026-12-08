@@ -586,7 +586,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       whether a sensitive encounter is hidden from a user without its ACL,
       as built, or returned as OpenEMR returns it (`FH7.33`). `Condition`
       read and search (`FH7.36`–`FH7.43`), 2026-12-08: unit, live, and 16
-      golden cases. Next: `AllergyIntolerance`.
+      golden cases. `AllergyIntolerance` read and search
+      (`FH7.44`–`FH7.49`), 2026-12-08: unit, live, and 10 golden cases.
+      Decide (maintainer): whether `category` stays `medication` for every
+      allergy (`FH7.48`). Next: `Immunization`.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

@@ -27,6 +27,20 @@ const COMMON: &str = "p.uuid::text AS puuid, l.title, l.diagnosis, l.comments, l
     CASE WHEN l.enddate < LOCALTIMESTAMP THEN '1' END AS ended, \
     to_char(coalesce(l.modifydate, l.date), 'YYYY-MM-DD HH24:MI:SS') AS last_update";
 
+/// Require one of `columns` to be one of `set`; an empty set matches nothing.
+pub(crate) fn within(query: &mut String, binds: &mut Vec<Bind>, columns: &[&str], set: &[Uuid]) {
+    let mut any = vec!["FALSE".to_owned()];
+    for value in set {
+        binds.push(Bind::Uuid(*value));
+        for column in columns {
+            any.push(format!("{column} = ${}", binds.len()));
+        }
+    }
+    query.push_str(" AND (");
+    query.push_str(&any.join(" OR "));
+    query.push(')');
+}
+
 fn select(kind: Kind) -> String {
     match kind {
         Kind::Diagnosis => format!(
@@ -84,16 +98,7 @@ pub async fn of_kind(
         .map(|set| (id_columns, set))
         .chain(patients.iter().map(|set| (&["p.uuid"][..], set)));
     for (columns, set) in sets {
-        let mut any = vec!["FALSE".to_owned()];
-        for value in set {
-            binds.push(Bind::Uuid(*value));
-            for column in columns {
-                any.push(format!("{column} = ${}", binds.len()));
-            }
-        }
-        query.push_str(" AND (");
-        query.push_str(&any.join(" OR "));
-        query.push(')');
+        within(&mut query, &mut binds, columns, set);
     }
     query.push_str(match kind {
         Kind::Diagnosis => " ORDER BY l.id, ie.id",

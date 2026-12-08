@@ -120,8 +120,8 @@ OpenEMR's.
   security service with the capabilities of `FH7.23`, and the resources
   built: `Patient`, with its profiles, `read`, `search-type` and the search
   parameters of `FH7.18` and `FH7.19`; and `Encounter`, with `read`,
-  `search-type` and those of `FH7.30`; and `Condition`, with those of
-  `FH7.38`. **Differs from OpenEMR**, whose
+  `search-type` and those of `FH7.30`; `Condition`, with those of
+  `FH7.38`; and `AllergyIntolerance`, with those of `FH7.44`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -286,6 +286,41 @@ From `FhirConditionService`, its `Condition/` services and
   `onset-date`, `encounter`, `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`.
 
+## AllergyIntolerance
+
+From `FhirAllergyIntoleranceService`, `AllergyIntoleranceService::search` and
+OpenEMR's answers.
+
+- **FH7.44** An allergy is a `lists` entry of type `allergy`, active or not.
+  `GET /fhir/AllergyIntolerance/:uuid` answers it as `FH7.30`; `GET
+  /fhir/AllergyIntolerance` takes `_id` and `patient`, in `lists` id order,
+  paged by `_count` and `_offset`. In a patient's context, only that
+  patient's (`FH7.32`).
+- **FH7.45** The resource: `id`; `meta` with `versionId` "1" and
+  `lastUpdated`; a narrative of the title; `clinicalStatus`: `resolved` for a
+  resolved outcome with an end date, `active` without an end date, else
+  `inactive`; `verificationStatus` (default `unconfirmed`); `category`
+  `medication`; `criticality` from the severity (`low` up to moderate, `high`
+  from moderate to severe, `unable-to-assess` when unassigned); `code` from
+  the diagnosis codes, each with its description or the title, else
+  data-absent `unknown`; `patient`; the entering user with an NPI as
+  `recorder`; and the reaction.
+- **FH7.46** **Differs from OpenEMR:** a reaction without a code in the list
+  `reaction` is sent as text, and each diagnosis code once. OpenEMR drops
+  such a reaction altogether, and with two codes sends the last one twice.
+- **FH7.47** **Differs from OpenEMR:** the narrative's title is escaped
+  (`FH7.16`), and a severity that is not listed gives no `criticality`, where
+  OpenEMR sends `null`. `_offset` pages.
+  An entry with no entering user has no `recorder`, where OpenEMR names a
+  user whose username is blank (an address-book contact).
+- **FH7.48** `category` is `medication` for every allergy, food and
+  environmental ones too, as OpenEMR sends it. **To be confirmed by the
+  maintainer:** OpenEMR does not record the kind of allergy. Keeping it can
+  mislabel a food allergy; leaving `category` out can make a system that
+  checks drug allergies by category miss a real one.
+- **FH7.49** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -441,6 +476,7 @@ review; and the Task writes' `If-Match`.
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
 | FH7.30–FH7.35 | golden cases `api-fhir-encounter-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_encounters_are_limited`; `fhir_encounter::tests` |
 | FH7.36–FH7.43 | golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
+| FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_are_limited`; `fhir_allergy::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

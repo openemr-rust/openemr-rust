@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
-use crate::fhir_search::{Refused, bundle, refused};
+use crate::fhir_search::{Refused, bundle, full_uuid, not_a_uuid, refused};
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition";
 const KINDS: [Kind; 3] = [Kind::Diagnosis, Kind::Problem, Kind::Concern];
@@ -47,7 +47,7 @@ fn profiles(kind: Kind) -> Vec<String> {
 }
 
 /// The code system of an OpenEMR code type, for those with a FHIR one.
-fn system(kind: &str) -> Option<&'static str> {
+pub(crate) fn system(kind: &str) -> Option<&'static str> {
     Some(match kind {
         "SNOMED-CT" | "SNOMED" | "SNOMED-PR" => "http://snomed.info/sct",
         "ICD10" => "http://hl7.org/fhir/sid/icd-10-cm",
@@ -246,7 +246,6 @@ fn allowed(only: Option<&[String]>, kind: Kind, subtype: Option<&str>) -> bool {
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
     let mut search = Search::default();
     let mut nothing = false;
-    let uuid = |v: &str| Uuid::try_parse(v).ok().filter(|_| v.len() == 36);
     for (key, value) in pairs {
         let (name, modifier) = match key.split_once(':') {
             Some((name, modifier)) => (name, Some(modifier)),
@@ -277,11 +276,11 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
             "_offset" => search.offset = value.parse().unwrap_or(0),
             "_id" => search
                 .ids
-                .push(values.iter().filter_map(|v| uuid(v)).collect()),
+                .push(values.iter().filter_map(|v| full_uuid(v)).collect()),
             "patient" => search.patients.push(
                 values
                     .iter()
-                    .filter_map(|v| uuid(v.strip_prefix("Patient/").unwrap_or(v)))
+                    .filter_map(|v| full_uuid(v.strip_prefix("Patient/").unwrap_or(v)))
                     .collect(),
             ),
             "category" => search.categories.push(
@@ -349,9 +348,8 @@ pub(crate) async fn one(
     asking: Asking<'_>,
     only: Option<&[String]>,
 ) -> Result<Response, openemr_db::Error> {
-    let Some(uuid) = Uuid::try_parse(id).ok().filter(|_| id.len() == 36) else {
-        let body = json!({"validationErrors": {"_id": "The search field argument was invalid, improperly formatted, or could not be parsed.  Inner message: UUID columns must be a valid UUID string"}});
-        return Ok((StatusCode::BAD_REQUEST, Json(body)).into_response());
+    let Some(uuid) = full_uuid(id) else {
+        return Ok(not_a_uuid());
     };
     let by_id = Search {
         ids: vec![vec![uuid]],

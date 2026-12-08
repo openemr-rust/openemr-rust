@@ -46,6 +46,9 @@ const CONDITION_SEARCH: [(&str, &str); 3] = [
     ("category", "token"),
 ];
 
+/// The allergy search parameters built (`FH7.44`).
+const ALLERGY_SEARCH: [(&str, &str); 2] = [("_id", "token"), ("patient", "reference")];
+
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient";
 
 /// `GET /fhir/.well-known/smart-configuration` (`FH7.23`): what the sign-in
@@ -74,6 +77,20 @@ pub fn smart_configuration(settings: &Settings) -> Value {
     out
 }
 
+/// A resource read and searched by the parameters `search`.
+fn served(kind: &str, search: &[(&str, &str)]) -> Value {
+    let search: Vec<Value> = search
+        .iter()
+        .map(|(name, kind)| json!({ "name": name, "type": kind }))
+        .collect();
+    json!({
+        "type": kind,
+        "profile": format!("http://hl7.org/fhir/StructureDefinition/{kind}"),
+        "interaction": [{ "code": "read" }, { "code": "search-type" }],
+        "searchParam": search,
+    })
+}
+
 /// `GET /fhir/metadata` (`FH7.24`) for the FHIR base `base`, dated `date`.
 #[must_use]
 pub fn capability_statement(base: &str, date: &str) -> Value {
@@ -86,10 +103,18 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
             })
         })
         .collect();
-    let search: Vec<Value> = PATIENT_SEARCH
-        .iter()
-        .map(|(name, kind)| json!({ "name": name, "type": kind }))
-        .collect();
+    let mut patient = served("Patient", &PATIENT_SEARCH);
+    patient["supportedProfile"] = json!([
+        PROFILE,
+        format!("{PROFILE}|3.1.1"),
+        format!("{PROFILE}|8.0.0")
+    ]);
+    let resources = [
+        patient,
+        served("Encounter", &ENCOUNTER_SEARCH),
+        served("Condition", &CONDITION_SEARCH),
+        served("AllergyIntolerance", &ALLERGY_SEARCH),
+    ];
     json!({
         "resourceType": "CapabilityStatement",
         "status": "draft",
@@ -113,30 +138,7 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
                     "text": "OAuth2 using SMART-on-FHIR profile (see http://docs.smarthealthit.org)",
                 }],
             },
-            "resource": [{
-                "type": "Patient",
-                "profile": "http://hl7.org/fhir/StructureDefinition/Patient",
-                "supportedProfile":
-                    [PROFILE, format!("{PROFILE}|3.1.1"), format!("{PROFILE}|8.0.0")],
-                "interaction": [{ "code": "read" }, { "code": "search-type" }],
-                "searchParam": search,
-            }, {
-                "type": "Encounter",
-                "profile": "http://hl7.org/fhir/StructureDefinition/Encounter",
-                "interaction": [{ "code": "read" }, { "code": "search-type" }],
-                "searchParam": ENCOUNTER_SEARCH
-                    .iter()
-                    .map(|(name, kind)| json!({ "name": name, "type": kind }))
-                    .collect::<Vec<_>>(),
-            }, {
-                "type": "Condition",
-                "profile": "http://hl7.org/fhir/StructureDefinition/Condition",
-                "interaction": [{ "code": "read" }, { "code": "search-type" }],
-                "searchParam": CONDITION_SEARCH
-                    .iter()
-                    .map(|(name, kind)| json!({ "name": name, "type": kind }))
-                    .collect::<Vec<_>>(),
-            }],
+            "resource": resources,
         }],
     })
 }
@@ -182,7 +184,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 3);
+        assert_eq!(resources.len(), 4);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }
