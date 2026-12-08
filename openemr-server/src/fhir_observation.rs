@@ -5,9 +5,10 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
+use openemr_db::fhir_vitals::{self, Source};
 use openemr_db::records::{self, Table};
 use openemr_db::vitals::{self, By};
-use openemr_db::{fhir_labs, fhir_vitals};
+use openemr_db::{fhir_history, fhir_labs};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -21,6 +22,7 @@ use crate::fhir_search::{
 
 mod lab;
 mod resource;
+mod smoking;
 
 use resource::{CODES, resource};
 
@@ -33,8 +35,8 @@ fn base_code(code: &str) -> &str {
     }
 }
 
-/// The categories built.
-const BUILT: [&str; 2] = ["vital-signs", "laboratory"];
+/// The categories built, social history only for smoking.
+const BUILT: [&str; 3] = ["vital-signs", "laboratory", "social-history"];
 
 /// A search: by id and patient, the categories and codes wanted, and the
 /// days.
@@ -83,12 +85,16 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     let by = by_patient(&rest)?;
-    let only_vital_codes = !codes.is_empty()
-        && codes
-            .iter()
-            .flatten()
-            .all(|c: &String| CODES.contains(&base_code(c)));
-    if categories.is_empty() && !only_vital_codes && by.ids.is_empty() {
+    // Codes of the records that make several observations each.
+    let built_codes = !codes.is_empty()
+        && codes.iter().flatten().all(|c: &String| {
+            CODES.contains(&base_code(c)) || smoking::CODES.contains(&c.as_str())
+        });
+    let social = categories
+        .iter()
+        .flatten()
+        .any(|c: &String| c == "social-history");
+    if (social && !built_codes) || (categories.is_empty() && !built_codes && by.ids.is_empty()) {
         return Err(Refused::NotBuilt);
     }
     Ok(Search {
@@ -137,7 +143,7 @@ async fn forms(
     let mut rows = Vec::new();
     if let Some(ids) = search.by.ids.first() {
         for id in ids {
-            if let Some((form, _)) = fhir_vitals::observation(conn, *id).await? {
+            if let Some((form, _)) = fhir_vitals::observation(conn, Source::Vitals, *id).await? {
                 rows.extend(vitals::rows(conn, By::Uuid(form)).await?);
             }
         }
@@ -198,7 +204,7 @@ async fn vital_signs(
         if !wanted(search, &record, "date") || !permitted(conn, &record, asking).await? {
             continue;
         }
-        let ids = fhir_vitals::observation_ids(conn, form, &CODES).await?;
+        let ids = fhir_vitals::observation_ids(conn, Source::Vitals, form, &CODES).await?;
         for (code, id) in CODES.iter().zip(&ids) {
             let named = search
                 .codes
@@ -242,6 +248,49 @@ async fn laboratory(
     Ok(out)
 }
 
+/// The histories to read: the observation's, or those of the patients named.
+async fn histories(
+    conn: &mut PgConnection,
+    search: &Search,
+) -> Result<Vec<Map<String, Value>>, openemr_db::Error> {
+    let Some(ids) = search.by.ids.first() else {
+        return fhir_history::tobacco(conn, None, &search.by.patients).await;
+    };
+    let mut rows = Vec::new();
+    for id in ids {
+        if let Some((history, _)) = fhir_vitals::observation(conn, Source::History, *id).await? {
+            rows.extend(fhir_history::tobacco(conn, Some(history), &search.by.patients).await?);
+        }
+    }
+    Ok(rows)
+}
+
+/// The smoking observations of `search` (`FH7.69`).
+async fn smoked(
+    conn: &mut PgConnection,
+    search: &Search,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    let mut out = Vec::new();
+    for record in histories(conn, search).await? {
+        let Some(history) = given(&record, "uuid").and_then(full_uuid) else {
+            continue;
+        };
+        if !wanted(search, &record, "date") {
+            continue;
+        }
+        let ids =
+            fhir_vitals::observation_ids(conn, Source::History, history, &smoking::CODES).await?;
+        for (code, id) in smoking::CODES.iter().zip(&ids) {
+            let named = search.codes.iter().all(|set| set.iter().any(|c| c == code));
+            if named && search.by.ids.iter().all(|set| set.contains(id)) {
+                out.extend(smoking::resource(&record, code, &id.to_string(), offset));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
@@ -257,6 +306,7 @@ async fn found(
         Table::ProcedureOrders,
         Table::ProcedureReports,
         Table::ProcedureResults,
+        Table::HistoryData,
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
@@ -265,8 +315,11 @@ async fn found(
     }
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut out = Vec::new();
+    if takes(&search, only, "social-history") {
+        out = smoked(conn, &search, &offset).await?;
+    }
     if takes(&search, only, "vital-signs") {
-        out = vital_signs(conn, &search, asking, &offset).await?;
+        out.extend(vital_signs(conn, &search, asking, &offset).await?);
     }
     if takes(&search, only, "laboratory") {
         out.extend(laboratory(conn, &search, asking, &offset).await?);
@@ -338,6 +391,7 @@ mod tests {
             "",
             "patient=9a0e0000-0000-4000-8000-0000000000ba",
             "category=social-history",
+            "category=social-history&code=11341-5",
             "category=vital-signs,survey",
             "code=96607-7",
             "code=2345-7",

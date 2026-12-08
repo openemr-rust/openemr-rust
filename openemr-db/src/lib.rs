@@ -17,6 +17,7 @@ pub mod employers;
 pub mod encounters;
 pub mod fhir_allergies;
 pub mod fhir_conditions;
+pub mod fhir_history;
 pub mod fhir_labs;
 pub mod fhir_vitals;
 pub mod first_user;

@@ -1,0 +1,54 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4400-8000-000000098030",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus|3.1.1",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus|7.0.0",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus|8.0.0"
+      ]
+    },
+    "resourceType": "Observation",
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+            "code": "social-history",
+            "display": "Social History"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "coding": [
+        {
+          "system": "http://loinc.org",
+          "code": "72166-2",
+          "display": "Tobacco smoking status NHIS"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009803"
+    },
+    "effectiveDateTime": "2025-04-01T09:00:00+00:00",
+    "issued": "2025-04-01T09:00:00+00:00",
+    "performer": [
+      {
+        "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+        "type": "Practitioner"
+      }
+    ],
+    "valueString": "SNOMED-CT:8517006"
+  }
+}

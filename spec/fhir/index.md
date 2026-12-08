@@ -420,8 +420,9 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   every vital signs form is answered, uuids made as needed, where OpenEMR
   leaves out a form that has none yet. A recorded detail with no
   interpretation adds none, where OpenEMR sends an empty code.
-- **FH7.64** **Not yet:** any category but `vital-signs` and `laboratory`, a
-  code that is not a vital sign's without a category, and a search naming
+- **FH7.64** **Not yet:** any category but `vital-signs`, `laboratory` and
+  smoking (`FH7.72`), a code that is not a vital sign's or smoking's without
+  a category, and a search naming
   neither, since the answer would silently lack the other observations:
   `501`. The average blood pressures (`96607-7`) are not calculated.
   `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`. A read of any other
@@ -455,6 +456,29 @@ From `FhirObservationLaboratoryService`, `ProcedureService::search`,
 - **FH7.68** **Not yet:** a unit has its UCUM system and code only when it is
   one of the common laboratory units listed in `lab.rs`, else its text alone
   (OpenEMR runs a UCUM validator). A note of further specimens is not sent.
+
+## Observation: smoking
+
+From `FhirObservationSocialHistoryService`, `SocialHistoryService::search`,
+`FhirObservationTrait` and OpenEMR's answers.
+
+- **FH7.69** Each patient's latest social history entry (`history_data`) gives a
+  smoking status (LOINC `72166-2`) and, when a count is recorded, cigarette
+  pack-years (SNOMED `401201003`), each with its own uuid in `uuid_mapping`.
+  The `tobacco` column holds, between `|`, a note, the use, its date, the status
+  (the list `smoking_status`) and the count.
+- **FH7.70** Each has `id`, `meta` with the US Core smoking status profile,
+  `status` `final`, category `social-history`, its code, `subject`,
+  `effectiveDateTime` and `issued` (the entry's date), and the user who made it
+  as `performer`. `code`, `patient`, `date`, `_id` and paging as `FH7.61`;
+  `FH7.62`'s patient context and category limit apply.
+- **FH7.71** **Differs from OpenEMR:** the status is a coded concept with the
+  list's title; OpenEMR sends the text `SNOMED-CT:…` unless that code system is
+  installed. With no status chosen, the note is sent as text, or nothing;
+  OpenEMR sends the column as stored, bars and all, for the status and for
+  the pack-years. A fraction of a pack is kept.
+- **FH7.72** **Not yet:** the rest of `social-history` (occupation and other
+  entries): a search for the category without these codes is `501`.
 
 ## Route table
 
@@ -616,6 +640,7 @@ review; and the Task writes' `If-Match`.
 | FH7.55–FH7.58 | golden cases `api-fhir-medication-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited` (medications too); `fhir_medication_request::tests` |
 | FH7.59–FH7.64 | golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
 | FH7.65–FH7.68 | golden cases `api-fhir-lab-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (results too); `fhir_observation::lab::tests` |
+| FH7.69–FH7.72 | golden cases `api-fhir-smoking-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (smoking too); `fhir_observation::smoking::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

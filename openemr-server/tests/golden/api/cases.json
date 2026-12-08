@@ -1498,6 +1498,97 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-smoking-current",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098020",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/valueCodeableConcept"
+    ],
+    "later": [
+      "/valueString"
+    ]
+  },
+  {
+    "name": "api-fhir-smoking-former",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098030",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/valueCodeableConcept"
+    ],
+    "later": [
+      "/valueString"
+    ]
+  },
+  {
+    "name": "api-fhir-smoking-packs",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098021",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-smoking-note",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098050",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/valueString"
+    ],
+    "later": [
+      "/valueString"
+    ]
+  },
+  {
+    "name": "api-fhir-smoking-earlier",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098010",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-smoking-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=72166-2&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-smoking-search-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=social-history&code=72166-2&patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-smoking-search-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=72166-2&date=2025-04-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-lab-result",
     "method": "GET",
     "path": "/apis/default/fhir/Observation/00000000-0000-4002-a000-000000009801",

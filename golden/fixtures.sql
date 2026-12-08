@@ -308,3 +308,10 @@ VALUES
   ('synthetic_later', 'Synthetic later', 1, 0, '2086-01-01 00:00:00', 5, 'synthetic_no_function', 204, NULL),
   ('synthetic_busy', 'Synthetic busy', 1, 1, '2001-01-01 00:00:00', 5, 'synthetic_no_function', 205, '2086-01-01 00:00:00'),
   ('synthetic_stale', 'Synthetic stale', 1, 1, '2086-01-01 00:00:00', 5, 'synthetic_no_function', 206, '2001-01-01 00:00:00');
+DELETE FROM history_data WHERE pid BETWEEN 9801 AND 9809;
+INSERT INTO history_data (id, pid, date, tobacco, created_by)
+VALUES
+  (9801, 9801, '2025-01-01 09:00:00', 'old|currenttobacco||4|', 9601),
+  (9802, 9801, '2025-03-01 09:00:00', '20|currenttobacco|2025-03-01|1|20', 9601),
+  (9803, 9803, '2025-04-01 09:00:00', '|quittobacco|2020-01-01|3|', 9601),
+  (9805, 9805, '2025-05-01 09:00:00', 'smokes a pipe|currenttobacco|||', NULL);

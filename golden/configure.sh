@@ -17,6 +17,21 @@ UPDATE patient_history SET uuid = UNHEX(CONCAT('00000000000040009000', LPAD(id, 
 UPDATE form_encounter SET uuid = UNHEX(CONCAT('0000000000004000A000', LPAD(id, 12, '0'))) WHERE pid BETWEEN 9801 AND 9809;
 UPDATE issue_encounter SET uuid = UNHEX(CONCAT('00000000000041008000', LPAD(id, 12, '0'))), updated_at = updated_at WHERE pid BETWEEN 9801 AND 9809;
 UPDATE form_vitals SET uuid = UNHEX(CONCAT('0000000000004000B000', LPAD(id, 12, '0'))) WHERE pid BETWEEN 9801 AND 9809;
+-- The smoking histories' and observations' uuids, fixed and registered.
+UPDATE history_data SET uuid = UNHEX(CONCAT('00000000000043008000', LPAD(id, 12, '0'))) WHERE pid BETWEEN 9801 AND 9809;
+DELETE FROM uuid_mapping WHERE `table` = 'history_data' AND HEX(target_uuid) LIKE '00000000000043008000%';
+DELETE FROM uuid_registry WHERE HEX(uuid) LIKE '00000000000044008000%';
+INSERT INTO uuid_mapping (uuid, resource, resource_path, `table`, target_uuid, created) VALUES
+(UNHEX('00000000000044008000000000098010'), 'Observation', 'category=social-history&code=72166-2', 'history_data', UNHEX('00000000000043008000000000009801'), NOW()),
+(UNHEX('00000000000044008000000000098011'), 'Observation', 'category=social-history&code=401201003', 'history_data', UNHEX('00000000000043008000000000009801'), NOW()),
+(UNHEX('00000000000044008000000000098020'), 'Observation', 'category=social-history&code=72166-2', 'history_data', UNHEX('00000000000043008000000000009802'), NOW()),
+(UNHEX('00000000000044008000000000098021'), 'Observation', 'category=social-history&code=401201003', 'history_data', UNHEX('00000000000043008000000000009802'), NOW()),
+(UNHEX('00000000000044008000000000098030'), 'Observation', 'category=social-history&code=72166-2', 'history_data', UNHEX('00000000000043008000000000009803'), NOW()),
+(UNHEX('00000000000044008000000000098031'), 'Observation', 'category=social-history&code=401201003', 'history_data', UNHEX('00000000000043008000000000009803'), NOW()),
+(UNHEX('00000000000044008000000000098050'), 'Observation', 'category=social-history&code=72166-2', 'history_data', UNHEX('00000000000043008000000000009805'), NOW()),
+(UNHEX('00000000000044008000000000098051'), 'Observation', 'category=social-history&code=401201003', 'history_data', UNHEX('00000000000043008000000000009805'), NOW());
+INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created)
+SELECT uuid, 'history_data', 'uuid', '', '', 0, 1, NOW() FROM uuid_mapping WHERE HEX(uuid) LIKE '00000000000044008000%';
 -- The vital sign observations' uuids, fixed (tests/oauth.rs does the same),
 -- and registered as mapped, which OpenEMR's read by id needs.
 DELETE FROM uuid_registry WHERE HEX(uuid) LIKE '00000000000042008000%';

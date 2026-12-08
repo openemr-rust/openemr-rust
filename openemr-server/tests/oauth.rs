@@ -3218,9 +3218,14 @@ INSERT INTO procedure_report (procedure_report_id, procedure_order_id, procedure
   (9470, 9470, 1), (9471, 9471, 1), (9472, 9472, 1);
 INSERT INTO procedure_result (procedure_result_id, procedure_report_id, result_code, result, result_status) VALUES
   (9470, 9470, '2345-7', '91', 'final'), (9471, 9471, '2345-7', '92', 'final'),
-  (9472, 9472, '2345-7', '93', 'final');";
+  (9472, 9472, '2345-7', '93', 'final');
+INSERT INTO history_data (id, uuid, pid, tobacco) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000081', 9470, '|currenttobacco|||7'),
+  (9471, '9a0e0000-0000-4000-8000-000000000082', 9471, '|currenttobacco|||8');";
 
 const READINGS_GONE: &str = "
+DELETE FROM uuid_mapping WHERE target_uuid::text LIKE '9a0e0000-0000-4000-8000-00000000008%';
+DELETE FROM history_data WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM uuid_mapping WHERE target_uuid::text LIKE '9a0e0000-0000-4000-8000-00000000007%';
 DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;
@@ -3270,6 +3275,9 @@ async fn fhir_vital_signs_are_limited() {
     // observation uuids are given them (FH7.63).
     assert_eq!(values(&app, &staff, &format!("{pulse}{all}")).await, [61]);
     assert_eq!(values(&app, &staff, &format!("{lab}{all}")).await, [91]);
+    // Smoking belongs to no encounter.
+    let packs = "code=401201003";
+    assert_eq!(values(&app, &staff, &format!("{packs}{all}")).await, [7]);
 
     let actions = "&grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=r\
                    &grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=s";
@@ -3294,6 +3302,7 @@ async fn fhir_vital_signs_are_limited() {
         "{tokens}"
     );
     assert_eq!(values(&app, labs, pulse).await, Vec::<i64>::new());
+    assert_eq!(values(&app, labs, packs).await, Vec::<i64>::new());
     assert_eq!(values(&app, labs, lab).await, [91, 92]);
     assert_eq!(
         values(&app, labs, &format!("{lab}{other}")).await,
@@ -3307,6 +3316,17 @@ async fn fhir_vital_signs_are_limited() {
     let vera = tokens["access_token"].as_str().expect("token");
     assert_eq!(values(&app, vera, pulse).await, [61, 62]);
     assert_eq!(values(&app, vera, lab).await, Vec::<i64>::new());
+    assert_eq!(values(&app, vera, packs).await, Vec::<i64>::new());
+    // Granted social history, the token's patient's smoking and no other.
+    let grants = format!("{actions}{}", category("social-history"));
+    let (social_client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let social = tokens["access_token"].as_str().expect("token");
+    assert_eq!(values(&app, social, packs).await, [7]);
+    assert_eq!(
+        values(&app, social, &format!("{packs}{other}")).await,
+        Vec::<i64>::new()
+    );
+    forget_client(&pool, &social_client).await;
     assert_eq!(
         values(&app, vera, &format!("{pulse}{other}")).await,
         Vec::<i64>::new()
@@ -4428,6 +4448,18 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     SELECT setval(pg_get_serial_sequence('form_encounter', 'id'), (SELECT max(id) FROM form_encounter)); \
     SELECT setval(pg_get_serial_sequence('forms', 'id'), (SELECT max(id) FROM forms)); \
     SELECT setval(pg_get_serial_sequence('form_soap', 'id'), (SELECT max(id) FROM form_soap)); \
+    UPDATE history_data SET uuid = ('00000000-0000-4300-8000-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE pid BETWEEN 9801 AND 9809; \
+    DELETE FROM uuid_mapping WHERE \"table\" = 'history_data' AND target_uuid::text LIKE '00000000-0000-4300-8000-%'; \
+    INSERT INTO uuid_mapping (uuid, resource, resource_path, \"table\", target_uuid, created) VALUES \
+    ('00000000-0000-4400-8000-000000098010', 'Observation', 'category=social-history&code=72166-2', 'history_data', '00000000-0000-4300-8000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098011', 'Observation', 'category=social-history&code=401201003', 'history_data', '00000000-0000-4300-8000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098020', 'Observation', 'category=social-history&code=72166-2', 'history_data', '00000000-0000-4300-8000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098021', 'Observation', 'category=social-history&code=401201003', 'history_data', '00000000-0000-4300-8000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098030', 'Observation', 'category=social-history&code=72166-2', 'history_data', '00000000-0000-4300-8000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098031', 'Observation', 'category=social-history&code=401201003', 'history_data', '00000000-0000-4300-8000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098050', 'Observation', 'category=social-history&code=72166-2', 'history_data', '00000000-0000-4300-8000-000000009805', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098051', 'Observation', 'category=social-history&code=401201003', 'history_data', '00000000-0000-4300-8000-000000009805', LOCALTIMESTAMP); \
     UPDATE form_vitals SET uuid = ('00000000-0000-4000-b000-' || lpad(id::text, 12, '0'))::uuid \
      WHERE pid BETWEEN 9801 AND 9809; \
     DELETE FROM uuid_mapping WHERE \"table\" = 'form_vitals' AND target_uuid::text LIKE '00000000-0000-4000-b000-%'; \
