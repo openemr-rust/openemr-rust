@@ -24,7 +24,7 @@ use crate::{
     fhir_allergy, fhir_capability, fhir_care_plan, fhir_care_team, fhir_condition, fhir_context,
     fhir_device, fhir_goal, fhir_immunization, fhir_location, fhir_medication_request,
     fhir_observation, fhir_organization, fhir_patient, fhir_practitioner, fhir_procedure,
-    fhir_related_person, fhir_report, fhir_search, fhir_specimen,
+    fhir_related_person, fhir_report, fhir_search, fhir_service_request, fhir_specimen,
 };
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
@@ -555,6 +555,7 @@ async fn built(
         },
         "Practitioner" => serve!(fhir_practitioner),
         "Procedure" => serve!(fhir_procedure),
+        "ServiceRequest" => serve!(fhir_service_request),
         "Specimen" => serve!(fhir_specimen),
         _ => return None,
     })

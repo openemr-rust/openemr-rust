@@ -2654,10 +2654,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/Immunization.rs user/MedicationRequest.rs user/Practitioner.rs user/Organization.rs user/Location.rs user/Procedure.rs user/DiagnosticReport.rs user/Goal.rs user/CarePlan.rs user/CareTeam.rs user/RelatedPerson.rs user/Device.rs user/Specimen.rs";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/Immunization.rs user/MedicationRequest.rs user/Practitioner.rs user/Organization.rs user/Location.rs user/Procedure.rs user/DiagnosticReport.rs user/Goal.rs user/CarePlan.rs user/CareTeam.rs user/RelatedPerson.rs user/Device.rs user/Specimen.rs user/ServiceRequest.rs";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs%20user%2FCondition.rs%20user%2FAllergyIntolerance.rs%20user%2FImmunization.rs%20user%2FMedicationRequest.rs%20user%2FPractitioner.rs%20user%2FOrganization.rs%20user%2FLocation.rs%20user%2FProcedure.rs%20user%2FDiagnosticReport.rs%20user%2FGoal.rs%20user%2FCarePlan.rs%20user%2FCareTeam.rs%20user%2FRelatedPerson.rs%20user%2FDevice.rs%20user%2FSpecimen.rs";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs%20user%2FCondition.rs%20user%2FAllergyIntolerance.rs%20user%2FImmunization.rs%20user%2FMedicationRequest.rs%20user%2FPractitioner.rs%20user%2FOrganization.rs%20user%2FLocation.rs%20user%2FProcedure.rs%20user%2FDiagnosticReport.rs%20user%2FGoal.rs%20user%2FCarePlan.rs%20user%2FCareTeam.rs%20user%2FRelatedPerson.rs%20user%2FDevice.rs%20user%2FSpecimen.rs%20user%2FServiceRequest.rs";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -3996,6 +3996,81 @@ async fn fhir_specimens_are_ones_own() {
 
     forget_client(&pool, &client).await;
     for sql in [SAMPLES_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const ORDERED: &str = "
+DELETE FROM procedure_order_code WHERE procedure_order_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;
+INSERT INTO procedure_order (procedure_order_id, uuid, patient_id, encounter_id, activity) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000091', 9470, 0, 1),
+  (9471, '9a0e0000-0000-4000-8000-000000000092', 9470, 0, 0),
+  (9472, '9a0e0000-0000-4000-8000-000000000093', 9471, 0, 1);
+INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq, procedure_name) VALUES
+  (9470, 1, 'Synthetic first test'), (9470, 2, 'Synthetic second test');";
+
+const ORDERED_GONE: &str = "
+DELETE FROM procedure_order_code WHERE procedure_order_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_service_requests_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-000000000091";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, ORDERED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-ServiceRequest%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-ServiceRequest%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/ServiceRequest.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's, not a deleted one, and every test of the
+    // order (FH7.122, FH7.124).
+    let (status, body) = fhir_get(&app, vera, "/ServiceRequest").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN]);
+    let own = &body["entry"][0]["resource"];
+    assert_eq!(own["code"]["text"], "Synthetic first test", "{body}");
+    assert_eq!(own["orderDetail"][0]["text"], "Synthetic second test");
+    assert!(own.get("authoredOn").is_none(), "no date: {body}");
+    for hidden in ["92", "93"] {
+        let path = format!("/ServiceRequest/9a0e0000-0000-4000-8000-0000000000{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+
+    // A sensitive encounter hides its order from staff who may not see it.
+    sqlx::raw_sql(
+        "UPDATE procedure_order SET encounter_id = 94702 WHERE procedure_order_id = 9470",
+    )
+    .execute(&pool)
+    .await
+    .expect("sensitive");
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FServiceRequest.rs").await;
+    let (status, body) = fhir_get(&app, &staff, &format!("/ServiceRequest/{OWN}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [ORDERED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
         sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
     }
     live.finish().await;

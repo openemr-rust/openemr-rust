@@ -1,0 +1,104 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4002-8000-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-06-10T09:00:00+00:00",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest"
+      ]
+    },
+    "resourceType": "ServiceRequest",
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "108252007",
+            "display": "Laboratory procedure"
+          }
+        ]
+      }
+    ],
+    "priority": "routine",
+    "code": {
+      "text": "Synthetic metabolic panel"
+    },
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "encounter": {
+      "reference": "Encounter/00000000-0000-4000-a000-000000009801",
+      "type": "Encounter"
+    },
+    "occurrenceDateTime": "2025-06-10T09:30:00+00:00",
+    "authoredOn": "2025-06-10T09:00:00+00:00",
+    "requester": {
+      "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+      "type": "Practitioner"
+    },
+    "performerType": {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "159001",
+          "display": "Laboratory technician"
+        }
+      ]
+    },
+    "performer": [
+      {
+        "reference": "Organization/00000000-0000-4002-b000-000000009801",
+        "type": "Organization"
+      }
+    ],
+    "reasonCode": [
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10-cm",
+            "code": "E11.9"
+          }
+        ]
+      },
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10-cm",
+            "code": "I10"
+          }
+        ]
+      },
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10-cm",
+            "code": "E11.9"
+          }
+        ]
+      },
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10-cm",
+            "code": "I10"
+          }
+        ]
+      }
+    ],
+    "note": [
+      {
+        "text": "Synthetic history"
+      }
+    ],
+    "patientInstruction": "Fast before the draw"
+  }
+}

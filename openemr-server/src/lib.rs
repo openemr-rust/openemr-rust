@@ -53,6 +53,7 @@ mod fhir_procedure;
 mod fhir_related_person;
 mod fhir_report;
 pub mod fhir_search;
+mod fhir_service_request;
 mod fhir_specimen;
 pub mod jwks_fetch;
 pub mod launch;

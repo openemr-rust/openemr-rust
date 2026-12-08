@@ -9960,5 +9960,82 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-service-request-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009801",
+    "auth": "staff",
+    "newer": [
+      "/orderDetail",
+      "/reasonCode",
+      "/specimen"
+    ],
+    "later": [
+      "/reasonCode",
+      "/performerType"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009802",
+    "auth": "staff",
+    "newer": [
+      "/specimen"
+    ],
+    "later": [
+      "/performerType",
+      "/authoredOn",
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-deleted",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-service-request-pending",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009805",
+    "auth": "staff",
+    "newer": [],
+    "later": [
+      "/performerType"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-service-request-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-service-request-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]
