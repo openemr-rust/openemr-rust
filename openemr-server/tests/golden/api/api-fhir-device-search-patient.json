@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 3,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Device"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Device/00000000-0000-4000-c000-000000009795",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Device/00000000-0000-4000-c000-000000009796",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Device/00000000-0000-4000-c000-000000009797",
+        "resource": "<varies>"
+      }
+    ]
+  }
+}

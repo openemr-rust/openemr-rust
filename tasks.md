@@ -617,7 +617,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`FH7.105`–`FH7.108`), 2026-12-08: unit, live, and 8 golden cases.
       `RelatedPerson` read and search (`FH7.109`–`FH7.113`), 2026-12-08: unit,
       live, and 7 golden cases.
-      Next: `Device`, `Specimen`, `ServiceRequest`; the clinical note reports and documents; the other kinds of observation; average blood pressures; a UCUM validator.
+      `Device` read and search (`FH7.114`–`FH7.117`), 2026-12-08: unit, live,
+      and 7 golden cases.
+      Next: `Specimen`, `ServiceRequest`; the clinical note reports and documents; the other kinds of observation; average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

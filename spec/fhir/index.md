@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -722,6 +722,31 @@ From `FhirRelatedPersonService`, `ContactRelationService::searchPatientRelations
 - **FH7.113** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`. Creating and updating.
 
+## Device
+
+From `FhirDeviceService`, `DeviceService::search` and OpenEMR's answers.
+
+- **FH7.114** A device is a `lists` row of type `medical_device`.
+  `GET /fhir/Device/:uuid` answers one as `FH7.30`; `GET /fhir/Device` takes
+  `_id` and `patient`, by `lists` id, paged by `_count` and `_offset`. In a
+  patient's context, only that patient's (`FH7.32`). Staff need `admin/super`
+  (`FH7.1`), which holds every sensitivity.
+- **FH7.115** The resource: `id`; `meta` with when the row changed; `patient`;
+  `type`, from the diagnosis codes with their descriptions, else marked absent;
+  and from the UDI and its stored elements: `udiCarrier`, `manufactureDate`,
+  `expirationDate`, `lotNumber`, `serialNumber` and `distinctIdentifier`.
+- **FH7.116** **Differs from OpenEMR**, so that a reader can tell what the device
+  is and whether it is still there:
+  - `status` is `entered-in-error` when so verified, `inactive` when the row's
+    end date has passed or it is marked inactive, else `active`;
+  - `deviceName` is the row's title, as a `user-friendly-name`, and
+    `manufacturer` the stored company name;
+  - a typed UDI is sent as the carrier even without a stored device identifier;
+  - a stored date that is no date is left out, and a time without a zone is
+    given as its date.
+- **FH7.117** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`. Creating and updating.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -892,6 +917,7 @@ review; and the Task writes' `If-Match`.
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
 | FH7.109–FH7.113 | golden cases `api-fhir-related-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_related_persons_are_ones_own`; `fhir_related_person::tests` |
+| FH7.114–FH7.117 | golden cases `api-fhir-device-*`; `openemr-server` live `tests/oauth.rs` `fhir_devices_say_what_and_whether`; `fhir_device::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

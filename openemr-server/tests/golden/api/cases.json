@@ -9200,7 +9200,7 @@
   {
     "name": "api-fhir-no-scope",
     "method": "GET",
-    "path": "/apis/default/fhir/Device",
+    "path": "/apis/default/fhir/Media",
     "auth": "staff"
   },
   {
@@ -9812,6 +9812,70 @@
     "name": "api-fhir-related-person-search-other",
     "method": "GET",
     "path": "/apis/default/fhir/RelatedPerson?patient=00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-device-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device/00000000-0000-4000-c000-000000009795",
+    "auth": "staff",
+    "newer": [
+      "/status",
+      "/deviceName",
+      "/manufacturer"
+    ]
+  },
+  {
+    "name": "api-fhir-device-removed",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device/00000000-0000-4000-c000-000000009796",
+    "auth": "staff",
+    "newer": [
+      "/status",
+      "/deviceName"
+    ]
+  },
+  {
+    "name": "api-fhir-device-typed",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device/00000000-0000-4000-c000-000000009797",
+    "auth": "staff",
+    "newer": [
+      "/status",
+      "/deviceName",
+      "/udiCarrier"
+    ]
+  },
+  {
+    "name": "api-fhir-device-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-device-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-device-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-device-search-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device?patient=00000000-0000-4000-8000-000000009802",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",

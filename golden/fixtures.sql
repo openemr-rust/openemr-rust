@@ -377,3 +377,12 @@ INSERT INTO addresses (id, line1, line2, city, state, zip, country) VALUES
 INSERT INTO contact_address (id, contact_id, address_id, priority, type, status, period_start, period_end, created_date) VALUES
   (9807, 9804, 9807, 1, 'physical', 'A', '2021-01-01 00:00:00', NULL, '2021-01-01 00:00:00'),
   (9808, 9804, 9808, 2, 'postal', 'A', '2019-01-01 00:00:00', '2022-01-01 00:00:00', '2019-01-01 00:00:00');
+INSERT INTO lists (id, date, type, title, begdate, enddate, diagnosis, activity, pid, udi, udi_data, modifydate)
+VALUES
+  (9795, '2025-08-01 09:00:00', 'medical_device', 'Synthetic pacemaker', '2020-01-01 00:00:00', NULL, 'SNOMED-CT:14106009', 1, 9801,
+   '(01)00000000000001(17)300101(10)SYNLOT(21)SYNSERIAL',
+   '{"standard_elements":{"di":"00000000000001","companyName":"Synthetic Devices Inc","manufacturingDate":"2019-06-01","expirationDate":"2030-01-01","lotNumber":"SYNLOT","serialNumber":"SYNSERIAL","donationId":"SYNDONOR"}}',
+   '2025-08-01 09:05:00'),
+  (9796, '2025-08-02 09:00:00', 'medical_device', 'Removed stent', '2015-01-01 00:00:00', '2018-01-01 00:00:00', '', 0, 9801, '', '', '2025-08-02 09:05:00'),
+  (9797, '2025-08-03 09:00:00', 'medical_device', 'Typed-in implant', NULL, NULL, '', 1, 9801, '(01)00000000000002', NULL, '2025-08-03 09:05:00'),
+  (9798, '2025-08-04 09:00:00', 'medical_device', 'Other patient device', NULL, NULL, '', 1, 9803, '', 'not json', '2025-08-04 09:05:00');
