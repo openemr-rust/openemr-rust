@@ -2654,10 +2654,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/Immunization.rs";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/Immunization.rs user/MedicationRequest.rs";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs%20user%2FCondition.rs%20user%2FAllergyIntolerance.rs%20user%2FImmunization.rs";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs%20user%2FCondition.rs%20user%2FAllergyIntolerance.rs%20user%2FImmunization.rs%20user%2FMedicationRequest.rs";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -3103,7 +3103,9 @@ async fn fhir_conditions_are_limited() {
     live.finish().await;
 }
 
-const DOSES_GONE: &str = "DELETE FROM immunizations WHERE id BETWEEN 9470 AND 9479;";
+const DOSES_GONE: &str = "
+DELETE FROM immunizations WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM prescriptions WHERE id BETWEEN 9470 AND 9479;";
 
 const ALLERGIES: &str = "
 INSERT INTO lists (id, uuid, pid, type, title, activity) VALUES
@@ -3112,7 +3114,11 @@ INSERT INTO lists (id, uuid, pid, type, title, activity) VALUES
 DELETE FROM immunizations WHERE id BETWEEN 9470 AND 9479;
 INSERT INTO immunizations (id, uuid, patient_id, update_date) VALUES
   (9474, '9a0e0000-0000-4000-8000-0000000000a1', 9470, LOCALTIMESTAMP(0)),
-  (9475, '9a0e0000-0000-4000-8000-0000000000a2', 9471, LOCALTIMESTAMP(0));";
+  (9475, '9a0e0000-0000-4000-8000-0000000000a2', 9471, LOCALTIMESTAMP(0));
+DELETE FROM prescriptions WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO prescriptions (id, uuid, patient_id, drug, refills, size, txdate, usage_category_title, request_intent_title) VALUES
+  (9474, '9a0e0000-0000-4000-8000-0000000000f4', 9470, 'Synthetic own', 3, '0.5', CURRENT_DATE, 'x', 'x'),
+  (9475, '9a0e0000-0000-4000-8000-0000000000f5', 9471, 'Synthetic other', 0, '1', CURRENT_DATE, 'x', 'x');";
 
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
@@ -3136,9 +3142,11 @@ async fn fhir_allergies_and_immunizations_are_limited() {
              &grant%5Bpatient-{resource}%5D%5Bactions%5D%5B%5D=s"
         )
     };
-    let grants = actions("AllergyIntolerance") + &actions("Immunization");
+    let grants = ["AllergyIntolerance", "Immunization", "MedicationRequest"]
+        .map(actions)
+        .concat();
     let scope = "openid launch/patient patient/Patient.rs patient/AllergyIntolerance.rs \
-                 patient/Immunization.rs";
+                 patient/Immunization.rs patient/MedicationRequest.rs";
     let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
     let vera = tokens["access_token"].as_str().expect("token");
 
@@ -3161,6 +3169,30 @@ async fn fhir_allergies_and_immunizations_are_limited() {
             "another patient's {resource}"
         );
     }
+
+    // Prescriptions the same, and with their refills and part doses (FH7.57).
+    let (_, body) = fhir_get(&app, vera, "/MedicationRequest").await;
+    assert_eq!(
+        bundled(&body),
+        ["9a0e0000-0000-4000-8000-0000000000f4"],
+        "{body}"
+    );
+    let sent = &body["entry"][0]["resource"];
+    assert_eq!(sent["dispenseRequest"]["numberOfRepeatsAllowed"], 3);
+    assert_eq!(
+        sent["dosageInstruction"][0]["doseAndRate"][0]["doseQuantity"]["value"],
+        0.5
+    );
+    let theirs = "9a0e0000-0000-4000-8000-0000000000f5";
+    for query in [
+        format!("?_id={theirs}"),
+        "?patient=9a0e0000-0000-4000-8000-0000000000bb".to_owned(),
+    ] {
+        let (_, body) = fhir_get(&app, vera, &format!("/MedicationRequest{query}")).await;
+        assert_eq!(body["total"], 0, "{query}: {body}");
+    }
+    let (status, _) = fhir_get(&app, vera, &format!("/MedicationRequest/{theirs}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 
     forget_client(&pool, &client).await;
     for sql in [PROBLEMS_GONE, VISITS_GONE, DOSES_GONE, LOGIN_CLEANUP] {

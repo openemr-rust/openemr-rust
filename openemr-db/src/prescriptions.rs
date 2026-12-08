@@ -158,6 +158,44 @@ pub async fn rows(
     objects(conn, query, binds).await
 }
 
+/// What FHIR needs beyond the answered columns: the prescription's refills,
+/// and whether a medication entry has no entering user.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn beyond(conn: &mut PgConnection, uuid: Uuid) -> Result<(Option<i64>, bool), Error> {
+    let refills = sqlx::query_scalar::<_, Option<i64>>(
+        "SELECT refills::bigint FROM prescriptions WHERE uuid = $1 LIMIT 1",
+    )
+    .bind(uuid)
+    .fetch_optional(&mut *conn)
+    .await?
+    .flatten();
+    let unentered = sqlx::query_scalar::<_, bool>(
+        "SELECT coalesce(\"user\", '') = '' FROM lists WHERE uuid = $1 LIMIT 1",
+    )
+    .bind(uuid)
+    .fetch_optional(conn)
+    .await?
+    .unwrap_or(false);
+    Ok((refills, unentered))
+}
+
+/// The uuid of the primary business entity: the last facility marked so.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn business_entity(conn: &mut PgConnection) -> Result<Option<Uuid>, Error> {
+    Ok(sqlx::query_scalar::<_, Uuid>(
+        "SELECT uuid FROM facility WHERE primary_business_entity = 1 AND uuid IS NOT NULL \
+          ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_optional(conn)
+    .await?)
+}
+
 /// The uuid of the patient who owns the prescription or medication entry
 /// `uuid`; `None` when there is no such record or no such patient.
 ///

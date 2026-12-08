@@ -1,0 +1,39 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 4,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/MedicationRequest"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/MedicationRequest/00000000-0000-4000-c000-000000009811",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009801",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009802",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009803",
+        "resource": "<varies>"
+      }
+    ]
+  }
+}

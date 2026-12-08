@@ -1498,6 +1498,201 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-medication-request-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/requester/reference",
+      "/reportedReference/reference"
+    ],
+    "newer": [
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-coded",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/requester/reference",
+      "/reportedReference/reference"
+    ],
+    "newer": [
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/reportedReference/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-stopped",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/requester/reference",
+      "/reportedReference/reference"
+    ],
+    "newer": [
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-listed",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4000-c000-000000009811",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/requester/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-listed-stopped",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4000-c000-000000009812",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/requester/reference",
+      "/reportedReference/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-medication-request-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-medication-request-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-search-other-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-search-active",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009801&status=active",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-search-plan",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009801&intent=plan",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-search-count",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009801&_count=2",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?_id=00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-search-no-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009801&bogus=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
     "name": "api-fhir-immunization-given",
     "method": "GET",
     "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",

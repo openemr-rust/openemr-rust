@@ -15,7 +15,7 @@ use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, r
 
 /// The codes of `TYPE:code;TYPE:code`, each once: its system when it has a
 /// FHIR one, its code, and the text to look its description up by.
-fn parsed(list: &str) -> Vec<(Option<&'static str>, &str, &str)> {
+pub(crate) fn parsed(list: &str) -> Vec<(Option<&'static str>, &str, &str)> {
     let mut out: Vec<(Option<&'static str>, &str, &str)> = Vec::new();
     for one in list.split(';').map(str::trim).filter(|one| !one.is_empty()) {
         let (kind, code) = one.split_once(':').unwrap_or(("", one));
@@ -27,7 +27,7 @@ fn parsed(list: &str) -> Vec<(Option<&'static str>, &str, &str)> {
     out
 }
 
-fn a_coding(system: Option<&str>, code: &str, display: Option<&str>) -> Value {
+pub(crate) fn a_coding(system: Option<&str>, code: &str, display: Option<&str>) -> Value {
     let mut out = coding(system.unwrap_or_default(), code, display);
     if system.is_none()
         && let Some(map) = out.as_object_mut()

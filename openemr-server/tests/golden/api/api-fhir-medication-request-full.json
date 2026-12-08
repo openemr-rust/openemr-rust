@@ -1,0 +1,116 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4001-8000-000000009803",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "MedicationRequest",
+    "status": "active",
+    "intent": "plan",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/medicationrequest-category",
+            "code": "community",
+            "display": "Community"
+          }
+        ],
+        "text": "Home/Community"
+      }
+    ],
+    "reportedReference": {
+      "reference": "<varies>",
+      "type": "Organization"
+    },
+    "medicationCodeableConcept": {
+      "coding": [
+        {
+          "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+          "code": "860975",
+          "display": "Synthetic Full"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "encounter": {
+      "reference": "Encounter/00000000-0000-4000-a000-000000009801",
+      "type": "Encounter"
+    },
+    "authoredOn": "2025-06-01T10:00:00+00:00",
+    "requester": {
+      "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+      "type": "Practitioner"
+    },
+    "reasonCode": [
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10-cm",
+            "code": "E11.9"
+          }
+        ]
+      }
+    ],
+    "note": [
+      {
+        "text": "Take daily"
+      }
+    ],
+    "dosageInstruction": [
+      {
+        "text": "With food",
+        "timing": {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-GTSAbbreviation",
+                "code": "BID",
+                "display": "BID"
+              }
+            ],
+            "text": "Twice daily (bis in die) - Two times a day at institution specified time"
+          }
+        },
+        "route": {
+          "coding": [
+            {
+              "system": "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl",
+              "code": "C38288",
+              "display": "Per Oris"
+            }
+          ],
+          "text": "Per Oris"
+        },
+        "doseAndRate": [
+          {
+            "doseQuantity": {
+              "value": 500,
+              "unit": "mg",
+              "system": "http://unitsofmeasure.org",
+              "code": "mg"
+            }
+          }
+        ]
+      }
+    ],
+    "dispenseRequest": {
+      "numberOfRepeatsAllowed": 0,
+      "quantity": {
+        "value": 30,
+        "unit": "mg",
+        "system": "http://unitsofmeasure.org",
+        "code": "mg"
+      }
+    }
+  }
+}

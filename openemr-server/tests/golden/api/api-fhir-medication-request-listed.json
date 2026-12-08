@@ -1,0 +1,107 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-c000-000000009811",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "MedicationRequest",
+    "extension": [
+      {
+        "extension": [
+          {
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "1156699004",
+                  "display": "Complies with drug therapy (finding)"
+                }
+              ]
+            },
+            "url": "medicationAdherence"
+          },
+          {
+            "valueDateTime": "2025-02-01T00:00:00+00:00",
+            "url": "dateAsserted"
+          },
+          {
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+                  "code": "unknown",
+                  "display": "Unknown"
+                }
+              ]
+            },
+            "url": "informationSource"
+          }
+        ],
+        "url": "http://hl7.org/fhir/us/core/StructureDefinition/us-core-medication-adherence"
+      }
+    ],
+    "status": "active",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/medicationrequest-category",
+            "code": "outpatient",
+            "display": "Outpatient"
+          }
+        ],
+        "text": "Outpatient"
+      }
+    ],
+    "reportedReference": {
+      "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+      "type": "Practitioner"
+    },
+    "medicationCodeableConcept": {
+      "text": "Metformin"
+    },
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "encounter": {
+      "reference": "Encounter/00000000-0000-4000-a000-000000009802",
+      "type": "Encounter"
+    },
+    "authoredOn": "2025-02-01T10:00:00+00:00",
+    "requester": {
+      "reference": "<varies>",
+      "type": "Organization"
+    },
+    "reasonCode": [
+      {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975"
+          }
+        ]
+      }
+    ],
+    "note": [
+      {
+        "text": "Daily"
+      }
+    ],
+    "dosageInstruction": [
+      {
+        "text": "One at night"
+      }
+    ],
+    "dispenseRequest": {
+      "numberOfRepeatsAllowed": 0
+    }
+  }
+}

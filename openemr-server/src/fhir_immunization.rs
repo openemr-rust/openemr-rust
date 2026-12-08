@@ -57,6 +57,17 @@ fn site(record: &Map<String, Value>) -> Option<Value> {
     })
 }
 
+/// The UCUM code of one of the list's units, for those that are units.
+pub(crate) fn ucum(unit: &str) -> Option<&'static str> {
+    match unit {
+        "mg" => Some("mg"),
+        "mL" => Some("mL"),
+        "mcg" => Some("ug"),
+        "grams" => Some("g"),
+        _ => None,
+    }
+}
+
 /// The dose, with its unit's name and, where it is one, UCUM code.
 fn dose(record: &Map<String, Value>) -> Option<Value> {
     let amount = record.get("amount_administered")?;
@@ -72,13 +83,7 @@ fn dose(record: &Map<String, Value>) -> Option<Value> {
         .or_else(|| stored.map(str::trim));
     if let Some(unit) = unit {
         out["unit"] = json!(unit);
-        let code = match unit {
-            "mg" => Some("mg"),
-            "mL" => Some("mL"),
-            "mcg" => Some("ug"),
-            "grams" => Some("g"),
-            _ => None,
-        };
+        let code = ucum(unit);
         if let Some(code) = code {
             out["system"] = json!("http://unitsofmeasure.org");
             out["code"] = json!(code);

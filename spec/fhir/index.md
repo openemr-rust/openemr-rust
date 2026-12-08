@@ -121,8 +121,8 @@ OpenEMR's.
   built: `Patient`, with its profiles, `read`, `search-type` and the search
   parameters of `FH7.18` and `FH7.19`; and `Encounter`, with `read`,
   `search-type` and those of `FH7.30`; `Condition`, with those of
-  `FH7.38`; `AllergyIntolerance`, with those of `FH7.44`; and `Immunization`, with
-  those of `FH7.50`. **Differs from OpenEMR**, whose
+  `FH7.38`; `AllergyIntolerance`, with those of `FH7.44`; `Immunization`, with those
+  of `FH7.50`; and `MedicationRequest`, with those of `FH7.55`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -358,6 +358,37 @@ OpenEMR's answers. The record is the standard API's (`AP6.77`).
   with no `Location` uuid is not linked (`AP6.77`'s query, as OpenEMR's);
   see `FH7.31`.
 
+## MedicationRequest
+
+From `FhirMedicationRequestService`, `PrescriptionService::getAll`,
+`FacilityService::getPrimaryBusinessEntity` and OpenEMR's answers. The record
+is the standard API's (`AP6.81`): prescriptions, and medication list entries
+that have none.
+
+- **FH7.55** `GET /fhir/MedicationRequest/:uuid` answers it as `FH7.30`.
+  `GET /fhir/MedicationRequest` needs `patient` or one `_id`, and finds
+  nothing without; it takes `status` and `intent`, lists prescriptions first,
+  and pages by `_count` and `_offset` (OpenEMR ignores `_offset`). In a
+  patient's context, only that patient's (`FH7.32`).
+- **FH7.56** The resource: `id`; `meta`; `status` (`active`, `completed` for
+  an active entry with an end date, else `stopped`); `intent` (default
+  `plan`); `category` (default `community`); the medication as its RxNorm code,
+  or else its name; `subject`, `encounter`, `authoredOn`; `requester`, the
+  prescriber with an NPI, else the primary business entity;
+  `reportedReference`, the reporting user, else that entity; diagnosis codes
+  as `reasonCode`; the dosage (text, timing, route, dose); `dispenseRequest`
+  with refills and quantity; the US Core medication adherence extension when
+  all three of its parts are recorded; and a note.
+- **FH7.57** **Differs from OpenEMR:** `numberOfRepeatsAllowed` is the
+  prescription's refills (OpenEMR always sends 0); a dose or quantity keeps
+  its fraction (OpenEMR cuts 0.5 to 0); the route, timing and dose are sent
+  without instructions too (OpenEMR then sends no dosage); a diagnosis code
+  of an unknown type has no system (OpenEMR says SNOMED CT); and a medication
+  entry with no entering user is not attributed to one (`FH7.47`).
+- **FH7.58** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`. A prescription is not hidden with a sensitive encounter,
+  as the medication list shows them all.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -515,6 +546,7 @@ review; and the Task writes' `If-Match`.
 | FH7.36–FH7.43 | golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
 | FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |
 | FH7.50–FH7.54 | golden cases `api-fhir-immunization-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_immunization::tests` |
+| FH7.55–FH7.58 | golden cases `api-fhir-medication-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited` (medications too); `fhir_medication_request::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |
