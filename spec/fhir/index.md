@@ -654,6 +654,7 @@ and OpenEMR's answers.
   that is not a note report: it has no category, or one without a code.
   `GET /fhir/DocumentReference/:uuid` answers one as `FH7.30`; `GET
   /fhir/DocumentReference` takes `_id`, `category`, `patient` and `date`;
+  `category=42348-3` is the advance directives (`FH7.140`),
   `category=clinical-note` is these, the latest first, and a search naming no
   category is these and then the filed documents (`FH7.136`), paged by `_count` and `_offset`. In a
   patient's context, only that patient's (`FH7.32`). Staff need `admin/super`
@@ -671,7 +672,8 @@ and OpenEMR's answers.
   - a note whose category has no code is answered here, where OpenEMR answers it
     neither as a document nor as a report;
   - `meta.lastUpdated` is when the note changed, not its date.
-- **FH7.135** **Not yet:** any category but `clinical-note` is `501`; `type`, `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`;
+- **FH7.135** **Not yet:** any category but `clinical-note` and `42348-3`, or
+  both at once, is `501`; `type`, `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`;
   `$docref`.
 
 ## DocumentReference and Binary: filed documents
@@ -705,9 +707,20 @@ OpenEMR's answers.
     name with other than ASCII letters is still named;
   - a document of another patient is `404`, not `401`;
   - a sensitive encounter hides its file from staff without that sensitivity.
-  **Not yet:** advance directives under their own category and profile (they
-  are answered as filed documents); files of no patient, such as exports; and
+  **Not yet:** files of no patient, such as exports; and
   documents kept in CouchDB (`501`).
+- **FH7.140** An advance directive is a filed document in a category coded
+  `LOINC:42348-3`, `64298-3` (power of attorney), `84095-9` (do not
+  resuscitate), `86533-7` (living will) or `104144-1` (mental health). It is a
+  filed document (`FH7.136`–`FH7.139`) with: the US Core advance directive
+  profile; an `urn:uuid:` identifier; category `42348-3`; its kind as `type`;
+  and, when the patient's directives were verified by a user with an NPI, that
+  user as `authenticator` with the time. They follow the other filed documents,
+  the latest first (`PatientAdvanceDirectiveService::search`).
+- **FH7.141** **Differs from OpenEMR:** the verification, which is recorded for
+  the patient and not for a document, is given only to a directive that had not
+  changed since; and `meta.lastUpdated` is when the file was revised, not the
+  time of the request.
 
 ## Goal
 
@@ -1088,6 +1101,7 @@ review; and the Task writes' `If-Match`.
 | FH7.128–FH7.131 | golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
 | FH7.132–FH7.135 | golden cases `api-fhir-note-document-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_documents_are_limited`; `fhir_document::tests` |
 | FH7.136–FH7.139 | golden cases `api-fhir-filed-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited` |
+| FH7.140–FH7.141 | golden cases `api-fhir-directive-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_document::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

@@ -10255,5 +10255,52 @@
     "method": "GET",
     "path": "/apis/default/fhir/Binary/90000000-0000-4000-8000-000000000000",
     "auth": "staff"
+  },
+  {
+    "name": "api-fhir-directive-living-will",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-f000-000000009798",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/author/0/reference",
+      "/custodian/reference"
+    ],
+    "newer": [
+      "/author"
+    ],
+    "later": [
+      "/author"
+    ]
+  },
+  {
+    "name": "api-fhir-directive-search",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?category=42348-3&patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-directive-search-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?category=http%3A%2F%2Floinc.org%7C42348-3&patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-directive-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

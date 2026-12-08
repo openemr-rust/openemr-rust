@@ -49,7 +49,7 @@ Requirement prefix for this document: `W0`.
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.186` |
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page, API request events written: `AU5.1`–`AU5.23` |
 | `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues, appointments, immunizations, drugs, prescriptions, procedures, insurance companies, documents, employers, insurance policies, charge reopening, messages, transactions, background services written: `AP6.1`–`AP6.123` |
-| `FH7` | FHIR R4, US Core, Bulk Data | [`fhir/index.md`](fhir/index.md) | route table, access the request checks, the patient read and search, and the two public documents, the patient context and encounters, conditions, allergies, immunizations, medication requests, vital signs, laboratory results, smoking, practitioners, organizations, locations, procedures, laboratory reports, goals, care plans, care teams, related persons, devices, specimens, service requests, referrals, clinical note reports, clinical note documents and filed documents written: `FH7.1`–`FH7.139` |
+| `FH7` | FHIR R4, US Core, Bulk Data | [`fhir/index.md`](fhir/index.md) | route table, access the request checks, the patient read and search, and the two public documents, the patient context and encounters, conditions, allergies, immunizations, medication requests, vital signs, laboratory results, smoking, practitioners, organizations, locations, procedures, laboratory reports, goals, care plans, care teams, related persons, devices, specimens, service requests, referrals, clinical note reports, clinical note documents, filed documents and advance directives written: `FH7.1`–`FH7.141` |
 | `UI8` | user interface | `ui/index.md` | planned |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
 | `IO10` | C-CDA, QRDA, HL7 v2, Direct | `interop/index.md` | planned |
@@ -279,6 +279,7 @@ Requirement prefix for this document: `W0`.
 | 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
 | 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |
 | 2026-12-07 | `AP6.21` amended; `AP6.113`–`AP6.118` written: patient messages and transactions. |
+| 2026-12-08 | `FH7.132`, `FH7.135` and `FH7.139` amended; `FH7.140`, `FH7.141` written: advance directives. |
 | 2026-12-08 | `FH7.132` and `FH7.135` amended; `FH7.136`–`FH7.139` written: filed documents and `Binary`. |
 | 2026-12-08 | `FH7.24` amended; `FH7.132`–`FH7.135` written: clinical note documents. |
 | 2026-12-08 | `FH7.93` and `FH7.96` amended; `FH7.128`–`FH7.131` written: clinical note reports. |

@@ -415,3 +415,11 @@ VALUES
 INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, authorized, deleted, formdir)
 VALUES
   (9787, '2025-06-18 10:00:00', 98012, 'Clinical Notes Form', 9787, 9801, 'Default', 1, 0, 'clinical_notes');
+DELETE FROM categories_to_documents WHERE document_id IN (9798, 9799);
+DELETE FROM documents WHERE id IN (9798, 9799);
+INSERT INTO documents (id, type, size, date, url, mimetype, owner, revision, foreign_id, docdate, hash, name, path_depth, deleted)
+VALUES
+  (9798, 'file_url', 20, '2025-08-11 09:00:00', 'file:///golden/documents/9801/gold-9801', 'text/plain', 1, '2025-08-11 09:00:00', 9803, '2025-08-11', 'synthetic-hash-9798', 'gold-living-will.txt', 1, 0),
+  (9799, 'file_url', 20, '2025-08-12 09:00:00', 'file:///golden/documents/9801/gold-9801', 'text/plain', 1, '2025-08-12 09:00:00', 9803, '2025-08-12', 'synthetic-hash-9799', 'gold-plain.txt', 1, 0);
+INSERT INTO categories_to_documents (category_id, document_id)
+VALUES (9, 9798), (2, 9799);

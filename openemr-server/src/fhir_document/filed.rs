@@ -72,6 +72,45 @@ fn content(record: &Map<String, Value>, binaries: &str) -> Value {
     out
 }
 
+const DIRECTIVE: &str =
+    "http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference";
+
+/// What an advance directive says besides (`FH7.140`): its profile, category
+/// and kind, and who verified it.
+async fn directive(
+    conn: &mut PgConnection,
+    record: &Map<String, Value>,
+    offset: &str,
+    out: &mut Value,
+) -> Result<(), openemr_db::Error> {
+    let Some(code) = given(record, "directive") else {
+        return Ok(());
+    };
+    let loinc = "http://loinc.org";
+    let profiles = ["", "|3.1.1", "|7.0.0", "|8.0.0"].map(|v| format!("{DIRECTIVE}{v}"));
+    out["meta"]["profile"] = json!(profiles);
+    let id = given(record, "uuid").unwrap_or_default();
+    out["identifier"] = json!([{
+        "system": "urn:ietf:rfc:3986",
+        "value": format!("urn:uuid:{id}"),
+    }]);
+    let named = Some("Advance healthcare directives");
+    out["category"] = json!([{ "coding": [coding(loinc, "42348-3", named)] }]);
+    let described = codes::lookup_description(conn, &format!("LOINC:{code}")).await?;
+    let display = Some(described.as_str()).filter(|d| !d.is_empty());
+    out["type"] = json!({ "coding": [coding(loinc, code, display)] });
+    if let Some(who) = given(record, "authenticator_uuid")
+        && let Some(when) = given(record, "reviewed")
+    {
+        out["authenticator"] = reference("Practitioner", who);
+        out["extension"] = json!([{
+            "url": "http://hl7.org/fhir/us/core/StructureDefinition/us-core-authentication-time",
+            "valueDateTime": instant(when, offset),
+        }]);
+    }
+    Ok(())
+}
+
 /// The resource of a filed document (`FH7.137`), its file under `binaries`.
 pub(super) async fn resource(
     conn: &mut PgConnection,
@@ -114,5 +153,6 @@ pub(super) async fn resource(
             out["context"]["period"] = json!({ "start": instant(began, offset) });
         }
     }
+    directive(conn, record, offset, &mut out).await?;
     Ok(out)
 }

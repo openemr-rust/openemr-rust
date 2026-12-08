@@ -96,31 +96,44 @@ fn resource(
     out
 }
 
-/// A search: by id and patient, whether only notes, and the days.
+/// The one kind of document a search may ask for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Only {
+    Notes,
+    Directives,
+}
+
+/// A search: by id and patient, the one kind if one is named, and the days.
 #[derive(Debug, Default)]
 struct Search {
     by: ByPatient,
-    notes_only: bool,
+    only: Option<Only>,
     days: Vec<Vec<(openemr_db::patients::Born, String, String)>>,
+}
+
+/// The kind a `category` names, if it is one built.
+fn named(category: &str) -> Option<Only> {
+    match category.rsplit('|').next() {
+        Some("clinical-note") => Some(Only::Notes),
+        Some("42348-3") => Some(Only::Directives),
+        _ => None,
+    }
 }
 
 /// The search of the parameters `pairs` (`FH7.132`, `FH7.135`).
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
     let (mut days, mut rest) = (Vec::new(), Vec::new());
-    let mut notes_only = false;
+    let mut only = None;
     for (key, value) in pairs {
         let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
         match key.as_str() {
-            "category" if !values.is_empty() => {
-                if values
-                    .iter()
-                    .any(|v| v.rsplit('|').next() != Some("clinical-note"))
-                {
-                    return Err(Refused::NotBuilt);
+            "category" => {
+                for category in &values {
+                    // A kind not built, or two kinds at once.
+                    let kind = named(category).filter(|k| only.is_none_or(|held| held == *k));
+                    only = Some(kind.ok_or(Refused::NotBuilt)?);
                 }
-                notes_only = true;
             }
-            "category" => {}
             "date" => {
                 if !values.is_empty() {
                     days.push(dates("date", &values)?);
@@ -132,11 +145,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     let by = by_patient(&rest)?;
-    Ok(Search {
-        by,
-        notes_only,
-        days,
-    })
+    Ok(Search { by, only, days })
 }
 
 /// Whether a record's date is on the days of the search.
@@ -171,12 +180,16 @@ async fn found(
     let (ids, patients) = (&search.by.ids, &search.by.patients);
     // Each with whether it is a filed document.
     let mut rows = Vec::new();
-    for note in fhir_notes::search(conn, Kind::Documents, ids, patients).await? {
-        rows.push((false, note));
+    if search.only != Some(Only::Directives) {
+        for note in fhir_notes::search(conn, Kind::Documents, ids, patients).await? {
+            rows.push((false, note));
+        }
     }
-    if !search.notes_only {
+    if search.only != Some(Only::Notes) {
         for file in fhir_files::search(conn, ids, patients).await? {
-            rows.push((true, file));
+            if search.only.is_none() || given(&file, "directive").is_some() {
+                rows.push((true, file));
+            }
         }
     }
     rows.retain(|(_, record)| on_the_days(&search, record));
@@ -257,7 +270,8 @@ mod tests {
         };
         assert!(of(&[("category", "clinical-note")]));
         assert!(of(&[]));
-        assert!(!of(&[("category", "clinical-note,advance-directive")]));
+        assert!(of(&[("category", "http://loinc.org|42348-3")]));
+        assert!(!of(&[("category", "clinical-note,42348-3")]));
         assert!(!of(&[("category", "clinical-note"), ("type", "34109-9")]));
     }
 }

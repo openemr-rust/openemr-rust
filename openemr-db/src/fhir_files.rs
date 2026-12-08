@@ -15,11 +15,20 @@ const FILES: &str = "SELECT d.id::text AS id, d.uuid::text AS uuid, p.uuid::text
     to_char(d.date, 'YYYY-MM-DD HH24:MI:SS') AS date, \
     to_char(d.revision, 'YYYY-MM-DD HH24:MI:SS') AS last_update, \
     to_char(e.date, 'YYYY-MM-DD HH24:MI:SS') AS encounter_date, \
-    CASE WHEN u.npi <> '' THEN u.uuid::text END AS author_uuid \
+    CASE WHEN u.npi <> '' THEN u.uuid::text END AS author_uuid, a.code AS directive, \
+    CASE WHEN a.code IS NOT NULL AND p.ad_reviewed >= d.revision::timestamp AND v.npi <> '' \
+      THEN v.uuid::text END AS authenticator_uuid, \
+    to_char(p.ad_reviewed, 'YYYY-MM-DD HH24:MI:SS') AS reviewed \
   FROM documents d \
   JOIN patient_data p ON p.pid = d.foreign_id \
   LEFT JOIN form_encounter e ON e.encounter = d.encounter_id AND e.pid = d.foreign_id \
   LEFT JOIN users u ON u.id = d.owner \
+  LEFT JOIN users v ON v.id = p.advance_directive_user_authenticator \
+  LEFT JOIN LATERAL (SELECT split_part(c.codes, ':', 2) AS code \
+    FROM categories_to_documents l JOIN categories c ON c.id = l.category_id \
+    WHERE l.document_id = d.id AND c.codes IN ('LOINC:42348-3', 'LOINC:64298-3', \
+      'LOINC:84095-9', 'LOINC:86533-7', 'LOINC:104144-1') \
+    ORDER BY c.codes = 'LOINC:42348-3', c.id LIMIT 1) a ON TRUE \
   WHERE d.deleted = 0 AND (d.date_expires IS NULL OR d.date_expires > LOCALTIMESTAMP) \
     AND d.uuid IS NOT NULL";
 
@@ -28,7 +37,8 @@ const CATEGORIES: &str = "SELECT c.name, c.codes \
   WHERE l.document_id::text = $1 ORDER BY c.id";
 
 /// The documents whose uuid is in every set of `ids` and whose patient is in
-/// every set of `patients`, by document id.
+/// every set of `patients`: by document id, then the advance directives, the
+/// latest first.
 ///
 /// # Errors
 ///
@@ -46,7 +56,10 @@ pub async fn search(
     for set in patients {
         within(&mut query, &mut binds, &["p.uuid"], set);
     }
-    query.push_str(" ORDER BY d.id");
+    query.push_str(
+        " ORDER BY a.code IS NOT NULL, \
+         CASE WHEN a.code IS NOT NULL THEN d.date END DESC NULLS LAST, d.id",
+    );
     objects(conn, query, binds).await
 }
 

@@ -4328,7 +4328,9 @@ async fn fhir_filed_documents_are_limited() {
     .await;
     let (pool, app) = (live.pool.clone(), live.app.clone());
     login_fixture(&pool).await;
-    for sql in [FILED_GONE, VISITS_GONE, VISITS, FILED] {
+    // The verifier's NPI, before any token names them.
+    let verifier = "UPDATE users SET npi = '1000000001' WHERE id = 9450";
+    for sql in [FILED_GONE, VISITS_GONE, VISITS, FILED, verifier] {
         sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
     }
     // Every file but one is there.
@@ -4358,6 +4360,33 @@ async fn fhir_filed_documents_are_limited() {
         let (status, body) = downloaded(&app, vera, number).await;
         assert_eq!((status, body.len()), (StatusCode::NOT_FOUND, 0), "{number}");
     }
+
+    // A verification counts only for a directive unchanged since (FH7.141).
+    let directives = "
+        INSERT INTO categories_to_documents (category_id, document_id) VALUES (9, 9470), (7, 9474);
+        UPDATE documents SET date = '2020-01-01', revision = '2020-01-01' WHERE id = 9470;
+        UPDATE documents SET date = '2022-01-01' WHERE id = 9474;
+        UPDATE patient_data SET ad_reviewed = '2021-01-01', advance_directive_user_authenticator = 9450
+          WHERE pid = 9470;";
+    sqlx::raw_sql(directives)
+        .execute(&pool)
+        .await
+        .expect("directives");
+    let (status, body) = fhir_get(&app, vera, "/DocumentReference?category=42348-3").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let attested: Vec<(&str, bool)> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .map(|e| {
+            let resource = &e["resource"];
+            let kind = resource["type"]["coding"][0]["code"]
+                .as_str()
+                .expect("kind");
+            (kind, resource.get("authenticator").is_some())
+        })
+        .collect();
+    assert_eq!(attested, [("84095-9", false), ("86533-7", true)], "{body}");
 
     // Staff need the access of the category a file is filed in.
     for sql in [
@@ -5604,7 +5633,7 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     UPDATE form_clinical_notes SET last_updated = date + TIME '10:00:00' \
         WHERE id BETWEEN 9801 AND 9809; \
     UPDATE documents SET uuid = ('00000000-0000-4002-f000-' || lpad(id::text, 12, '0'))::uuid \
-        WHERE id BETWEEN 9801 AND 9809; \
+        WHERE id BETWEEN 9798 AND 9809; \
     UPDATE procedure_providers SET uuid = ('00000000-0000-4002-b000-' || lpad(ppid::text, 12, '0'))::uuid \
         WHERE ppid > 9800; \
     UPDATE procedure_result SET \"range\" = '70-99' WHERE procedure_result_id = 9801; \
