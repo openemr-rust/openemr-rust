@@ -195,6 +195,23 @@ fn literal(value: &str) -> String {
         .replace('_', "\\_")
 }
 
+/// The SQL for `column`, a date, meeting a period whose first and last days
+/// are the bound values `a` and `b`.
+pub(crate) fn day_sql(column: &str, how: Born, (a, b): (usize, usize)) -> String {
+    let (a, b) = (format!("${a}::text::date"), format!("${b}::text::date"));
+    // Both are mentioned, so that each bound value has a type.
+    let both = format!("({a} <= {b})");
+    let met = match how {
+        Born::In => format!("{column} BETWEEN {a} AND {b}"),
+        Born::Outside => format!("{column} NOT BETWEEN {a} AND {b}"),
+        Born::After => format!("{column} > {b}"),
+        Born::Before => format!("{column} < {a}"),
+        Born::From => format!("{column} >= {a}"),
+        Born::Until => format!("{column} <= {b}"),
+    };
+    format!("({met} AND {both})")
+}
+
 /// The SQL of `criterion` on alias `t`, its values added to `binds`.
 fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
     let mut bind = |value: Bind| {
@@ -228,18 +245,7 @@ fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
             for (how, first, last) in periods {
                 let a = bind(Bind::Text(first.clone()));
                 let b = bind(Bind::Text(last.clone()));
-                let (a, b) = (format!("${a}::text::date"), format!("${b}::text::date"));
-                // Both are mentioned, so that each bound value has a type.
-                let both = format!("({a} <= {b})");
-                let met = match how {
-                    Born::In => format!("t.dob BETWEEN {a} AND {b}"),
-                    Born::Outside => format!("t.dob NOT BETWEEN {a} AND {b}"),
-                    Born::After => format!("t.dob > {b}"),
-                    Born::Before => format!("t.dob < {a}"),
-                    Born::From => format!("t.dob >= {a}"),
-                    Born::Until => format!("t.dob <= {b}"),
-                };
-                any.push(format!("({met} AND {both})"));
+                any.push(day_sql("t.dob", *how, (a, b)));
             }
         }
     }

@@ -2654,10 +2654,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -2832,6 +2832,148 @@ fn bundled(body: &serde_json::Value) -> Vec<&str> {
         .collect()
 }
 
+/// The tokens of an application launched for `patient`, with `scope`, the
+/// consent form's `grants` added; and the client's id.
+async fn launched_for(
+    app: &axum::Router,
+    patient: &str,
+    scope: &str,
+    grants: &str,
+) -> (String, serde_json::Value) {
+    let (jar, token, id, secret) =
+        open_login_with(app, "FH7 patient test", scope, scope, true).await;
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &signed);
+    let chosen = app
+        .clone()
+        .oneshot(
+            Request::post("/oauth2/default/smart/patient-select-confirm")
+                .header("cookie", &jar)
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(format!(
+                    "csrf_token={token}&patient_id={patient}"
+                )))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &chosen);
+    let tokens = consented_tokens(app, &jar, &token, &id, secret, grants).await;
+    (id, tokens)
+}
+
+const VISITS: &str = "
+INSERT INTO patient_data (id, pid, uuid, fname, lname) VALUES
+  (9470, 9470, '9a0e0000-0000-4000-8000-0000000000ba', 'Vera', 'Synthetic'),
+  (9471, 9471, '9a0e0000-0000-4000-8000-0000000000bb', 'Walt', 'Synthetic');
+INSERT INTO facility (id, uuid, name) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000000f0', 'Synthetic Clinic');
+INSERT INTO uuid_mapping (uuid, resource, \"table\", target_uuid) VALUES
+  ('9a0e0000-0000-4000-8000-0000000000f1', 'Location', 'facility', '9a0e0000-0000-4000-8000-0000000000f0');
+INSERT INTO form_encounter (id, pid, encounter, uuid, date, facility_id, sensitivity) VALUES
+  (9470, 9470, 94701, '9a0e0000-0000-4000-8000-0000000000c1', '2025-01-02 10:00:00', 9470, 'normal'),
+  (9471, 9470, 94702, '9a0e0000-0000-4000-8000-0000000000c2', '2025-01-03 10:00:00', 9470, 'synthetic_secret'),
+  (9472, 9470, 94703, '9a0e0000-0000-4000-8000-0000000000c3', '2025-01-04 10:00:00', 9470, ''),
+  (9473, 9471, 94711, '9a0e0000-0000-4000-8000-0000000000c4', '2025-01-05 10:00:00', 9470, 'normal');";
+
+const VISITS_GONE: &str = "
+DELETE FROM form_encounter WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM uuid_mapping WHERE target_uuid = '9a0e0000-0000-4000-8000-0000000000f0';
+DELETE FROM facility WHERE id = 9470;
+DELETE FROM patient_data WHERE id IN (9470, 9471);";
+
+/// The ids of an encounter search, as the last two characters of each.
+async fn visits(app: &axum::Router, token: &str, query: &str) -> Vec<String> {
+    let (status, body) = fhir_get(app, token, &format!("/Encounter{query}")).await;
+    assert_eq!(status, StatusCode::OK, "{query}: {body}");
+    bundled(&body)
+        .iter()
+        .map(|id| id[34..].to_owned())
+        .collect()
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_encounters_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql(VISITS_GONE)
+        .execute(&pool)
+        .await
+        .expect("clean");
+    sqlx::raw_sql(VISITS).execute(&pool).await.expect("visits");
+    let (id, staff) = api_token(&live, "openid%20user%2FEncounter.rs").await;
+
+    // A sensitivity the user does not hold hides the encounter (FH7.33).
+    // Reading one encounter needs admin/super, so the list is asked by id.
+    let all = format!("?patient={VERA}");
+    assert_eq!(visits(&app, &staff, &all).await, ["c3", "c1"]);
+    let hidden = "?_id=9a0e0000-0000-4000-8000-0000000000c2";
+    assert_eq!(visits(&app, &staff, hidden).await, Vec::<String>::new());
+    // Pages are of what is seen, with no hole (FH7.34).
+    let second = format!("{all}&_count=1&_offset=1");
+    assert_eq!(visits(&app, &staff, &second).await, ["c1"]);
+    let (_, body) = fhir_get(&app, &staff, &format!("/Encounter{all}")).await;
+    assert_eq!(
+        body["entry"][0]["resource"]["location"][0]["location"]["reference"],
+        "Location/9a0e0000-0000-4000-8000-0000000000f1",
+        "{body}"
+    );
+
+    // A patient's token finds only that patient's, sensitive ones too.
+    let grants = "&grant%5Bpatient-Encounter%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Encounter%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Encounter.rs";
+    let (patient_client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    assert_eq!(visits(&app, vera, "").await, ["c3", "c2", "c1"]);
+    let other = "?patient=9a0e0000-0000-4000-8000-0000000000bb";
+    assert_eq!(visits(&app, vera, other).await, Vec::<String>::new());
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Encounter/9a0e0000-0000-4000-8000-0000000000c4",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's (FH7.32)");
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Encounter/9a0e0000-0000-4000-8000-0000000000c1",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &patient_client).await;
+    sqlx::raw_sql(VISITS_GONE)
+        .execute(&pool)
+        .await
+        .expect("clean");
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
 /// Everything a token bound to `own` can and cannot reach (`FH7.28`).
 async fn only_its_patient(app: &axum::Router, token: &str, own: &str, other: &str) {
     for id in [own.to_owned(), own.to_uppercase()] {
@@ -2951,33 +3093,8 @@ async fn a_patient_token_reaches_only_its_patient() {
         .await
         .expect("patients");
     let scope = "openid launch/patient patient/Patient.rs";
-    let (jar, token, id, secret) =
-        open_login_with(&app, "FH7 patient test", scope, scope, true).await;
-    let signed = app
-        .clone()
-        .oneshot(login_post(
-            &jar,
-            &format!(
-                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
-            ),
-        ))
-        .await
-        .expect("response");
-    let jar = merge_cookies(&jar, &signed);
-    let chosen = app
-        .clone()
-        .oneshot(
-            Request::post("/oauth2/default/smart/patient-select-confirm")
-                .header("cookie", &jar)
-                .header("content-type", "application/x-www-form-urlencoded")
-                .body(Body::from(format!("csrf_token={token}&patient_id={OWN}")))
-                .expect("request"),
-        )
-        .await
-        .expect("response");
-    let jar = merge_cookies(&jar, &chosen);
     let search = "&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=s";
-    let tokens = consented_tokens(&app, &jar, &token, &id, secret, search).await;
+    let (id, tokens) = launched_for(&app, OWN, scope, search).await;
     assert_eq!(tokens["patient"], OWN);
     let access = tokens["access_token"].as_str().expect("token");
 

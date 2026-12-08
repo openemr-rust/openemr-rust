@@ -1,0 +1,66 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-a000-000000009803",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Encounter",
+    "identifier": [
+      {
+        "system": "urn:uuid:00000000-0000-4000-a000-000000009803",
+        "value": "00000000-0000-4000-a000-000000009803"
+      }
+    ],
+    "status": "finished",
+    "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "XYZ"
+    },
+    "type": [
+      {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "185349003",
+            "display": "Encounter for check up (procedure)"
+          }
+        ]
+      }
+    ],
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009803",
+      "type": "Patient"
+    },
+    "period": {
+      "start": "2025-03-04T08:00:00+00:00"
+    },
+    "hospitalization": {
+      "dischargeDisposition": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/discharge-disposition",
+            "code": "nope"
+          }
+        ]
+      }
+    },
+    "location": [
+      {
+        "location": {
+          "reference": "Location/a3682ea6-719d-4fc0-b99e-2a52af566d6b",
+          "type": "Location"
+        }
+      }
+    ],
+    "serviceProvider": {
+      "reference": "<varies>",
+      "type": "Organization"
+    }
+  }
+}

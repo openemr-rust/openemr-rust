@@ -4,7 +4,8 @@ OpenEMR 8.6.0's FHIR R4 API, from
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
 controllers it names. Built so far: the checks every request passes,
 the writes OpenEMR does not implement, the read and search of patients
-(`FH7.12`, `FH7.17`) by staff and in a patient's own context (`FH7.26`),
+and encounters (`FH7.12`, `FH7.17`, `FH7.30`) by staff and in a patient's
+own context (`FH7.26`),
 and the documents that say so (`FH7.23`, `FH7.24`);
 every other resource answers `501` (`FH7.11`).
 
@@ -116,9 +117,10 @@ OpenEMR's.
   `context-ehr-encounter` (nothing here launches an app).
 - **FH7.24** `GET /fhir/metadata` answers a `CapabilityStatement` (FHIR
   4.0.1, `application/json`): `status` `draft`, `experimental` true, the SMART
-  security service with the capabilities of `FH7.23`, and one resource,
-  `Patient`, with its profiles, `read` and `search-type`, and the search
-  parameters of `FH7.18` and `FH7.19`. **Differs from OpenEMR**, whose
+  security service with the capabilities of `FH7.23`, and the resources
+  built: `Patient`, with its profiles, `read`, `search-type` and the search
+  parameters of `FH7.18` and `FH7.19`; and `Encounter`, with `read`,
+  `search-type` and those of `FH7.30`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -204,6 +206,40 @@ and OpenEMR's answers.
   modifiers of `_id`, `identifier`, `gender` and `birthdate`, the `ap` prefix
   and a time of day. A search that uses one answers `501`, rather than a
   result that ignores it.
+
+## Encounter
+
+From `FhirEncounterService`, `EncounterService::search` and OpenEMR's
+answers. The record is the standard API's encounter (`AP6.50`).
+
+- **FH7.30** `GET /fhir/Encounter/:uuid` answers the `Encounter`; none is
+  `404` `[]`, and an id that is not a uuid `400` as `FH7.12`. `GET
+  /fhir/Encounter` answers a `Bundle` (`FH7.17`), newest encounter number
+  first, with `_id`, `patient` (a uuid, or `Patient/` and a uuid) and `date`
+  (as `birthdate`, `FH7.19`, naming `date` in its refusal); `_count` and
+  `_offset` as `FH7.20`; any parameter OpenEMR does not know finds no one.
+- **FH7.31** The resource: `id`; `meta` with `versionId` "1" and
+  `lastUpdated`; its uuid as an identifier; `status` `finished`; `class` from
+  the class code (v3 ActCode, with the list's title), or data-absent
+  `unknown`; `type` SNOMED check-up; `subject`; the provider and referrer
+  with an NPI as participants, each with the start time; `period.start`; the
+  reason as text; the discharge disposition; and the facility as
+  `serviceProvider`, and its `location` when the facility has a `Location`
+  uuid. Times are as `FH7.15`. **Not yet:** those uuids are made by
+  OpenEMR's UUID service, which is not built (`AP6.123`), so a facility
+  added here has no `location` until then.
+- **FH7.32** In a patient's context only that patient's encounters are
+  found; another's is `404` as one that does not exist.
+- **FH7.33** **Differs from OpenEMR:** an encounter marked with a
+  sensitivity is left out, for a staff caller who lacks the ACL
+  `sensitivities/<it>`, as though it did not exist, as OpenEMR's own screens
+  hide it and as `AP6.53` refuses to write it. OpenEMR's FHIR API returns it.
+  **To be confirmed by the maintainer.**
+- **FH7.34** **Differs from OpenEMR:** `_offset` skips that many encounters;
+  OpenEMR ignores it here, so every page is the first. A parameter given
+  twice holds both times (`FH7.21`).
+- **FH7.35** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude`, modifiers,
+  the `ap` prefix and a time of day: `501`.
 
 ## Route table
 
@@ -358,6 +394,7 @@ review; and the Task writes' `If-Match`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.30–FH7.35 | golden cases `api-fhir-encounter-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_encounters_are_limited`; `fhir_encounter::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

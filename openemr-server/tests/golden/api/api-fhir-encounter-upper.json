@@ -1,0 +1,95 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-a000-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Encounter",
+    "identifier": [
+      {
+        "system": "urn:uuid:00000000-0000-4000-a000-000000009801",
+        "value": "00000000-0000-4000-a000-000000009801"
+      }
+    ],
+    "status": "finished",
+    "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB",
+      "display": "ambulatory"
+    },
+    "type": [
+      {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "185349003",
+            "display": "Encounter for check up (procedure)"
+          }
+        ]
+      }
+    ],
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "participant": [
+      {
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",
+                "code": "PPRF",
+                "display": "Primary Performer"
+              }
+            ]
+          }
+        ],
+        "period": {
+          "start": "2025-01-02T10:00:00+00:00"
+        },
+        "individual": {
+          "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+          "type": "Practitioner"
+        }
+      }
+    ],
+    "period": {
+      "start": "2025-01-02T10:00:00+00:00"
+    },
+    "reasonCode": [
+      {
+        "text": "Checkup"
+      }
+    ],
+    "hospitalization": {
+      "dischargeDisposition": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/discharge-disposition",
+            "code": "home",
+            "display": "Home"
+          }
+        ]
+      }
+    },
+    "location": [
+      {
+        "location": {
+          "reference": "Location/a3682ea6-719d-4fc0-b99e-2a52af566d6b",
+          "type": "Location"
+        }
+      }
+    ],
+    "serviceProvider": {
+      "reference": "<varies>",
+      "type": "Organization"
+    }
+  }
+}

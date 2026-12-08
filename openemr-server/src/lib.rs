@@ -35,6 +35,7 @@ pub mod authorize;
 pub mod fhir;
 pub mod fhir_capability;
 mod fhir_context;
+mod fhir_encounter;
 pub mod fhir_patient;
 pub mod fhir_search;
 pub mod jwks_fetch;

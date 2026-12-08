@@ -34,8 +34,8 @@ const NOT_BUILT: [&str; 12] = [
 pub enum Refused {
     /// It asks for something not built yet.
     NotBuilt,
-    /// `birthdate` is not a date.
-    BadDate,
+    /// This date parameter is not a date.
+    BadDate(&'static str),
 }
 
 /// A search as it is to be run.
@@ -60,13 +60,13 @@ fn period(text: &str) -> Result<Option<(String, String)>, Refused> {
         (part.len() == width && part.bytes().all(|b| b.is_ascii_digit()))
             .then(|| part.parse::<u32>().ok())
             .flatten()
-            .ok_or(Refused::BadDate)
+            .ok_or(Refused::BadDate("birthdate"))
     };
     let year = number(parts.first().copied().unwrap_or_default(), 4)?;
     let month = parts.get(1).map(|m| number(m, 2)).transpose()?;
     let day = parts.get(2).map(|d| number(d, 2)).transpose()?;
     if parts.len() > 3 {
-        return Err(Refused::BadDate);
+        return Err(Refused::BadDate("birthdate"));
     }
     let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     let days = |month: u32| match month {
@@ -89,8 +89,11 @@ fn period(text: &str) -> Result<Option<(String, String)>, Refused> {
     Ok(Some((day(first), day(last))))
 }
 
-/// The `birthdate` values, each with its prefix (`FH7.19`).
-fn born(values: &[&str]) -> Result<Criterion, Refused> {
+/// Date values, each with its prefix (`FH7.19`): how, and the period.
+pub(crate) fn dates(
+    name: &'static str,
+    values: &[&str],
+) -> Result<Vec<(Born, String, String)>, Refused> {
     let mut periods = Vec::new();
     for value in values {
         let (prefix, date) = value
@@ -105,13 +108,17 @@ fn born(values: &[&str]) -> Result<Criterion, Refused> {
             "ge" => Born::From,
             "le" => Born::Until,
             "ap" => return Err(Refused::NotBuilt),
-            _ => return Err(Refused::BadDate),
+            _ => return Err(Refused::BadDate(name)),
         };
-        if let Some((first, last)) = period(date)? {
+        let found = period(date).map_err(|why| match why {
+            Refused::BadDate(_) => Refused::BadDate(name),
+            other @ Refused::NotBuilt => other,
+        })?;
+        if let Some((first, last)) = found {
             periods.push((how, first, last));
         }
     }
-    Ok(Criterion::Born(periods))
+    Ok(periods)
 }
 
 /// The criterion of the parameter `name` with `modifier`, or `None` for one
@@ -142,7 +149,7 @@ fn criterion(
                 .filter_map(|v| Uuid::try_parse(v).ok().filter(|_| v.len() == 36))
                 .collect(),
         ),
-        "birthdate" => born(values)?,
+        "birthdate" => Criterion::Born(dates("birthdate", values)?),
         "identifier" | "gender" => {
             let values = values
                 .iter()
@@ -201,16 +208,16 @@ pub fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
 }
 
 /// The refusal's answer.
-fn refused(why: &Refused) -> Response {
+pub(crate) fn refused(why: &Refused) -> Response {
     match why {
         Refused::NotBuilt => crate::api::failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0),
-        Refused::BadDate => {
+        Refused::BadDate(name) => {
             let outcome = json!({
                 "resourceType": "OperationOutcome",
                 "issue": [{
                     "severity": "error",
                     "code": "invalid",
-                    "diagnostics": "Search parameter 'birthdate' must be a FHIR date or dateTime, such as 2020-01-31 or 2020-01-31T13:45:00Z.",
+                    "diagnostics": format!("Search parameter '{name}' must be a FHIR date or dateTime, such as 2020-01-31 or 2020-01-31T13:45:00Z."),
                 }],
             });
             (StatusCode::BAD_REQUEST, Json(outcome)).into_response()
@@ -243,13 +250,26 @@ pub async fn list(
     }
     records::fill_missing_uuids(conn, Table::PatientData).await?;
     let found = patients::matching(conn, &search.criteria, (search.limit, search.offset)).await?;
-    let site_address = global(conn, "site_addr_oath", "").await?;
-    let url = format!("{site_address}/apis/{site}/fhir/Patient");
     let context = fhir_patient::Context::load(conn).await?;
-    let entries: Vec<Value> = found
+    let resources = found
         .iter()
-        .map(|record| {
-            let resource = fhir_patient::resource(record, &context);
+        .map(|record| fhir_patient::resource(record, &context))
+        .collect();
+    bundle(conn, site, "Patient", resources).await
+}
+
+/// The `Bundle` of `resources`, of the type `kind` (`FH7.17`).
+pub(crate) async fn bundle(
+    conn: &mut PgConnection,
+    site: &str,
+    kind: &str,
+    resources: Vec<Value>,
+) -> Result<Response, openemr_db::Error> {
+    let site_address = global(conn, "site_addr_oath", "").await?;
+    let url = format!("{site_address}/apis/{site}/fhir/{kind}");
+    let entries: Vec<Value> = resources
+        .into_iter()
+        .map(|resource| {
             let id = resource["id"].as_str().unwrap_or_default();
             json!({ "fullUrl": format!("{url}/{id}"), "resource": resource })
         })
@@ -294,7 +314,7 @@ mod tests {
         assert_eq!(days("1980-02-30"), Ok(None));
         assert_eq!(days("1980-13"), Ok(None));
         for bad in ["abc", "80", "1980-2", "1980-02-03-04"] {
-            assert_eq!(days(bad), Err(Refused::BadDate), "{bad}");
+            assert_eq!(days(bad), Err(Refused::BadDate("birthdate")), "{bad}");
         }
         assert_eq!(days("1980-02-03T10:00"), Err(Refused::NotBuilt));
     }

@@ -1498,6 +1498,183 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-encounter-9801",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/serviceProvider/reference"
+    ],
+    "later": [
+      "/location"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-9802",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-9803",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/serviceProvider/reference"
+    ],
+    "later": [
+      "/location"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-upper",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-A000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/serviceProvider/reference"
+    ],
+    "later": [
+      "/location"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-encounter-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-encounter-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-patient-reference",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?patient=Patient/00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-patients",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?patient=00000000-0000-4000-8000-000000009801,00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-patient-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?patient=nope",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?_id=00000000-0000-4000-a000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?date=2025-01-02",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-from",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?date=ge2025-02-01&patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-until",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?date=le2025-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-not-year",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?date=ne2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?subject=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-text",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?date=abc",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-encounter-search-count",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?patient=00000000-0000-4000-8000-000000009805&_count=2",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-soap-post",
     "method": "POST",
     "path": "/apis/default/api/patient/9801/encounter/98011/soap_note",
@@ -7589,7 +7766,7 @@
   {
     "name": "api-fhir-no-scope",
     "method": "GET",
-    "path": "/apis/default/fhir/Encounter",
+    "path": "/apis/default/fhir/Condition",
     "auth": "staff"
   },
   {

@@ -18,6 +18,7 @@ use sqlx::PgConnection;
 use crate::api::{self, Caller, failure, server_error};
 use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
+use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
 use crate::{fhir_capability, fhir_context, fhir_patient, fhir_search};
 
@@ -476,6 +477,12 @@ async fn for_patient(
             fhir_patient::one(conn, params[0]).await
         }
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, Some(bound)).await,
+        ("GET", "/fhir/Encounter/:uuid") => {
+            fhir_encounter::one(conn, params[0], Asking::Patient(bound)).await
+        }
+        ("GET", "/fhir/Encounter") => {
+            fhir_encounter::list(conn, SITE, query, Asking::Patient(bound)).await
+        }
         _ => return not_implemented(),
     };
     answered.unwrap_or_else(|_| server_error())
@@ -496,6 +503,12 @@ async fn for_staff(
     let answered = match route {
         ("GET", "/fhir/Patient/:uuid") => fhir_patient::one(conn, params[0]).await,
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, None).await,
+        ("GET", "/fhir/Encounter/:uuid") => {
+            fhir_encounter::one(conn, params[0], Asking::Staff(&caller.username)).await
+        }
+        ("GET", "/fhir/Encounter") => {
+            fhir_encounter::list(conn, SITE, query, Asking::Staff(&caller.username)).await
+        }
         _ => {
             return NOT_SUPPORTED
                 .iter()

@@ -35,6 +35,10 @@ const PATIENT_SEARCH: [(&str, &str); 7] = [
     ("gender", "token"),
 ];
 
+/// The encounter search parameters built (`FH7.30`).
+const ENCOUNTER_SEARCH: [(&str, &str); 3] =
+    [("_id", "token"), ("patient", "reference"), ("date", "date")];
+
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient";
 
 /// `GET /fhir/.well-known/smart-configuration` (`FH7.23`): what the sign-in
@@ -109,6 +113,14 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
                     [PROFILE, format!("{PROFILE}|3.1.1"), format!("{PROFILE}|8.0.0")],
                 "interaction": [{ "code": "read" }, { "code": "search-type" }],
                 "searchParam": search,
+            }, {
+                "type": "Encounter",
+                "profile": "http://hl7.org/fhir/StructureDefinition/Encounter",
+                "interaction": [{ "code": "read" }, { "code": "search-type" }],
+                "searchParam": ENCOUNTER_SEARCH
+                    .iter()
+                    .map(|(name, kind)| json!({ "name": name, "type": kind }))
+                    .collect::<Vec<_>>(),
             }],
         }],
     })
@@ -155,7 +167,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 1);
+        assert_eq!(resources.len(), 2);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }
