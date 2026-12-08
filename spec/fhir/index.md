@@ -125,8 +125,8 @@ OpenEMR's.
   of `FH7.50`; `MedicationRequest`, with those of `FH7.55`;
   `Observation`, with those of `FH7.61`; `Practitioner`, with those of
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
-  `FH7.82`; `Procedure`, with those of `FH7.87`; and `DiagnosticReport`,
-  with those of `FH7.93`. **Differs from OpenEMR**, whose
+  `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
+  of `FH7.93`; and `Goal`, with those of `FH7.97`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -617,6 +617,33 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
   search naming none are `501`; `code`, `_lastUpdated`, `_sort`, `_revinclude`
   and modifiers: `501`.
 
+## Goal
+
+From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
+
+- **FH7.97** A goal is the `goal` lines of one care plan form (`form_care_plan`)
+  of an encounter, not deleted. Its id is the encounter's uuid, `-SK-` (`_`
+  for a form of 2022-04-09 or before) and the form's number. `GET
+  /fhir/Goal/:uuid` answers one; `GET /fhir/Goal` takes `_id` and `patient`,
+  newest encounter first, paged by `_count` and `_offset`. `FH7.32` applies.
+  Staff need `admin/super` (`FH7.1`), which holds every sensitivity, so a goal
+  of a sensitive encounter is seen by whoever sees goals at all.
+- **FH7.98** The resource: `id`; `meta` with the US Core profile; `subject`;
+  `lifecycleStatus` and, for active, completed, held or cancelled goals,
+  `achievementStatus`; `category` `sdoh` when a line speaks of social needs,
+  else `physiological`; the entering user with an NPI as `expressedBy`; the
+  lines as the description's text, with their codes once each; and for each
+  line a target with its due date (the end date, else the line's), text and
+  coded measure.
+- **FH7.99** **Differs from OpenEMR:** a `revoked` goal is `cancelled` and a
+  `draft` one `proposed`, where OpenEMR calls both `active`; a goal with no
+  entering user has no `expressedBy`, where OpenEMR names a blank-named user
+  and repeats every line once for each such user; a measure without a
+  description has none, where OpenEMR puts an extension where the text goes;
+  and `_count` and `_offset` page.
+- **FH7.100** **Not yet:** `lifecycle-status`, `target-date`, `description`,
+  `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -783,6 +810,7 @@ review; and the Task writes' `If-Match`.
 | FH7.82–FH7.86 | golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
 | FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
 | FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
+| FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

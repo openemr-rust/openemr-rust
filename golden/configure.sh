@@ -25,6 +25,8 @@ INSERT INTO uuid_mapping (uuid, resource, resource_path, `table`, target_uuid, c
 (UNHEX('00000000000045008000000000009803'), 'Location', NULL, 'patient_data', UNHEX('00000000000040008000000000009803'), NOW());
 INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created)
 SELECT uuid, 'patient_data', 'uuid', '', '', 0, 1, NOW() FROM uuid_mapping WHERE HEX(uuid) LIKE '00000000000045008000%';
+-- A column named `user`, which PostgreSQL would quote.
+UPDATE form_care_plan SET `user` = IF(id = 9871, 'gold_prac', '') WHERE id IN (9871, 9872);
 -- The smoking histories' and observations' uuids, fixed and registered.
 UPDATE history_data SET uuid = UNHEX(CONCAT('00000000000043008000', LPAD(id, 12, '0'))) WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM uuid_mapping WHERE `table` = 'history_data' AND HEX(target_uuid) LIKE '00000000000043008000%';

@@ -1498,6 +1498,80 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-goal-active",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "later": [
+      "/target/0/measure/coding/0/display"
+    ],
+    "newer": []
+  },
+  {
+    "name": "api-fhir-goal-revoked",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009802-SK-9872",
+    "auth": "staff",
+    "newer": [
+      "/description/text",
+      "/target",
+      "/expressedBy",
+      "/lifecycleStatus"
+    ],
+    "later": [
+      "/description/text",
+      "/target",
+      "/expressedBy",
+      "/lifecycleStatus"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal/90000000-0000-4000-8000-000000000000-SK-1",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-goal-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-other-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?_id=00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-report-final",
     "method": "GET",
     "path": "/apis/default/fhir/DiagnosticReport/00000000-0000-4002-9000-000000009801",

@@ -38,6 +38,7 @@ pub mod fhir_capability;
 mod fhir_condition;
 mod fhir_context;
 mod fhir_encounter;
+mod fhir_goal;
 mod fhir_immunization;
 mod fhir_location;
 mod fhir_medication_request;

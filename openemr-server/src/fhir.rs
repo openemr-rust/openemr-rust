@@ -21,9 +21,9 @@ use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
 use crate::{
-    fhir_allergy, fhir_capability, fhir_condition, fhir_context, fhir_immunization, fhir_location,
-    fhir_medication_request, fhir_observation, fhir_organization, fhir_patient, fhir_practitioner,
-    fhir_procedure, fhir_report, fhir_search,
+    fhir_allergy, fhir_capability, fhir_condition, fhir_context, fhir_goal, fhir_immunization,
+    fhir_location, fhir_medication_request, fhir_observation, fhir_organization, fhir_patient,
+    fhir_practitioner, fhir_procedure, fhir_report, fhir_search,
 };
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
@@ -510,6 +510,13 @@ async fn for_patient(
             fhir_patient::one(conn, params[0]).await
         }
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, Some(bound)).await,
+        ("GET", "/fhir/Goal/:uuid") => {
+            fhir_goal::one(conn, params[0], Asking::Patient(bound)).await
+        }
+        ("GET", "/fhir/Goal") => {
+            let asking = Asking::Patient(bound);
+            fhir_goal::list(conn, SITE, query, asking).await
+        }
         ("GET", "/fhir/DiagnosticReport/:uuid") => {
             fhir_report::one(conn, params[0], Asking::Patient(bound)).await
         }
@@ -598,6 +605,13 @@ async fn for_staff(
     let answered = match route {
         ("GET", "/fhir/Patient/:uuid") => fhir_patient::one(conn, params[0]).await,
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, None).await,
+        ("GET", "/fhir/Goal/:uuid") => {
+            fhir_goal::one(conn, params[0], Asking::Staff(&caller.username)).await
+        }
+        ("GET", "/fhir/Goal") => {
+            let asking = Asking::Staff(&caller.username);
+            fhir_goal::list(conn, SITE, query, asking).await
+        }
         ("GET", "/fhir/DiagnosticReport/:uuid") => {
             fhir_report::one(conn, params[0], Asking::Staff(&caller.username)).await
         }

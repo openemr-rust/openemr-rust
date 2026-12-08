@@ -315,3 +315,14 @@ VALUES
   (9802, 9801, '2025-03-01 09:00:00', '20|currenttobacco|2025-03-01|1|20', 9601),
   (9803, 9803, '2025-04-01 09:00:00', '|quittobacco|2020-01-01|3|', 9601),
   (9805, 9805, '2025-05-01 09:00:00', 'smokes a pipe|currenttobacco|||', NULL);
+DELETE FROM forms WHERE id IN (9790, 9791);
+DELETE FROM form_care_plan WHERE id IN (9871, 9872);
+INSERT INTO form_care_plan (id, date, pid, encounter, activity, code, codetext, description, care_plan_type, plan_status, date_end)
+VALUES
+  (9871, '2025-07-01 10:00:00', 9801, '98011', 1, 'SNOMED-CT:1', 'Walk daily', 'Walk 30 minutes', 'goal', 'active', NULL),
+  (9871, '2025-07-01 10:00:00', 9801, '98011', 1, '', '', 'Eat less salt', 'goal', 'active', NULL),
+  (9872, '2025-07-02 10:00:00', 9801, '98012', 1, '', '', 'Stop smoking', 'goal', 'revoked', '2026-01-01 00:00:00');
+INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, authorized, deleted, formdir)
+VALUES
+  (9790, '2025-07-01 10:00:00', 98011, 'Care Plan Form', 9871, 9801, 'Default', 1, 0, 'care_plan'),
+  (9791, '2025-07-02 10:00:00', 98012, 'Care Plan Form', 9872, 9801, 'Default', 1, 0, 'care_plan');

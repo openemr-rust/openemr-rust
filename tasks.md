@@ -607,7 +607,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       and search (`FH7.87`–`FH7.92`), 2026-12-08: unit, live, and 8 golden
       cases. Decide (maintainer): the status of a surgery with no end date
       (`FH7.91`). `DiagnosticReport`, laboratory only (`FH7.93`–`FH7.96`),
-      2026-12-08: unit, live, and 6 golden cases. Next: `CarePlan`, `Goal`
+      2026-12-08: unit, live, and 6 golden cases. `Goal` read
+      and search (`FH7.97`–`FH7.100`), 2026-12-08: unit, live, and 7 golden
+      cases. Decide (maintainer): the standard API's SOAP note list joins
+      `forms` without `formdir`, as OpenEMR's does, so another form with the
+      same number lists a note under the wrong encounter. Next: `CarePlan`
       and `CareTeam`; the clinical note reports and documents; the other kinds of observation; average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
