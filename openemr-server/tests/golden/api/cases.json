@@ -1498,6 +1498,119 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-immunization-given",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "newer": [
+      "/expirationDate",
+      "/primarySource"
+    ],
+    "later": [
+      "/expirationDate",
+      "/location",
+      "/primarySource",
+      "/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-error",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009802",
+    "auth": "staff",
+    "newer": [
+      "/primarySource"
+    ],
+    "later": [
+      "/primarySource"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-no-status",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009803",
+    "auth": "staff",
+    "newer": [
+      "/site"
+    ],
+    "later": [
+      "/site",
+      "/statusReason",
+      "/vaccineCode/coding/0/display"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-no-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009804",
+    "auth": "staff",
+    "later": [
+      "/statusReason"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-immunization-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-immunization-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?_id=00000000-0000-4000-e000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-search-count",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?_count=2",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?bogus=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-allergy-coded",
     "method": "GET",
     "path": "/apis/default/fhir/AllergyIntolerance/00000000-0000-4000-c000-000000009805",

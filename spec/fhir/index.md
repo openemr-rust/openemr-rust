@@ -121,7 +121,8 @@ OpenEMR's.
   built: `Patient`, with its profiles, `read`, `search-type` and the search
   parameters of `FH7.18` and `FH7.19`; and `Encounter`, with `read`,
   `search-type` and those of `FH7.30`; `Condition`, with those of
-  `FH7.38`; and `AllergyIntolerance`, with those of `FH7.44`. **Differs from OpenEMR**, whose
+  `FH7.38`; `AllergyIntolerance`, with those of `FH7.44`; and `Immunization`, with
+  those of `FH7.50`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -321,6 +322,42 @@ OpenEMR's answers.
 - **FH7.49** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`.
 
+## Immunization
+
+From `FhirImmunizationService`, `ImmunizationService::search`, `DoseUnit` and
+OpenEMR's answers. The record is the standard API's (`AP6.77`).
+
+- **FH7.50** `GET /fhir/Immunization/:uuid` answers it as `FH7.30`; `GET
+  /fhir/Immunization` takes `_id` and `patient`, in `immunizations` id order,
+  paged by `_count` and `_offset` (OpenEMR ignores `_offset`). In a patient's
+  context, only that patient's (`FH7.32`).
+- **FH7.51** The resource: `id`; `meta`; `status`: `entered-in-error` when so
+  marked, `completed` when the completion status is `Completed`, else
+  `not-done`; `statusReason` `PATOBJ`, or `RELIG` for a religious exemption;
+  the CVX `vaccineCode`; `patient`; `encounter` and its `location`;
+  `occurrenceDateTime`, `recorded` and `expirationDate`; `primarySource`;
+  `lotNumber`; `site`; `doseQuantity` with the unit of the list
+  `drug_units`, coded when it is `mg`, `mcg`, `grams` or `mL`; the
+  administering user with an NPI as `performer`; and a note.
+- **FH7.52** **Differs from OpenEMR:** `statusReason` is sent only when the
+  entry records a refusal (status `Refused`, or a refusal reason). OpenEMR
+  says "patient objection" for every entry that is not `Completed`, those
+  with no status at all included. Also: `expirationDate` is a date, not a
+  time; and a code, display or site that is empty is left out, where OpenEMR
+  sends `null`, a site unknown to its list as text. And `primarySource` is
+  the entry's: OpenEMR sends `false` for any read or filtered search,
+  whatever the entry says.
+- **FH7.53** `status` is as OpenEMR's. **To be confirmed by the maintainer:**
+  its form leaves the completion status unchosen by default, so a given dose
+  can be reported `not-done`, as is a partly given one
+  (`Partially_Administered`). Reporting these `completed` risks a missed dose
+  where none was given; `not-done` risks a repeated one.
+- **FH7.54** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`. A dose is not hidden with a sensitive encounter, as
+  OpenEMR's immunization screen lists them all. An encounter at a facility
+  with no `Location` uuid is not linked (`AP6.77`'s query, as OpenEMR's);
+  see `FH7.31`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -476,7 +513,8 @@ review; and the Task writes' `If-Match`.
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
 | FH7.30–FH7.35 | golden cases `api-fhir-encounter-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_encounters_are_limited`; `fhir_encounter::tests` |
 | FH7.36–FH7.43 | golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
-| FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_are_limited`; `fhir_allergy::tests` |
+| FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |
+| FH7.50–FH7.54 | golden cases `api-fhir-immunization-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_immunization::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

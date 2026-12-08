@@ -269,6 +269,74 @@ pub(crate) fn full_uuid(value: &str) -> Option<Uuid> {
     Uuid::try_parse(value).ok().filter(|_| value.len() == 36)
 }
 
+/// A search by id and patient: the sets each record's uuid and patient must
+/// be in, and the page.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct ByPatient {
+    pub(crate) ids: Vec<Vec<Uuid>>,
+    pub(crate) patients: Vec<Vec<Uuid>>,
+    pub(crate) limit: usize,
+    pub(crate) offset: usize,
+}
+
+impl ByPatient {
+    /// The record with the uuid `id`.
+    pub(crate) fn one(id: Uuid) -> Self {
+        Self {
+            ids: vec![vec![id]],
+            ..Self::default()
+        }
+    }
+
+    /// One page of `rows`.
+    pub(crate) fn page<T>(&self, rows: Vec<T>) -> Vec<T> {
+        if self.limit == 0 {
+            return rows;
+        }
+        rows.into_iter()
+            .skip(self.offset)
+            .take(self.limit)
+            .collect()
+    }
+}
+
+/// The search of `_id`, `patient`, `_count` and `_offset` (`FH7.44`,
+/// `FH7.50`); any other parameter finds nothing.
+pub(crate) fn by_patient(pairs: &[(String, String)]) -> Result<ByPatient, Refused> {
+    let mut search = ByPatient::default();
+    for (key, value) in pairs {
+        let (name, modifier) = match key.split_once(':') {
+            Some((name, modifier)) => (name, Some(modifier)),
+            None => (key.as_str(), None),
+        };
+        if ["_lastUpdated", "_sort", "_revinclude"].contains(&name) {
+            return Err(Refused::NotBuilt);
+        }
+        let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
+        if values.is_empty() {
+            continue;
+        }
+        if modifier.is_some() && ["_id", "patient"].contains(&name) {
+            return Err(Refused::NotBuilt);
+        }
+        match name {
+            "_count" => search.limit = value.parse().unwrap_or(0),
+            "_offset" => search.offset = value.parse().unwrap_or(0),
+            "_id" => search
+                .ids
+                .push(values.iter().filter_map(|v| full_uuid(v)).collect()),
+            "patient" => search.patients.push(
+                values
+                    .iter()
+                    .filter_map(|v| full_uuid(v.strip_prefix("Patient/").unwrap_or(v)))
+                    .collect(),
+            ),
+            _ => search.ids.push(Vec::new()),
+        }
+    }
+    Ok(search)
+}
+
 /// The `Bundle` of `resources`, of the type `kind` (`FH7.17`).
 pub(crate) async fn bundle(
     conn: &mut PgConnection,

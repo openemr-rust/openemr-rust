@@ -8,11 +8,10 @@ use openemr_db::records::{self, Table};
 use openemr_db::{codes, fhir_allergies};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
-use uuid::Uuid;
 
 use crate::fhir_condition::system;
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{Refused, bundle, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
 
 /// The codes of `TYPE:code;TYPE:code`, each once: its system when it has a
 /// FHIR one, its code, and the text to look its description up by.
@@ -149,56 +148,10 @@ fn resource(record: &Map<String, Value>, code: &Value, offset: &str) -> Value {
     out
 }
 
-/// A search: the sets each allergy's uuid and patient must be in, and the
-/// page.
-#[derive(Debug, Default, PartialEq, Eq)]
-struct Search {
-    ids: Vec<Vec<Uuid>>,
-    patients: Vec<Vec<Uuid>>,
-    limit: usize,
-    offset: usize,
-}
-
-/// The search of the parameters `pairs` (`FH7.44`, `FH7.49`).
-fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
-    let mut search = Search::default();
-    for (key, value) in pairs {
-        let (name, modifier) = match key.split_once(':') {
-            Some((name, modifier)) => (name, Some(modifier)),
-            None => (key.as_str(), None),
-        };
-        if ["_lastUpdated", "_sort", "_revinclude"].contains(&name) {
-            return Err(Refused::NotBuilt);
-        }
-        let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
-        if values.is_empty() {
-            continue;
-        }
-        if modifier.is_some() && ["_id", "patient"].contains(&name) {
-            return Err(Refused::NotBuilt);
-        }
-        match name {
-            "_count" => search.limit = value.parse().unwrap_or(0),
-            "_offset" => search.offset = value.parse().unwrap_or(0),
-            "_id" => search
-                .ids
-                .push(values.iter().filter_map(|v| full_uuid(v)).collect()),
-            "patient" => search.patients.push(
-                values
-                    .iter()
-                    .filter_map(|v| full_uuid(v.strip_prefix("Patient/").unwrap_or(v)))
-                    .collect(),
-            ),
-            _ => search.ids.push(Vec::new()),
-        }
-    }
-    Ok(search)
-}
-
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
-    mut search: Search,
+    mut search: ByPatient,
     asking: Asking<'_>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [Table::Lists, Table::PatientData, Table::Users] {
@@ -208,13 +161,7 @@ async fn found(
         search.patients.push(vec![patient]);
     }
     let mut rows = fhir_allergies::search(conn, &search.ids, &search.patients).await?;
-    if search.limit > 0 {
-        rows = rows
-            .into_iter()
-            .skip(search.offset)
-            .take(search.limit)
-            .collect();
-    }
+    rows = search.page(rows);
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut resources = Vec::new();
     for row in &rows {
@@ -237,11 +184,7 @@ pub(crate) async fn one(
     let Some(uuid) = full_uuid(id) else {
         return Ok(not_a_uuid());
     };
-    let by_id = Search {
-        ids: vec![vec![uuid]],
-        ..Search::default()
-    };
-    Ok(found(conn, by_id, asking)
+    Ok(found(conn, ByPatient::one(uuid), asking)
         .await?
         .into_iter()
         .next()
@@ -265,7 +208,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match search(&pairs) {
+    let search = match by_patient(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };

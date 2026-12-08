@@ -589,7 +589,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       golden cases. `AllergyIntolerance` read and search
       (`FH7.44`–`FH7.49`), 2026-12-08: unit, live, and 10 golden cases.
       Decide (maintainer): whether `category` stays `medication` for every
-      allergy (`FH7.48`). Next: `Immunization`.
+      allergy (`FH7.48`). `Immunization` read and search
+      (`FH7.50`–`FH7.54`), 2026-12-08: unit, live, and 11 golden cases.
+      Decide (maintainer): the status of a dose with no completion status,
+      or partly given (`FH7.53`). Next: `MedicationRequest`.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

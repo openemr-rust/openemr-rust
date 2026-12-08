@@ -6,6 +6,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::Error;
+use crate::fhir_conditions::within;
 use crate::records::{Bind, objects};
 
 /// A date or time as PHP's `date('c')` writes it in UTC.
@@ -62,6 +63,29 @@ const SELECT: &str = concat!(
          LEFT JOIN uuid_mapping m ON f.uuid = m.target_uuid \
          WHERE m.resource = 'Location') enc ON i.encounter_id = enc.eid"
 );
+
+/// The immunizations whose uuid is in every set of `ids` and whose patient
+/// is in every set of `patients`, in `id` order.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn search(
+    conn: &mut PgConnection,
+    ids: &[Vec<Uuid>],
+    patients: &[Vec<Uuid>],
+) -> Result<Vec<Map<String, Value>>, Error> {
+    let mut binds = Vec::new();
+    let mut query = format!("{SELECT} WHERE TRUE");
+    for set in ids {
+        within(&mut query, &mut binds, &["i.uuid"], set);
+    }
+    for set in patients {
+        within(&mut query, &mut binds, &["pd.uuid"], set);
+    }
+    query.push_str(" ORDER BY i.id");
+    objects(conn, query, binds).await
+}
 
 /// Every immunization, or the one with `uuid`, in `id` order.
 ///

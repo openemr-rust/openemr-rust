@@ -46,8 +46,9 @@ const CONDITION_SEARCH: [(&str, &str); 3] = [
     ("category", "token"),
 ];
 
-/// The allergy search parameters built (`FH7.44`).
-const ALLERGY_SEARCH: [(&str, &str); 2] = [("_id", "token"), ("patient", "reference")];
+/// The parameters of the resources searched by id and patient (`FH7.44`,
+/// `FH7.50`).
+const BY_PATIENT: [(&str, &str); 2] = [("_id", "token"), ("patient", "reference")];
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient";
 
@@ -113,7 +114,8 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         patient,
         served("Encounter", &ENCOUNTER_SEARCH),
         served("Condition", &CONDITION_SEARCH),
-        served("AllergyIntolerance", &ALLERGY_SEARCH),
+        served("AllergyIntolerance", &BY_PATIENT),
+        served("Immunization", &BY_PATIENT),
     ];
     json!({
         "resourceType": "CapabilityStatement",
@@ -184,7 +186,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 4);
+        assert_eq!(resources.len(), 5);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }
