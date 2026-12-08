@@ -40,7 +40,8 @@ const PATIENT_SEARCH: [(&str, &str); 7] = [
 const ENCOUNTER_SEARCH: [(&str, &str); 3] =
     [("_id", "token"), ("patient", "reference"), ("date", "date")];
 
-/// The condition search parameters built (`FH7.38`).
+/// The parameters of the resources searched by id, patient and category
+/// (`FH7.38`, `FH7.101`).
 const CONDITION_SEARCH: [(&str, &str); 3] = [
     ("_id", "token"),
     ("patient", "reference"),
@@ -159,6 +160,7 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("Procedure", &ENCOUNTER_SEARCH),
         served("DiagnosticReport", &REPORT_SEARCH),
         served("Goal", &BY_PATIENT),
+        served("CarePlan", &CONDITION_SEARCH),
     ];
     json!({
         "resourceType": "CapabilityStatement",
@@ -229,7 +231,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 13);
+        assert_eq!(resources.len(), 14);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

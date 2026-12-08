@@ -15,12 +15,16 @@ const SELECT: &str = "SELECT p.uuid::text AS puuid, e.uuid::text AS euuid, e.sen
     to_char(f.date, 'YYYY-MM-DD HH24:MI:SS') AS creation_date, c.code, c.codetext, \
     c.description, c.plan_status, to_char(c.date, 'YYYY-MM-DD HH24:MI:SS') AS \"date\", \
     to_char(c.date_end, 'YYYY-MM-DD HH24:MI:SS') AS date_end, \
-    CASE WHEN u.npi <> '' THEN u.uuid::text END AS provider_uuid \
+    CASE WHEN u.npi <> '' THEN u.uuid::text END AS provider_uuid, \
+    u.uuid::text AS author_uuid, m.notes AS mood, c.reason_code, c.reason_description, \
+    to_char(c.proposed_date, 'YYYY-MM-DD HH24:MI:SS') AS proposed_date \
   FROM forms f \
   JOIN form_care_plan c ON c.id = f.form_id AND c.pid = f.pid \
   JOIN form_encounter e ON e.encounter::text = c.encounter::text AND e.pid = f.pid \
   JOIN patient_data p ON p.pid = f.pid \
   LEFT JOIN users u ON u.username = c.\"user\" COLLATE openemr_ci AND u.username <> '' \
+  LEFT JOIN list_options m ON m.list_id = 'Plan_of_Care_Type' \
+    AND m.option_id = c.care_plan_type COLLATE openemr_ci \
   WHERE f.formdir = 'care_plan' AND f.deleted = 0 AND e.uuid IS NOT NULL";
 
 /// The lines of type `kind`, a form's together, newest encounter first: of

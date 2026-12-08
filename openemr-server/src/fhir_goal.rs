@@ -17,7 +17,7 @@ use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, refused};
 type Lines = Vec<Map<String, Value>>;
 
 /// The encounter's uuid and the form's number in a goal's id (`FH7.97`).
-fn parts(id: &str) -> Option<(Uuid, &str)> {
+pub(crate) fn parts(id: &str) -> Option<(Uuid, &str)> {
     let (encounter, form) = id.split_once('_').or_else(|| id.split_once("-SK-"))?;
     let digits = !form.is_empty() && form.bytes().all(|b| b.is_ascii_digit());
     let encounter = full_uuid(encounter)?;

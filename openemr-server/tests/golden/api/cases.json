@@ -1498,6 +1498,86 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-care-plan-active",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9873",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-care-plan-revoked",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009802-SK-9874",
+    "auth": "staff",
+    "newer": [
+      "/activity",
+      "/author",
+      "/description",
+      "/text"
+    ],
+    "later": [
+      "/activity",
+      "/author",
+      "/description",
+      "/text"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan/90000000-0000-4000-8000-000000000000-SK-1",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-care-plan-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-search-other-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan?patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-search-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan?category=assess-plan&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-search-other-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan?category=goal",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-goal-active",
     "method": "GET",
     "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9871",

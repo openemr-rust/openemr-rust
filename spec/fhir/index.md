@@ -126,7 +126,8 @@ OpenEMR's.
   `Observation`, with those of `FH7.61`; `Practitioner`, with those of
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
-  of `FH7.93`; and `Goal`, with those of `FH7.97`. **Differs from OpenEMR**, whose
+  of `FH7.93`; `Goal`, with those of `FH7.97`; and `CarePlan`, with those of
+  `FH7.101`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -644,6 +645,29 @@ From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
 - **FH7.100** **Not yet:** `lifecycle-status`, `target-date`, `description`,
   `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`.
 
+## CarePlan
+
+From `FhirCarePlanService`, `CarePlanService::search` and OpenEMR's answers.
+
+- **FH7.101** A care plan is the `plan_of_care` lines of one care plan form, its
+  id as a goal's (`FH7.97`). `GET /fhir/CarePlan/:uuid` answers one; `GET
+  /fhir/CarePlan` takes `_id`, `patient` and `category` (only `assess-plan` finds
+  any), paged by `_count` and `_offset`. `FH7.32` and `FH7.33` apply.
+- **FH7.102** The resource: `id`; `meta` with the US Core profile; a narrative
+  and description of the lines' text; `status` (`active` when none is stored,
+  `unknown` when blank); `intent` `plan`; category `assess-plan`; `subject`;
+  `period` from the first line's date to the end date; the entering user as
+  `author`; the goals of the same encounter; each reason once; and an activity
+  for each line, with its code and kind, its status from the plan type's mood,
+  its date, proposed date and description.
+- **FH7.103** **Differs from OpenEMR:** the unfinished activities of a revoked
+  plan are `cancelled`, and of one entered in error `entered-in-error`, where
+  OpenEMR says `completed`, that they were done; a code with no type has no
+  system (OpenEMR says SNOMED CT); a plan with no entering user names no author
+  and repeats no line (`FH7.99`); and `_count` and `_offset` page.
+- **FH7.104** **Not yet:** `status`, `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -811,6 +835,7 @@ review; and the Task writes' `If-Match`.
 | FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
 | FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
+| FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

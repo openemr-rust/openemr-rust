@@ -35,6 +35,7 @@ pub mod authorize;
 pub mod fhir;
 mod fhir_allergy;
 pub mod fhir_capability;
+mod fhir_care_plan;
 mod fhir_condition;
 mod fhir_context;
 mod fhir_encounter;

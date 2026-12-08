@@ -326,3 +326,15 @@ INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, auth
 VALUES
   (9790, '2025-07-01 10:00:00', 98011, 'Care Plan Form', 9871, 9801, 'Default', 1, 0, 'care_plan'),
   (9791, '2025-07-02 10:00:00', 98012, 'Care Plan Form', 9872, 9801, 'Default', 1, 0, 'care_plan');
+DELETE FROM forms WHERE id IN (9792, 9793);
+DELETE FROM form_care_plan WHERE id IN (9873, 9874);
+INSERT INTO form_care_plan (id, date, pid, encounter, activity, code, codetext, description, care_plan_type, plan_status, date_end, reason_code, reason_description, proposed_date)
+VALUES
+  (9873, '2025-07-01 11:00:00', 9801, '98011', 1, 'RXNORM:1191', 'Aspirin', 'Take  aspirin
+with food', 'plan_of_care', 'active', NULL, 'ICD10:I10', 'Hypertension', '2025-07-15 00:00:00'),
+  (9873, '2025-07-03 11:00:00', 9801, '98011', 1, 'LOINC:2345-7', 'Glucose check', 'Check <glucose>', 'plan_of_care', 'active', NULL, '', '', NULL),
+  (9874, '2025-07-02 11:00:00', 9801, '98012', 1, '', '', 'Physiotherapy', 'plan_of_care', 'revoked', '2025-08-01 00:00:00', '', '', NULL);
+INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, authorized, deleted, formdir)
+VALUES
+  (9792, '2025-07-01 11:00:00', 98011, 'Care Plan Form', 9873, 9801, 'Default', 1, 0, 'care_plan'),
+  (9793, '2025-07-02 11:00:00', 98012, 'Care Plan Form', 9874, 9801, 'Default', 1, 0, 'care_plan');
