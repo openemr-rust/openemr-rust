@@ -162,7 +162,7 @@ fn denied() -> Response {
 
 /// The file under `<site>/documents` that `url` names with `depth`
 /// directories; nothing for a name that would leave it.
-fn file_of(site_dir: &Path, url: &str, depth: i16) -> Option<PathBuf> {
+pub(crate) fn file_of(site_dir: &Path, url: &str, depth: i16) -> Option<PathBuf> {
     let path = url.split_once("://").map_or(url, |(_, path)| path);
     let mut parts = path.rsplit('/');
     let name = parts.next().filter(|name| !name.is_empty())?;
@@ -212,7 +212,7 @@ fn attachment(name: &str) -> String {
     format!("attachment; filename={quoted}; filename*=utf-8''{encoded}")
 }
 
-fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<u8>) -> Response {
+pub(crate) fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<u8>) -> Response {
     let mimetype = mimetype
         .filter(|m| !m.is_empty())
         .unwrap_or("application/octet-stream");

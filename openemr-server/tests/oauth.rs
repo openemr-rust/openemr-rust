@@ -2654,10 +2654,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/Immunization.rs user/MedicationRequest.rs user/Practitioner.rs user/Organization.rs user/Location.rs user/Procedure.rs user/DiagnosticReport.rs user/Goal.rs user/CarePlan.rs user/CareTeam.rs user/RelatedPerson.rs user/Device.rs user/Specimen.rs user/ServiceRequest.rs user/DocumentReference.rs";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/Immunization.rs user/MedicationRequest.rs user/Practitioner.rs user/Organization.rs user/Location.rs user/Procedure.rs user/DiagnosticReport.rs user/Goal.rs user/CarePlan.rs user/CareTeam.rs user/RelatedPerson.rs user/Device.rs user/Specimen.rs user/ServiceRequest.rs user/DocumentReference.rs user/Binary.read";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs%20user%2FCondition.rs%20user%2FAllergyIntolerance.rs%20user%2FImmunization.rs%20user%2FMedicationRequest.rs%20user%2FPractitioner.rs%20user%2FOrganization.rs%20user%2FLocation.rs%20user%2FProcedure.rs%20user%2FDiagnosticReport.rs%20user%2FGoal.rs%20user%2FCarePlan.rs%20user%2FCareTeam.rs%20user%2FRelatedPerson.rs%20user%2FDevice.rs%20user%2FSpecimen.rs%20user%2FServiceRequest.rs%20user%2FDocumentReference.rs";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs%20user%2FCondition.rs%20user%2FAllergyIntolerance.rs%20user%2FImmunization.rs%20user%2FMedicationRequest.rs%20user%2FPractitioner.rs%20user%2FOrganization.rs%20user%2FLocation.rs%20user%2FProcedure.rs%20user%2FDiagnosticReport.rs%20user%2FGoal.rs%20user%2FCarePlan.rs%20user%2FCareTeam.rs%20user%2FRelatedPerson.rs%20user%2FDevice.rs%20user%2FSpecimen.rs%20user%2FServiceRequest.rs%20user%2FDocumentReference.rs%20user%2FBinary.read";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -4266,12 +4266,116 @@ async fn fhir_note_documents_are_limited() {
         let (status, _) = fhir_get(&app, vera, &path).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
     }
-    // Filed documents are not built, so no search may seem to cover them.
-    let (status, _) = fhir_get(&app, vera, "/DocumentReference").await;
+    // A category not built is refused rather than answered in part.
+    let (status, _) = fhir_get(&app, vera, "/DocumentReference?category=advance-directive").await;
     assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
 
     forget_client(&pool, &client).await;
     for sql in [NOTED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const FILED: &str = "
+DELETE FROM categories_to_documents WHERE document_id BETWEEN 9470 AND 9479;
+DELETE FROM documents WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM categories WHERE id = 9470;
+INSERT INTO categories (id, name, parent, lft, rght, aco_spec) VALUES
+  (9470, 'Synthetic guarded', 1, 9470, 9471, 'admin|super');
+INSERT INTO documents (id, uuid, type, url, path_depth, foreign_id, name, mimetype, deleted, date_expires, revision, owner)
+SELECT n, ('9a0e0000-0000-4000-8000-0000000002' || lpad((n - 9469)::text, 2, '0'))::uuid, 'file_url',
+  'file:///synthetic/documents/9470/file-' || n, 1,
+  CASE n WHEN 9475 THEN 9471 ELSE 9470 END, 'synthetic.txt', 'text/plain',
+  CASE n WHEN 9472 THEN 1 ELSE 0 END,
+  CASE n WHEN 9473 THEN TIMESTAMP '2020-01-01' END, CURRENT_TIMESTAMP, 1
+FROM generate_series(9470, 9475) AS n;
+INSERT INTO categories_to_documents (category_id, document_id) VALUES (9470, 9471);";
+
+const FILED_GONE: &str = "
+DELETE FROM categories_to_documents WHERE document_id BETWEEN 9470 AND 9479;
+DELETE FROM documents WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM categories WHERE id = 9470;
+DELETE FROM gacl_aco_map WHERE section_value = 'admin' AND value = 'users' AND acl_id IN
+  (SELECT acl_id FROM gacl_aro_groups_map WHERE group_id = 12);";
+
+/// The status and body of a file's download.
+async fn downloaded(app: &axum::Router, token: &str, number: u8) -> (StatusCode, Vec<u8>) {
+    use tower::ServiceExt as _;
+    let uri = format!("/apis/default/fhir/Binary/9a0e0000-0000-4000-8000-0000000002{number:02}");
+    let request = axum::http::Request::get(uri)
+        .header("authorization", format!("Bearer {token}"))
+        .body(axum::body::Body::empty())
+        .expect("request");
+    let response = app.clone().oneshot(request).await.expect("response");
+    let status = response.status();
+    let body = axum::body::to_bytes(response.into_body(), 1 << 20)
+        .await
+        .expect("body");
+    (status, body.to_vec())
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_filed_documents_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [FILED_GONE, VISITS_GONE, VISITS, FILED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // Every file but one is there.
+    let folder = live.site.path().join("documents/9470");
+    std::fs::create_dir_all(&folder).expect("folder");
+    for number in [9470, 9471, 9472, 9473, 9475] {
+        std::fs::write(folder.join(format!("file-{number}")), "Synthetic").expect("file");
+    }
+    let grants = "&grant%5Bpatient-DocumentReference%5D%5Bactions%5D%5B%5D=s\
+                  &grant%5Bpatient-Binary%5D%5Bactions%5D%5B%5D=r";
+    let scope = "openid launch/patient patient/Patient.rs patient/DocumentReference.s \
+                 patient/Binary.r";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The token's patient's, not a deleted or expired one (FH7.136).
+    let (status, body) = fhir_get(&app, vera, "/DocumentReference").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let own = ["01", "02", "05"].map(|n| format!("9a0e0000-0000-4000-8000-0000000002{n}"));
+    assert_eq!(bundled(&body), own);
+    assert_eq!(
+        downloaded(&app, vera, 1).await,
+        (StatusCode::OK, b"Synthetic".to_vec())
+    );
+    // Deleted, expired, unreadable and another's give nothing (FH7.138).
+    for number in [3, 4, 5, 6] {
+        let (status, body) = downloaded(&app, vera, number).await;
+        assert_eq!((status, body.len()), (StatusCode::NOT_FOUND, 0), "{number}");
+    }
+
+    // Staff need the access of the category a file is filed in.
+    for sql in [
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)",
+        "INSERT INTO gacl_aco_map (acl_id, section_value, value) \
+           SELECT acl_id, 'admin', 'users' FROM gacl_aro_groups_map WHERE group_id = 12 \
+           ORDER BY acl_id LIMIT 1",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("physician");
+    }
+    let (id, staff) = api_token(&live, "openid%20user%2FBinary.r").await;
+    assert_eq!(downloaded(&app, &staff, 1).await.0, StatusCode::OK);
+    let (status, body) = downloaded(&app, &staff, 2).await;
+    assert_eq!((status, body.len()), (StatusCode::UNAUTHORIZED, 0));
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [FILED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
         sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
     }
     live.finish().await;
@@ -5498,6 +5602,8 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     UPDATE form_clinical_notes SET uuid = ('00000000-0000-4002-e000-' || lpad(id::text, 12, '0'))::uuid, \
         \"user\" = CASE WHEN id IN (9801, 9804) THEN 'gold_prac' ELSE 'nobody' END WHERE id BETWEEN 9801 AND 9809; \
     UPDATE form_clinical_notes SET last_updated = date + TIME '10:00:00' \
+        WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE documents SET uuid = ('00000000-0000-4002-f000-' || lpad(id::text, 12, '0'))::uuid \
         WHERE id BETWEEN 9801 AND 9809; \
     UPDATE procedure_providers SET uuid = ('00000000-0000-4002-b000-' || lpad(ppid::text, 12, '0'))::uuid \
         WHERE ppid > 9800; \

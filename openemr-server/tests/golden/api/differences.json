@@ -103,5 +103,53 @@
       "spec": "AP6.72",
       "reason": "An empty begdate or enddate: OpenEMR binds the empty string to a DATETIME column and MySQL, not in strict mode, stores its zero date 0000-00-00 00:00:00; PostgreSQL has no zero date, so this server stores null."
     }
+  ],
+  "api-fhir-filed-no-type": [
+    {
+      "part": "status",
+      "spec": "FH7.139",
+      "reason": "A document filed in no category: OpenEMR does not answer it; this server does."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.139",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-filed-deleted": [
+    {
+      "part": "status",
+      "spec": "FH7.139",
+      "reason": "A deleted document: OpenEMR answers it as entered-in-error, with a link that does not work; this server does not answer it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.139",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-filed-binary-text": [
+    {
+      "part": "header:pragma",
+      "spec": "FH7.139",
+      "reason": "The headers are those of the standard API download, which sends no Pragma."
+    }
+  ],
+  "api-fhir-filed-binary-unicode": [
+    {
+      "part": "header:pragma",
+      "spec": "FH7.139",
+      "reason": "As for api-fhir-filed-binary-text."
+    },
+    {
+      "part": "header:content-disposition",
+      "spec": "FH7.139",
+      "reason": "OpenEMR sends an empty Content-Disposition for a name with other than ASCII letters; this server names the file."
+    },
+    {
+      "part": "header:content-type",
+      "spec": "FH7.139",
+      "reason": "A file with no stored media type: OpenEMR sends none; this server says application/octet-stream."
+    }
   ]
 }

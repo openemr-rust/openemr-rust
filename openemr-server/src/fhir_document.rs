@@ -1,10 +1,14 @@
 //! The FHIR `DocumentReference` resource for clinical notes
 //! (`fhir:FH7.132`–`FH7.135`), as OpenEMR's
-//! `DocumentReference/FhirClinicalNotesService` builds it.
+//! `DocumentReference/FhirClinicalNotesService` builds it, and for filed
+//! documents ([`filed`]).
+
+mod filed;
 
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
+use openemr_db::fhir_files;
 use openemr_db::fhir_notes::{self, Kind};
 use openemr_db::prescriptions::business_entity;
 use openemr_db::records::{self, Table};
@@ -17,6 +21,7 @@ use crate::fhir_report::note;
 use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
 };
+use crate::oauth::{SITE, Settings};
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-documentreference";
 
@@ -91,17 +96,18 @@ fn resource(
     out
 }
 
-/// A search: by id and patient, and the days.
+/// A search: by id and patient, whether only notes, and the days.
 #[derive(Debug, Default)]
 struct Search {
     by: ByPatient,
+    notes_only: bool,
     days: Vec<Vec<(openemr_db::patients::Born, String, String)>>,
 }
 
 /// The search of the parameters `pairs` (`FH7.132`, `FH7.135`).
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
     let (mut days, mut rest) = (Vec::new(), Vec::new());
-    let mut notes = false;
+    let mut notes_only = false;
     for (key, value) in pairs {
         let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
         match key.as_str() {
@@ -112,7 +118,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                 {
                     return Err(Refused::NotBuilt);
                 }
-                notes = true;
+                notes_only = true;
             }
             "category" => {}
             "date" => {
@@ -126,13 +132,24 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     let by = by_patient(&rest)?;
-    if !notes && by.ids.is_empty() {
-        return Err(Refused::NotBuilt);
-    }
-    Ok(Search { by, days })
+    Ok(Search {
+        by,
+        notes_only,
+        days,
+    })
 }
 
-/// The resources of `search` that `asking` may see, one page of them.
+/// Whether a record's date is on the days of the search.
+fn on_the_days(search: &Search, record: &Map<String, Value>) -> bool {
+    let day = given(record, "date").and_then(|d| d.get(..10));
+    search
+        .days
+        .iter()
+        .all(|periods| day.is_some_and(|day| on(day, periods)))
+}
+
+/// The resources of `search` that `asking` may see, one page of them: notes,
+/// then filed documents (`FH7.136`).
 async fn found(
     conn: &mut PgConnection,
     mut search: Search,
@@ -140,6 +157,7 @@ async fn found(
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [
         Table::ClinicalNotes,
+        Table::Documents,
         Table::PatientData,
         Table::Users,
         Table::Facility,
@@ -150,21 +168,30 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.by.patients.push(vec![patient]);
     }
-    let mut notes =
-        fhir_notes::search(conn, Kind::Documents, &search.by.ids, &search.by.patients).await?;
-    notes.retain(|record| {
-        let day = given(record, "date");
-        search
-            .days
-            .iter()
-            .all(|periods| day.is_some_and(|day| on(day, periods)))
-    });
+    let (ids, patients) = (&search.by.ids, &search.by.patients);
+    // Each with whether it is a filed document.
+    let mut rows = Vec::new();
+    for note in fhir_notes::search(conn, Kind::Documents, ids, patients).await? {
+        rows.push((false, note));
+    }
+    if !search.notes_only {
+        for file in fhir_files::search(conn, ids, patients).await? {
+            rows.push((true, file));
+        }
+    }
+    rows.retain(|(_, record)| on_the_days(&search, record));
     let entity = business_entity(conn).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
+    let base = Settings::read(conn).await?.site_address;
+    let binaries = format!("{base}/apis/{SITE}/fhir/Binary");
     let mut resources = Vec::new();
-    for record in search.by.page(notes) {
-        let kind = note::code(conn, &record).await?;
-        resources.push(resource(&record, &kind, entity, &offset));
+    for (filed, record) in search.by.page(rows) {
+        resources.push(if filed {
+            filed::resource(conn, &record, (entity, &offset, &binaries)).await?
+        } else {
+            let kind = note::code(conn, &record).await?;
+            resource(&record, &kind, entity, &offset)
+        });
     }
     Ok(resources)
 }
@@ -184,7 +211,7 @@ pub(crate) async fn one(
     };
     let by_id = Search {
         by: ByPatient::one(uuid),
-        days: Vec::new(),
+        ..Search::default()
     };
     let mut resources = found(conn, by_id, asking).await?;
     Ok(resources.pop().map_or_else(
@@ -220,7 +247,7 @@ mod tests {
     use super::search;
 
     #[test]
-    fn a_search_that_could_mean_filed_documents_is_refused() {
+    fn a_search_for_a_kind_not_built_is_refused() {
         let of = |pairs: &[(&str, &str)]| {
             let pairs: Vec<(String, String)> = pairs
                 .iter()
@@ -229,7 +256,7 @@ mod tests {
             search(&pairs).is_ok()
         };
         assert!(of(&[("category", "clinical-note")]));
-        assert!(!of(&[]));
+        assert!(of(&[]));
         assert!(!of(&[("category", "clinical-note,advance-directive")]));
         assert!(!of(&[("category", "clinical-note"), ("type", "34109-9")]));
     }

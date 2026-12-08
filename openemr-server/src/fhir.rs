@@ -21,12 +21,13 @@ use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
 use crate::{
-    fhir_allergy, fhir_capability, fhir_care_plan, fhir_care_team, fhir_condition, fhir_context,
-    fhir_device, fhir_document, fhir_goal, fhir_immunization, fhir_location,
+    fhir_allergy, fhir_binary, fhir_capability, fhir_care_plan, fhir_care_team, fhir_condition,
+    fhir_context, fhir_device, fhir_document, fhir_goal, fhir_immunization, fhir_location,
     fhir_medication_request, fhir_observation, fhir_organization, fhir_patient, fhir_practitioner,
     fhir_procedure, fhir_related_person, fhir_report, fhir_search, fhir_service_request,
     fhir_specimen,
 };
+use openemr_db::site_keys::SiteKeys;
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
 /// joined by `;`.
@@ -453,7 +454,7 @@ fn not_implemented() -> Response {
 /// The answer to an accepted caller, and the resource the audit event names.
 async fn answer(
     ctx: &AppContext,
-    caller: &Caller,
+    (caller, keys): (&Caller, &SiteKeys),
     method: &str,
     path: &str,
     query: Option<&str>,
@@ -484,6 +485,7 @@ async fn answer(
         params: &params,
         query,
         only: only.as_deref(),
+        keys,
     };
     let answered = if context == "patient" {
         for_patient(&mut conn, caller, wanted).await
@@ -501,6 +503,8 @@ struct Wanted<'a> {
     params: &'a [&'a str],
     query: Option<&'a str>,
     only: Option<&'a [String]>,
+    /// What decrypts a filed document.
+    keys: &'a SiteKeys,
 }
 
 /// The read or search of a resource that is built, `Patient` apart, as
@@ -511,6 +515,9 @@ async fn built(
     asking: Asking<'_>,
 ) -> Option<Result<Response, openemr_db::Error>> {
     let (method, pattern) = wanted.route;
+    if let (("GET", "/fhir/Binary/:id"), [id]) = (wanted.route, wanted.params) {
+        return Some(fhir_binary::one(conn, wanted.keys, id, asking).await);
+    }
     let rest = pattern.strip_prefix("/fhir/")?;
     let (resource, one) = match rest.split_once('/') {
         None => (rest, false),
@@ -687,15 +694,14 @@ async fn dispatch(
         };
         let remote = client_of(peer, &parts.headers).remote_addr;
         let full = format!("/{site}{path}");
-        api::bearer(&ctx, &keys, &parts.headers, &full, &remote)
-            .await
-            .map(Some)
+        let caller = api::bearer(&ctx, &keys, &parts.headers, &full, &remote).await?;
+        Ok(Some((keys, caller)))
     };
     let (who, answered) = match accepted.await {
-        Ok(Some(caller)) => {
+        Ok(Some((keys, caller))) => {
             let (resource, answered) = answer(
                 &ctx,
-                &caller,
+                (&caller, keys.site()),
                 parts.method.as_str(),
                 &path,
                 parts.uri.query(),

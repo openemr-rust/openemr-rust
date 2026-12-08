@@ -10175,5 +10175,85 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-filed-text",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-f000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/author/0/reference",
+      "/custodian/reference"
+    ],
+    "newer": [
+      "/author"
+    ],
+    "later": [
+      "/author"
+    ]
+  },
+  {
+    "name": "api-fhir-filed-pdf",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-f000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/author/0/reference",
+      "/custodian/reference"
+    ],
+    "newer": [
+      "/author"
+    ],
+    "later": [
+      "/author"
+    ]
+  },
+  {
+    "name": "api-fhir-filed-no-type",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-f000-000000009807",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-filed-deleted",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-f000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-filed-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?patient=00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-filed-binary-text",
+    "method": "GET",
+    "path": "/apis/default/fhir/Binary/00000000-0000-4002-f000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-filed-binary-unicode",
+    "method": "GET",
+    "path": "/apis/default/fhir/Binary/00000000-0000-4002-f000-000000009806",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-filed-binary-deleted",
+    "method": "GET",
+    "path": "/apis/default/fhir/Binary/00000000-0000-4002-f000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-filed-binary-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Binary/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
   }
 ]

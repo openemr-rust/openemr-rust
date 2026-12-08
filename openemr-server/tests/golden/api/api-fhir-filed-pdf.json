@@ -1,0 +1,64 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4002-f000-000000009802",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "DocumentReference",
+    "identifier": [
+      {
+        "value": "00000000-0000-4002-f000-000000009802"
+      }
+    ],
+    "status": "current",
+    "type": {
+      "coding": [
+        {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-NullFlavor",
+          "code": "UNK",
+          "display": "unknown"
+        }
+      ]
+    },
+    "category": [
+      {
+        "text": "Patient ID card"
+      }
+    ],
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "date": "2025-08-02T09:00:00+00:00",
+    "author": [
+      {
+        "reference": "<varies>",
+        "type": "Organization"
+      }
+    ],
+    "custodian": {
+      "reference": "<varies>",
+      "type": "Organization"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "url": "https://emr.example/apis/default/fhir/Binary/00000000-0000-4002-f000-000000009802",
+          "title": "gold card.pdf"
+        },
+        "format": {
+          "system": "http://ihe.net/fhir/ValueSet/IHE.FormatCode.codesystem",
+          "code": "urn:ihe:iti:xds:2017:mimeTypeSufficient",
+          "display": "mimeType Sufficient"
+        }
+      }
+    ]
+  }
+}

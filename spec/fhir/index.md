@@ -653,8 +653,9 @@ and OpenEMR's answers.
 - **FH7.132** A clinical note document is a note of `FH7.128`'s table and form
   that is not a note report: it has no category, or one without a code.
   `GET /fhir/DocumentReference/:uuid` answers one as `FH7.30`; `GET
-  /fhir/DocumentReference` needs `category=clinical-note` or `_id`, and takes
-  `patient` and `date`, the latest first, paged by `_count` and `_offset`. In a
+  /fhir/DocumentReference` takes `_id`, `category`, `patient` and `date`;
+  `category=clinical-note` is these, the latest first, and a search naming no
+  category is these and then the filed documents (`FH7.136`), paged by `_count` and `_offset`. In a
   patient's context, only that patient's (`FH7.32`). Staff need `admin/super`
   (`FH7.1`), which holds every sensitivity.
 - **FH7.133** The resource: `id`, and it as an identifier; `meta` with the US
@@ -670,10 +671,43 @@ and OpenEMR's answers.
   - a note whose category has no code is answered here, where OpenEMR answers it
     neither as a document nor as a report;
   - `meta.lastUpdated` is when the note changed, not its date.
-- **FH7.135** **Not yet:** patients' filed documents and advance directives, so a
-  search naming no category, or another, is `501`, and reading one is `404`;
-  `type`, `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`;
+- **FH7.135** **Not yet:** any category but `clinical-note` is `501`; `type`, `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`;
   `$docref`.
+
+## DocumentReference and Binary: filed documents
+
+From `DocumentReference/FhirPatientDocumentReferenceService`,
+`DocumentService::search`, `FhirDocumentRestController`, `Document` and
+OpenEMR's answers.
+
+- **FH7.136** A filed document is a `documents` row of a patient, neither deleted
+  nor past its expiry. Reading and searching are `FH7.132`'s; filed documents
+  follow the notes, by document id.
+- **FH7.137** The resource: `id`, and it as an identifier; `meta` with when the
+  file was revised; `status` `current`; `type` unknown; each category it is
+  filed in, by name and with its codes, else data-absent; `subject`; `date`;
+  the owner with an NPI as `author`, else the primary business entity; that
+  entity as `custodian`; the encounter as `context`; and `content`: the URL of
+  its `Binary`, the media type and the name.
+- **FH7.138** `GET /fhir/Binary/:uuid` answers the file, decrypted, as an
+  attachment of its name and media type, with the headers of the standard API's
+  download (`AP6.94`). Staff need `admin/users` (`FH7.1`), the access of every
+  category the document is filed in (`401` without), and its encounter's
+  sensitivity; a patient's token gets only that patient's. No such document, a
+  deleted or expired one, one of no patient or another's, and one whose file
+  cannot be read are `404` with no body.
+- **FH7.139** **Differs from OpenEMR:**
+  - a deleted document is not answered (OpenEMR answers it as
+    `entered-in-error`, with a link that does not work);
+  - a document filed in no category is answered;
+  - a document in several categories is one resource;
+  - the length sent is the file's, not the size stored in the database, and a
+    name with other than ASCII letters is still named;
+  - a document of another patient is `404`, not `401`;
+  - a sensitive encounter hides its file from staff without that sensitivity.
+  **Not yet:** advance directives under their own category and profile (they
+  are answered as filed documents); files of no patient, such as exports; and
+  documents kept in CouchDB (`501`).
 
 ## Goal
 
@@ -1053,6 +1087,7 @@ review; and the Task writes' `If-Match`.
 | FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
 | FH7.128–FH7.131 | golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
 | FH7.132–FH7.135 | golden cases `api-fhir-note-document-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_documents_are_limited`; `fhir_document::tests` |
+| FH7.136–FH7.139 | golden cases `api-fhir-filed-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

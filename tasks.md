@@ -629,8 +629,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       6 golden cases.
       Clinical note documents (`FH7.132`–`FH7.135`), 2026-12-08: unit, live,
       and 7 golden cases.
-      Next: filed documents and advance directives as `DocumentReference`, with
-      `Binary` (`FH7.135`); the other kinds of observation; average blood pressures; a UCUM validator.
+      Filed documents and `Binary` (`FH7.136`–`FH7.139`), 2026-12-08: live and
+      9 golden cases.
+      Next: advance directives (`FH7.139`); the other kinds of observation; average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
