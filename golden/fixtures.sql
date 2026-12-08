@@ -92,7 +92,11 @@ VALUES
   (9813, '2025-02-03 10:00:00', 'surgery', 'Appendectomy', '2000-05-05 00:00:00', NULL, NULL, 1, NULL, 9801, '2025-02-03 10:05:00'),
   (9814, '2025-02-04 10:00:00', 'dental', 'Cavity', NULL, NULL, '', 1, NULL, 9803, '2025-02-04 10:05:00'),
   (9815, '2025-02-05 10:00:00', 'dental', 'Crown', NULL, NULL, '', 1, NULL, 9802, '2025-02-05 10:05:00');
-INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES (9801, 9801, 9801, 98011, 0), (9802, 9801, 9801, 98012, 1), (9803, 9801, 9811, 98012, 0);
+INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved, created_at) VALUES (9801, 9801, 9801, 98011, 0, '2025-01-02 11:00:00'), (9802, 9801, 9801, 98012, 1, '2026-01-03 11:00:00'), (9803, 9801, 9811, 98012, 0, '2026-01-03 11:00:00');
+INSERT INTO lists (id, date, type, title, begdate, enddate, diagnosis, activity, comments, pid, subtype, occurrence, modifydate)
+VALUES
+  (9808, '2025-03-01 09:00:00', 'health_concern', 'Synthetic concern', '2020-01-01 00:00:00', NULL, 'ICD10:Z59.0', 1, 'Synthetic note', 9801, 'sdoh', 2, '2025-03-01 09:05:00'),
+  (9809, '2025-03-02 09:00:00', 'health_concern', 'Ended concern', NULL, '2021-01-01 00:00:00', '', 1, NULL, 9803, '', 0, '2025-03-02 09:05:00');
 DELETE FROM immunizations WHERE id BETWEEN 9801 AND 9899;
 DELETE FROM codes WHERE id BETWEEN 9801 AND 9809;
 INSERT INTO codes (id, code_text, code, code_type) VALUES (9801, 'Synthetic vaccine', '9801', 100);

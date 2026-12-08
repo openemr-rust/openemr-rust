@@ -10,7 +10,7 @@ use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::any;
-use openemr_core::scope::{Groups, Scope};
+use openemr_core::scope::{ConstraintValue, Groups, Scope};
 use openemr_db::login::{global, php_bool};
 use serde_json::json;
 use sqlx::PgConnection;
@@ -20,7 +20,7 @@ use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
-use crate::{fhir_capability, fhir_context, fhir_patient, fhir_search};
+use crate::{fhir_capability, fhir_condition, fhir_context, fhir_patient, fhir_search};
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
 /// joined by `;`.
@@ -392,6 +392,30 @@ fn needed(pattern: &str, context: &str, method: &str) -> (String, Option<Scope>)
     (resource, scope)
 }
 
+/// The categories every scope holding `needed` limits it to (`FH7.43`);
+/// `None` when one holds it without a limit. A scope limited by anything
+/// else gives no category.
+fn limited_to(scopes: &[String], needed: &Scope) -> Option<Vec<String>> {
+    let mut categories = Vec::new();
+    for held in scopes.iter().filter_map(|s| Scope::parse(s).ok()) {
+        if held.lookup_key() != needed.lookup_key() || !held.contains(needed) {
+            continue;
+        }
+        if held.constraints().is_empty() {
+            return None;
+        }
+        if held.constraints().keys().any(|name| name != "category") {
+            continue;
+        }
+        match held.constraints().get("category") {
+            Some(ConstraintValue::One(one)) => categories.push(one.clone()),
+            Some(ConstraintValue::List(list)) => categories.extend(list.iter().cloned()),
+            _ => {}
+        }
+    }
+    Some(categories)
+}
+
 /// The context of the user's scopes, `patient` for a request in a patient's
 /// context (`FH7.10`).
 fn context(caller: &Caller, resource: &str) -> &'static str {
@@ -436,10 +460,11 @@ async fn answer(
     let resource = pattern.split('/').nth(2).unwrap_or_default();
     let context = context(caller, resource);
     let (resource, scope) = needed(pattern, context, method);
-    let held = scope.is_some_and(|scope| {
-        Groups::new(caller.scopes.iter().map(String::as_str)).contains(&scope)
-    });
-    if !held {
+    let held =
+        scope.filter(|scope| Groups::new(caller.scopes.iter().map(String::as_str)).contains(scope));
+    // A limit to categories is kept where it can be, else refused (`FH7.43`).
+    let only = held.as_ref().and_then(|s| limited_to(&caller.scopes, s));
+    if held.is_none() || (only.is_some() && resource != "Condition") {
         let refused = failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0);
         return (String::new(), refused);
     }
@@ -448,9 +473,10 @@ async fn answer(
     };
     let route = (method, pattern);
     let answered = if context == "patient" {
-        for_patient(&mut conn, caller, route, &params, query).await
+        for_patient(&mut conn, caller, route, &params, query, only.as_deref()).await
     } else {
-        for_staff(&mut conn, caller, (index, acl), route, &params, query).await
+        let route = (index, acl, route);
+        for_staff(&mut conn, caller, route, &params, query, only.as_deref()).await
     };
     (resource, answered)
 }
@@ -463,6 +489,7 @@ async fn for_patient(
     route: (&str, &str),
     params: &[&str],
     query: Option<&str>,
+    only: Option<&[String]>,
 ) -> Response {
     let bound = match fhir_context::patient(conn, caller).await {
         Ok(Some(bound)) => bound,
@@ -483,6 +510,12 @@ async fn for_patient(
         ("GET", "/fhir/Encounter") => {
             fhir_encounter::list(conn, SITE, query, Asking::Patient(bound)).await
         }
+        ("GET", "/fhir/Condition/:uuid") => {
+            fhir_condition::one(conn, params[0], Asking::Patient(bound), only).await
+        }
+        ("GET", "/fhir/Condition") => {
+            fhir_condition::list(conn, SITE, query, Asking::Patient(bound), only).await
+        }
         _ => return not_implemented(),
     };
     answered.unwrap_or_else(|_| server_error())
@@ -492,10 +525,10 @@ async fn for_patient(
 async fn for_staff(
     conn: &mut PgConnection,
     caller: &Caller,
-    (index, acl): (usize, &str),
-    route: (&str, &str),
+    (index, acl, route): (usize, &str, (&str, &str)),
     params: &[&str],
     query: Option<&str>,
+    only: Option<&[String]>,
 ) -> Response {
     if let Err(refused) = api::allowed(conn, &caller.username, acl).await {
         return refused;
@@ -508,6 +541,13 @@ async fn for_staff(
         }
         ("GET", "/fhir/Encounter") => {
             fhir_encounter::list(conn, SITE, query, Asking::Staff(&caller.username)).await
+        }
+        ("GET", "/fhir/Condition/:uuid") => {
+            fhir_condition::one(conn, params[0], Asking::Staff(&caller.username), only).await
+        }
+        ("GET", "/fhir/Condition") => {
+            let asking = Asking::Staff(&caller.username);
+            fhir_condition::list(conn, SITE, query, asking, only).await
         }
         _ => {
             return NOT_SUPPORTED

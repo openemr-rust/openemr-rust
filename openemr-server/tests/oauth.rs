@@ -2654,10 +2654,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.rs user/Coverage.rs user/Encounter.rs user/Condition.rs";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.rs%20user%2FEncounter.rs%20user%2FCondition.rs";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -2971,6 +2971,135 @@ async fn fhir_encounters_are_limited() {
         .execute(&pool)
         .await
         .expect("cleanup");
+    live.finish().await;
+}
+
+const PROBLEMS: &str = "
+INSERT INTO lists (id, uuid, pid, type, title, activity) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000000d1', 9470, 'medical_problem', 'Synthetic open', 1),
+  (9471, '9a0e0000-0000-4000-8000-0000000000d2', 9470, 'medical_problem', 'Synthetic secret', 1),
+  (9472, '9a0e0000-0000-4000-8000-0000000000d3', 9471, 'medical_problem', 'Synthetic other', 1);
+INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES
+  (9470, 9470, 9471, 94702, 0);";
+
+const PROBLEMS_GONE: &str = "
+DELETE FROM issue_encounter WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM lists WHERE id BETWEEN 9470 AND 9479;";
+
+/// The titles a condition search finds.
+async fn problems(app: &axum::Router, token: &str, query: &str) -> Vec<String> {
+    let (status, body) = fhir_get(app, token, &format!("/Condition{query}")).await;
+    assert_eq!(status, StatusCode::OK, "{query}: {body}");
+    let entries = body["entry"].as_array().cloned().unwrap_or_default();
+    entries
+        .iter()
+        .map(|e| {
+            e["resource"]["code"]["text"]
+                .as_str()
+                .unwrap_or("")
+                .to_owned()
+        })
+        .collect()
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_conditions_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // A physician reads medical records, but holds no such sensitivity.
+    // (An administrator would: a superuser holds every ACL.)
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FCondition.rs").await;
+
+    // A diagnosis of a sensitive encounter is hidden, and a link without a
+    // uuid is given one (FH7.39, FH7.41).
+    let all = format!("?patient={VERA}");
+    assert_eq!(problems(&app, &staff, &all).await, ["Synthetic open"]);
+    let hidden = "?_id=9a0e0000-0000-4000-8000-0000000000d2";
+    assert_eq!(problems(&app, &staff, hidden).await, Vec::<String>::new());
+    assert_eq!(
+        problems(&app, &staff, "?_count=1&_offset=1").await.len(),
+        1,
+        "paged"
+    );
+
+    // A patient's token finds only that patient's, sensitive ones too.
+    let actions = "&grant%5Bpatient-Condition%5D%5Bactions%5D%5B%5D=r\
+                   &grant%5Bpatient-Condition%5D%5Bactions%5D%5B%5D=s";
+    let category = |system: &str, code: &str| {
+        let value = format!("http://{system}/CodeSystem/condition-category|{code}");
+        format!(
+            "&grant%5Bpatient-Condition%5D%5Bcategories%5D%5B%5D={}",
+            openemr_server::authorize::form_encode(&value)
+        )
+    };
+    let scope = "openid launch/patient patient/Patient.rs patient/Condition.rs";
+
+    // Granted health concerns only, no problem or diagnosis is found, not
+    // even by id (FH7.43).
+    let concerns = category("hl7.org/fhir/us/core", "health-concern");
+    let (narrow_client, tokens) =
+        launched_for(&app, VERA, scope, &format!("{actions}{concerns}")).await;
+    let narrow = tokens["access_token"].as_str().expect("token");
+    assert!(
+        tokens["scope"]
+            .as_str()
+            .expect("scope")
+            .contains("Condition.rs?category="),
+        "{tokens}"
+    );
+    assert_eq!(problems(&app, narrow, "").await, Vec::<String>::new());
+    let (status, _) = fhir_get(
+        &app,
+        narrow,
+        "/Condition/9a0e0000-0000-4000-8000-0000000000d1",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "outside the category");
+    forget_client(&pool, &narrow_client).await;
+
+    // A patient's token finds only that patient's, sensitive ones too.
+    let grants = format!(
+        "{actions}{}{}",
+        category("terminology.hl7.org", "problem-list-item"),
+        category("terminology.hl7.org", "encounter-diagnosis")
+    );
+    let (patient_client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    assert_eq!(
+        problems(&app, vera, "").await,
+        ["Synthetic secret", "Synthetic open"]
+    );
+    let other = "?patient=9a0e0000-0000-4000-8000-0000000000bb";
+    assert_eq!(problems(&app, vera, other).await, Vec::<String>::new());
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Condition/9a0e0000-0000-4000-8000-0000000000d3",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's (FH7.39)");
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &patient_client).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
     live.finish().await;
 }
 
@@ -4066,6 +4195,8 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
      WHERE pid BETWEEN 9801 AND 9809; \
     UPDATE patient_history SET uuid = ('00000000-0000-4000-9000-' || lpad(id::text, 12, '0'))::uuid \
      WHERE pid BETWEEN 9801 AND 9809; \
+    UPDATE issue_encounter SET uuid = ('00000000-0000-4100-8000-' || lpad(id::text, 12, '0'))::uuid \
+      WHERE pid BETWEEN 9801 AND 9809; \
     UPDATE form_encounter SET uuid = ('00000000-0000-4000-a000-' || lpad(id::text, 12, '0'))::uuid \
      WHERE pid BETWEEN 9801 AND 9809; \
     SELECT setval(pg_get_serial_sequence('form_encounter', 'id'), (SELECT max(id) FROM form_encounter)); \

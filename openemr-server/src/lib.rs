@@ -34,6 +34,7 @@ pub mod auth;
 pub mod authorize;
 pub mod fhir;
 pub mod fhir_capability;
+mod fhir_condition;
 mod fhir_context;
 mod fhir_encounter;
 pub mod fhir_patient;

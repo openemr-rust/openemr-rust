@@ -27,7 +27,7 @@ pub(crate) enum Asking<'a> {
 const PARTICIPATION: &str = "http://terminology.hl7.org/CodeSystem/v3-ParticipationType";
 
 /// The record's text, when it has some: PHP's `!empty`.
-fn given<'a>(record: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+pub(crate) fn given<'a>(record: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     record
         .get(key)
         .and_then(Value::as_str)
@@ -39,7 +39,7 @@ fn reference(kind: &str, id: &str) -> Value {
 }
 
 /// A coding, its display left out when there is none.
-fn coding(system: &str, code: &str, display: Option<&str>) -> Value {
+pub(crate) fn coding(system: &str, code: &str, display: Option<&str>) -> Value {
     let mut coding = json!({ "system": system, "code": code });
     if let Some(display) = display {
         coding["display"] = json!(display.trim());
@@ -48,7 +48,7 @@ fn coding(system: &str, code: &str, display: Option<&str>) -> Value {
 }
 
 /// A stored time with the offset after it (`FH7.15`).
-fn instant(stored: &str, offset: &str) -> String {
+pub(crate) fn instant(stored: &str, offset: &str) -> String {
     format!("{}{offset}", stored.replacen(' ', "T", 1))
 }
 
@@ -132,6 +132,21 @@ fn resource(record: &Map<String, Value>, offset: &str) -> Value {
     out
 }
 
+/// Whether `username` may see the record's encounter sensitivity (`FH7.33`).
+pub(crate) async fn may_see(
+    conn: &mut PgConnection,
+    username: &str,
+    record: &Map<String, Value>,
+) -> Result<bool, openemr_db::Error> {
+    match given(record, "sensitivity") {
+        None => Ok(true),
+        Some(sensitivity) => {
+            openemr_db::access::check(conn, username, "sensitivities", sensitivity, Wanted::Any)
+                .await
+        }
+    }
+}
+
 /// The encounters meeting `criteria` that `asking` may see (`FH7.32`,
 /// `FH7.33`).
 async fn visible(
@@ -154,20 +169,7 @@ async fn visible(
     if let Asking::Staff(username) = asking {
         let mut allowed = Vec::new();
         for row in rows {
-            let may = match given(&row, "sensitivity") {
-                None => true,
-                Some(sensitivity) => {
-                    openemr_db::access::check(
-                        conn,
-                        username,
-                        "sensitivities",
-                        sensitivity,
-                        Wanted::Any,
-                    )
-                    .await?
-                }
-            };
-            if may {
+            if may_see(conn, username, &row).await? {
                 allowed.push(row);
             }
         }

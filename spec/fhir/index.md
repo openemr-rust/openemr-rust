@@ -120,7 +120,8 @@ OpenEMR's.
   security service with the capabilities of `FH7.23`, and the resources
   built: `Patient`, with its profiles, `read`, `search-type` and the search
   parameters of `FH7.18` and `FH7.19`; and `Encounter`, with `read`,
-  `search-type` and those of `FH7.30`. **Differs from OpenEMR**, whose
+  `search-type` and those of `FH7.30`; and `Condition`, with those of
+  `FH7.38`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -240,6 +241,50 @@ answers. The record is the standard API's encounter (`AP6.50`).
   twice holds both times (`FH7.21`).
 - **FH7.35** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude`, modifiers,
   the `ap` prefix and a time of day: `501`.
+
+## Condition
+
+From `FhirConditionService`, its `Condition/` services and
+`FhirConditionTrait`, and OpenEMR's answers.
+
+- **FH7.36** A condition is one of: an **encounter diagnosis**, a
+  `medical_problem` of `lists` once for each encounter `issue_encounter` links
+  it to; a **problem list item**, an active `medical_problem` linked to none;
+  or a **health concern**, an active `health_concern`. They are listed in that
+  order, each by `lists` id. A diagnosis's id is its link's uuid, or, for a
+  link made before 2025-11-15, the problem's.
+- **FH7.37** The resource: `id`; `meta` with `versionId` "1", `lastUpdated`
+  (when the entry last changed) and the US Core profiles of its kind;
+  `category` (and a health concern's subtype, from the list
+  `Observation_Types`); `code` with the title as text; `subject`;
+  `clinicalStatus`: `resolved` for a resolved link, else `inactive` when ended,
+  `resolved` by outcome, `recurrence` when it has happened more than once,
+  else `active`; `verificationStatus`, by default `confirmed` for a diagnosis
+  and `unconfirmed` otherwise; `onsetDateTime`, `abatementDateTime` and a
+  note. A diagnosis also has its `encounter`, `recordedDate` and asserted date
+  from when it was linked, and a recorder with an NPI; the others'
+  `recordedDate` is the onset.
+- **FH7.38** `GET /fhir/Condition/:uuid` answers it, as `FH7.30`. `GET
+  /fhir/Condition` takes `_id` (a diagnosis answers to either uuid),
+  `patient` and `category`: `encounter-diagnosis`, `problem-list-item`,
+  `health-concern`, or a subtype of health concern.
+- **FH7.39** A patient's context and a sensitive encounter apply as
+  `FH7.32` and `FH7.33`: the diagnoses of a hidden encounter are hidden.
+- **FH7.40** **Differs from OpenEMR:** `code` also carries each diagnosis code
+  of a known system (SNOMED CT, ICD-10-CM, ICD-9-CM, LOINC, RxNorm, CPT, NDC,
+  NCI). OpenEMR sends the title only, so the receiving system gets no code.
+- **FH7.41** **Differs from OpenEMR:** an unknown category finds nothing, where
+  OpenEMR answers every diagnosis and problem; `_count` and `_offset` page,
+  where OpenEMR ignores both; and a link without a uuid is given one, where
+  OpenEMR answers `500`.
+- **FH7.43** A scope may be limited to categories (`patient/Condition.rs?category=…`),
+  as a user may grant it at consent. When every scope that allows a request
+  is limited, only conditions of those categories are found, by id too; a
+  limit by anything but `category`, or on a resource that cannot be limited
+  here, gives nothing (`401` on `Patient` and `Encounter`).
+- **FH7.42** **Not yet:** `code`, `clinical-status`, `verification-status`,
+  `onset-date`, `encounter`, `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`.
 
 ## Route table
 
@@ -395,6 +440,7 @@ review; and the Task writes' `If-Match`.
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
 | FH7.30–FH7.35 | golden cases `api-fhir-encounter-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_encounters_are_limited`; `fhir_encounter::tests` |
+| FH7.36–FH7.43 | golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

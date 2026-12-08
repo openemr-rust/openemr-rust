@@ -1498,6 +1498,164 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-condition-diagnosis",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition/00000000-0000-4100-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/code/coding"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-diagnosis-legacy",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition/00000000-0000-4000-c000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/code/coding"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-problem",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition/00000000-0000-4000-c000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-concern",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition/00000000-0000-4000-c000-000000009808",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/code/coding"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-concern-ended",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition/00000000-0000-4000-c000-000000009809",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-condition-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition/nope",
+    "auth": "staff",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-condition-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?_id=00000000-0000-4000-c000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-diagnoses",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?category=encounter-diagnosis",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-problems",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?category=problem-list-item",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-concerns",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?category=health-concern",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-subtype",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?category=sdoh",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-two-categories",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?category=problem-list-item,health-concern",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?bogus=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-encounter-9801",
     "method": "GET",
     "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009801",
@@ -7766,7 +7924,7 @@
   {
     "name": "api-fhir-no-scope",
     "method": "GET",
-    "path": "/apis/default/fhir/Condition",
+    "path": "/apis/default/fhir/Device",
     "auth": "staff"
   },
   {

@@ -39,6 +39,13 @@ const PATIENT_SEARCH: [(&str, &str); 7] = [
 const ENCOUNTER_SEARCH: [(&str, &str); 3] =
     [("_id", "token"), ("patient", "reference"), ("date", "date")];
 
+/// The condition search parameters built (`FH7.38`).
+const CONDITION_SEARCH: [(&str, &str); 3] = [
+    ("_id", "token"),
+    ("patient", "reference"),
+    ("category", "token"),
+];
+
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient";
 
 /// `GET /fhir/.well-known/smart-configuration` (`FH7.23`): what the sign-in
@@ -121,6 +128,14 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
                     .iter()
                     .map(|(name, kind)| json!({ "name": name, "type": kind }))
                     .collect::<Vec<_>>(),
+            }, {
+                "type": "Condition",
+                "profile": "http://hl7.org/fhir/StructureDefinition/Condition",
+                "interaction": [{ "code": "read" }, { "code": "search-type" }],
+                "searchParam": CONDITION_SEARCH
+                    .iter()
+                    .map(|(name, kind)| json!({ "name": name, "type": kind }))
+                    .collect::<Vec<_>>(),
             }],
         }],
     })
@@ -167,7 +182,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 2);
+        assert_eq!(resources.len(), 3);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }
