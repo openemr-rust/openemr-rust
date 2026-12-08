@@ -20,6 +20,9 @@ fn at(record: &Map<String, Value>, key: &str, offset: &str) -> Option<String> {
     Some(format!("{local}{offset}"))
 }
 
+/// The completion status of a dose given only in part (`FH7.53`).
+const PARTLY: &str = "Partially_Administered";
+
 /// The status, and why nothing was given when a refusal is recorded
 /// (`FH7.51`, `FH7.52`).
 fn status(record: &Map<String, Value>) -> (&'static str, Option<Value>) {
@@ -28,7 +31,7 @@ fn status(record: &Map<String, Value>) -> (&'static str, Option<Value>) {
         return ("entered-in-error", None);
     }
     let completion = given(record, "completion_status");
-    if completion == Some("Completed") {
+    if matches!(completion, Some("Completed" | PARTLY)) {
         return ("completed", None);
     }
     if completion != Some("Refused") && given(record, "refusal_reason").is_none() {
@@ -127,6 +130,9 @@ fn resource(record: &Map<String, Value>, offset: &str) -> Value {
     });
     if let Some(reason) = reason {
         out["statusReason"] = reason;
+    }
+    if status == "completed" && given(record, "completion_status") == Some(PARTLY) {
+        out["isSubpotent"] = json!(true);
     }
     if let Some(updated) = at(record, "update_date", offset) {
         out["meta"]["lastUpdated"] = json!(updated);
@@ -249,6 +255,23 @@ mod tests {
         }));
         assert_eq!(reason.expect("reason")["coding"][0]["code"], "RELIG");
         assert_eq!(of(json!({"added_erroneously": 1})).0, "entered-in-error");
+    }
+
+    #[test]
+    fn a_partly_given_dose_is_given_and_marked_so() {
+        let out =
+            |record: serde_json::Value| resource(record.as_object().expect("object"), "+00:00");
+        let partly = out(json!({"completion_status": "Partially_Administered"}));
+        assert_eq!(partly["status"], "completed");
+        assert_eq!(partly["isSubpotent"], true);
+        let full = out(json!({"completion_status": "Completed"}));
+        assert!(full.get("isSubpotent").is_none());
+        let wrong = out(json!({
+            "completion_status": "Partially_Administered", "added_erroneously": 1,
+        }));
+        assert_eq!(wrong["status"], "entered-in-error");
+        assert!(wrong.get("isSubpotent").is_none());
+        assert_eq!(out(json!({}))["status"], "not-done");
     }
 
     #[test]

@@ -279,6 +279,7 @@ Requirement prefix for this document: `W0`.
 | 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
 | 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |
 | 2026-12-07 | `AP6.21` amended; `AP6.113`–`AP6.118` written: patient messages and transactions. |
+| 2026-12-08 | The maintainer decided `FH7.33`, `FH7.48` and `FH7.53`; a partly given dose is now `completed` and subpotent (`FH7.51` amended). |
 | 2026-12-08 | `FH7.24` amended; `FH7.73`–`FH7.77` written: `Practitioner` read and search, with the patient directory view. |
 | 2026-12-08 | `FH7.64` amended; `FH7.69`–`FH7.72` written: smoking status and pack-years as observations. |
 | 2026-12-08 | `FH7.61` and `FH7.64` amended; `FH7.65`–`FH7.68` written: laboratory results as observations. |

@@ -237,8 +237,9 @@ answers. The record is the standard API's encounter (`AP6.50`).
 - **FH7.33** **Differs from OpenEMR:** an encounter marked with a
   sensitivity is left out, for a staff caller who lacks the ACL
   `sensitivities/<it>`, as though it did not exist, as OpenEMR's own screens
-  hide it and as `AP6.53` refuses to write it. OpenEMR's FHIR API returns it.
-  **To be confirmed by the maintainer.**
+  hide it and as `AP6.53` refuses to write it. OpenEMR's FHIR API returns it. **Decided by the
+  maintainer (2026-12-08):** hidden, though a receiving system cannot tell
+  that it lacks them.
 - **FH7.34** **Differs from OpenEMR:** `_offset` skips that many encounters;
   OpenEMR ignores it here, so every page is the first. A parameter given
   twice holds both times (`FH7.21`).
@@ -317,10 +318,9 @@ OpenEMR's answers.
   An entry with no entering user has no `recorder`, where OpenEMR names a
   user whose username is blank (an address-book contact).
 - **FH7.48** `category` is `medication` for every allergy, food and
-  environmental ones too, as OpenEMR sends it. **To be confirmed by the
-  maintainer:** OpenEMR does not record the kind of allergy. Keeping it can
-  mislabel a food allergy; leaving `category` out can make a system that
-  checks drug allergies by category miss a real one.
+  environmental ones too, as OpenEMR sends it; OpenEMR does not record the
+  kind. **Decided by the maintainer (2026-12-08):** kept, since leaving it out
+  could make a system that checks drug allergies by category miss a real one.
 - **FH7.49** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`.
 
@@ -334,8 +334,8 @@ OpenEMR's answers. The record is the standard API's (`AP6.77`).
   paged by `_count` and `_offset` (OpenEMR ignores `_offset`). In a patient's
   context, only that patient's (`FH7.32`).
 - **FH7.51** The resource: `id`; `meta`; `status`: `entered-in-error` when so
-  marked, `completed` when the completion status is `Completed`, else
-  `not-done`; `statusReason` `PATOBJ`, or `RELIG` for a religious exemption;
+  marked, `completed` when the completion status is `Completed` or
+  partly given (`FH7.53`), else `not-done`; `statusReason` `PATOBJ`, or `RELIG` for a religious exemption;
   the CVX `vaccineCode`; `patient`; `encounter` and its `location`;
   `occurrenceDateTime`, `recorded` and `expirationDate`; `primarySource`;
   `lotNumber`; `site`; `doseQuantity` with the unit of the list
@@ -349,11 +349,13 @@ OpenEMR's answers. The record is the standard API's (`AP6.77`).
   sends `null`, a site unknown to its list as text. And `primarySource` is
   the entry's: OpenEMR sends `false` for any read or filtered search,
   whatever the entry says.
-- **FH7.53** `status` is as OpenEMR's. **To be confirmed by the maintainer:**
-  its form leaves the completion status unchosen by default, so a given dose
-  can be reported `not-done`, as is a partly given one
-  (`Partially_Administered`). Reporting these `completed` risks a missed dose
-  where none was given; `not-done` risks a repeated one.
+- **FH7.53** **Decided by the maintainer (2026-12-08).** A partly given dose
+  (`Partially_Administered`) is `completed` with `isSubpotent` true: FHIR's way
+  to say less than a full dose was given. **Differs from OpenEMR**, which
+  reports it `not-done`. A dose with no completion status stays `not-done`,
+  as OpenEMR reports it, although its form leaves the status unchosen by
+  default: reporting it `completed` would risk a missed dose where none was
+  given.
 - **FH7.54** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`. A dose is not hidden with a sensitive encounter, as
   OpenEMR's immunization screen lists them all. An encounter at a facility
