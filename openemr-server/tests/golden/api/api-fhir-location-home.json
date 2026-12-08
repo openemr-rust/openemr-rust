@@ -1,0 +1,44 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4500-8000-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Location",
+    "status": "active",
+    "name": "Home Address",
+    "telecom": [
+      {
+        "system": "phone",
+        "value": "555-0111"
+      },
+      {
+        "system": "email",
+        "value": "alice@example.org"
+      }
+    ],
+    "address": {
+      "type": "physical",
+      "line": [
+        "1 Gold St"
+      ],
+      "city": "Lakeside",
+      "state": "CA",
+      "postalCode": "90210",
+      "country": "US",
+      "period": {
+        "start": "2025-12-08T05:30:21.086+00:00"
+      }
+    },
+    "managingOrganization": {
+      "reference": "<varies>",
+      "type": "Organization"
+    }
+  }
+}

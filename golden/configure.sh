@@ -17,6 +17,14 @@ UPDATE patient_history SET uuid = UNHEX(CONCAT('00000000000040009000', LPAD(id, 
 UPDATE form_encounter SET uuid = UNHEX(CONCAT('0000000000004000A000', LPAD(id, 12, '0'))) WHERE pid BETWEEN 9801 AND 9809;
 UPDATE issue_encounter SET uuid = UNHEX(CONCAT('00000000000041008000', LPAD(id, 12, '0'))), updated_at = updated_at WHERE pid BETWEEN 9801 AND 9809;
 UPDATE form_vitals SET uuid = UNHEX(CONCAT('0000000000004000B000', LPAD(id, 12, '0'))) WHERE pid BETWEEN 9801 AND 9809;
+-- Two patients' home location uuids, fixed (tests/oauth.rs does the same).
+DELETE FROM uuid_mapping WHERE resource = 'Location' AND HEX(target_uuid) IN ('00000000000040008000000000009801', '00000000000040008000000000009803');
+DELETE FROM uuid_registry WHERE HEX(uuid) LIKE '00000000000045008000%';
+INSERT INTO uuid_mapping (uuid, resource, resource_path, `table`, target_uuid, created) VALUES
+(UNHEX('00000000000045008000000000009801'), 'Location', NULL, 'patient_data', UNHEX('00000000000040008000000000009801'), NOW()),
+(UNHEX('00000000000045008000000000009803'), 'Location', NULL, 'patient_data', UNHEX('00000000000040008000000000009803'), NOW());
+INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created)
+SELECT uuid, 'patient_data', 'uuid', '', '', 0, 1, NOW() FROM uuid_mapping WHERE HEX(uuid) LIKE '00000000000045008000%';
 -- The smoking histories' and observations' uuids, fixed and registered.
 UPDATE history_data SET uuid = UNHEX(CONCAT('00000000000043008000', LPAD(id, 12, '0'))) WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM uuid_mapping WHERE `table` = 'history_data' AND HEX(target_uuid) LIKE '00000000000043008000%';

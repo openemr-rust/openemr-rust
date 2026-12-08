@@ -124,7 +124,8 @@ OpenEMR's.
   `FH7.38`; `AllergyIntolerance`, with those of `FH7.44`; `Immunization`, with those
   of `FH7.50`; `MedicationRequest`, with those of `FH7.55`;
   `Observation`, with those of `FH7.61`; `Practitioner`, with those of
-  `FH7.73`; and `Organization`, with those of `FH7.78`. **Differs from OpenEMR**, whose
+  `FH7.73`; `Organization`, with those of `FH7.78`; and `Location`, with
+  those of `FH7.82`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -532,6 +533,29 @@ From `FhirOrganizationService` and its `Organization/` services,
 - **FH7.81** **Not yet:** a search by e-mail, telephone or address,
   `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`.
 
+## Location
+
+From `FhirLocationService`, `LocationService`, `PlaceOfServiceEnum` and
+OpenEMR's answers.
+
+- **FH7.82** A location is a patient's home, a facility, or a user's home, in
+  that order, each with its own uuid in `uuid_mapping`, made where there is
+  none. `GET /fhir/Location/:uuid` answers one as `FH7.30`; `GET
+  /fhir/Location` takes `_id` and `name`, paged by `_count` and `_offset`.
+- **FH7.83** The resource: `id`; `meta`; `status` `active`; the facility's name,
+  or "Home Address"; a facility's NPI and place of service; the physical
+  address and telephone, fax, e-mail and web address; and the primary
+  business entity as `managingOrganization`.
+- **FH7.84** A home's address and contacts are sent only to staff with
+  `patients/demo` for a patient's, `admin/users` for a user's. In a patient's
+  context there are only that patient's home, in full, and the facilities:
+  no other home exists to it.
+- **FH7.85** **Differs from OpenEMR:** an address has no `period` (`FH7.80`);
+  `_count` and `_offset` page. A read of a uuid that names no location is
+  `404`, where OpenEMR answers `400`.
+- **FH7.86** **Not yet:** a search by address, `_lastUpdated`, `_sort`,
+  `_revinclude` and modifiers: `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -695,6 +719,7 @@ review; and the Task writes' `If-Match`.
 | FH7.69–FH7.72 | golden cases `api-fhir-smoking-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (smoking too); `fhir_observation::smoking::tests` |
 | FH7.73–FH7.77 | golden cases `api-fhir-practitioner-*`; `openemr-server` live `tests/oauth.rs` `fhir_practitioners_show_patients_a_directory`; `fhir_practitioner::tests` |
 | FH7.78–FH7.81 | golden cases `api-fhir-organization-*`; `fhir_organization::tests` |
+| FH7.82–FH7.86 | golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

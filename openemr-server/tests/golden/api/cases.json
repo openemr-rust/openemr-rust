@@ -9328,5 +9328,53 @@
       "/address/0/period/start",
       "/text/div"
     ]
+  },
+  {
+    "name": "api-fhir-location-home",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location/00000000-0000-4500-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/managingOrganization/reference"
+    ],
+    "later": [
+      "/address/period"
+    ]
+  },
+  {
+    "name": "api-fhir-location-home-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location/00000000-0000-4500-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/managingOrganization/reference"
+    ],
+    "later": [
+      "/address/period"
+    ]
+  },
+  {
+    "name": "api-fhir-location-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-location-search-facility",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?name=golden",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated",
+      "/entry/*/resource/managingOrganization/reference"
+    ],
+    "later": [
+      "/entry/*/resource/address"
+    ]
   }
 ]

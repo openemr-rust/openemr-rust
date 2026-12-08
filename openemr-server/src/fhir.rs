@@ -21,7 +21,7 @@ use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
 use crate::{
-    fhir_allergy, fhir_capability, fhir_condition, fhir_context, fhir_immunization,
+    fhir_allergy, fhir_capability, fhir_condition, fhir_context, fhir_immunization, fhir_location,
     fhir_medication_request, fhir_observation, fhir_organization, fhir_patient, fhir_practitioner,
     fhir_search,
 };
@@ -510,6 +510,13 @@ async fn for_patient(
             fhir_patient::one(conn, params[0]).await
         }
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, Some(bound)).await,
+        ("GET", "/fhir/Location/:uuid") => {
+            fhir_location::one(conn, params[0], Asking::Patient(bound)).await
+        }
+        ("GET", "/fhir/Location") => {
+            let asking = Asking::Patient(bound);
+            fhir_location::list(conn, SITE, query, asking).await
+        }
         ("GET", "/fhir/Organization/:uuid") => fhir_organization::one(conn, params[0]).await,
         ("GET", "/fhir/Organization") => fhir_organization::list(conn, SITE, query).await,
         ("GET", "/fhir/Practitioner/:uuid") => {
@@ -577,6 +584,13 @@ async fn for_staff(
     let answered = match route {
         ("GET", "/fhir/Patient/:uuid") => fhir_patient::one(conn, params[0]).await,
         ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, None).await,
+        ("GET", "/fhir/Location/:uuid") => {
+            fhir_location::one(conn, params[0], Asking::Staff(&caller.username)).await
+        }
+        ("GET", "/fhir/Location") => {
+            let asking = Asking::Staff(&caller.username);
+            fhir_location::list(conn, SITE, query, asking).await
+        }
         ("GET", "/fhir/Organization/:uuid") => fhir_organization::one(conn, params[0]).await,
         ("GET", "/fhir/Organization") => fhir_organization::list(conn, SITE, query).await,
         ("GET", "/fhir/Practitioner/:uuid") => {

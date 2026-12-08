@@ -39,6 +39,7 @@ mod fhir_condition;
 mod fhir_context;
 mod fhir_encounter;
 mod fhir_immunization;
+mod fhir_location;
 mod fhir_medication_request;
 mod fhir_observation;
 mod fhir_organization;

@@ -601,7 +601,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       and search (`FH7.73`–`FH7.77`), 2026-12-08: unit, live, and 8 golden
       cases. `Organization` read
       and search (`FH7.78`–`FH7.81`), 2026-12-08: unit and 8 golden cases.
-      Next: `Location`, the other kinds of observation; average blood pressures; a UCUM validator.
+      `Location` read and
+      search (`FH7.82`–`FH7.86`), 2026-12-08: unit, live, and 4 golden
+      cases. Next: `Procedure` and `DiagnosticReport`, the other kinds of observation; average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
