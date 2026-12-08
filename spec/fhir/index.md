@@ -409,7 +409,7 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   saturation have components; the panel names its members and carries the
   note.
 - **FH7.61** `GET /fhir/Observation/:uuid` answers one. `GET /fhir/Observation`
-  needs `category=vital-signs` or a vital sign's `code`, and takes `_id`,
+  needs a built `category` or a vital sign's `code`, and takes `_id`,
   `patient` and `date`; a component's code finds its observation; `_count` and
   `_offset` page.
 - **FH7.62** A patient's context (`FH7.32`), a sensitive encounter
@@ -420,11 +420,41 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   every vital signs form is answered, uuids made as needed, where OpenEMR
   leaves out a form that has none yet. A recorded detail with no
   interpretation adds none, where OpenEMR sends an empty code.
-- **FH7.64** **Not yet:** any other category or code, and a search naming
-  none, since the answer would silently lack laboratory results and the rest:
+- **FH7.64** **Not yet:** any category but `vital-signs` and `laboratory`, a
+  code that is not a vital sign's without a category, and a search naming
+  neither, since the answer would silently lack the other observations:
   `501`. The average blood pressures (`96607-7`) are not calculated.
-  `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`. A read of an
-  observation that is not a vital sign is `404`.
+  `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`. A read of any other
+  observation is `404`.
+
+## Observation: laboratory results
+
+From `FhirObservationLaboratoryService`, `ProcedureService::search`,
+`FhirObservationTrait` and OpenEMR's answers.
+
+- **FH7.65** A laboratory observation is a result of a report of an active
+  order's code; results `DNR` and `TNP` (not reported, not performed) are left
+  out. `category=laboratory` finds them, alone or with `vital-signs`, vital
+  signs first; `code`, `patient`, `date` (the report's), `_id` and paging as
+  `FH7.61`. A vital sign's `code` without `category` finds results with that
+  code too. `FH7.62` applies, with `laboratory` for the category.
+- **FH7.66** The resource: `id`; `meta` with `lastUpdated`, the report's date,
+  and the US Core profile; `status`; category `laboratory`; the test's code and
+  name; `subject`, `encounter`, `effectiveDateTime`; the ordering provider with
+  an NPI as `performer`; the value, a quantity when a number, a coded concept
+  when a known `TYPE:code`, else text, or data-absent `unknown`; the abnormal
+  flag as `interpretation`; the comment as a note; the reference range; and the
+  first specimen.
+- **FH7.67** **Differs from OpenEMR**, each fault of which changes what a
+  result means: a test with a name but no code keeps its name (OpenEMR sends
+  "unknown"); a code that is not shaped like a LOINC code is not called one;
+  a reference range with a zero, such as `0-5`, is sent (OpenEMR drops it), and
+  one that is not two numbers is sent as text; and OpenEMR's own result
+  statuses `prelim`, `correct`, `cancel` and `error` are `preliminary`,
+  `corrected`, `cancelled` and `entered-in-error`, not `unknown`.
+- **FH7.68** **Not yet:** a unit has its UCUM system and code only when it is
+  one of the common laboratory units listed in `lab.rs`, else its text alone
+  (OpenEMR runs a UCUM validator). A note of further specimens is not sent.
 
 ## Route table
 
@@ -585,6 +615,7 @@ review; and the Task writes' `If-Match`.
 | FH7.50–FH7.54 | golden cases `api-fhir-immunization-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_immunization::tests` |
 | FH7.55–FH7.58 | golden cases `api-fhir-medication-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited` (medications too); `fhir_medication_request::tests` |
 | FH7.59–FH7.64 | golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
+| FH7.65–FH7.68 | golden cases `api-fhir-lab-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (results too); `fhir_observation::lab::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

@@ -3209,17 +3209,30 @@ INSERT INTO form_vitals (id, uuid, pid, date, pulse) VALUES
 INSERT INTO forms (id, pid, encounter, form_id, formdir, deleted) VALUES
   (9470, 9470, 94701, 9470, 'vitals', 0),
   (9471, 9470, 94702, 9471, 'vitals', 0),
-  (9472, 9471, 94711, 9472, 'vitals', 0);";
+  (9472, 9471, 94711, 9472, 'vitals', 0);
+INSERT INTO procedure_order (procedure_order_id, patient_id, encounter_id, activity) VALUES
+  (9470, 9470, 94701, 1), (9471, 9470, 94702, 1), (9472, 9471, 94711, 1);
+INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq) VALUES
+  (9470, 1), (9471, 1), (9472, 1);
+INSERT INTO procedure_report (procedure_report_id, procedure_order_id, procedure_order_seq) VALUES
+  (9470, 9470, 1), (9471, 9471, 1), (9472, 9472, 1);
+INSERT INTO procedure_result (procedure_result_id, procedure_report_id, result_code, result, result_status) VALUES
+  (9470, 9470, '2345-7', '91', 'final'), (9471, 9471, '2345-7', '92', 'final'),
+  (9472, 9472, '2345-7', '93', 'final');";
 
 const READINGS_GONE: &str = "
 DELETE FROM uuid_mapping WHERE target_uuid::text LIKE '9a0e0000-0000-4000-8000-00000000007%';
 DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
-DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;";
+DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_result WHERE procedure_result_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_report WHERE procedure_report_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order_code WHERE procedure_order_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;";
 
-/// The pulses a search for heart rates finds, in order.
-async fn pulses(app: &axum::Router, token: &str, more: &str) -> Vec<i64> {
-    let (status, body) = fhir_get(app, token, &format!("/Observation?code=8867-4{more}")).await;
-    assert_eq!(status, StatusCode::OK, "{more}: {body}");
+/// The values an observation search finds, in order.
+async fn values(app: &axum::Router, token: &str, query: &str) -> Vec<i64> {
+    let (status, body) = fhir_get(app, token, &format!("/Observation?{query}")).await;
+    assert_eq!(status, StatusCode::OK, "{query}: {body}");
     let entries = body["entry"].as_array().cloned().unwrap_or_default();
     let mut found: Vec<i64> = entries
         .iter()
@@ -3250,10 +3263,13 @@ async fn fhir_vital_signs_are_limited() {
         .await
         .expect("physician");
     let (id, staff) = api_token(&live, "openid%20user%2FObservation.rs").await;
+    let pulse = "code=8867-4";
+    let lab = "category=laboratory";
     let all = format!("&patient={VERA}");
-    // The reading of a sensitive encounter is hidden (FH7.62), and forms with
-    // no observation uuids are given them (FH7.63).
-    assert_eq!(pulses(&app, &staff, &all).await, [61]);
+    // Those of a sensitive encounter are hidden (FH7.62), and forms with no
+    // observation uuids are given them (FH7.63).
+    assert_eq!(values(&app, &staff, &format!("{pulse}{all}")).await, [61]);
+    assert_eq!(values(&app, &staff, &format!("{lab}{all}")).await, [91]);
 
     let actions = "&grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=r\
                    &grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=s";
@@ -3265,7 +3281,8 @@ async fn fhir_vital_signs_are_limited() {
         )
     };
     let scope = "openid launch/patient patient/Patient.rs patient/Observation.rs";
-    // Granted laboratory results only, no vital sign is found.
+    let other = "&patient=9a0e0000-0000-4000-8000-0000000000bb";
+    // Granted laboratory results only: those, and no vital sign.
     let grants = format!("{actions}{}", category("laboratory"));
     let (labs_client, tokens) = launched_for(&app, VERA, scope, &grants).await;
     let labs = tokens["access_token"].as_str().expect("token");
@@ -3276,16 +3293,24 @@ async fn fhir_vital_signs_are_limited() {
             .contains("Observation.rs?category="),
         "{tokens}"
     );
-    assert_eq!(pulses(&app, labs, "").await, Vec::<i64>::new());
+    assert_eq!(values(&app, labs, pulse).await, Vec::<i64>::new());
+    assert_eq!(values(&app, labs, lab).await, [91, 92]);
+    assert_eq!(
+        values(&app, labs, &format!("{lab}{other}")).await,
+        Vec::<i64>::new()
+    );
     forget_client(&pool, &labs_client).await;
 
     // Granted vital signs: the token's patient's only, sensitive ones too.
     let grants = format!("{actions}{}", category("vital-signs"));
     let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
     let vera = tokens["access_token"].as_str().expect("token");
-    assert_eq!(pulses(&app, vera, "").await, [61, 62]);
-    let other = "&patient=9a0e0000-0000-4000-8000-0000000000bb";
-    assert_eq!(pulses(&app, vera, other).await, Vec::<i64>::new());
+    assert_eq!(values(&app, vera, pulse).await, [61, 62]);
+    assert_eq!(values(&app, vera, lab).await, Vec::<i64>::new());
+    assert_eq!(
+        values(&app, vera, &format!("{pulse}{other}")).await,
+        Vec::<i64>::new()
+    );
     let theirs: uuid::Uuid = sqlx::query_scalar(
         "SELECT uuid FROM uuid_mapping WHERE target_uuid = '9a0e0000-0000-4000-8000-000000000071' \
            AND resource_path = 'category=vital-signs&code=8867-4'",

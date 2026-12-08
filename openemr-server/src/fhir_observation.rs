@@ -5,9 +5,9 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
-use openemr_db::fhir_vitals;
 use openemr_db::records::{self, Table};
 use openemr_db::vitals::{self, By};
+use openemr_db::{fhir_labs, fhir_vitals};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -19,6 +19,7 @@ use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, refused,
 };
 
+mod lab;
 mod resource;
 
 use resource::{CODES, resource};
@@ -32,10 +33,15 @@ fn base_code(code: &str) -> &str {
     }
 }
 
-/// A search: by id and patient, the codes wanted, and the days.
+/// The categories built.
+const BUILT: [&str; 2] = ["vital-signs", "laboratory"];
+
+/// A search: by id and patient, the categories and codes wanted, and the
+/// days.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Search {
     by: ByPatient,
+    categories: Vec<Vec<String>>,
     codes: Vec<Vec<String>>,
     days: Vec<Vec<(openemr_db::patients::Born, String, String)>>,
 }
@@ -49,27 +55,26 @@ fn tokens(value: &str) -> Vec<&str> {
         .collect()
 }
 
-/// The search of the parameters `pairs` (`FH7.61`, `FH7.64`): it must say it
-/// is for vital signs.
+/// The search of the parameters `pairs` (`FH7.61`, `FH7.64`): it must name a
+/// category that is built, or a vital sign's code.
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
-    let (mut codes, mut days, mut rest) = (Vec::new(), Vec::new(), Vec::new());
-    let mut vital = false;
+    let (mut categories, mut codes) = (Vec::new(), Vec::new());
+    let (mut days, mut rest) = (Vec::new(), Vec::new());
     for (key, value) in pairs {
         let values = tokens(value);
+        let owned = || values.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>();
         match key.as_str() {
             "category" if !values.is_empty() => {
-                if values.iter().any(|v| *v != "vital-signs") {
+                if values.iter().any(|v| !BUILT.contains(v)) {
                     return Err(Refused::NotBuilt);
                 }
-                vital = true;
+                categories.push(owned());
             }
             "code" if !values.is_empty() => {
-                let wanted: Vec<String> = values.iter().map(|v| base_code(v).to_owned()).collect();
-                if wanted.iter().any(|w| !CODES.contains(&w.as_str())) {
+                if values.contains(&"96607-7") {
                     return Err(Refused::NotBuilt);
                 }
-                vital = true;
-                codes.push(wanted);
+                codes.push(owned());
             }
             "date" if !values.is_empty() => days.push(dates("date", &values)?),
             "category:not" | "code:not" | "date:missing" => return Err(Refused::NotBuilt),
@@ -78,10 +83,30 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     let by = by_patient(&rest)?;
-    if !vital && by.ids.is_empty() {
+    let only_vital_codes = !codes.is_empty()
+        && codes
+            .iter()
+            .flatten()
+            .all(|c: &String| CODES.contains(&base_code(c)));
+    if categories.is_empty() && !only_vital_codes && by.ids.is_empty() {
         return Err(Refused::NotBuilt);
     }
-    Ok(Search { by, codes, days })
+    Ok(Search {
+        by,
+        categories,
+        codes,
+        days,
+    })
+}
+
+/// Whether the search and scopes limited to `only` take in `category`.
+fn takes(search: &Search, only: Option<&[String]>, category: &str) -> bool {
+    let named = search
+        .categories
+        .iter()
+        .all(|set| set.iter().any(|c| c == category));
+    let reached = only.is_none_or(|only| only.iter().any(|c| tokens(c) == [category]));
+    named && reached
 }
 
 /// Whether the day `day` meets one of the periods.
@@ -98,11 +123,6 @@ fn on(day: &str, periods: &[(openemr_db::patients::Born, String, String)]) -> bo
             Born::Until => day <= last,
         }
     })
-}
-
-/// Whether scopes limited to the categories `only` reach vital signs.
-fn reached(only: Option<&[String]>) -> bool {
-    only.is_none_or(|only| only.iter().any(|c| tokens(c) == ["vital-signs"]))
 }
 
 /// The forms to read: the observation's, each named patient's, or all.
@@ -131,26 +151,25 @@ async fn forms(
     Ok(vitals::records(rows, metric))
 }
 
-/// Whether the form is one `asking` may see and the search wants (`FH7.62`).
-async fn shown(
+/// Whether the record, of a vitals form or a result, is one the search wants
+/// by patient and day.
+fn wanted(search: &Search, record: &Map<String, Value>, date: &str) -> bool {
+    let patient = given(record, "puuid").and_then(full_uuid);
+    let theirs = |set: &Vec<Uuid>| patient.is_some_and(|p| set.contains(&p));
+    let day = given(record, date).and_then(|d| d.get(..10));
+    search.by.patients.iter().all(theirs)
+        && search
+            .days
+            .iter()
+            .all(|periods| day.is_some_and(|day| on(day, periods)))
+}
+
+/// Whether `asking` may see a vitals form's encounter (`FH7.62`).
+async fn permitted(
     conn: &mut PgConnection,
-    search: &Search,
     record: &Map<String, Value>,
     asking: Asking<'_>,
 ) -> Result<bool, openemr_db::Error> {
-    let patient = given(record, "puuid").and_then(full_uuid);
-    let theirs = |set: &Vec<Uuid>| patient.is_some_and(|p| set.contains(&p));
-    if !search.by.patients.iter().all(theirs) {
-        return Ok(false);
-    }
-    let day = given(record, "date").and_then(|d| d.get(..10));
-    if !search
-        .days
-        .iter()
-        .all(|periods| day.is_some_and(|day| on(day, periods)))
-    {
-        return Ok(false);
-    }
     let Asking::Staff(username) = asking else {
         return Ok(true);
     };
@@ -164,6 +183,65 @@ async fn shown(
     may_see(conn, username, &marked).await
 }
 
+/// The vital sign observations of `search` that `asking` may see.
+async fn vital_signs(
+    conn: &mut PgConnection,
+    search: &Search,
+    asking: Asking<'_>,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    let mut out = Vec::new();
+    for record in forms(conn, search).await? {
+        let Some(form) = given(&record, "uuid").and_then(full_uuid) else {
+            continue;
+        };
+        if !wanted(search, &record, "date") || !permitted(conn, &record, asking).await? {
+            continue;
+        }
+        let ids = fhir_vitals::observation_ids(conn, form, &CODES).await?;
+        for (code, id) in CODES.iter().zip(&ids) {
+            let named = search
+                .codes
+                .iter()
+                .all(|set| set.iter().any(|c| base_code(c) == *code));
+            if named && search.by.ids.iter().all(|set| set.contains(id)) {
+                out.push(resource(code, *id, &ids, &record, &|time| {
+                    instant(time, offset)
+                }));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The laboratory observations of `search` that `asking` may see (`FH7.65`).
+async fn laboratory(
+    conn: &mut PgConnection,
+    search: &Search,
+    asking: Asking<'_>,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    let rows = fhir_labs::search(conn, &search.by.ids, &search.by.patients).await?;
+    let mut out = Vec::new();
+    for record in rows {
+        let code = given(&record, "result_code");
+        let named = search
+            .codes
+            .iter()
+            .all(|set| set.iter().any(|c| Some(c.as_str()) == code));
+        if !named || !wanted(search, &record, "report_date") {
+            continue;
+        }
+        if let Asking::Staff(username) = asking
+            && !may_see(conn, username, &record).await?
+        {
+            continue;
+        }
+        out.push(lab::resource(conn, &record, offset).await?);
+    }
+    Ok(out)
+}
+
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
@@ -171,14 +249,14 @@ async fn found(
     asking: Asking<'_>,
     only: Option<&[String]>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
-    if !reached(only) {
-        return Ok(Vec::new());
-    }
     for table in [
         Table::FormVitals,
         Table::PatientData,
         Table::Users,
         Table::FormEncounter,
+        Table::ProcedureOrders,
+        Table::ProcedureReports,
+        Table::ProcedureResults,
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
@@ -187,23 +265,11 @@ async fn found(
     }
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut out = Vec::new();
-    for record in forms(conn, &search).await? {
-        let Some(form) = given(&record, "uuid").and_then(full_uuid) else {
-            continue;
-        };
-        if !shown(conn, &search, &record, asking).await? {
-            continue;
-        }
-        let ids = fhir_vitals::observation_ids(conn, form, &CODES).await?;
-        for (code, id) in CODES.iter().zip(&ids) {
-            let wanted = search.codes.iter().all(|set| set.iter().any(|c| c == code))
-                && search.by.ids.iter().all(|set| set.contains(id));
-            if wanted {
-                out.push(resource(code, *id, &ids, &record, &|time| {
-                    instant(time, &offset)
-                }));
-            }
-        }
+    if takes(&search, only, "vital-signs") {
+        out = vital_signs(conn, &search, asking, &offset).await?;
+    }
+    if takes(&search, only, "laboratory") {
+        out.extend(laboratory(conn, &search, asking, &offset).await?);
     }
     Ok(search.by.page(out))
 }
@@ -258,7 +324,7 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{Refused, reached, search};
+    use super::{Refused, search, takes};
 
     fn pairs(query: &str) -> Vec<(String, String)> {
         form_urlencoded::parse(query.as_bytes())
@@ -267,26 +333,29 @@ mod tests {
     }
 
     #[test]
-    fn a_search_must_be_for_vital_signs() {
+    fn a_search_must_name_what_is_built() {
         for query in [
             "",
             "patient=9a0e0000-0000-4000-8000-0000000000ba",
-            "category=laboratory",
-            "category=vital-signs,laboratory",
+            "category=social-history",
+            "category=vital-signs,survey",
             "code=96607-7",
+            "code=2345-7",
         ] {
             assert_eq!(search(&pairs(query)), Err(Refused::NotBuilt), "{query}");
         }
-        let found = search(&pairs("code=http://loinc.org|8480-6")).expect("search");
-        assert_eq!(found.codes, [["85354-9"]]);
+        for query in ["category=laboratory&code=2345-7", "code=8480-6"] {
+            assert!(search(&pairs(query)).is_ok(), "{query}");
+        }
     }
 
     #[test]
-    fn a_scope_for_other_categories_reaches_no_vital_sign() {
+    fn a_scope_for_other_categories_reaches_nothing_else() {
         let of = |c: &str| vec![format!("http://x/CodeSystem/observation-category|{c}")];
-        assert!(reached(None));
-        assert!(reached(Some(&of("vital-signs"))));
-        assert!(!reached(Some(&of("laboratory"))));
-        assert!(!reached(Some(&[])));
+        let both = search(&pairs("category=laboratory,vital-signs")).expect("search");
+        assert!(takes(&both, None, "vital-signs"));
+        assert!(takes(&both, Some(&of("laboratory")), "laboratory"));
+        assert!(!takes(&both, Some(&of("laboratory")), "vital-signs"));
+        assert!(!takes(&both, Some(&[]), "laboratory"));
     }
 }

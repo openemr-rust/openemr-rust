@@ -1498,6 +1498,78 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-lab-result",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4002-a000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-lab-not-reported",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4002-a000-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-lab-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=laboratory&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-lab-search-code",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=laboratory&code=2345-7",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-lab-search-loinc",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=laboratory&code=http://loinc.org|2345-7",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-lab-search-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=laboratory&date=2025-06-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-lab-search-date-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=laboratory&date=2024",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-lab-search-other-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=laboratory&patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-vital-panel",
     "method": "GET",
     "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980100",
