@@ -598,9 +598,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       unit, live, and 21 golden cases. Laboratory results
       (`FH7.65`–`FH7.68`), 2026-12-08: unit, live, and 8 golden cases.
       Smoking status and pack-years (`FH7.69`–`FH7.72`),
-      2026-12-08: unit, live, and 8 golden cases. Next: `Practitioner` and
-      `Organization`, which the resources above point to; then the other
-      kinds of observation; average blood pressures; a UCUM validator.
+      2026-12-08: unit, live, and 8 golden cases. `Practitioner` read
+      and search (`FH7.73`–`FH7.77`), 2026-12-08: unit, live, and 8 golden
+      cases. Next: `Organization`, which the resources above point to;
+      then `Location`, the other kinds of observation; average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

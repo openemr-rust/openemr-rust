@@ -67,6 +67,15 @@ const OBSERVATION_SEARCH: [(&str, &str); 5] = [
     ("date", "date"),
 ];
 
+/// The practitioner search parameters built (`FH7.73`).
+const PRACTITIONER_SEARCH: [(&str, &str); 5] = [
+    ("_id", "token"),
+    ("name", "string"),
+    ("family", "string"),
+    ("given", "string"),
+    ("active", "token"),
+];
+
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient";
 
 /// `GET /fhir/.well-known/smart-configuration` (`FH7.23`): what the sign-in
@@ -135,6 +144,7 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("Immunization", &BY_PATIENT),
         served("MedicationRequest", &MEDICATION_SEARCH),
         served("Observation", &OBSERVATION_SEARCH),
+        served("Practitioner", &PRACTITIONER_SEARCH),
     ];
     json!({
         "resourceType": "CapabilityStatement",
@@ -205,7 +215,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 7);
+        assert_eq!(resources.len(), 8);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

@@ -1498,6 +1498,82 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-practitioner-one",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner/00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-practitioner-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-practitioner-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-name",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?name=gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-family",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?family=Prac",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-given-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?given=Prac",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?bogus=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
     "name": "api-fhir-smoking-current",
     "method": "GET",
     "path": "/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098020",

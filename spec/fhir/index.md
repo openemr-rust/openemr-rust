@@ -122,8 +122,9 @@ OpenEMR's.
   parameters of `FH7.18` and `FH7.19`; and `Encounter`, with `read`,
   `search-type` and those of `FH7.30`; `Condition`, with those of
   `FH7.38`; `AllergyIntolerance`, with those of `FH7.44`; `Immunization`, with those
-  of `FH7.50`; `MedicationRequest`, with those of `FH7.55`; and
-  `Observation`, with those of `FH7.61`. **Differs from OpenEMR**, whose
+  of `FH7.50`; `MedicationRequest`, with those of `FH7.55`;
+  `Observation`, with those of `FH7.61`; and `Practitioner`, with those of
+  `FH7.73`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -480,6 +481,30 @@ From `FhirObservationSocialHistoryService`, `SocialHistoryService::search`,
 - **FH7.72** **Not yet:** the rest of `social-history` (occupation and other
   entries): a search for the category without these codes is `501`.
 
+## Practitioner
+
+From `FhirPractitionerService`, `PractitionerService::search`,
+`UsersRowPatientAllowlist` and OpenEMR's answers.
+
+- **FH7.73** A practitioner is a `users` row with an NPI that signs in (has a
+  username) or is an address book entry of type `spe`, `ord_lab` or
+  `external_provider`. `GET /fhir/Practitioner/:uuid` answers one as
+  `FH7.30`; `GET /fhir/Practitioner` takes `_id`, `name`, `family` and `given`
+  (each a case-insensitive start) and `active`, in `users` id order, paged by
+  `_count` and `_offset`.
+- **FH7.74** The resource: `id`; `meta`; `active`; the official name (title as
+  prefix), or data-absent; a narrative of the first and last names; the NPI;
+  the address; and the home, work and mobile telephone and e-mail.
+- **FH7.75** In a patient's context the directory view: only the name,
+  `active`, the NPI and the work telephone, never a home address, other
+  number or e-mail; only `_id`, `active` and the name parameters filter, any
+  other is ignored.
+- **FH7.76** **Differs from OpenEMR:** `active=true` and `active=false` select by
+  it (OpenEMR finds no one for either), and the narrative is escaped
+  (`FH7.16`).
+- **FH7.77** **Not yet:** a staff search by e-mail, telephone or address,
+  `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -641,6 +666,7 @@ review; and the Task writes' `If-Match`.
 | FH7.59–FH7.64 | golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
 | FH7.65–FH7.68 | golden cases `api-fhir-lab-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (results too); `fhir_observation::lab::tests` |
 | FH7.69–FH7.72 | golden cases `api-fhir-smoking-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (smoking too); `fhir_observation::smoking::tests` |
+| FH7.73–FH7.77 | golden cases `api-fhir-practitioner-*`; `openemr-server` live `tests/oauth.rs` `fhir_practitioners_show_patients_a_directory`; `fhir_practitioner::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |
