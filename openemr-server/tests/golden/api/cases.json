@@ -1498,6 +1498,79 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-care-team-active",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam/00000000-0000-4600-8000-000000009801",
+    "auth": "staff",
+    "newer": [
+      "/participant"
+    ],
+    "later": [
+      "/participant"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-inactive",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam/00000000-0000-4600-8000-000000009803",
+    "auth": "staff",
+    "newer": [
+      "/participant/0/role/0/text"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-care-team-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-care-team-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-search-status",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam?status=inactive",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-search-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam?bogus=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-care-plan-active",
     "method": "GET",
     "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9873",

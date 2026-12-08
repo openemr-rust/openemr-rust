@@ -338,3 +338,14 @@ INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, auth
 VALUES
   (9792, '2025-07-01 11:00:00', 98011, 'Care Plan Form', 9873, 9801, 'Default', 1, 0, 'care_plan'),
   (9793, '2025-07-02 11:00:00', 98012, 'Care Plan Form', 9874, 9801, 'Default', 1, 0, 'care_plan');
+DELETE FROM care_team_member WHERE care_team_id BETWEEN 9801 AND 9809;
+DELETE FROM care_teams WHERE id BETWEEN 9801 AND 9809;
+INSERT INTO care_teams (id, pid, status, team_name, date_updated)
+VALUES
+  (9801, 9801, 'active', 'Synthetic team', '2025-07-01 09:00:00'),
+  (9803, 9803, 'inactive', '', '2025-07-02 09:00:00');
+INSERT INTO care_team_member (id, care_team_id, user_id, contact_id, role, facility_id, provider_since, status)
+VALUES
+  (9801, 9801, 9601, NULL, 'primary_care_provider', 9701, '2024-01-01', 'active'),
+  (9802, 9801, 9602, NULL, 'nurse', NULL, NULL, 'inactive'),
+  (9803, 9803, 9601, NULL, 'physician', NULL, NULL, 'active');

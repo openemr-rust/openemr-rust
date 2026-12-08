@@ -56,6 +56,8 @@ pub enum Table {
     IssueEncounter,
     /// `history_data`.
     HistoryData,
+    /// `care_teams`.
+    CareTeams,
 }
 
 impl Table {
@@ -85,6 +87,7 @@ impl Table {
             Self::InsuranceData => "insurance_data",
             Self::IssueEncounter => "issue_encounter",
             Self::HistoryData => "history_data",
+            Self::CareTeams => "care_teams",
         }
     }
 }

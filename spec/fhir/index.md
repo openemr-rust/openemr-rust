@@ -126,8 +126,8 @@ OpenEMR's.
   `Observation`, with those of `FH7.61`; `Practitioner`, with those of
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
-  of `FH7.93`; `Goal`, with those of `FH7.97`; and `CarePlan`, with those of
-  `FH7.101`. **Differs from OpenEMR**, whose
+  of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
+  `CareTeam`, with those of `FH7.105`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -668,6 +668,29 @@ From `FhirCarePlanService`, `CarePlanService::search` and OpenEMR's answers.
 - **FH7.104** **Not yet:** `status`, `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`.
 
+## CareTeam
+
+From `FhirCareTeamService`, `CareTeamService::search` and OpenEMR's answers.
+
+- **FH7.105** A care team is a `care_teams` row. `GET /fhir/CareTeam/:uuid`
+  answers one as `FH7.30`; `GET /fhir/CareTeam` takes `_id`, `patient` and
+  `status`, by team id, paged by `_count` and `_offset`. In a patient's context,
+  only that patient's (`FH7.32`).
+- **FH7.106** The resource: `id`; `meta` with the US Core profile; `status` (an
+  unknown one `active`); the name; `subject`; and participants: each member who
+  is a user, with a role from the user's physician type, else from the team
+  role by OpenEMR's table, else a general one, the facility as `onBehalfOf`
+  and the date they joined; each member who is a related person; and each
+  member's facility.
+- **FH7.107** **Differs from OpenEMR:** a member marked `inactive` or
+  `entered-in-error` is not a participant (OpenEMR lists them as members still);
+  a role's `text` is the team role's name when the code says something else,
+  where OpenEMR sends only the person's specialty; and `_count` and `_offset`
+  page.
+- **FH7.108** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
+  modifiers: `501`. `RelatedPerson`, which a participant may name, is not
+  answered.
+
 ## Route table
 
 | # | Method | Path | Staff access | Patient's token |
@@ -836,6 +859,7 @@ review; and the Task writes' `If-Match`.
 | FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
+| FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
 | FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |

@@ -21,9 +21,9 @@ use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
 use crate::{
-    fhir_allergy, fhir_capability, fhir_care_plan, fhir_condition, fhir_context, fhir_goal,
-    fhir_immunization, fhir_location, fhir_medication_request, fhir_observation, fhir_organization,
-    fhir_patient, fhir_practitioner, fhir_procedure, fhir_report, fhir_search,
+    fhir_allergy, fhir_capability, fhir_care_plan, fhir_care_team, fhir_condition, fhir_context,
+    fhir_goal, fhir_immunization, fhir_location, fhir_medication_request, fhir_observation,
+    fhir_organization, fhir_patient, fhir_practitioner, fhir_procedure, fhir_report, fhir_search,
 };
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
@@ -477,122 +477,107 @@ async fn answer(
     let Ok(mut conn) = ctx.db.acquire().await else {
         return (resource, server_error());
     };
-    let route = (method, pattern);
+    let wanted = Wanted {
+        route: (method, pattern),
+        params: &params,
+        query,
+        only: only.as_deref(),
+    };
     let answered = if context == "patient" {
-        for_patient(&mut conn, caller, route, &params, query, only.as_deref()).await
+        for_patient(&mut conn, caller, wanted).await
     } else {
-        let route = (index, acl, route);
-        for_staff(&mut conn, caller, route, &params, query, only.as_deref()).await
+        for_staff(&mut conn, caller, (index, acl), wanted).await
     };
     (resource, answered)
 }
 
+/// What a request asks for: its method and the route's path, the path's
+/// parameters, the query, and the categories its scopes are limited to.
+#[derive(Clone, Copy)]
+struct Wanted<'a> {
+    route: (&'a str, &'a str),
+    params: &'a [&'a str],
+    query: Option<&'a str>,
+    only: Option<&'a [String]>,
+}
+
+/// The read or search of a resource that is built, `Patient` apart, as
+/// `asking` may have it; `None` for any other route.
+async fn built(
+    conn: &mut PgConnection,
+    wanted: Wanted<'_>,
+    asking: Asking<'_>,
+) -> Option<Result<Response, openemr_db::Error>> {
+    let (method, pattern) = wanted.route;
+    let rest = pattern.strip_prefix("/fhir/")?;
+    let (resource, one) = match rest.split_once('/') {
+        None => (rest, false),
+        Some((resource, ":uuid")) => (resource, true),
+        Some(_) => return None,
+    };
+    let id = match wanted.params {
+        [id] if one => Some(*id),
+        [] if !one => None,
+        _ => return None,
+    };
+    if method != "GET" {
+        return None;
+    }
+    let (query, only) = (wanted.query, wanted.only);
+    // A read when the path names an id, else a search.
+    macro_rules! serve {
+        ($module:ident $(, $more:expr)?) => {
+            match id {
+                Some(id) => $module::one(conn, id, asking $(, $more)?).await,
+                None => $module::list(conn, SITE, query, asking $(, $more)?).await,
+            }
+        };
+    }
+    Some(match resource {
+        "AllergyIntolerance" => serve!(fhir_allergy),
+        "CarePlan" => serve!(fhir_care_plan),
+        "CareTeam" => serve!(fhir_care_team),
+        "Condition" => serve!(fhir_condition, only),
+        "DiagnosticReport" => serve!(fhir_report),
+        "Encounter" => serve!(fhir_encounter),
+        "Goal" => serve!(fhir_goal),
+        "Immunization" => serve!(fhir_immunization),
+        "Location" => serve!(fhir_location),
+        "MedicationRequest" => serve!(fhir_medication_request),
+        "Observation" => serve!(fhir_observation, only),
+        // Anyone allowed the route may have any organization.
+        "Organization" => match id {
+            Some(id) => fhir_organization::one(conn, id).await,
+            None => fhir_organization::list(conn, SITE, query).await,
+        },
+        "Practitioner" => serve!(fhir_practitioner),
+        "Procedure" => serve!(fhir_procedure),
+        _ => return None,
+    })
+}
+
 /// The answer in a patient's context (`FH7.27`, `FH7.28`): no ACL check, and
 /// only the token's patient.
-async fn for_patient(
-    conn: &mut PgConnection,
-    caller: &Caller,
-    route: (&str, &str),
-    params: &[&str],
-    query: Option<&str>,
-    only: Option<&[String]>,
-) -> Response {
+async fn for_patient(conn: &mut PgConnection, caller: &Caller, wanted: Wanted<'_>) -> Response {
     let bound = match fhir_context::patient(conn, caller).await {
         Ok(Some(bound)) => bound,
         Ok(None) => return failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0),
         Err(_) => return server_error(),
     };
-    let answered = match route {
-        ("GET", "/fhir/Patient/:uuid") => {
-            if !params[0].eq_ignore_ascii_case(&bound.to_string()) {
+    let answered = match (wanted.route, wanted.params) {
+        (("GET", "/fhir/Patient/:uuid"), [id]) => {
+            if !id.eq_ignore_ascii_case(&bound.to_string()) {
                 return failure(StatusCode::FORBIDDEN, "patient id invalid", 0);
             }
-            fhir_patient::one(conn, params[0]).await
+            fhir_patient::one(conn, id).await
         }
-        ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, Some(bound)).await,
-        ("GET", "/fhir/CarePlan/:uuid") => {
-            fhir_care_plan::one(conn, params[0], Asking::Patient(bound)).await
+        (("GET", "/fhir/Patient"), _) => {
+            fhir_search::list(conn, SITE, wanted.query, Some(bound)).await
         }
-        ("GET", "/fhir/CarePlan") => {
-            let asking = Asking::Patient(bound);
-            fhir_care_plan::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Goal/:uuid") => {
-            fhir_goal::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/Goal") => {
-            let asking = Asking::Patient(bound);
-            fhir_goal::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/DiagnosticReport/:uuid") => {
-            fhir_report::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/DiagnosticReport") => {
-            let asking = Asking::Patient(bound);
-            fhir_report::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Procedure/:uuid") => {
-            fhir_procedure::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/Procedure") => {
-            let asking = Asking::Patient(bound);
-            fhir_procedure::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Location/:uuid") => {
-            fhir_location::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/Location") => {
-            let asking = Asking::Patient(bound);
-            fhir_location::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Organization/:uuid") => fhir_organization::one(conn, params[0]).await,
-        ("GET", "/fhir/Organization") => fhir_organization::list(conn, SITE, query).await,
-        ("GET", "/fhir/Practitioner/:uuid") => {
-            fhir_practitioner::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/Practitioner") => {
-            let asking = Asking::Patient(bound);
-            fhir_practitioner::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Observation/:uuid") => {
-            fhir_observation::one(conn, params[0], Asking::Patient(bound), only).await
-        }
-        ("GET", "/fhir/Observation") => {
-            let asking = Asking::Patient(bound);
-            fhir_observation::list(conn, SITE, query, asking, only).await
-        }
-        ("GET", "/fhir/MedicationRequest/:uuid") => {
-            fhir_medication_request::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/MedicationRequest") => {
-            let asking = Asking::Patient(bound);
-            fhir_medication_request::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Immunization/:uuid") => {
-            fhir_immunization::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/Immunization") => {
-            fhir_immunization::list(conn, SITE, query, Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/AllergyIntolerance/:uuid") => {
-            fhir_allergy::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/AllergyIntolerance") => {
-            fhir_allergy::list(conn, SITE, query, Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/Encounter/:uuid") => {
-            fhir_encounter::one(conn, params[0], Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/Encounter") => {
-            fhir_encounter::list(conn, SITE, query, Asking::Patient(bound)).await
-        }
-        ("GET", "/fhir/Condition/:uuid") => {
-            fhir_condition::one(conn, params[0], Asking::Patient(bound), only).await
-        }
-        ("GET", "/fhir/Condition") => {
-            fhir_condition::list(conn, SITE, query, Asking::Patient(bound), only).await
-        }
-        _ => return not_implemented(),
+        _ => match built(conn, wanted, Asking::Patient(bound)).await {
+            Some(answered) => answered,
+            None => return not_implemented(),
+        },
     };
     answered.unwrap_or_else(|_| server_error())
 }
@@ -601,106 +586,24 @@ async fn for_patient(
 async fn for_staff(
     conn: &mut PgConnection,
     caller: &Caller,
-    (index, acl, route): (usize, &str, (&str, &str)),
-    params: &[&str],
-    query: Option<&str>,
-    only: Option<&[String]>,
+    (index, acl): (usize, &str),
+    wanted: Wanted<'_>,
 ) -> Response {
     if let Err(refused) = api::allowed(conn, &caller.username, acl).await {
         return refused;
     }
-    let answered = match route {
-        ("GET", "/fhir/Patient/:uuid") => fhir_patient::one(conn, params[0]).await,
-        ("GET", "/fhir/Patient") => fhir_search::list(conn, SITE, query, None).await,
-        ("GET", "/fhir/CarePlan/:uuid") => {
-            fhir_care_plan::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/CarePlan") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_care_plan::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Goal/:uuid") => {
-            fhir_goal::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/Goal") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_goal::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/DiagnosticReport/:uuid") => {
-            fhir_report::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/DiagnosticReport") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_report::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Procedure/:uuid") => {
-            fhir_procedure::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/Procedure") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_procedure::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Location/:uuid") => {
-            fhir_location::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/Location") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_location::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Organization/:uuid") => fhir_organization::one(conn, params[0]).await,
-        ("GET", "/fhir/Organization") => fhir_organization::list(conn, SITE, query).await,
-        ("GET", "/fhir/Practitioner/:uuid") => {
-            fhir_practitioner::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/Practitioner") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_practitioner::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Observation/:uuid") => {
-            fhir_observation::one(conn, params[0], Asking::Staff(&caller.username), only).await
-        }
-        ("GET", "/fhir/Observation") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_observation::list(conn, SITE, query, asking, only).await
-        }
-        ("GET", "/fhir/MedicationRequest/:uuid") => {
-            fhir_medication_request::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/MedicationRequest") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_medication_request::list(conn, SITE, query, asking).await
-        }
-        ("GET", "/fhir/Immunization/:uuid") => {
-            fhir_immunization::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/Immunization") => {
-            fhir_immunization::list(conn, SITE, query, Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/AllergyIntolerance/:uuid") => {
-            fhir_allergy::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/AllergyIntolerance") => {
-            fhir_allergy::list(conn, SITE, query, Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/Encounter/:uuid") => {
-            fhir_encounter::one(conn, params[0], Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/Encounter") => {
-            fhir_encounter::list(conn, SITE, query, Asking::Staff(&caller.username)).await
-        }
-        ("GET", "/fhir/Condition/:uuid") => {
-            fhir_condition::one(conn, params[0], Asking::Staff(&caller.username), only).await
-        }
-        ("GET", "/fhir/Condition") => {
-            let asking = Asking::Staff(&caller.username);
-            fhir_condition::list(conn, SITE, query, asking, only).await
-        }
-        _ => {
-            return NOT_SUPPORTED
-                .iter()
-                .find(|(number, _)| *number == index + 1)
-                .map_or_else(not_implemented, |(_, reason)| not_supported(reason));
-        }
+    let answered = match (wanted.route, wanted.params) {
+        (("GET", "/fhir/Patient/:uuid"), [id]) => fhir_patient::one(conn, id).await,
+        (("GET", "/fhir/Patient"), _) => fhir_search::list(conn, SITE, wanted.query, None).await,
+        _ => match built(conn, wanted, Asking::Staff(&caller.username)).await {
+            Some(answered) => answered,
+            None => {
+                return NOT_SUPPORTED
+                    .iter()
+                    .find(|(number, _)| *number == index + 1)
+                    .map_or_else(not_implemented, |(_, reason)| not_supported(reason));
+            }
+        },
     };
     answered.unwrap_or_else(|_| server_error())
 }
