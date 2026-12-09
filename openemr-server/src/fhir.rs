@@ -21,10 +21,10 @@ use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
 use crate::{
-    fhir_allergy, fhir_binary, fhir_capability, fhir_care_plan, fhir_care_team, fhir_condition,
-    fhir_context, fhir_coverage, fhir_device, fhir_document, fhir_goal, fhir_immunization,
-    fhir_location, fhir_medication_request, fhir_observation, fhir_organization, fhir_patient,
-    fhir_practitioner, fhir_procedure, fhir_related_person, fhir_report, fhir_search,
+    fhir_allergy, fhir_appointment, fhir_binary, fhir_capability, fhir_care_plan, fhir_care_team,
+    fhir_condition, fhir_context, fhir_coverage, fhir_device, fhir_document, fhir_goal,
+    fhir_immunization, fhir_location, fhir_medication_request, fhir_observation, fhir_organization,
+    fhir_patient, fhir_practitioner, fhir_procedure, fhir_related_person, fhir_report, fhir_search,
     fhir_service_request, fhir_specimen,
 };
 use openemr_db::site_keys::SiteKeys;
@@ -544,6 +544,7 @@ async fn built(
     }
     Some(match resource {
         "AllergyIntolerance" => serve!(fhir_allergy),
+        "Appointment" => serve!(fhir_appointment),
         "CarePlan" => serve!(fhir_care_plan),
         "CareTeam" => serve!(fhir_care_team),
         "RelatedPerson" => serve!(fhir_related_person),

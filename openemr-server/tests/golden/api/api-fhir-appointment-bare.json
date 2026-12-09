@@ -1,0 +1,82 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-d000-000000009803",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Appointment",
+    "status": "proposed",
+    "appointmentType": {
+      "coding": [
+        {
+          "system": "https://emr.example/apis/default/fhir/ValueSet/appointment-type/00000000-0000-4000-d000-000000009803",
+          "code": "office_visit",
+          "display": "Office Visit"
+        }
+      ]
+    },
+    "start": "2025-03-12T00:00:00+00:00",
+    "participant": [
+      {
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",
+                "code": "PART",
+                "display": "Participant"
+              }
+            ]
+          }
+        ],
+        "actor": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009803",
+          "type": "Patient"
+        },
+        "status": "accepted"
+      },
+      {
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",
+                "code": "PPRF",
+                "display": "Primary Performer"
+              }
+            ]
+          }
+        ],
+        "actor": {
+          "reference": "<varies>",
+          "type": "Person"
+        },
+        "status": "accepted"
+      },
+      {
+        "type": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",
+                "code": "LOC",
+                "display": "Location"
+              }
+            ]
+          }
+        ],
+        "actor": {
+          "reference": "<varies>",
+          "type": "Location"
+        },
+        "status": "accepted"
+      }
+    ]
+  }
+}

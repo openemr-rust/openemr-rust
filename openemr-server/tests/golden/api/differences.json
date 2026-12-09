@@ -218,5 +218,17 @@
       "spec": "FH7.154",
       "reason": "The do not resuscitate order, which OpenEMR leaves out; the kind from the category, not the file name; and the revision time, not the request time."
     }
+  ],
+  "api-fhir-appointment-no-patient": [
+    {
+      "part": "status",
+      "spec": "FH7.164",
+      "reason": "A calendar entry with no patient: OpenEMR answers it as an appointment; this server does not."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.164",
+      "reason": "As for status."
+    }
   ]
 }

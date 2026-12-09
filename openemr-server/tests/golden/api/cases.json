@@ -10577,5 +10577,82 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-appointment-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment/00000000-0000-4000-d000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/participant/2/actor/reference"
+    ],
+    "newer": [
+      "/appointmentType/coding/0/system"
+    ],
+    "later": [
+      "/appointmentType/coding/0/system"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-arrived",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment/00000000-0000-4000-d000-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-appointment-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment/00000000-0000-4000-d000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/participant/1/actor/reference",
+      "/participant/2/actor/reference"
+    ],
+    "newer": [
+      "/appointmentType/coding/0/system"
+    ],
+    "later": [
+      "/appointmentType/coding/0/system",
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-no-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment/00000000-0000-4000-d000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-appointment-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-appointment-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-appointment-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment?patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-search-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment?patient=00000000-0000-4000-8000-000000009801&date=2025-03-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

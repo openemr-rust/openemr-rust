@@ -656,8 +656,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       will dual-license it, else (d) until a crate is evaluated.
       `Coverage` read and search (`FH7.158`–`FH7.161`), 2026-12-09: unit, live,
       and 9 golden cases.
+      `Appointment` read and search (`FH7.162`–`FH7.165`), 2026-12-09: unit,
+      live, and 8 golden cases. Not yet: the later days of a repeating
+      appointment, as OpenEMR.
       Next: the FHIR resources of the route table not yet answered:
-      `Appointment`, `Provenance`, `Medication`,
+      `Provenance`, `Medication`,
       `MedicationDispense`, `PractitionerRole`, `Person`, `Group`, `Task`,
       `Media`, `Questionnaire`, `QuestionnaireResponse`, `ValueSet` and
       `OperationDefinition`.

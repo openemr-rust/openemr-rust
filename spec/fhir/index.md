@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -879,6 +879,30 @@ From `FhirCoverageService`, `InsuranceService::search` and OpenEMR's answers.
   parameters, `_sort`, `_revinclude` and modifiers: `501`; creating and
   updating.
 
+## Appointment
+
+From `FhirAppointmentService`, `AppointmentService::search` and OpenEMR's
+answers.
+
+- **FH7.162** An appointment is a calendar entry of a patient who exists.
+  `GET /fhir/Appointment/:uuid` answers one as `FH7.30`; `GET
+  /fhir/Appointment` takes `_id`, `patient` and `date` (the day), by event
+  number, paged by `_count` and `_offset`. In a patient's context, only that
+  patient's (`FH7.32`).
+- **FH7.163** The resource: `id`; `meta` with when it changed; `status` from
+  OpenEMR's status code (`pending` for one not listed); the calendar category
+  as `appointmentType`; `start` (the day's start when no time is set) and
+  `end`; and as participants the patient, the provider (a `Practitioner` with
+  an NPI, else a `Person`) and the facility's location. The comment is not
+  sent, as OpenEMR's search does not read it.
+- **FH7.164** **Differs from OpenEMR:** a calendar entry with no patient, such as
+  a break or a holiday, is not an appointment; the category's code system is
+  one address, where OpenEMR's holds the id of a single appointment read; and
+  an entry never changed has no `lastUpdated`.
+- **FH7.165** **Not yet:** a repeating appointment is answered once, on its first
+  day, **as OpenEMR does**, so its later days are not seen; `_lastUpdated`,
+  `_sort`, `_revinclude` and modifiers: `501`.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1266,6 +1290,7 @@ review; and the Task writes' `If-Match`.
 | FH7.153–FH7.154 | golden cases `api-fhir-adi-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_observation::directive::tests` |
 | FH7.155–FH7.157 | `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
 | FH7.158–FH7.161 | golden cases `api-fhir-coverage-*`; `openemr-server` live `tests/oauth.rs` `fhir_coverage_is_ones_own`; `fhir_coverage::tests` |
+| FH7.162–FH7.165 | golden cases `api-fhir-appointment-*`; `openemr-server` live `tests/oauth.rs` `fhir_appointments_are_ones_own`; `fhir_appointment::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
