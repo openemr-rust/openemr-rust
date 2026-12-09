@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -856,6 +856,29 @@ OpenEMR's answers.
   changed since; and `meta.lastUpdated` is when the file was revised, not the
   time of the request.
 
+## Coverage
+
+From `FhirCoverageService`, `InsuranceService::search` and OpenEMR's answers.
+
+- **FH7.158** A coverage is an `insurance_data` row whose patient and insurer
+  exist. `GET /fhir/Coverage/:uuid` answers one as `FH7.30`; `GET
+  /fhir/Coverage` takes `_id` and `patient`, in OpenEMR's order (patient, rank,
+  those still open first), paged by `_count` and `_offset`. In a patient's
+  context, only that patient's (`FH7.32`). Staff need `admin/super` (`FH7.1`).
+- **FH7.159** The resource: `id`; `meta` with the US Core profile and the start;
+  the member number (the policy number, else data-absent) and any policy type
+  as identifiers; `status`; `type` (the insurer's source of payment, else a
+  kind from its type); `subscriberId`; `beneficiary`; `dependent` when the
+  subscriber is not the patient; `relationship`, else unknown; `period`; the
+  insurer as `payor`; the group and plan as `class`; the rank as `order`; and a
+  copayment of at least a cent in USD. Nothing else of the subscriber.
+- **FH7.160** **Differs from OpenEMR:** a policy whose end has passed is
+  `cancelled` whether or not it has a start (OpenEMR calls one without a start
+  `active`).
+- **FH7.161** **Not yet:** the `payor`, `type`, `status` and `_lastUpdated`
+  parameters, `_sort`, `_revinclude` and modifiers: `501`; creating and
+  updating.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1242,6 +1265,7 @@ review; and the Task writes' `If-Match`.
 | FH7.151–FH7.152 | golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
 | FH7.153–FH7.154 | golden cases `api-fhir-adi-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_observation::directive::tests` |
 | FH7.155–FH7.157 | `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
+| FH7.158–FH7.161 | golden cases `api-fhir-coverage-*`; `openemr-server` live `tests/oauth.rs` `fhir_coverage_is_ones_own`; `fhir_coverage::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

@@ -1,0 +1,39 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 4,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Coverage"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009791",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009794",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009792",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009793",
+        "resource": "<varies>"
+      }
+    ]
+  }
+}

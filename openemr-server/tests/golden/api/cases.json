@@ -10519,5 +10519,63 @@
       "/entry/0/resource/meta/lastUpdated",
       "/entry/0/resource/performer"
     ]
+  },
+  {
+    "name": "api-fhir-coverage-current",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-coverage-ended",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-coverage-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-coverage-later-end",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-coverage-no-insurer",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009805",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-coverage-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009806",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-coverage-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-coverage-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-coverage-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

@@ -645,7 +645,22 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`FH7.153`, `FH7.154`), 2026-12-09: unit, live, and 2 golden cases.
       Average blood pressures, made when asked for (`FH7.155`–`FH7.157`),
       2026-12-09: unit and live.
-      Next: a UCUM validator.
+      Decide (maintainer): a UCUM validator, so that a unit is called UCUM
+      whenever it is one (`FH7.68`), not only when it is on our short lists.
+      Options: (a) your `ucum` crate (0.2.0, CECILL-B, which `deny.toml`
+      does not allow; as its author you could add a licence, or allow it);
+      (b) another crate (`ucum-units` 0.1.0 MIT, `octofhir-ucum` 0.9.3
+      Apache-2.0, `pubunit` 0.1.0 Apache-2.0), none evaluated; (c) our own
+      parser with the unit table copied from the UCUM release, under the
+      license at ucum.org; (d) keep the short lists. Recommended: (a) if you
+      will dual-license it, else (d) until a crate is evaluated.
+      `Coverage` read and search (`FH7.158`–`FH7.161`), 2026-12-09: unit, live,
+      and 9 golden cases.
+      Next: the FHIR resources of the route table not yet answered:
+      `Appointment`, `Provenance`, `Medication`,
+      `MedicationDispense`, `PractitionerRole`, `Person`, `Group`, `Task`,
+      `Media`, `Questionnaire`, `QuestionnaireResponse`, `ValueSet` and
+      `OperationDefinition`.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
