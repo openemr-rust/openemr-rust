@@ -128,7 +128,7 @@ UPDATE procedure_order SET uuid = UNHEX(CONCAT('00000000000040028000', LPAD(proc
 UPDATE procedure_report SET uuid = UNHEX(CONCAT('00000000000040029000', LPAD(procedure_report_id, 12, '0'))) WHERE procedure_report_id > 9800;
 UPDATE procedure_specimen SET uuid = UNHEX(CONCAT('0000000000004002C000', LPAD(procedure_specimen_id, 12, '0'))), updated_at = updated_at WHERE procedure_specimen_id BETWEEN 9801 AND 9809;
 UPDATE form_clinical_notes SET uuid = UNHEX(CONCAT('0000000000004002E000', LPAD(id, 12, '0'))), `user` = IF(id IN (9801, 9804), 'gold_prac', 'nobody'), last_updated = last_updated WHERE id BETWEEN 9801 AND 9809;
-UPDATE documents SET uuid = UNHEX(CONCAT('0000000000004002F000', LPAD(id, 12, '0'))), revision = revision WHERE id BETWEEN 9798 AND 9809;
+UPDATE documents SET uuid = UNHEX(CONCAT('0000000000004002F000', LPAD(id, 12, '0'))), revision = revision WHERE id BETWEEN 9795 AND 9809;
 UPDATE form_observation SET uuid = UNHEX(CONCAT('00000000000040038000', LPAD(id, 12, '0'))), `user` = IF(id = 9804, '', 'gold_prac') WHERE id BETWEEN 9801 AND 9809;
 UPDATE patient_treatment_intervention_preferences SET uuid = UNHEX(CONCAT('00000000000040039000', LPAD(id, 12, '0'))), effective_datetime = effective_datetime WHERE id BETWEEN 9801 AND 9809;
 UPDATE patient_care_experience_preferences SET uuid = UNHEX(CONCAT('0000000000004003A000', LPAD(id, 12, '0'))), effective_datetime = effective_datetime WHERE id BETWEEN 9801 AND 9809;

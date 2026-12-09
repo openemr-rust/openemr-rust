@@ -211,5 +211,12 @@
       "spec": "FH7.147",
       "reason": "As for status."
     }
+  ],
+  "api-fhir-adi-observation-search": [
+    {
+      "part": "body",
+      "spec": "FH7.154",
+      "reason": "The do not resuscitate order, which OpenEMR leaves out; the kind from the category, not the file name; and the revision time, not the request time."
+    }
   ]
 }

@@ -426,13 +426,15 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   every vital signs form is answered, uuids made as needed, where OpenEMR
   leaves out a form that has none yet. A recorded detail with no
   interpretation adds none, where OpenEMR sends an empty code.
-- **FH7.64** **Not yet:** any category but `vital-signs`, `laboratory`,
-  `social-history` (`FH7.72`) and those of `FH7.142`, `FH7.145` and `FH7.151`, a code that is not a vital sign's or smoking's without
-  a category, and a search naming
-  neither, since the answer would silently lack the other observations:
-  `501`. The average blood pressures (`96607-7`) are not calculated.
-  `_lastUpdated`, `_sort`, `_revinclude` and modifiers: `501`. A read of any other
-  observation is `404`.
+- **FH7.64** A search names a patient, an id, a category that is built
+  (`vital-signs`, `laboratory`, `social-history`, `survey`, `exam`, `imaging`,
+  `procedure`, `therapy`, `treatment-intervention-preference`,
+  `care-experience-preference`, `observation-adi-documentation`) or a code of
+  one of these records. One naming a patient alone answers every kind built,
+  in OpenEMR's order of kinds. **Not yet:** another category, another code
+  without a category, and a search naming none of these: `501`. The average
+  blood pressures (`96607-7`) are not calculated. `_lastUpdated`, `_sort`,
+  `_revinclude` and modifiers: `501`.
 
 ## Observation: laboratory results
 
@@ -489,7 +491,7 @@ From `FhirObservationObservationFormService`, `ObservationService::search`,
   answered; US Core's categories are named in its code system, not HL7's; and the encounter
   is sent.
   **Not yet:** a search of `sdoh` or another US Core category but those of
-  `FH7.145` is `501`; the reason fields are not sent.
+  `FH7.145` and `FH7.153` is `501`; the reason fields are not sent.
 
 ## Observation: stated preferences
 
@@ -550,6 +552,29 @@ and OpenEMR's answers.
 - **FH7.152** **Differs from OpenEMR:** the encounter is sent and its
   sensitivity applied; `meta.lastUpdated` is the row's; and a search by both
   pregnancy codes answers both, where OpenEMR answers neither.
+
+## Observation: advance directives on file
+
+From `FhirObservationAdvanceDirectiveService`,
+`PatientAdvanceDirectiveService` and OpenEMR's answers.
+
+- **FH7.153** Each advance directive document (`FH7.140`) is also an observation
+  that one is on file, with the document's id. The resource: `meta` with the US
+  Core profile and when the file was revised; the document as supporting
+  information; `status` `final`; category `observation-adi-documentation`; the
+  code of its category (`78823-2` do not resuscitate, `75320-2` living will,
+  `75787-2` power of attorney, else `42348-3`); `subject`; the document's date
+  as `effectiveDateTime`; `issued`; the owner with an NPI as `performer`, else
+  data-absent; and the value "Yes". `FH7.30`, `FH7.32`, `FH7.33` and `FH7.43`
+  apply.
+- **FH7.154** **Differs from OpenEMR**, in what a reader would act on:
+  - the category the document is filed in says which kind it is, never its file
+    name, from which OpenEMR calls a file named "declined living will" a living
+    will;
+  - a **do not resuscitate order is answered**: OpenEMR gives it a code that its
+    own list does not hold, and answers nothing for it;
+  - `meta.lastUpdated` and `issued` are the file's revision, not the time of the
+    request.
 
 ## Observation: smoking
 
@@ -1193,6 +1218,7 @@ review; and the Task writes' `If-Match`.
 | FH7.145–FH7.147 | golden cases `api-fhir-preference-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::preference::tests` |
 | FH7.148–FH7.150 | golden cases `api-fhir-social-occupation*` (sexual orientation matched OpenEMR by hand 2026-12-09, not recorded: the patient column it needs is in the older patient list recordings); `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::social::tests` |
 | FH7.151–FH7.152 | golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
+| FH7.153–FH7.154 | golden cases `api-fhir-adi-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_observation::directive::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

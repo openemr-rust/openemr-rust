@@ -13,6 +13,7 @@ use crate::records::{Bind, objects};
 const FILES: &str = "SELECT d.id::text AS id, d.uuid::text AS uuid, p.uuid::text AS puuid, \
     d.name, d.mimetype, e.uuid::text AS euuid, e.sensitivity, \
     to_char(d.date, 'YYYY-MM-DD HH24:MI:SS') AS date, \
+    to_char(coalesce(d.docdate::timestamp, d.date), 'YYYY-MM-DD HH24:MI:SS') AS effective, \
     to_char(d.revision, 'YYYY-MM-DD HH24:MI:SS') AS last_update, \
     to_char(e.date, 'YYYY-MM-DD HH24:MI:SS') AS encounter_date, \
     CASE WHEN u.npi <> '' THEN u.uuid::text END AS author_uuid, a.code AS directive, \

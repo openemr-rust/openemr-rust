@@ -4402,6 +4402,26 @@ async fn fhir_filed_documents_are_limited() {
     let (status, body) = downloaded(&app, &staff, 2).await;
     assert_eq!((status, body.len()), (StatusCode::UNAUTHORIZED, 0));
 
+    // That they are on file is observed of this patient alone (FH7.153); the
+    // do not resuscitate order is among them (FH7.154).
+    let (watcher, observer) = api_token(&live, "openid%20user%2FObservation.rs").await;
+    let search = format!("/Observation?category=observation-adi-documentation&patient={VERA}");
+    let (status, body) = fhir_get(&app, &observer, &search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut codes: Vec<&str> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .map(|e| {
+            e["resource"]["code"]["coding"][0]["code"]
+                .as_str()
+                .expect("code")
+        })
+        .collect();
+    codes.sort_unstable();
+    assert_eq!(codes, ["75320-2", "78823-2"], "{body}");
+    forget_staff(&pool, &watcher).await;
+
     forget_staff(&pool, &id).await;
     forget_client(&pool, &client).await;
     for sql in [FILED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
@@ -5766,7 +5786,7 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     UPDATE form_clinical_notes SET last_updated = date + TIME '10:00:00' \
         WHERE id BETWEEN 9801 AND 9809; \
     UPDATE documents SET uuid = ('00000000-0000-4002-f000-' || lpad(id::text, 12, '0'))::uuid \
-        WHERE id BETWEEN 9798 AND 9809; \
+        WHERE id BETWEEN 9795 AND 9809; \
     UPDATE form_observation SET uuid = ('00000000-0000-4003-8000-' || lpad(id::text, 12, '0'))::uuid, \
         \"user\" = CASE id WHEN 9804 THEN '' ELSE 'gold_prac' END WHERE id BETWEEN 9801 AND 9809; \
     UPDATE patient_treatment_intervention_preferences \

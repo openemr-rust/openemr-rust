@@ -10489,5 +10489,35 @@
     "varies": [
       "/meta/lastUpdated"
     ]
+  },
+  {
+    "name": "api-fhir-adi-observation-search",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=observation-adi-documentation&patient=00000000-0000-4000-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-adi-observation-living-will",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=observation-adi-documentation&patient=00000000-0000-4000-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/entry/0/resource/category",
+      "/entry/0/resource/issued",
+      "/entry/0/resource/meta/lastUpdated",
+      "/entry/0/resource/performer"
+    ],
+    "later": [
+      "/entry/0/resource/category",
+      "/entry/0/resource/issued",
+      "/entry/0/resource/meta/lastUpdated",
+      "/entry/0/resource/performer"
+    ]
   }
 ]

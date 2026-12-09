@@ -5,6 +5,7 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
+use openemr_db::fhir_files;
 use openemr_db::fhir_preferences::{self, Kind};
 use openemr_db::fhir_vitals::{self, Source};
 use openemr_db::records::{self, Table};
@@ -21,6 +22,7 @@ use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
 };
 
+mod directive;
 mod form;
 mod lab;
 mod preference;
@@ -40,7 +42,7 @@ fn base_code(code: &str) -> &str {
 }
 
 /// The categories built.
-const BUILT: [&str; 10] = [
+const BUILT: [&str; 11] = [
     "vital-signs",
     "laboratory",
     "social-history",
@@ -51,6 +53,7 @@ const BUILT: [&str; 10] = [
     "treatment-intervention-preference",
     "care-experience-preference",
     "survey",
+    "observation-adi-documentation",
 ];
 
 /// A search: by id and patient, the categories and codes wanted, and the
@@ -108,8 +111,10 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                 || preference::known(c)
                 || [social::OCCUPATION, social::ORIENTATION].contains(&c.as_str())
                 || social::PREGNANCY.contains(&c.as_str())
+                || directive::known(c)
         });
-    if categories.is_empty() && !built_codes && by.ids.is_empty() {
+    // Every kind is built, so a patient's observations may all be asked for.
+    if categories.is_empty() && !built_codes && by.ids.is_empty() && by.patients.is_empty() {
         return Err(Refused::NotBuilt);
     }
     Ok(Search {
@@ -399,6 +404,31 @@ async fn screened(
     Ok(out)
 }
 
+/// The advance directives on file of `search` that `asking` may see
+/// (`FH7.153`).
+async fn directed(
+    conn: &mut PgConnection,
+    search: &Search,
+    asking: Asking<'_>,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    let mut out = Vec::new();
+    for record in fhir_files::search(conn, &search.by.ids, &search.by.patients).await? {
+        if !directive::code(&record).is_some_and(|code| coded(search, code))
+            || !wanted(search, &record, "effective")
+        {
+            continue;
+        }
+        if let Asking::Staff(username) = asking
+            && !may_see(conn, username, &record).await?
+        {
+            continue;
+        }
+        out.extend(directive::resource(&record, offset));
+    }
+    Ok(out)
+}
+
 /// The sexual orientations of `search` (`FH7.148`).
 async fn oriented(
     conn: &mut PgConnection,
@@ -448,6 +478,7 @@ async fn found(
         Table::CarePreferences,
         Table::Employers,
         Table::ScreeningHistories,
+        Table::Documents,
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
@@ -470,6 +501,9 @@ async fn found(
         out.extend(screened(conn, &search, asking, &offset).await?);
         out.extend(oriented(conn, &search, &offset).await?);
         out.extend(worked(conn, &search, &offset).await?);
+    }
+    if takes(&search, only, directive::CATEGORY) {
+        out.extend(directed(conn, &search, asking, &offset).await?);
     }
     out.extend(preferred(conn, &search, only, &offset).await?);
     Ok(search.by.page(out))
@@ -537,9 +571,8 @@ mod tests {
     fn a_search_must_name_what_is_built() {
         for query in [
             "",
-            "patient=9a0e0000-0000-4000-8000-0000000000ba",
             "category=sdoh",
-            "category=vital-signs,observation-adi-documentation",
+            "category=vital-signs,disability-status",
             "code=96607-7",
             "code=2345-7",
         ] {
@@ -549,6 +582,8 @@ mod tests {
             "category=laboratory&code=2345-7",
             "category=social-history",
             "category=survey",
+            "category=observation-adi-documentation",
+            "patient=9a0e0000-0000-4000-8000-0000000000ba",
             "code=8480-6",
         ] {
             assert!(search(&pairs(query)).is_ok(), "{query}");

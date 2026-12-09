@@ -453,3 +453,12 @@ INSERT INTO form_history_sdoh (id, pid, encounter, created_at, updated_at, creat
 VALUES
   (9801, 9801, 98011, '2025-11-01 09:00:00', '2025-11-02 09:00:00', 9601, 9601, 'pregnant', 'no_desire', 'yes'),
   (9802, 9801, NULL, '2025-11-03 09:00:00', '2025-11-03 09:00:00', NULL, NULL, 'synthetic words', NULL, NULL);
+DELETE FROM categories_to_documents WHERE document_id IN (9795, 9796, 9797);
+DELETE FROM documents WHERE id IN (9795, 9796, 9797);
+INSERT INTO documents (id, type, size, date, url, mimetype, owner, revision, foreign_id, docdate, hash, name, path_depth, deleted)
+VALUES
+  (9795, 'file_url', 20, '2025-08-13 09:00:00', 'file:///golden/documents/9801/gold-9801', 'text/plain', 1, '2025-08-13 09:00:00', 9804, '2025-08-13', 'synthetic-hash-9795', 'gold-signed-order.txt', 1, 0),
+  (9796, 'file_url', 20, '2025-08-14 09:00:00', 'file:///golden/documents/9801/gold-9801', 'text/plain', 1, '2025-08-14 09:00:00', 9804, '2025-08-14', 'synthetic-hash-9796', 'declined living will.txt', 1, 0),
+  (9797, 'file_url', 20, '2025-08-15 09:00:00', 'file:///golden/documents/9801/gold-9801', 'text/plain', 1, '2025-08-15 09:00:00', 9804, '2025-08-15', 'synthetic-hash-9797', 'gold-poa.txt', 1, 0);
+INSERT INTO categories_to_documents (category_id, document_id)
+VALUES (7, 9795), (6, 9796), (8, 9797);
