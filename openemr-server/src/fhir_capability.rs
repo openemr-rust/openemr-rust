@@ -187,6 +187,14 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("Provenance", &[("_id", "token")]),
         served("Medication", &[("_id", "token")]),
         served("MedicationDispense", &BY_PATIENT),
+        served(
+            "PractitionerRole",
+            &[
+                ("_id", "token"),
+                ("practitioner", "reference"),
+                ("specialty", "token"),
+            ],
+        ),
     ];
     json!({
         "resourceType": "CapabilityStatement",
@@ -257,7 +265,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 25);
+        assert_eq!(resources.len(), 26);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

@@ -10889,5 +10889,69 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-role-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole/00000000-0000-4000-f200-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/organization/reference",
+      "/location/0/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-role-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole/00000000-0000-4000-f200-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/practitioner/reference",
+      "/organization/reference",
+      "/location/0/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-role-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-role-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-role-search-practitioner",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole?practitioner=00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-role-search-specialty",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole?specialty=102L00000X",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-role-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole?_id=00000000-0000-4000-f200-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

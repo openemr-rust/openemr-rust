@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -977,6 +977,29 @@ and OpenEMR's answers.
     for `MedicationRequest`; and no empty `route` is sent.
   **Not yet:** other parameters.
 
+## PractitionerRole
+
+From `FhirPractitionerRoleService`, `PractitionerRoleService::search` and
+OpenEMR's answers.
+
+- **FH7.175** A role is a `facility_user_ids` row of `provider_id`: a user at a
+  facility, with the role and specialty codes beside it. `GET
+  /fhir/PractitionerRole/:uuid` answers one as `FH7.30`; `GET
+  /fhir/PractitionerRole` takes `_id`, `practitioner` and `specialty`, paged by
+  `_count` and `_offset`. As a directory entry it is the same for every caller
+  the route allows.
+- **FH7.176** The resource: `id`; `meta`; `active` `false` for a user no longer
+  active; the practitioner and organization with their names; the role and
+  specialty as provider taxonomy codes; the facility's `Location`; and the
+  user's work telephone, fax, e-mail and web address.
+- **FH7.177** **Differs from OpenEMR:**
+  - `location` is the facility's, where the role is performed;
+  - the e-mail is sent whether or not the user has a fax number;
+  - a user who is no longer active is said to be;
+  - `meta.lastUpdated` is when the role or its codes changed, never the time of
+    asking.
+  **Not yet:** `_lastUpdated`, `_sort`, `_revinclude`, and creating and updating.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1368,6 +1391,7 @@ review; and the Task writes' `If-Match`.
 | FH7.166–FH7.168 | golden cases `api-fhir-provenance-*`; `openemr-server` live `tests/oauth.rs` `fhir_provenance_shows_no_more_than_its_target`; `fhir_provenance::tests` |
 | FH7.169–FH7.171 | golden cases `api-fhir-medication-drug-*`; `openemr-server` live `tests/oauth.rs` `fhir_medications_hold_nothing_of_patients`; `fhir_medication::tests` |
 | FH7.172–FH7.174 | golden cases `api-fhir-dispense-*`; `openemr-server` live `tests/oauth.rs` `fhir_dispenses_stay_with_their_patient`; `fhir_dispense::tests` |
+| FH7.175–FH7.177 | golden cases `api-fhir-role-*`; `fhir_role::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

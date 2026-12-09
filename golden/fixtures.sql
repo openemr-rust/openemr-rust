@@ -12,6 +12,13 @@ DELETE FROM facility WHERE id > 3;
 INSERT INTO facility (id, name, phone, fax, street, city, state, postal_code, country_code, federal_ein, email, facility_npi, color)
 VALUES (9701, 'Golden Fixture Clinic', '555-0100', '555-0101', '1 Main St', 'Lakeside', 'CA', '90210', 'US', '12-3456789', 'clinic@example.org', '1234567893', '#FFCC00');
 DELETE FROM users WHERE lname = 'Postgold';
+DELETE FROM facility_user_ids WHERE id BETWEEN 9801 AND 9809;
+INSERT INTO facility_user_ids (id, uid, facility_id, field_id, field_value, date_created, last_updated)
+VALUES
+  (9801, 9601, 9701, 'provider_id', '9601', '2025-01-02 10:00:00', '2025-01-02 10:00:00'),
+  (9802, 9601, 9701, 'role_code', '102L00000X', '2025-01-02 10:00:00', '2025-01-03 11:00:00'),
+  (9803, 9601, 9701, 'specialty_code', '102L00000X', '2025-01-02 10:00:00', '2025-01-02 10:00:00'),
+  (9804, 9604, 9701, 'provider_id', '9604', '2025-01-04 10:00:00', '2025-01-04 10:00:00');
 DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809;
 DELETE FROM contact_telecom WHERE contact_id BETWEEN 9801 AND 9809;

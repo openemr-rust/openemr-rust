@@ -59,6 +59,7 @@ mod fhir_procedure;
 mod fhir_provenance;
 mod fhir_related_person;
 mod fhir_report;
+mod fhir_role;
 pub mod fhir_search;
 mod fhir_service_request;
 mod fhir_specimen;
