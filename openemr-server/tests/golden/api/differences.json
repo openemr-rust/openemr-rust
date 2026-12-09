@@ -230,5 +230,17 @@
       "spec": "FH7.164",
       "reason": "As for status."
     }
+  ],
+  "api-fhir-provenance-observation": [
+    {
+      "part": "status",
+      "spec": "FH7.168",
+      "reason": "The provenance of an observation OpenEMR cannot read by id (FH7.144): it answers 404; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.168",
+      "reason": "As for status."
+    }
   ]
 }

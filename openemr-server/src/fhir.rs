@@ -24,8 +24,8 @@ use crate::{
     fhir_allergy, fhir_appointment, fhir_binary, fhir_capability, fhir_care_plan, fhir_care_team,
     fhir_condition, fhir_context, fhir_coverage, fhir_device, fhir_document, fhir_goal,
     fhir_immunization, fhir_location, fhir_medication_request, fhir_observation, fhir_organization,
-    fhir_patient, fhir_practitioner, fhir_procedure, fhir_related_person, fhir_report, fhir_search,
-    fhir_service_request, fhir_specimen,
+    fhir_patient, fhir_practitioner, fhir_procedure, fhir_provenance, fhir_related_person,
+    fhir_report, fhir_search, fhir_service_request, fhir_specimen,
 };
 use openemr_db::site_keys::SiteKeys;
 
@@ -486,6 +486,7 @@ async fn answer(
         query,
         only: only.as_deref(),
         keys,
+        grant: (&caller.scopes, context),
     };
     let answered = if context == "patient" {
         for_patient(&mut conn, caller, wanted).await
@@ -498,13 +499,15 @@ async fn answer(
 /// What a request asks for: its method and the route's path, the path's
 /// parameters, the query, and the categories its scopes are limited to.
 #[derive(Clone, Copy)]
-struct Wanted<'a> {
-    route: (&'a str, &'a str),
-    params: &'a [&'a str],
-    query: Option<&'a str>,
+pub(crate) struct Wanted<'a> {
+    pub(crate) route: (&'a str, &'a str),
+    pub(crate) params: &'a [&'a str],
+    pub(crate) query: Option<&'a str>,
     only: Option<&'a [String]>,
     /// What decrypts a filed document.
     keys: &'a SiteKeys,
+    /// The caller's scopes and their context.
+    grant: (&'a [String], &'a str),
 }
 
 /// The read or search of a resource that is built, `Patient` apart, as
@@ -572,6 +575,59 @@ async fn built(
     })
 }
 
+/// The resource `kind`/`id` as the caller would read it: with their scope for
+/// it, and the same limits (`FH7.167`). `None` when they would be answered
+/// nothing.
+///
+/// # Errors
+///
+/// The refusal when the caller holds no scope to read it.
+pub(crate) async fn read_as_caller(
+    conn: &mut PgConnection,
+    wanted: Wanted<'_>,
+    asking: Asking<'_>,
+    (kind, id): (&str, &str),
+) -> Result<Option<serde_json::Value>, Response> {
+    let (scopes, context) = wanted.grant;
+    let pattern = format!("/fhir/{kind}/:uuid");
+    let (resource, scope) = needed(&pattern, context, "GET");
+    let held = scope.filter(|s| Groups::new(scopes.iter().map(String::as_str)).contains(s));
+    let only = held.as_ref().and_then(|s| limited_to(scopes, s));
+    if held.is_none()
+        || (only.is_some() && !["Condition", "Observation"].contains(&resource.as_str()))
+    {
+        return Err(failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0));
+    }
+    let answered = match (kind, asking) {
+        ("Patient", Asking::Patient(bound)) if !id.eq_ignore_ascii_case(&bound.to_string()) => {
+            return Ok(None);
+        }
+        ("Patient", _) => fhir_patient::one(conn, id).await,
+        _ => {
+            let params = [id];
+            let target = Wanted {
+                route: ("GET", &pattern),
+                params: &params,
+                query: None,
+                only: only.as_deref(),
+                ..wanted
+            };
+            match built(conn, target, asking).await {
+                Some(answered) => answered,
+                None => return Ok(None),
+            }
+        }
+    };
+    let response = answered.map_err(|_| server_error())?;
+    if response.status() != StatusCode::OK {
+        return Ok(None);
+    }
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .map_err(|_| server_error())?;
+    Ok(serde_json::from_slice(&body).ok())
+}
+
 /// The answer in a patient's context (`FH7.27`, `FH7.28`): no ACL check, and
 /// only the token's patient.
 async fn for_patient(conn: &mut PgConnection, caller: &Caller, wanted: Wanted<'_>) -> Response {
@@ -589,6 +645,9 @@ async fn for_patient(conn: &mut PgConnection, caller: &Caller, wanted: Wanted<'_
         }
         (("GET", "/fhir/Patient"), _) => {
             fhir_search::list(conn, SITE, wanted.query, Some(bound)).await
+        }
+        (("GET", "/fhir/Provenance" | "/fhir/Provenance/:uuid"), _) => {
+            fhir_provenance::answer(conn, wanted, Asking::Patient(bound)).await
         }
         _ => match built(conn, wanted, Asking::Patient(bound)).await {
             Some(answered) => answered,
@@ -611,6 +670,9 @@ async fn for_staff(
     let answered = match (wanted.route, wanted.params) {
         (("GET", "/fhir/Patient/:uuid"), [id]) => fhir_patient::one(conn, id).await,
         (("GET", "/fhir/Patient"), _) => fhir_search::list(conn, SITE, wanted.query, None).await,
+        (("GET", "/fhir/Provenance" | "/fhir/Provenance/:uuid"), _) => {
+            fhir_provenance::answer(conn, wanted, Asking::Staff(&caller.username)).await
+        }
         _ => match built(conn, wanted, Asking::Staff(&caller.username)).await {
             Some(answered) => answered,
             None => {

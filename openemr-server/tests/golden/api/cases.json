@@ -10654,5 +10654,80 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-provenance-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/Patient-PSK-00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/recorded",
+      "/agent/*/onBehalfOf/reference",
+      "/agent/1/who/reference",
+      "/agent/0/who/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-provenance-allergy",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/AllergyIntolerance-PSK-00000000-0000-4000-c000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/recorded",
+      "/agent/*/onBehalfOf/reference",
+      "/agent/1/who/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-provenance-encounter",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/Encounter-PSK-00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/recorded",
+      "/agent/*/onBehalfOf/reference",
+      "/agent/1/who/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-provenance-coverage",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/Coverage-PSK-00000000-0000-4005-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/recorded",
+      "/agent/*/onBehalfOf/reference",
+      "/agent/1/who/reference",
+      "/agent/0/who/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-provenance-immunization",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/Immunization-PSK-00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/recorded",
+      "/agent/*/onBehalfOf/reference",
+      "/agent/1/who/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-provenance-observation",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/Observation-PSK-00000000-0000-4003-8000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-provenance-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/Condition-PSK-90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-provenance-bad",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/nonsense",
+    "auth": "staff"
   }
 ]

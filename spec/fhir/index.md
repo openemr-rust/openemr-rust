@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -903,6 +903,29 @@ answers.
   day, **as OpenEMR does**, so its later days are not seen; `_lastUpdated`,
   `_sort`, `_revinclude` and modifiers: `501`.
 
+## Provenance
+
+From `FhirProvenanceService`, each service's `createProvenanceResource` and
+OpenEMR's answers.
+
+- **FH7.166** A provenance is derived from another resource; its id is
+  `<Type>-PSK-<id>` (or `<Type>:<id>`), for the resources read here that have an
+  author or a record of change. `GET /fhir/Provenance/:id` answers one; `GET
+  /fhir/Provenance?_id=` answers those named. The resource: `id`; `target`;
+  `recorded`, the target's `meta.lastUpdated`, else data-absent; and two agents
+  on behalf of the primary business entity: the `author`, whom the target names
+  (else that entity), and that entity as `transmitter`. Without a primary
+  business entity there is none (`404`). An id naming no known resource is
+  `400`.
+- **FH7.167** The target is read **as the caller would read it**: it needs their
+  scope for the target as well as for `Provenance` (`401` without), and the
+  patient context, access and category limits of the target apply (`404` when
+  the target would not be answered).
+- **FH7.168** **Differs from OpenEMR**, which asks only for the `Provenance`
+  scope (`FH7.167`); and answers `404` for the provenance of an observation it
+  cannot read by id (`FH7.144`). **Not yet:** a search by anything but `_id`,
+  and `_revinclude=Provenance:target` on other searches: `501`.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1291,6 +1314,7 @@ review; and the Task writes' `If-Match`.
 | FH7.155–FH7.157 | `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
 | FH7.158–FH7.161 | golden cases `api-fhir-coverage-*`; `openemr-server` live `tests/oauth.rs` `fhir_coverage_is_ones_own`; `fhir_coverage::tests` |
 | FH7.162–FH7.165 | golden cases `api-fhir-appointment-*`; `openemr-server` live `tests/oauth.rs` `fhir_appointments_are_ones_own`; `fhir_appointment::tests` |
+| FH7.166–FH7.168 | golden cases `api-fhir-provenance-*`; `openemr-server` live `tests/oauth.rs` `fhir_provenance_shows_no_more_than_its_target`; `fhir_provenance::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
