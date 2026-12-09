@@ -4425,6 +4425,7 @@ INSERT INTO forms (id, form_id, pid, deleted, formdir) VALUES
   (9473, 9473, 9471, 0, 'observation');";
 
 const ENTERED_GONE: &str = "
+DELETE FROM form_history_sdoh WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM employer_data WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM form_observation WHERE id BETWEEN 9470 AND 9479;
@@ -4472,7 +4473,7 @@ async fn fhir_observation_entries_are_limited() {
     }
     let (_, body) = fhir_get(&app, vera, "/Observation?category=exam").await;
     assert_eq!(bundled(&body), Vec::<&str>::new(), "out of scope: {body}");
-    let (status, _) = fhir_get(&app, vera, "/Observation?category=survey").await;
+    let (status, _) = fhir_get(&app, vera, "/Observation?category=sdoh").await;
     assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
     // Nor a preference, which the scope's category does not take in (FH7.145).
     let wishes = "
@@ -4516,6 +4517,21 @@ async fn fhir_observation_entries_are_limited() {
     let (_, body) = fhir_get(&app, &staff, &search).await;
     assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-0000000003c1"]);
     let search = format!("/Observation?code=76690-7&patient={VERA}");
+    let (_, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(bundled(&body).len(), 1, "{body}");
+    // Pregnancy, too: only this patient's (FH7.151).
+    let screened = "
+        DELETE FROM form_history_sdoh WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO form_history_sdoh (id, uuid, pid, pregnancy_status) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000003d1', 9470, 'pregnant'),
+          (9471, '9a0e0000-0000-4000-8000-0000000003d2', 9471, 'pregnant');";
+    sqlx::raw_sql(screened)
+        .execute(&pool)
+        .await
+        .expect("screened");
+    let (_, body) = fhir_get(&app, vera, "/Observation?code=82810-3").await;
+    assert_eq!(bundled(&body), Vec::<&str>::new(), "out of scope: {body}");
+    let search = format!("/Observation?code=82810-3&patient={VERA}");
     let (_, body) = fhir_get(&app, &staff, &search).await;
     assert_eq!(bundled(&body).len(), 1, "{body}");
     forget_staff(&pool, &id).await;
@@ -5757,6 +5773,16 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
         SET uuid = ('00000000-0000-4003-9000-' || lpad(id::text, 12, '0'))::uuid WHERE id BETWEEN 9801 AND 9809; \
     UPDATE patient_care_experience_preferences \
         SET uuid = ('00000000-0000-4003-a000-' || lpad(id::text, 12, '0'))::uuid WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE form_history_sdoh SET uuid = ('00000000-0000-4003-d000-' || lpad(id::text, 12, '0'))::uuid \
+        WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE form_history_sdoh SET updated_at = CASE id WHEN 9801 THEN TIMESTAMP '2025-11-02 09:00:00' \
+        ELSE TIMESTAMP '2025-11-03 09:00:00' END WHERE id BETWEEN 9801 AND 9809; \
+    DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM uuid_mapping WHERE \"table\" = 'form_history_sdoh'); \
+    DELETE FROM uuid_mapping WHERE \"table\" = 'form_history_sdoh'; \
+    INSERT INTO uuid_mapping (uuid, resource, resource_path, \"table\", target_uuid, created) VALUES \
+      ('00000000-0000-4003-e000-000000009801', 'Observation', 'category=social-history&code=82810-3', 'form_history_sdoh', '00000000-0000-4003-d000-000000009801', CURRENT_TIMESTAMP(0)), \
+      ('00000000-0000-4003-e000-000000009802', 'Observation', 'category=social-history&code=86645-9', 'form_history_sdoh', '00000000-0000-4003-d000-000000009801', CURRENT_TIMESTAMP(0)), \
+      ('00000000-0000-4003-e000-000000009803', 'Observation', 'category=social-history&code=82810-3', 'form_history_sdoh', '00000000-0000-4003-d000-000000009802', CURRENT_TIMESTAMP(0)); \
     UPDATE procedure_providers SET uuid = ('00000000-0000-4002-b000-' || lpad(ppid::text, 12, '0'))::uuid \
         WHERE ppid > 9800; \
     UPDATE procedure_result SET \"range\" = '70-99' WHERE procedure_result_id = 9801; \
@@ -5863,6 +5889,8 @@ const GOLDEN_FIXTURES_GONE: &str = "DELETE FROM uuid_registry WHERE table_name =
          DELETE FROM procedure_specimen WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
          DELETE FROM form_clinical_notes WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM form_observation WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM uuid_mapping WHERE \"table\" = 'form_history_sdoh'; \
+         DELETE FROM form_history_sdoh WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM patient_care_experience_preferences WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM procedure_order WHERE procedure_order_id > 9800; \

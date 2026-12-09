@@ -427,7 +427,7 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   leaves out a form that has none yet. A recorded detail with no
   interpretation adds none, where OpenEMR sends an empty code.
 - **FH7.64** **Not yet:** any category but `vital-signs`, `laboratory`,
-  smoking (`FH7.72`) and those of `FH7.142`, `FH7.145` and `FH7.148`, a code that is not a vital sign's or smoking's without
+  `social-history` (`FH7.72`) and those of `FH7.142`, `FH7.145` and `FH7.151`, a code that is not a vital sign's or smoking's without
   a category, and a search naming
   neither, since the answer would silently lack the other observations:
   `501`. The average blood pressures (`96607-7`) are not calculated.
@@ -488,8 +488,8 @@ From `FhirObservationObservationFormService`, `ObservationService::search`,
   OpenEMR lists it and answers `404`; an entry of a deleted form is not
   answered; US Core's categories are named in its code system, not HL7's; and the encounter
   is sent.
-  **Not yet:** a search of `survey`, `sdoh` or the other US Core categories,
-  which other records also fill, is `501`; the reason fields are not sent.
+  **Not yet:** a search of `sdoh` or another US Core category but those of
+  `FH7.145` is `501`; the reason fields are not sent.
 
 ## Observation: stated preferences
 
@@ -535,6 +535,22 @@ From `FhirObservationEmployerService`, `FhirObservationPatientService`,
   and a sexual orientation's id is made when first asked for, where OpenEMR
   answers nothing until something else has made it.
 
+## Observation: pregnancy and screening history
+
+From `FhirObservationHistorySdohService`, `HistorySdohService`, `UuidMapping`
+and OpenEMR's answers.
+
+- **FH7.151** A `form_history_sdoh` row that records a pregnancy status
+  (`82810-3`) or intent (`86645-9`) is an observation of each, its id kept in
+  `uuid_mapping`. The resource is `FH7.149`'s, with the US Core pregnancy
+  profile, the last user to change it as `performer`, and the encounter. A
+  sensitive encounter applies (`FH7.33`). `survey` is the observation form
+  entries of that category: the screening history's social factors make no
+  observation, as in OpenEMR, which maps no id for them.
+- **FH7.152** **Differs from OpenEMR:** the encounter is sent and its
+  sensitivity applied; `meta.lastUpdated` is the row's; and a search by both
+  pregnancy codes answers both, where OpenEMR answers neither.
+
 ## Observation: smoking
 
 From `FhirObservationSocialHistoryService`, `SocialHistoryService::search`,
@@ -555,8 +571,8 @@ From `FhirObservationSocialHistoryService`, `SocialHistoryService::search`,
   installed. With no status chosen, the note is sent as text, or nothing;
   OpenEMR sends the column as stored, bars and all, for the status and for
   the pack-years. A fraction of a pack is kept.
-- **FH7.72** **Not yet:** the rest of `social-history` (occupation and other
-  entries): a search for the category without these codes is `501`.
+- **FH7.72** A search of `social-history` answers smoking, the observation form
+  entries of that category (`FH7.142`), and `FH7.148` and `FH7.151`.
 
 ## Practitioner
 
@@ -1176,6 +1192,7 @@ review; and the Task writes' `If-Match`.
 | FH7.142–FH7.144 | golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
 | FH7.145–FH7.147 | golden cases `api-fhir-preference-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::preference::tests` |
 | FH7.148–FH7.150 | golden cases `api-fhir-social-occupation*` (sexual orientation matched OpenEMR by hand 2026-12-09, not recorded: the patient column it needs is in the older patient list recordings); `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::social::tests` |
+| FH7.151–FH7.152 | golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

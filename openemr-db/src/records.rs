@@ -74,6 +74,8 @@ pub enum Table {
     CarePreferences,
     /// `employer_data`.
     Employers,
+    /// `form_history_sdoh`.
+    ScreeningHistories,
 }
 
 impl Table {
@@ -112,6 +114,7 @@ impl Table {
             Self::TreatmentPreferences => "patient_treatment_intervention_preferences",
             Self::CarePreferences => "patient_care_experience_preferences",
             Self::Employers => "employer_data",
+            Self::ScreeningHistories => "form_history_sdoh",
         }
     }
 }

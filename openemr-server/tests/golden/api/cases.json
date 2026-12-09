@@ -10435,5 +10435,59 @@
       "/entry/*/resource/meta/lastUpdated",
       "/entry/*/resource/performer/0/reference"
     ]
+  },
+  {
+    "name": "api-fhir-screening-pregnancy",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=82810-3&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "newer": [
+      "/entry/0/resource/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-screening-read",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4003-e000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-screening-social-history",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=social-history&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-screening-survey",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=survey&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-screening-read-words",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4003-e000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
   }
 ]

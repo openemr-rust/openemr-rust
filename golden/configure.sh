@@ -132,6 +132,11 @@ UPDATE documents SET uuid = UNHEX(CONCAT('0000000000004002F000', LPAD(id, 12, '0
 UPDATE form_observation SET uuid = UNHEX(CONCAT('00000000000040038000', LPAD(id, 12, '0'))), `user` = IF(id = 9804, '', 'gold_prac') WHERE id BETWEEN 9801 AND 9809;
 UPDATE patient_treatment_intervention_preferences SET uuid = UNHEX(CONCAT('00000000000040039000', LPAD(id, 12, '0'))), effective_datetime = effective_datetime WHERE id BETWEEN 9801 AND 9809;
 UPDATE patient_care_experience_preferences SET uuid = UNHEX(CONCAT('0000000000004003A000', LPAD(id, 12, '0'))), effective_datetime = effective_datetime WHERE id BETWEEN 9801 AND 9809;
+UPDATE form_history_sdoh SET uuid = UNHEX(CONCAT('0000000000004003D000', LPAD(id, 12, '0'))), updated_at = updated_at WHERE id BETWEEN 9801 AND 9809;
+DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM uuid_mapping WHERE `table` = 'form_history_sdoh');
+DELETE FROM uuid_mapping WHERE `table` = 'form_history_sdoh';
+INSERT INTO uuid_mapping (uuid, resource, resource_path, `table`, target_uuid, created) VALUES (UNHEX('0000000000004003E000000000009801'), 'Observation', 'category=social-history&code=82810-3', 'form_history_sdoh', UNHEX('0000000000004003D000000000009801'), NOW()), (UNHEX('0000000000004003E000000000009802'), 'Observation', 'category=social-history&code=86645-9', 'form_history_sdoh', UNHEX('0000000000004003D000000000009801'), NOW()), (UNHEX('0000000000004003E000000000009803'), 'Observation', 'category=social-history&code=82810-3', 'form_history_sdoh', UNHEX('0000000000004003D000000000009802'), NOW());
+INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created) SELECT uuid, 'form_history_sdoh', 'uuid', '', '', 0, 1, NOW() FROM uuid_mapping WHERE `table` = 'form_history_sdoh';
 UPDATE procedure_result SET uuid = UNHEX(CONCAT('0000000000004002A000', LPAD(procedure_result_id, 12, '0'))) WHERE procedure_result_id > 9800;
 UPDATE procedure_providers SET uuid = UNHEX(CONCAT('0000000000004002B000', LPAD(ppid, 12, '0'))) WHERE ppid > 9800;
 UPDATE procedure_result SET `range` = '70-99' WHERE procedure_result_id = 9801;

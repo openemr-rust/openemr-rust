@@ -39,8 +39,8 @@ fn base_code(code: &str) -> &str {
     }
 }
 
-/// The categories built, social history only for smoking.
-const BUILT: [&str; 9] = [
+/// The categories built.
+const BUILT: [&str; 10] = [
     "vital-signs",
     "laboratory",
     "social-history",
@@ -50,6 +50,7 @@ const BUILT: [&str; 9] = [
     "therapy",
     "treatment-intervention-preference",
     "care-experience-preference",
+    "survey",
 ];
 
 /// A search: by id and patient, the categories and codes wanted, and the
@@ -106,12 +107,9 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                 || smoking::CODES.contains(&c.as_str())
                 || preference::known(c)
                 || [social::OCCUPATION, social::ORIENTATION].contains(&c.as_str())
+                || social::PREGNANCY.contains(&c.as_str())
         });
-    let social = categories
-        .iter()
-        .flatten()
-        .any(|c: &String| c == "social-history");
-    if (social && !built_codes) || (categories.is_empty() && !built_codes && by.ids.is_empty()) {
+    if categories.is_empty() && !built_codes && by.ids.is_empty() {
         return Err(Refused::NotBuilt);
     }
     Ok(Search {
@@ -370,6 +368,37 @@ async fn worked(
     Ok(out)
 }
 
+/// The pregnancy observations of `search` that `asking` may see (`FH7.151`).
+async fn screened(
+    conn: &mut PgConnection,
+    search: &Search,
+    asking: Asking<'_>,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    let mut out = Vec::new();
+    for record in fhir_social::pregnancies(conn, &search.by.patients).await? {
+        let Some(history) = given(&record, "uuid").and_then(full_uuid) else {
+            continue;
+        };
+        if !wanted(search, &record, "date") {
+            continue;
+        }
+        if let Asking::Staff(username) = asking
+            && !may_see(conn, username, &record).await?
+        {
+            continue;
+        }
+        let codes = social::PREGNANCY;
+        let ids = fhir_vitals::observation_ids(conn, Source::Screening, history, &codes).await?;
+        for (code, id) in codes.iter().zip(&ids) {
+            if coded(search, code) && search.by.ids.iter().all(|set| set.contains(id)) {
+                out.extend(social::pregnancy(&record, (code, &id.to_string()), offset));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// The sexual orientations of `search` (`FH7.148`).
 async fn oriented(
     conn: &mut PgConnection,
@@ -418,6 +447,7 @@ async fn found(
         Table::TreatmentPreferences,
         Table::CarePreferences,
         Table::Employers,
+        Table::ScreeningHistories,
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
@@ -436,11 +466,12 @@ async fn found(
         out.extend(laboratory(conn, &search, asking, &offset).await?);
     }
     out.extend(entered(conn, &search, (asking, only), &offset).await?);
-    out.extend(preferred(conn, &search, only, &offset).await?);
     if takes(&search, only, "social-history") {
-        out.extend(worked(conn, &search, &offset).await?);
+        out.extend(screened(conn, &search, asking, &offset).await?);
         out.extend(oriented(conn, &search, &offset).await?);
+        out.extend(worked(conn, &search, &offset).await?);
     }
+    out.extend(preferred(conn, &search, only, &offset).await?);
     Ok(search.by.page(out))
 }
 
@@ -507,15 +538,19 @@ mod tests {
         for query in [
             "",
             "patient=9a0e0000-0000-4000-8000-0000000000ba",
-            "category=social-history",
-            "category=social-history&code=82810-3",
-            "category=vital-signs,survey",
+            "category=sdoh",
+            "category=vital-signs,observation-adi-documentation",
             "code=96607-7",
             "code=2345-7",
         ] {
             assert_eq!(search(&pairs(query)), Err(Refused::NotBuilt), "{query}");
         }
-        for query in ["category=laboratory&code=2345-7", "code=8480-6"] {
+        for query in [
+            "category=laboratory&code=2345-7",
+            "category=social-history",
+            "category=survey",
+            "code=8480-6",
+        ] {
             assert!(search(&pairs(query)).is_ok(), "{query}");
         }
     }

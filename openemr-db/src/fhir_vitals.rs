@@ -17,6 +17,8 @@ pub enum Source {
     History,
     /// A `patient_data` row.
     Patient,
+    /// `form_history_sdoh`.
+    Screening,
 }
 
 impl Source {
@@ -25,13 +27,14 @@ impl Source {
             Self::Vitals => "form_vitals",
             Self::History => "history_data",
             Self::Patient => "patient_data",
+            Self::Screening => "form_history_sdoh",
         }
     }
 
     const fn path(self) -> &'static str {
         match self {
             Self::Vitals => "category=vital-signs&code=",
-            Self::History | Self::Patient => "category=social-history&code=",
+            Self::History | Self::Patient | Self::Screening => "category=social-history&code=",
         }
     }
 }

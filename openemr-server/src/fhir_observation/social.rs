@@ -5,6 +5,9 @@ use serde_json::{Map, Value, json};
 
 use crate::fhir_encounter::{coding, given, instant};
 
+/// The codes of the pregnancy observations, intent first as OpenEMR lists them.
+pub(super) const PREGNANCY: [&str; 2] = ["86645-9", "82810-3"];
+
 /// The code of an occupation, and of a sexual orientation.
 pub(super) const OCCUPATION: &str = "11341-5";
 pub(super) const ORIENTATION: &str = "76690-7";
@@ -122,6 +125,29 @@ pub(super) fn occupation(record: &Map<String, Value>, offset: &str) -> Value {
         out["component"] = json!([component]);
     }
     out
+}
+
+/// What a screening history says of `code`, one of [`PREGNANCY`], as the
+/// observation `id`; nothing when it says nothing.
+pub(super) fn pregnancy(
+    record: &Map<String, Value>,
+    (code, id): (&str, &str),
+    offset: &str,
+) -> Option<Value> {
+    let (named, columns) = if code == PREGNANCY[0] {
+        let named = ("Pregnancy intent", "us-core-observation-pregnancyintent");
+        (named, ("pregnancy_intent", "intent_codes", "intent_title"))
+    } else {
+        let named = ("Pregnancy status", "us-core-observation-pregnancystatus");
+        (named, ("pregnancy_status", "status_codes", "status_title"))
+    };
+    given(record, columns.0)?;
+    let mut out = observation(record, id, (code, named.0, named.1), offset);
+    if let Some(encounter) = given(record, "euuid") {
+        out["encounter"] = json!({ "reference": format!("Encounter/{encounter}") });
+    }
+    answer(record, columns, None, &mut out);
+    Some(out)
 }
 
 /// The patient's recorded sexual orientation, as the observation `id`.

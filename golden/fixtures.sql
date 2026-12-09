@@ -448,3 +448,8 @@ INSERT INTO patient_care_experience_preferences (id, patient_id, observation_cod
 VALUES
   (9801, 9801, '81364-2', NULL, 'text', 'Synthetic belief', '2025-10-05 09:00:00', 'final'),
   (9802, 9801, '81343-6', NULL, 'coded', NULL, '2025-10-06 09:00:00', 'final');
+DELETE FROM form_history_sdoh WHERE id BETWEEN 9801 AND 9809;
+INSERT INTO form_history_sdoh (id, pid, encounter, created_at, updated_at, created_by, updated_by, pregnancy_status, pregnancy_intent, food_insecurity)
+VALUES
+  (9801, 9801, 98011, '2025-11-01 09:00:00', '2025-11-02 09:00:00', 9601, 9601, 'pregnant', 'no_desire', 'yes'),
+  (9802, 9801, NULL, '2025-11-03 09:00:00', '2025-11-03 09:00:00', NULL, NULL, 'synthetic words', NULL, NULL);

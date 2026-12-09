@@ -639,8 +639,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       live, and 4 golden cases.
       Occupation and sexual orientation observations (`FH7.148`–`FH7.150`),
       2026-12-09: unit, live, and 2 golden cases.
-      Next: the history SDOH observations (which open the `social-history` and
-      `survey` searches), then advance directive observations; average blood pressures; a UCUM validator.
+      Pregnancy observations, and `social-history` and `survey` searches
+      (`FH7.151`, `FH7.152`), 2026-12-09: live and 5 golden cases.
+      Next: advance directive observations; average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

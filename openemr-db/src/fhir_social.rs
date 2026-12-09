@@ -1,5 +1,5 @@
-//! Occupations and sexual orientation, as OpenEMR's employer and patient
-//! observation services read them
+//! Occupations, sexual orientation and pregnancy, as OpenEMR's employer,
+//! patient and screening history observation services read them
 //! (`src/Services/FHIR/Observation/FhirObservationEmployerService.php`,
 //! `FhirObservationPatientService.php`).
 
@@ -68,5 +68,38 @@ pub async fn orientations(
         within(&mut query, &mut binds, &["p.uuid"], set);
     }
     query.push_str(" ORDER BY p.pid");
+    objects(conn, query, binds).await
+}
+
+const PREGNANCIES: &str = "SELECT x.uuid::text AS uuid, p.uuid::text AS puuid, \
+    e.uuid::text AS euuid, e.sensitivity, x.pregnancy_status, s.codes AS status_codes, \
+    s.title AS status_title, x.pregnancy_intent, i.codes AS intent_codes, i.title AS intent_title, \
+    to_char(x.created_at, 'YYYY-MM-DD HH24:MI:SS') AS date, \
+    to_char(x.updated_at, 'YYYY-MM-DD HH24:MI:SS') AS last_update, a.uuid::text AS user_uuid \
+  FROM form_history_sdoh x \
+  JOIN patient_data p ON p.pid = x.pid \
+  LEFT JOIN form_encounter e ON e.encounter = x.encounter AND e.pid = x.pid \
+  LEFT JOIN list_options s ON s.list_id = 'pregnancy_status' AND s.option_id = x.pregnancy_status \
+  LEFT JOIN list_options i ON i.list_id = 'pregnancy_intent' AND i.option_id = x.pregnancy_intent \
+  LEFT JOIN users a ON a.id = x.updated_by \
+  WHERE x.uuid IS NOT NULL \
+    AND (coalesce(x.pregnancy_status, '') <> '' OR coalesce(x.pregnancy_intent, '') <> '')";
+
+/// The screening histories that say anything of pregnancy, of the patients in
+/// every set of `patients`, by row.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn pregnancies(
+    conn: &mut PgConnection,
+    patients: &[Vec<Uuid>],
+) -> Result<Vec<Map<String, Value>>, Error> {
+    let mut binds = Vec::new();
+    let mut query = PREGNANCIES.to_owned();
+    for set in patients {
+        within(&mut query, &mut binds, &["p.uuid"], set);
+    }
+    query.push_str(" ORDER BY x.id");
     objects(conn, query, binds).await
 }
