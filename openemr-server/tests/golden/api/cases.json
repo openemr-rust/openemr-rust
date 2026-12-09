@@ -10794,5 +10794,100 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-dispense-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationDispense/00000000-0000-4000-f100-000000009791",
+    "auth": "staff",
+    "newer": [
+      "/medicationCodeableConcept/coding/0/system",
+      "/type",
+      "/whenHandedOver",
+      "/note",
+      "/dosageInstruction/0/text",
+      "/dosageInstruction/0/timing/code/coding/0/display"
+    ],
+    "later": [
+      "/medicationCodeableConcept/coding/0/system",
+      "/type",
+      "/whenHandedOver",
+      "/note",
+      "/dosageInstruction/0/text",
+      "/dosageInstruction/0/timing/code/coding/0/display"
+    ],
+    "varies": [
+      "/performer/1/actor/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-dispense-bare",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationDispense/00000000-0000-4000-f100-000000009792",
+    "auth": "staff",
+    "newer": [
+      "/type",
+      "/whenHandedOver"
+    ],
+    "later": [
+      "/type",
+      "/whenHandedOver"
+    ],
+    "varies": [
+      "/performer/0/actor/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-dispense-return",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationDispense/00000000-0000-4000-f100-000000009793",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-dispense-crossed",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationDispense/00000000-0000-4000-f100-000000009794",
+    "auth": "staff",
+    "newer": [
+      "/type",
+      "/whenHandedOver",
+      "/authorizingPrescription",
+      "/dosageInstruction"
+    ],
+    "later": [
+      "/type",
+      "/whenHandedOver",
+      "/authorizingPrescription",
+      "/dosageInstruction"
+    ],
+    "varies": [
+      "/performer/0/actor/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-dispense-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationDispense/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-dispense-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationDispense?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-dispense-search-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationDispense?patient=00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

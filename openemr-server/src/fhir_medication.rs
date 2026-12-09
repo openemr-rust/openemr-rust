@@ -16,7 +16,7 @@ use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, r
 const RXNORM: &str = "http://www.nlm.nih.gov/research/umls/rxnorm";
 
 /// The drug's code, `RxNorm` when it names no type, and always its name.
-fn code(record: &Map<String, Value>) -> Option<Value> {
+pub(crate) fn code(record: &Map<String, Value>) -> Option<Value> {
     let name = given(record, "name");
     let mut out = json!({});
     if let Some(stored) = given(record, "drug_code") {

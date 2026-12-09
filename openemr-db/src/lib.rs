@@ -23,6 +23,7 @@ pub mod fhir_care_teams;
 pub mod fhir_conditions;
 pub mod fhir_coverages;
 pub mod fhir_devices;
+pub mod fhir_dispenses;
 pub mod fhir_drugs;
 pub mod fhir_files;
 pub mod fhir_history;

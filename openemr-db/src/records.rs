@@ -34,6 +34,8 @@ pub enum Table {
     Immunizations,
     /// `drugs`.
     Drugs,
+    /// `drug_sales`.
+    DrugSales,
     /// `prescriptions`.
     Prescriptions,
     /// `procedure_order`.
@@ -94,6 +96,7 @@ impl Table {
             Self::Events => "openemr_postcalendar_events",
             Self::Immunizations => "immunizations",
             Self::Drugs => "drugs",
+            Self::DrugSales => "drug_sales",
             Self::Prescriptions => "prescriptions",
             Self::ProcedureOrders => "procedure_order",
             Self::ProcedureCodes => "procedure_order_code",
@@ -131,6 +134,7 @@ pub async fn fill_missing_uuids(conn: &mut PgConnection, table: Table) -> Result
     let key = match table {
         Table::Events => "pc_eid",
         Table::Drugs => "drug_id",
+        Table::DrugSales => "sale_id",
         Table::ProcedureOrders => "procedure_order_id",
         Table::ProcedureReports => "procedure_report_id",
         Table::ProcedureResults => "procedure_result_id",

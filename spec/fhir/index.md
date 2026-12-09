@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -950,6 +950,33 @@ From `FhirMedicationService`, `DrugService::search` and OpenEMR's answers.
     the drug once for each.
   **Not yet:** other parameters, and creating and updating.
 
+## MedicationDispense
+
+From `FhirMedicationDispenseLocalDispensaryService`, `DrugSalesService::search`
+and OpenEMR's answers.
+
+- **FH7.172** A dispense is a `drug_sales` row of `trans_type` 1 (a sale; not a
+  purchase, return, transfer or adjustment). `GET
+  /fhir/MedicationDispense/:uuid` answers one as `FH7.30`; `GET
+  /fhir/MedicationDispense` takes `patient` and `_id`, newest first, paged. A
+  patient's token is held to that patient.
+- **FH7.173** The resource: `id`; `meta` with the billing time, else the sale
+  day; `status` `completed`; the drug's codes, NDC number and name (else
+  data-absent); `subject`; `context` and `authorizingPrescription` when the visit
+  and prescription are the same patient's; the dispensing practitioner and the
+  primary business entity as `performer`s; `type` when the kind of fill was
+  recorded; `quantity` in the drug's form when not zero; `whenHandedOver`, the
+  day; the note; and `dosageInstruction` from the prescription as `FH7.56`.
+- **FH7.174** **Differs from OpenEMR:**
+  - a prescription or visit of **another patient** is not linked, nor its
+    dosage shown;
+  - the sale's note is sent (OpenEMR sends an empty one);
+  - `type` is what was recorded: OpenEMR calls every dispense a first fill;
+  - `whenHandedOver` is the day, without an invented midnight;
+  - a code with no type is RxNorm; the written instructions and timing are as
+    for `MedicationRequest`; and no empty `route` is sent.
+  **Not yet:** other parameters.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1340,6 +1367,7 @@ review; and the Task writes' `If-Match`.
 | FH7.162–FH7.165 | golden cases `api-fhir-appointment-*`; `openemr-server` live `tests/oauth.rs` `fhir_appointments_are_ones_own`; `fhir_appointment::tests` |
 | FH7.166–FH7.168 | golden cases `api-fhir-provenance-*`; `openemr-server` live `tests/oauth.rs` `fhir_provenance_shows_no_more_than_its_target`; `fhir_provenance::tests` |
 | FH7.169–FH7.171 | golden cases `api-fhir-medication-drug-*`; `openemr-server` live `tests/oauth.rs` `fhir_medications_hold_nothing_of_patients`; `fhir_medication::tests` |
+| FH7.172–FH7.174 | golden cases `api-fhir-dispense-*`; `openemr-server` live `tests/oauth.rs` `fhir_dispenses_stay_with_their_patient`; `fhir_dispense::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

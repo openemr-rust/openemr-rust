@@ -252,6 +252,13 @@ VALUES
 DELETE FROM drug_sales WHERE pid BETWEEN 9801 AND 9809;
 INSERT INTO drug_sales (sale_id, drug_id, inventory_id, pid, encounter, sale_date, fee)
 VALUES (9801, 9801, 0, 9805, 98052, '2025-07-01', 12.50);
+INSERT INTO drug_sales (sale_id, drug_id, inventory_id, prescription_id, pid, encounter, sale_date, quantity, notes, trans_type)
+VALUES
+  (9791, 9801, 9801, 9803, 9801, 98011, '2025-07-02', 30, 'Synthetic dispense note', 1),
+  (9792, 9803, 0, 0, 9801, 0, '2025-07-03', 0, '', 1),
+  (9793, 9801, 9801, 0, 9801, 0, '2025-07-04', -5, '', 3),
+  (9794, 9802, 0, 9805, 9801, 0, '2025-07-05', 10, '', 1);
+UPDATE drug_sales SET pharmacy_supply_type = 'RF' WHERE sale_id = 9791;
 DELETE FROM claims WHERE patient_id BETWEEN 9801 AND 9809;
 INSERT INTO claims (patient_id, encounter_id, version, payer_id, status)
 VALUES

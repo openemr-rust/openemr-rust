@@ -107,7 +107,7 @@ fn timing(record: &Map<String, Value>) -> Option<Value> {
 }
 
 /// How to take it (`FH7.56`, `FH7.57`).
-async fn dosage(
+pub(crate) async fn dosage(
     conn: &mut PgConnection,
     record: &Map<String, Value>,
 ) -> Result<Option<Value>, openemr_db::Error> {

@@ -43,6 +43,7 @@ mod fhir_condition;
 mod fhir_context;
 mod fhir_coverage;
 mod fhir_device;
+mod fhir_dispense;
 mod fhir_document;
 mod fhir_encounter;
 mod fhir_goal;

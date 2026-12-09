@@ -16,7 +16,7 @@ use crate::fhir_search::bundle;
 use crate::oauth::SITE;
 
 /// The resources a provenance can be of, and where each names its author.
-const TARGETS: [(&str, Option<&str>); 18] = [
+const TARGETS: [(&str, Option<&str>); 19] = [
     ("AllergyIntolerance", Some("/recorder")),
     ("Appointment", None),
     ("CarePlan", Some("/author")),
@@ -29,6 +29,7 @@ const TARGETS: [(&str, Option<&str>); 18] = [
     ("Encounter", Some("/participant/0/individual")),
     ("Goal", Some("/expressedBy")),
     ("Immunization", Some("/performer/0/actor")),
+    ("MedicationDispense", None),
     ("MedicationRequest", Some("/requester")),
     ("Observation", Some("/performer/0")),
     ("Patient", None),

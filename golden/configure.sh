@@ -122,6 +122,8 @@ UPDATE lists SET reaction = 'nausea', modifydate = '2025-01-04 10:05:00' WHERE i
 UPDATE immunizations SET uuid = UNHEX(CONCAT('0000000000004000E000', LPAD(id, 12, '0'))), update_date = update_date WHERE id BETWEEN 9801 AND 9899;
 UPDATE drugs SET uuid = UNHEX(CONCAT('0000000000004000F000', LPAD(drug_id, 12, '0'))), last_updated = last_updated WHERE drug_id BETWEEN 9801 AND 9899;
 UPDATE users SET uuid = UNHEX('00000000000040018900000000009601') WHERE id = 9601;
+UPDATE drug_sales SET uuid = UNHEX(CONCAT('0000000000004000F100', LPAD(sale_id, 12, '0'))), last_updated = last_updated WHERE sale_id BETWEEN 9790 AND 9809;
+UPDATE drug_sales SET `user` = IF(sale_id = 9792, 'nobody', 'gold_prac'), last_updated = last_updated WHERE sale_id IN (9791, 9792, 9793);
 UPDATE prescriptions SET uuid = UNHEX(CONCAT('00000000000040018000', LPAD(id, 12, '0'))) WHERE id > 9800;
 UPDATE prescriptions SET `interval` = 1 WHERE id = 9803;
 UPDATE procedure_order SET uuid = UNHEX(CONCAT('00000000000040028000', LPAD(procedure_order_id, 12, '0'))) WHERE procedure_order_id > 9800;
