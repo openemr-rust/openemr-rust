@@ -21,7 +21,7 @@ fn nothing(status: StatusCode) -> Response {
 
 /// Whether staff may have the file: every category it is filed in, and its
 /// encounter's sensitivity.
-async fn allowed(
+pub(crate) async fn allowed(
     conn: &mut PgConnection,
     username: &str,
     record: &Map<String, Value>,

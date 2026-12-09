@@ -453,6 +453,13 @@ VALUES
   (9799, 'file_url', 20, '2025-08-12 09:00:00', 'file:///golden/documents/9801/gold-9801', 'text/plain', 1, '2025-08-12 09:00:00', 9803, '2025-08-12', 'synthetic-hash-9799', 'gold-plain.txt', 1, 0);
 INSERT INTO categories_to_documents (category_id, document_id)
 VALUES (9, 9798), (2, 9799);
+DELETE FROM documents WHERE id BETWEEN 9786 AND 9789;
+INSERT INTO documents (id, type, size, date, url, mimetype, owner, revision, foreign_id, docdate, hash, name, path_depth, deleted)
+VALUES
+  (9786, 'file_url', 20, '2025-08-16 09:00:00', 'file:///golden/documents/9805/gold-9786', 'image/jpeg', 1, '2025-08-16 09:00:00', 9805, '2025-08-16', 'synthetic-hash-9786', 'gold-photo.jpg', 1, 0),
+  (9787, 'file_url', 20, '2025-08-17 09:00:00', 'file:///golden/documents/9805/gold-9787', 'image/png', 1, '2025-08-17 09:00:00', 9805, '2025-08-17', 'synthetic-hash-9787', 'gold-deleted.png', 1, 1),
+  (9788, 'file_url', 20, '2025-08-18 09:00:00', 'file:///golden/documents/9805/gold-9788', 'video/mp4', 1, '2025-08-18 09:00:00', 9805, '2025-08-18', 'synthetic-hash-9788', 'gold-clip.mp4', 1, 0),
+  (9789, 'file_url', 20, '2025-08-19 09:00:00', 'file:///golden/documents/0/gold-9789', 'image/jpeg', 1, '2025-08-19 09:00:00', 0, '2025-08-19', 'synthetic-hash-9789', 'gold-unfiled.jpg', 1, 0);
 DELETE FROM form_observation WHERE id BETWEEN 9801 AND 9809;
 DELETE FROM forms WHERE id IN (9780, 9781, 9782);
 INSERT INTO form_observation (id, form_id, date, pid, encounter, groupname, authorized, activity, code, ob_value, ob_unit, description, ob_type, ob_status, parent_observation_id, ob_value_code_description)

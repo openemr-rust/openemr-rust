@@ -9206,7 +9206,7 @@
   {
     "name": "api-fhir-no-scope",
     "method": "GET",
-    "path": "/apis/default/fhir/Media",
+    "path": "/apis/default/fhir/ValueSet",
     "auth": "staff"
   },
   {
@@ -11130,6 +11130,100 @@
     "name": "api-fhir-task-search-owner",
     "method": "GET",
     "path": "/apis/default/fhir/Task?owner=Practitioner/00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-media-photo",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media/00000000-0000-4002-f000-000000009786",
+    "auth": "staff",
+    "newer": [
+      "/content/url"
+    ],
+    "later": [
+      "/content/url"
+    ]
+  },
+  {
+    "name": "api-fhir-media-deleted",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media/00000000-0000-4002-f000-000000009787",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-media-clip",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media/00000000-0000-4002-f000-000000009788",
+    "auth": "staff",
+    "newer": [
+      "/content/url"
+    ],
+    "later": [
+      "/content/url"
+    ]
+  },
+  {
+    "name": "api-fhir-media-unfiled",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media/00000000-0000-4002-f000-000000009789",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-media-text",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media/00000000-0000-4002-f000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-media-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-media-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-media-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-media-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-media-search-type",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media?patient=00000000-0000-4000-8000-000000009805&content-type=image/jpeg",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-media-search-title",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media?patient=00000000-0000-4000-8000-000000009805&title=gold-c",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",

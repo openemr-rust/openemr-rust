@@ -673,8 +673,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       5 golden cases.
       `Task` read and search (`FH7.184`–`FH7.186`), 2026-12-09: unit, live, and
       10 golden cases. Writes (POST, PUT, versions, `If-Match`) not built.
-      Next: the FHIR resources of the route table not yet answered:
-      `Media`, `Questionnaire`, `QuestionnaireResponse`, `ValueSet` and
+      `Media` read and search (`FH7.187`–`FH7.189`), 2026-12-09.
+      Next: `Questionnaire`, `QuestionnaireResponse`, `ValueSet` and
       `OperationDefinition`.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.

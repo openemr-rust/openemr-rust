@@ -242,5 +242,31 @@
       "spec": "FH7.168",
       "reason": "As for status."
     }
+  ],
+  "api-fhir-media-deleted": [
+    {
+      "part": "status",
+      "spec": "FH7.189",
+      "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139)."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.189",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-media-search-all": [
+    {
+      "part": "body",
+      "spec": "FH7.189",
+      "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139)."
+    }
+  ],
+  "api-fhir-media-search-patient": [
+    {
+      "part": "body",
+      "spec": "FH7.189",
+      "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139)."
+    }
   ]
 }

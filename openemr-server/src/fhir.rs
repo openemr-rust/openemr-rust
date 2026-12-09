@@ -23,7 +23,7 @@ use crate::oauth::{Keys, SITE, Settings};
 use crate::{
     fhir_allergy, fhir_appointment, fhir_binary, fhir_capability, fhir_care_plan, fhir_care_team,
     fhir_condition, fhir_context, fhir_coverage, fhir_device, fhir_dispense, fhir_document,
-    fhir_goal, fhir_group, fhir_immunization, fhir_location, fhir_medication,
+    fhir_goal, fhir_group, fhir_immunization, fhir_location, fhir_media, fhir_medication,
     fhir_medication_request, fhir_observation, fhir_organization, fhir_patient, fhir_person,
     fhir_practitioner, fhir_procedure, fhir_provenance, fhir_related_person, fhir_report,
     fhir_role, fhir_search, fhir_service_request, fhir_specimen, fhir_task,
@@ -565,6 +565,7 @@ async fn built(
         "Person" => serve!(fhir_person),
         "Group" => serve!(fhir_group),
         "Task" => serve!(fhir_task),
+        "Media" => serve!(fhir_media),
         "Medication" => serve!(fhir_medication),
         "MedicationDispense" => serve!(fhir_dispense),
         "MedicationRequest" => serve!(fhir_medication_request),
