@@ -1,0 +1,29 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-f000-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-05-01T10:05:00+00:00"
+    },
+    "resourceType": "Medication",
+    "code": {
+      "coding": [
+        {
+          "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+          "code": "9801",
+          "display": "Synthetic Aspirin"
+        }
+      ]
+    },
+    "status": "active",
+    "batch": {
+      "lotNumber": "A1",
+      "expirationDate": "2027-01-31"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-f000-000000009804",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-05-04T10:05:00+00:00"
+    },
+    "resourceType": "Medication",
+    "status": "inactive"
+  }
+}

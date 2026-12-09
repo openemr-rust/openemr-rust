@@ -661,8 +661,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       appointment, as OpenEMR.
       `Provenance` by id (`FH7.166`–`FH7.168`), 2026-12-09: unit, live, and 8
       golden cases. Not yet: `_revinclude=Provenance:target`.
+      `Medication` read and search (`FH7.169`–`FH7.171`), 2026-12-09: unit,
+      live, and 7 golden cases.
       Next: the FHIR resources of the route table not yet answered:
-      `Medication`,
+     
       `MedicationDispense`, `PractitionerRole`, `Person`, `Group`, `Task`,
       `Media`, `Questionnaire`, `QuestionnaireResponse`, `ValueSet` and
       `OperationDefinition`.

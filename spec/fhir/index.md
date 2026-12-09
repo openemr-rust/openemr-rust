@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -926,6 +926,30 @@ OpenEMR's answers.
   cannot read by id (`FH7.144`). **Not yet:** a search by anything but `_id`,
   and `_revinclude=Provenance:target` on other searches: `501`.
 
+## Medication
+
+From `FhirMedicationService`, `DrugService::search` and OpenEMR's answers.
+
+- **FH7.169** A medication is a `drugs` row, not a patient's record. `GET
+  /fhir/Medication/:uuid` answers one as `FH7.30` to any caller the route
+  allows, a patient's token included; `GET /fhir/Medication` takes `_id`, by
+  drug number, paged by `_count` and `_offset`, and a patient's token is
+  `401`.
+- **FH7.170** The resource: `id`; `meta` with when the entry changed; `status`
+  `active` or `inactive`; `code`: the drug's code (RxNorm when it names no type)
+  and always its name as `text`; the form's name as `form.text`; and as `batch`
+  the lot and expiry when exactly one lot is in stock.
+- **FH7.171** **Differs from OpenEMR:**
+  - the name is always sent: OpenEMR sends nothing to identify a drug that has
+    no code;
+  - no code is taken from a patient's prescription, which OpenEMR then shows to
+    anyone reading the drug;
+  - the form is sent (OpenEMR builds it and leaves it off), as the list's word,
+    with no code guessed from its number;
+  - a drug with several lots names none, where OpenEMR picks one and may list
+    the drug once for each.
+  **Not yet:** other parameters, and creating and updating.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1315,6 +1339,7 @@ review; and the Task writes' `If-Match`.
 | FH7.158–FH7.161 | golden cases `api-fhir-coverage-*`; `openemr-server` live `tests/oauth.rs` `fhir_coverage_is_ones_own`; `fhir_coverage::tests` |
 | FH7.162–FH7.165 | golden cases `api-fhir-appointment-*`; `openemr-server` live `tests/oauth.rs` `fhir_appointments_are_ones_own`; `fhir_appointment::tests` |
 | FH7.166–FH7.168 | golden cases `api-fhir-provenance-*`; `openemr-server` live `tests/oauth.rs` `fhir_provenance_shows_no_more_than_its_target`; `fhir_provenance::tests` |
+| FH7.169–FH7.171 | golden cases `api-fhir-medication-drug-*`; `openemr-server` live `tests/oauth.rs` `fhir_medications_hold_nothing_of_patients`; `fhir_medication::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

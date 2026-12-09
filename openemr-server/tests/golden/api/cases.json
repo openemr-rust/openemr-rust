@@ -10729,5 +10729,70 @@
     "method": "GET",
     "path": "/apis/default/fhir/Provenance/nonsense",
     "auth": "staff"
+  },
+  {
+    "name": "api-fhir-medication-drug-lots",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009801",
+    "auth": "staff",
+    "newer": [
+      "/code/text",
+      "/form"
+    ],
+    "later": [
+      "/batch"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-drug-coded",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009802",
+    "auth": "staff",
+    "newer": [
+      "/code/text"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-drug-prescribed",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009803",
+    "auth": "staff",
+    "newer": [
+      "/code"
+    ],
+    "later": [
+      "/code"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-drug-retired",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009804",
+    "auth": "staff",
+    "newer": [
+      "/code"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-drug-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-medication-drug-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-medication-drug-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication?_id=00000000-0000-4000-f000-000000009802,00000000-0000-4000-f000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]
