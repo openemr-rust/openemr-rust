@@ -268,5 +268,19 @@
       "spec": "FH7.189",
       "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139)."
     }
+  ],
+  "api-fhir-questionnaire-none": [
+    {
+      "part": "header:content-type",
+      "spec": "FH7.192",
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+    }
+  ],
+  "api-fhir-questionnaire-not-uuid": [
+    {
+      "part": "header:content-type",
+      "spec": "FH7.192",
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+    }
   ]
 }

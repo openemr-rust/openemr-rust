@@ -156,6 +156,53 @@ const TASK_SEARCH: [(&str, &str); 9] = [
     ("part-of", "reference"),
 ];
 
+/// The resources after those of the first FHIR releases: directory entries,
+/// definitions and the like.
+fn later_resources() -> Vec<Value> {
+    vec![
+        served("Provenance", &[("_id", "token")]),
+        served("Medication", &[("_id", "token")]),
+        served("MedicationDispense", &BY_PATIENT),
+        served("Group", &BY_PATIENT),
+        served("Task", &TASK_SEARCH),
+        served(
+            "Questionnaire",
+            &[
+                ("_id", "token"),
+                ("title", "string"),
+                ("questionnaire-code", "token"),
+            ],
+        ),
+        served(
+            "Media",
+            &[
+                ("_id", "token"),
+                ("patient", "reference"),
+                ("content-type", "string"),
+                ("title", "string"),
+            ],
+        ),
+        served(
+            "Person",
+            &[
+                ("_id", "token"),
+                ("name", "string"),
+                ("family", "string"),
+                ("given", "string"),
+                ("active", "token"),
+            ],
+        ),
+        served(
+            "PractitionerRole",
+            &[
+                ("_id", "token"),
+                ("practitioner", "reference"),
+                ("specialty", "token"),
+            ],
+        ),
+    ]
+}
+
 /// `GET /fhir/metadata` (`FH7.24`) for the FHIR base `base`, dated `date`.
 #[must_use]
 pub fn capability_statement(base: &str, date: &str) -> Value {
@@ -197,39 +244,10 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("DocumentReference", &DOCUMENT_SEARCH),
         served("Coverage", &BY_PATIENT),
         served("Appointment", &ENCOUNTER_SEARCH),
-        served("Provenance", &[("_id", "token")]),
-        served("Medication", &[("_id", "token")]),
-        served("MedicationDispense", &BY_PATIENT),
-        served("Group", &BY_PATIENT),
-        served("Task", &TASK_SEARCH),
-        served(
-            "Media",
-            &[
-                ("_id", "token"),
-                ("patient", "reference"),
-                ("content-type", "string"),
-                ("title", "string"),
-            ],
-        ),
-        served(
-            "Person",
-            &[
-                ("_id", "token"),
-                ("name", "string"),
-                ("family", "string"),
-                ("given", "string"),
-                ("active", "token"),
-            ],
-        ),
-        served(
-            "PractitionerRole",
-            &[
-                ("_id", "token"),
-                ("practitioner", "reference"),
-                ("specialty", "token"),
-            ],
-        ),
-    ];
+    ]
+    .into_iter()
+    .chain(later_resources())
+    .collect::<Vec<Value>>();
     json!({
         "resourceType": "CapabilityStatement",
         "status": "draft",
@@ -299,7 +317,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 30);
+        assert_eq!(resources.len(), 31);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

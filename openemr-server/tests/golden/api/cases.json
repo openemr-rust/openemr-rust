@@ -9206,7 +9206,7 @@
   {
     "name": "api-fhir-no-scope",
     "method": "GET",
-    "path": "/apis/default/fhir/ValueSet",
+    "path": "/apis/default/fhir/QuestionnaireResponse",
     "auth": "staff"
   },
   {
@@ -11224,6 +11224,111 @@
     "name": "api-fhir-media-search-title",
     "method": "GET",
     "path": "/apis/default/fhir/Media?patient=00000000-0000-4000-8000-000000009805&title=gold-c",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-one",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire/00000000-0000-4000-f400-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-broken",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire/00000000-0000-4000-f400-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/meta/versionId",
+      "/meta/lastUpdated",
+      "/status",
+      "/title"
+    ],
+    "later": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-retired",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire/00000000-0000-4000-f400-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-questionnaire-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-questionnaire-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-search-title",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire?title=Synthetic%20S",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-search-code",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire?questionnaire-code=SYN-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire?_id=00000000-0000-4000-f400-000000009803",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",

@@ -674,8 +674,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `Task` read and search (`FH7.184`–`FH7.186`), 2026-12-09: unit, live, and
       10 golden cases. Writes (POST, PUT, versions, `If-Match`) not built.
       `Media` read and search (`FH7.187`–`FH7.189`), 2026-12-09.
-      Next: `Questionnaire`, `QuestionnaireResponse`, `ValueSet` and
-      `OperationDefinition`.
+      `Questionnaire` read and search (`FH7.190`–`FH7.192`), 2026-12-09.
+      Next: `QuestionnaireResponse`, `ValueSet` and `OperationDefinition`.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

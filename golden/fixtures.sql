@@ -35,6 +35,12 @@ VALUES
   (9803, 9801, 2, NULL, NULL, NULL, 'Synthetic note', 'valueString', NULL, NULL, NULL, NULL, 'Synthetic string');
 INSERT INTO task_output (id, task_id, seq, type_system, type_code, type_display, type_text, value_element, value_text)
 VALUES (9801, 9801, 0, NULL, NULL, NULL, 'Synthetic link', 'valueUrl', 'https://example.org/result');
+DELETE FROM questionnaire_repository WHERE id BETWEEN 9801 AND 9809;
+INSERT INTO questionnaire_repository (id, questionnaire_id, provider, version, created_date, modified_date, name, type, active, status, source_url, code, code_display, questionnaire)
+VALUES
+  (9801, 'synthetic-survey', 9601, 2, '2025-04-01 09:00:00', '2025-04-02 09:00:00', 'Synthetic Survey', 'Questionnaire', 1, 'active', 'http://example.org/Questionnaire/syn', 'SYN-1', 'Synthetic code', '{"resourceType":"Questionnaire","status":"active","title":"Synthetic Survey","item":[{"linkId":"1","text":"First","type":"string","answerOption":"","initial":"not json"},{"linkId":"2","text":"Group","type":"group","item":[{"linkId":"2.1","text":"Nested","type":"boolean"}]}]}'),
+  (9802, 'synthetic-broken', 9601, 1, '2025-04-03 09:00:00', '2025-04-03 09:00:00', 'Synthetic Broken', 'Questionnaire', 1, 'active', NULL, NULL, NULL, 'not json'),
+  (9803, 'synthetic-retired', 9601, 1, '2025-04-04 09:00:00', '2025-04-04 09:00:00', 'Synthetic Retired', 'Questionnaire', 0, 'retired', NULL, 'SYN-3', NULL, '{"resourceType":"Questionnaire","status":"retired","title":"Synthetic Retired"}');
 DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809;
 DELETE FROM contact_telecom WHERE contact_id BETWEEN 9801 AND 9809;

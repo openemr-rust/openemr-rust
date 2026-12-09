@@ -125,6 +125,7 @@ UPDATE users SET uuid = UNHEX('00000000000040018900000000009601') WHERE id = 960
 UPDATE drug_sales SET uuid = UNHEX(CONCAT('0000000000004000F100', LPAD(sale_id, 12, '0'))), last_updated = last_updated WHERE sale_id BETWEEN 9790 AND 9809;
 UPDATE drug_sales SET `user` = IF(sale_id = 9792, 'nobody', 'gold_prac'), last_updated = last_updated WHERE sale_id IN (9791, 9792, 9793);
 UPDATE facility_user_ids SET uuid = UNHEX(CONCAT('0000000000004000F200', LPAD(id, 12, '0'))), last_updated = last_updated WHERE id BETWEEN 9801 AND 9809;
+UPDATE questionnaire_repository SET uuid = UNHEX(CONCAT('0000000000004000F400', LPAD(id, 12, '0'))), modified_date = modified_date WHERE id BETWEEN 9801 AND 9809;
 UPDATE task SET uuid = UNHEX(CONCAT('0000000000004000F300', LPAD(id, 12, '0'))), last_modified = last_modified WHERE id BETWEEN 9801 AND 9809;
 UPDATE task SET focus_uuid = UNHEX('00000000000049998000000000009801'), last_modified = last_modified WHERE id = 9801;
 UPDATE task SET owner_uuid = UNHEX('00000000000040018900000000009601'), requester_uuid = UNHEX('00000000000040018900000000009601'), last_modified = last_modified WHERE id = 9801;
