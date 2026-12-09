@@ -41,6 +41,18 @@ VALUES
   (9801, 'synthetic-survey', 9601, 2, '2025-04-01 09:00:00', '2025-04-02 09:00:00', 'Synthetic Survey', 'Questionnaire', 1, 'active', 'http://example.org/Questionnaire/syn', 'SYN-1', 'Synthetic code', '{"resourceType":"Questionnaire","status":"active","title":"Synthetic Survey","item":[{"linkId":"1","text":"First","type":"string","answerOption":"","initial":"not json"},{"linkId":"2","text":"Group","type":"group","item":[{"linkId":"2.1","text":"Nested","type":"boolean"}]}]}'),
   (9802, 'synthetic-broken', 9601, 1, '2025-04-03 09:00:00', '2025-04-03 09:00:00', 'Synthetic Broken', 'Questionnaire', 1, 'active', NULL, NULL, NULL, 'not json'),
   (9803, 'synthetic-retired', 9601, 1, '2025-04-04 09:00:00', '2025-04-04 09:00:00', 'Synthetic Retired', 'Questionnaire', 0, 'retired', NULL, 'SYN-3', NULL, '{"resourceType":"Questionnaire","status":"retired","title":"Synthetic Retired"}');
+DELETE FROM questionnaire_response WHERE id BETWEEN 9801 AND 9809;
+DELETE FROM form_questionnaire_assessments WHERE id BETWEEN 9801 AND 9809;
+DELETE FROM forms WHERE id = 9771;
+INSERT INTO questionnaire_response (id, response_id, questionnaire_foreign_id, questionnaire_id, questionnaire_name, patient_id, creator_user_id, create_time, last_updated, version, status, questionnaire_response)
+VALUES
+  (9801, 'resp-9801', 9801, 'synthetic-survey', 'Synthetic Survey', 9801, 9601, '2025-05-01 10:00:00', '2025-05-01 10:30:00', 2, 'completed', '{"resourceType":"QuestionnaireResponse","status":"completed","item":[{"linkId":"1","text":"First","answer":[{"valueString":"yes"}]}]}'),
+  (9802, 'resp-9802', NULL, '', NULL, 9801, NULL, '2025-05-02 10:00:00', '2025-05-02 10:00:00', 1, 'incomplete', '{"resourceType":"QuestionnaireResponse","status":"in-progress","source":{"reference":"RelatedPerson/00000000-0000-4700-8000-000000009801"}}'),
+  (9803, 'resp-9803', NULL, NULL, NULL, 9802, NULL, '2025-05-03 10:00:00', '2025-05-03 10:00:00', 1, 'entered-in-error', 'not json');
+INSERT INTO form_questionnaire_assessments (id, date, response_id, pid)
+VALUES (9801, '2025-05-01 10:00:00', 'resp-9801', 9801);
+INSERT INTO forms (id, date, encounter, form_name, form_id, pid, formdir, deleted)
+VALUES (9771, '2025-05-01 10:00:00', 98011, 'Questionnaire', 9801, 9801, 'questionnaire_assessments', 0);
 DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809;
 DELETE FROM contact_telecom WHERE contact_id BETWEEN 9801 AND 9809;

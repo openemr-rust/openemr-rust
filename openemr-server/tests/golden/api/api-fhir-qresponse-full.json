@@ -1,0 +1,41 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-f500-000000009801",
+    "meta": {
+      "versionId": 2,
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "QuestionnaireResponse",
+    "questionnaire": "https://emr.example/apis/default/fhir/Questionnaire/synthetic-survey",
+    "status": "completed",
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "authored": "2025-05-01T10:00:00+00:00",
+    "item": [
+      {
+        "linkId": "1",
+        "text": "First",
+        "answer": [
+          {
+            "valueString": "yes"
+          }
+        ]
+      }
+    ],
+    "_questionnaire": {
+      "extension": [
+        {
+          "valueString": "Synthetic Survey",
+          "url": "http://hl7.org/fhir/StructureDefinition/display"
+        }
+      ]
+    }
+  }
+}

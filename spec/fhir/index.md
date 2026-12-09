@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`; `QuestionnaireResponse`, with those of `FH7.193`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -1092,6 +1092,33 @@ From `FhirQuestionnaireService`, `FhirQuestionnaireFormService`,
   unknown or malformed id is answered as JSON (OpenEMR's body says
   `text/html`). **Not yet:** other parameters, and creating and updating.
 
+## QuestionnaireResponse
+
+From `FhirQuestionnaireResponseService`, `FhirQuestionnaireResponseFormService`,
+`QuestionnaireResponseService::search` and OpenEMR's answers.
+
+- **FH7.193** A response is a `questionnaire_response` row. `GET
+  /fhir/QuestionnaireResponse/:uuid` answers one as `FH7.30`, except that an
+  unknown id is `404` with `{"error":"Not Found"}`; `GET
+  /fhir/QuestionnaireResponse` takes `_id`, `patient` and `questionnaire` (a
+  repository uuid, or `Questionnaire/uuid`), newest first, paged. Staff need
+  `patients/med`, and a visit's sensitivity hides the responses made in it
+  (`FH7.33`); a patient's token finds only that patient's.
+- **FH7.194** The resource is the stored FHIR JSON with its `id`, `meta`, `status`
+  (`completed`, `amended`, `entered-in-error` and `stopped` as stored, any other
+  `in-progress`), `subject`, `authored`, the `questionnaire` URL with its name as
+  display, and the `encounter` set. The `source` is the practitioner who entered
+  it; else a caregiver the stored JSON names; else, where no user entered it,
+  the patient. The visit is the response's own, else the one its assessment
+  form is filed under, and in either case the patient's.
+- **FH7.195** **Differs from OpenEMR:** `versionId` is text, and `lastUpdated` is
+  when the row was last updated, not the time of asking; the `questionnaire` URL
+  names the questionnaire by the id its own `Questionnaire` is read by (OpenEMR's
+  names its text id); the practitioner who entered the response is its source
+  (OpenEMR leaves it out); the visit is sent (OpenEMR's is lost); and an unknown
+  or malformed id is answered as JSON. **Not yet:** `authored`, and creating and
+  updating, including a patient app's held writes.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1489,6 +1516,7 @@ review; and the Task writes' `If-Match`.
 | FH7.184–FH7.186 | golden cases `api-fhir-task-*`; `openemr-server` live `tests/oauth.rs` `fhir_tasks_stay_with_their_patient`; `fhir_task::tests` |
 | FH7.187–FH7.189 | golden cases `api-fhir-media-*`; `openemr-server` live `tests/oauth.rs` `fhir_media_stays_with_its_patient`; `fhir_media::tests` |
 | FH7.190–FH7.192 | golden cases `api-fhir-questionnaire-*`; `fhir_questionnaire::tests` |
+| FH7.193–FH7.195 | golden cases `api-fhir-qresponse-*`; `openemr-server` live `tests/oauth.rs` `fhir_responses_stay_with_their_patient`; `fhir_questionnaire_response::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

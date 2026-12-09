@@ -61,6 +61,7 @@ mod fhir_practitioner;
 mod fhir_procedure;
 mod fhir_provenance;
 mod fhir_questionnaire;
+mod fhir_questionnaire_response;
 mod fhir_related_person;
 mod fhir_report;
 mod fhir_role;

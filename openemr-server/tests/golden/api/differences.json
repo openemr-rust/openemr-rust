@@ -282,5 +282,19 @@
       "spec": "FH7.192",
       "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
     }
+  ],
+  "api-fhir-qresponse-none": [
+    {
+      "part": "header:content-type",
+      "spec": "FH7.195",
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+    }
+  ],
+  "api-fhir-qresponse-not-uuid": [
+    {
+      "part": "header:content-type",
+      "spec": "FH7.195",
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+    }
   ]
 }

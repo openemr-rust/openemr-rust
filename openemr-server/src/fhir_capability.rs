@@ -166,6 +166,14 @@ fn later_resources() -> Vec<Value> {
         served("Group", &BY_PATIENT),
         served("Task", &TASK_SEARCH),
         served(
+            "QuestionnaireResponse",
+            &[
+                ("_id", "token"),
+                ("patient", "reference"),
+                ("questionnaire", "reference"),
+            ],
+        ),
+        served(
             "Questionnaire",
             &[
                 ("_id", "token"),
@@ -317,7 +325,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 31);
+        assert_eq!(resources.len(), 32);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

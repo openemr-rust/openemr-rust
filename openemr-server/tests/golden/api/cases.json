@@ -9206,7 +9206,7 @@
   {
     "name": "api-fhir-no-scope",
     "method": "GET",
-    "path": "/apis/default/fhir/QuestionnaireResponse",
+    "path": "/apis/default/fhir/ValueSet",
     "auth": "staff"
   },
   {
@@ -11329,6 +11329,112 @@
     "name": "api-fhir-questionnaire-search-id",
     "method": "GET",
     "path": "/apis/default/fhir/Questionnaire?_id=00000000-0000-4000-f400-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-qresponse-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse/00000000-0000-4000-f500-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/meta/versionId",
+      "/meta/lastUpdated",
+      "/questionnaire",
+      "/source"
+    ],
+    "later": [
+      "/meta/versionId",
+      "/meta/lastUpdated",
+      "/questionnaire"
+    ]
+  },
+  {
+    "name": "api-fhir-qresponse-caregiver",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse/00000000-0000-4000-f500-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-qresponse-broken",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse/00000000-0000-4000-f500-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/meta/versionId",
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-qresponse-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-qresponse-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-qresponse-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-qresponse-search-all",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-qresponse-search-questionnaire",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?questionnaire=00000000-0000-4000-f400-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-qresponse-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?_id=00000000-0000-4000-f500-000000009803",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",
