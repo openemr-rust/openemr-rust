@@ -4563,6 +4563,87 @@ async fn fhir_observation_entries_are_limited() {
     live.finish().await;
 }
 
+const PRESSURES: &str = "
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO form_vitals (id, pid, date, bps, bpd) VALUES
+  (9470, 9470, LOCALTIMESTAMP - interval '1 hour', '120', '80'),
+  (9471, 9470, LOCALTIMESTAMP - interval '2 hours', '130', '90'),
+  (9472, 9470, LOCALTIMESTAMP - interval '3 hours', '200', '150'),
+  (9473, 9470, LOCALTIMESTAMP - interval '4 hours', '0', '0'),
+  (9474, 9471, LOCALTIMESTAMP - interval '1 hour', '180', '110');
+INSERT INTO forms (id, form_id, pid, encounter, deleted, formdir) VALUES
+  (9470, 9470, 9470, 94701, 0, 'vitals'),
+  (9471, 9471, 9470, 94701, 0, 'vitals'),
+  (9472, 9472, 9470, 94701, 1, 'vitals'),
+  (9473, 9473, 9470, 94701, 0, 'vitals'),
+  (9474, 9474, 9471, 94711, 0, 'vitals');";
+
+const PRESSURES_GONE: &str = "
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_average_pressures_are_of_real_readings() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PRESSURES_GONE, VISITS_GONE, VISITS, PRESSURES] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FObservation.rs").await;
+
+    // The last five, the last three days' and the encounter's, of the two
+    // real readings of this patient alone (FH7.155, FH7.157).
+    let search = format!("/Observation?code=96607-7&patient={VERA}");
+    let (status, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let entries = body["entry"].as_array().expect("entries");
+    assert_eq!(entries.len(), 3, "{body}");
+    for entry in entries {
+        let resource = &entry["resource"];
+        assert_eq!(resource["component"][0]["valueQuantity"]["value"], 125.0);
+        assert_eq!(resource["component"][1]["valueQuantity"]["value"], 85.0);
+        assert_eq!(resource["derivedFrom"].as_array().map(Vec::len), Some(2));
+    }
+    // Each is read again by the id it was given.
+    for one in bundled(&body) {
+        let (status, read) = fhir_get(&app, &staff, &format!("/Observation/{one}")).await;
+        assert_eq!(status, StatusCode::OK, "{read}");
+        assert_eq!(read["component"][0]["valueQuantity"]["value"], 125.0);
+    }
+    // A sensitive encounter's readings are not averaged for one who may not
+    // see them.
+    let hide = "UPDATE forms SET encounter = 94702 WHERE id = 9471";
+    sqlx::raw_sql(hide).execute(&pool).await.expect("sensitive");
+    let (_, body) = fhir_get(&app, &staff, &search).await;
+    let systolic: Vec<f64> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .filter_map(|e| e["resource"]["component"][0]["valueQuantity"]["value"].as_f64())
+        .collect();
+    assert_eq!(systolic, [120.0, 120.0, 120.0], "{body}");
+
+    forget_staff(&pool, &id).await;
+    for sql in [PRESSURES_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
 /// Everything a token bound to `own` can and cannot reach (`FH7.28`).
 async fn only_its_patient(app: &axum::Router, token: &str, own: &str, other: &str) {
     for id in [own.to_owned(), own.to_uppercase()] {

@@ -643,7 +643,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`FH7.151`, `FH7.152`), 2026-12-09: live and 5 golden cases.
       Advance directive observations, and `Observation` by patient alone
       (`FH7.153`, `FH7.154`), 2026-12-09: unit, live, and 2 golden cases.
-      Next: average blood pressures; a UCUM validator.
+      Average blood pressures, made when asked for (`FH7.155`–`FH7.157`),
+      2026-12-09: unit and live.
+      Next: a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

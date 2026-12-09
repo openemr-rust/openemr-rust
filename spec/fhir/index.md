@@ -432,9 +432,31 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   `care-experience-preference`, `observation-adi-documentation`) or a code of
   one of these records. One naming a patient alone answers every kind built,
   in OpenEMR's order of kinds. **Not yet:** another category, another code
-  without a category, and a search naming none of these: `501`. The average
-  blood pressures (`96607-7`) are not calculated. `_lastUpdated`, `_sort`,
+  without a category, and a search naming none of these: `501`. `_lastUpdated`, `_sort`,
   `_revinclude` and modifiers: `501`.
+
+## Observation: average blood pressures
+
+From `FhirObservationVitalsService` and `VitalsCalculatedService`.
+
+- **FH7.155** A reading is a vitals form, not deleted, with both pressures above
+  zero. Of each patient's readings there is a mean of the last five, of those
+  of the last three days, and of each encounter's; none where there are no
+  readings. They are `vital-signs` with code `96607-7`, follow the other vital
+  signs, the latest begun first, and `FH7.30`, `FH7.32` and `FH7.43` apply. A
+  staff caller's average is made only from readings of encounters whose
+  sensitivity they hold.
+- **FH7.156** The resource: `id`, kept in `uuid_mapping` for the patient or
+  encounter and the kind of mean; `meta` with the US Core profile and the last
+  reading's time; `status` `final`; the code, with `text` saying which mean;
+  `subject`; the encounter for its own; `effectivePeriod` of the readings; the
+  mean systolic and diastolic pressures to a tenth in `mm[Hg]`; and each
+  reading's blood pressure as `derivedFrom`.
+- **FH7.157** **Differs from OpenEMR**, which stores averages when vitals are
+  saved and answers what it stored: they are made when asked for, so none is
+  out of date; a deleted form and a `0`, which OpenEMR keeps as "not
+  recorded", are left out; and each says which mean it is. No golden case:
+  OpenEMR answers none for readings it did not itself save.
 
 ## Observation: laboratory results
 
@@ -1219,6 +1241,7 @@ review; and the Task writes' `If-Match`.
 | FH7.148–FH7.150 | golden cases `api-fhir-social-occupation*` (sexual orientation matched OpenEMR by hand 2026-12-09, not recorded: the patient column it needs is in the older patient list recordings); `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::social::tests` |
 | FH7.151–FH7.152 | golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
 | FH7.153–FH7.154 | golden cases `api-fhir-adi-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_observation::directive::tests` |
+| FH7.155–FH7.157 | `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

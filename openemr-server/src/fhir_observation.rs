@@ -22,6 +22,7 @@ use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
 };
 
+mod average;
 mod directive;
 mod form;
 mod lab;
@@ -90,12 +91,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                 }
                 categories.push(owned());
             }
-            "code" if !values.is_empty() => {
-                if values.contains(&"96607-7") {
-                    return Err(Refused::NotBuilt);
-                }
-                codes.push(owned());
-            }
+            "code" if !values.is_empty() => codes.push(owned()),
             "date" if !values.is_empty() => days.push(dates("date", &values)?),
             "category:not" | "code:not" | "date:missing" => return Err(Refused::NotBuilt),
             "category" | "code" | "date" => {}
@@ -112,6 +108,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                 || [social::OCCUPATION, social::ORIENTATION].contains(&c.as_str())
                 || social::PREGNANCY.contains(&c.as_str())
                 || directive::known(c)
+                || c.as_str() == average::CODE
         });
     // Every kind is built, so a patient's observations may all be asked for.
     if categories.is_empty() && !built_codes && by.ids.is_empty() && by.patients.is_empty() {
@@ -222,6 +219,30 @@ async fn vital_signs(
         }
     }
     Ok(out)
+}
+
+/// The average blood pressures of `search`, the latest begun first
+/// (`FH7.155`).
+async fn averaged(
+    conn: &mut PgConnection,
+    search: &Search,
+    asking: Asking<'_>,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    if !coded(search, average::CODE) {
+        return Ok(Vec::new());
+    }
+    let named = (&search.by.patients[..], &search.by.ids[..]);
+    let mut made = average::made(conn, named, asking, offset).await?;
+    made.retain(|(began, _)| {
+        let day = began.get(..10);
+        search
+            .days
+            .iter()
+            .all(|periods| day.is_some_and(|day| on(day, periods)))
+    });
+    made.sort_by(|a, b| b.0.cmp(&a.0));
+    Ok(made.into_iter().map(|(_, resource)| resource).collect())
 }
 
 /// The laboratory observations of `search` that `asking` may see (`FH7.65`).
@@ -492,6 +513,7 @@ async fn found(
     }
     if takes(&search, only, "vital-signs") {
         out.extend(vital_signs(conn, &search, asking, &offset).await?);
+        out.extend(averaged(conn, &search, asking, &offset).await?);
     }
     if takes(&search, only, "laboratory") {
         out.extend(laboratory(conn, &search, asking, &offset).await?);
@@ -573,7 +595,6 @@ mod tests {
             "",
             "category=sdoh",
             "category=vital-signs,disability-status",
-            "code=96607-7",
             "code=2345-7",
         ] {
             assert_eq!(search(&pairs(query)), Err(Refused::NotBuilt), "{query}");
@@ -585,6 +606,7 @@ mod tests {
             "category=observation-adi-documentation",
             "patient=9a0e0000-0000-4000-8000-0000000000ba",
             "code=8480-6",
+            "code=96607-7",
         ] {
             assert!(search(&pairs(query)).is_ok(), "{query}");
         }

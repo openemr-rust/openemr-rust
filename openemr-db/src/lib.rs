@@ -16,6 +16,7 @@ pub mod email_queue;
 pub mod employers;
 pub mod encounters;
 pub mod fhir_allergies;
+pub mod fhir_averages;
 pub mod fhir_care_plans;
 pub mod fhir_care_teams;
 pub mod fhir_conditions;

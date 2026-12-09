@@ -19,21 +19,28 @@ pub enum Source {
     Patient,
     /// `form_history_sdoh`.
     Screening,
+    /// A patient, for an average of their readings.
+    PatientAverage,
+    /// An encounter, for the average of its readings.
+    EncounterAverage,
 }
 
 impl Source {
     const fn table(self) -> &'static str {
         match self {
             Self::Vitals => "form_vitals",
+            Self::EncounterAverage => "form_encounter",
             Self::History => "history_data",
-            Self::Patient => "patient_data",
+            Self::Patient | Self::PatientAverage => "patient_data",
             Self::Screening => "form_history_sdoh",
         }
     }
 
     const fn path(self) -> &'static str {
         match self {
-            Self::Vitals => "category=vital-signs&code=",
+            Self::Vitals | Self::PatientAverage | Self::EncounterAverage => {
+                "category=vital-signs&code="
+            }
             Self::History | Self::Patient | Self::Screening => "category=social-history&code=",
         }
     }
