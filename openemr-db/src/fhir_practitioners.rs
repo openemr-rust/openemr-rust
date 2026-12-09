@@ -12,8 +12,10 @@ const SELECT: &str = "SELECT u.uuid::text AS uuid, u.active::text AS active, u.t
     u.mname, u.lname, u.npi, u.street, u.zip, u.city, u.state, u.country_code, u.phone, \
     u.phonew1, u.phonecell, u.email, \
     to_char(u.last_updated, 'YYYY-MM-DD HH24:MI:SS') AS last_updated \
-  FROM users u \
-  WHERE u.npi IS NOT NULL AND u.npi <> '' AND u.uuid IS NOT NULL \
+  FROM users u";
+
+/// Which of them are practitioners (`FH7.73`).
+const PRACTISING: &str = " WHERE u.npi IS NOT NULL AND u.npi <> '' AND u.uuid IS NOT NULL \
     AND (coalesce(u.username, '') <> '' \
       OR u.abook_type IN ('ord_lab', 'spe', 'external_provider'))";
 
@@ -27,8 +29,28 @@ pub async fn search(
     conn: &mut PgConnection,
     ids: &[Vec<Uuid>],
 ) -> Result<Vec<Map<String, Value>>, Error> {
+    select(conn, [SELECT, PRACTISING].concat(), ids).await
+}
+
+/// Every user whose uuid is in every set of `ids`, in `users` id order: what
+/// OpenEMR's `UserService::search` reads for a FHIR `Person`.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn people(
+    conn: &mut PgConnection,
+    ids: &[Vec<Uuid>],
+) -> Result<Vec<Map<String, Value>>, Error> {
+    select(conn, [SELECT, " WHERE u.uuid IS NOT NULL"].concat(), ids).await
+}
+
+async fn select(
+    conn: &mut PgConnection,
+    mut query: String,
+    ids: &[Vec<Uuid>],
+) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
-    let mut query = SELECT.to_owned();
     for set in ids {
         within(&mut query, &mut binds, &["u.uuid"], set);
     }

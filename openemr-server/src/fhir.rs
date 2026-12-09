@@ -24,8 +24,8 @@ use crate::{
     fhir_allergy, fhir_appointment, fhir_binary, fhir_capability, fhir_care_plan, fhir_care_team,
     fhir_condition, fhir_context, fhir_coverage, fhir_device, fhir_dispense, fhir_document,
     fhir_goal, fhir_immunization, fhir_location, fhir_medication, fhir_medication_request,
-    fhir_observation, fhir_organization, fhir_patient, fhir_practitioner, fhir_procedure,
-    fhir_provenance, fhir_related_person, fhir_report, fhir_role, fhir_search,
+    fhir_observation, fhir_organization, fhir_patient, fhir_person, fhir_practitioner,
+    fhir_procedure, fhir_provenance, fhir_related_person, fhir_report, fhir_role, fhir_search,
     fhir_service_request, fhir_specimen,
 };
 use openemr_db::site_keys::SiteKeys;
@@ -562,6 +562,7 @@ async fn built(
         "Immunization" => serve!(fhir_immunization),
         "Location" => serve!(fhir_location),
         "PractitionerRole" => serve!(fhir_role),
+        "Person" => serve!(fhir_person),
         "Medication" => serve!(fhir_medication),
         "MedicationDispense" => serve!(fhir_dispense),
         "MedicationRequest" => serve!(fhir_medication_request),
@@ -668,7 +669,11 @@ async fn for_staff(
     (index, acl): (usize, &str),
     wanted: Wanted<'_>,
 ) -> Response {
-    if let Err(refused) = api::allowed(conn, &caller.username, acl).await {
+    // One's own `Person` needs no directory right (`FH7.178`).
+    let own = caller.role == "users"
+        && wanted.route == ("GET", "/fhir/Person/:uuid")
+        && matches!(wanted.params, [id] if id.eq_ignore_ascii_case(&caller.subject));
+    if !own && let Err(refused) = api::allowed(conn, &caller.username, acl).await {
         return refused;
     }
     let answered = match (wanted.route, wanted.params) {

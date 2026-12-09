@@ -31,7 +31,7 @@ fn data_missing() -> Value {
 }
 
 /// The official name, and the narrative of it.
-fn name(record: &Map<String, Value>) -> (Value, Option<Value>) {
+pub(crate) fn name(record: &Map<String, Value>) -> (Value, Option<Value>) {
     let words: Vec<&str> = ["fname", "lname"]
         .into_iter()
         .filter_map(|key| given(record, key))
@@ -63,7 +63,7 @@ fn name(record: &Map<String, Value>) -> (Value, Option<Value>) {
 }
 
 /// The address, from when the user was last changed.
-fn address(record: &Map<String, Value>, offset: &str) -> Option<Value> {
+pub(crate) fn address(record: &Map<String, Value>, offset: &str) -> Option<Value> {
     let mut out = Map::new();
     if let Some(street) = given(record, "street") {
         out.insert("line".to_owned(), json!([street]));
@@ -88,7 +88,7 @@ fn address(record: &Map<String, Value>, offset: &str) -> Option<Value> {
     Some(Value::Object(out))
 }
 
-fn telecom(record: &Map<String, Value>) -> Vec<Value> {
+pub(crate) fn telecom(record: &Map<String, Value>) -> Vec<Value> {
     [
         ("phone", "phone", "home"),
         ("phonew1", "phone", "work"),
@@ -137,15 +137,15 @@ fn resource(record: &Map<String, Value>, offset: &str) -> Value {
 
 /// A search: by id and page, the name starts wanted, and whether active.
 #[derive(Debug, Default, PartialEq, Eq)]
-struct Search {
-    by: ByPatient,
-    names: Vec<(&'static [&'static str], Vec<String>)>,
-    active: Vec<Vec<bool>>,
+pub(crate) struct Search {
+    pub(crate) by: ByPatient,
+    pub(crate) names: Vec<(&'static [&'static str], Vec<String>)>,
+    pub(crate) active: Vec<Vec<bool>>,
 }
 
 /// The search of the parameters `pairs` (`FH7.73`, `FH7.77`); `directory` is
 /// a patient's view, where other parameters are ignored (`FH7.75`).
-fn search(pairs: &[(String, String)], directory: bool) -> Result<Search, Refused> {
+pub(crate) fn search(pairs: &[(String, String)], directory: bool) -> Result<Search, Refused> {
     let mut search = Search::default();
     let mut rest = Vec::new();
     for (key, value) in pairs {
@@ -187,7 +187,7 @@ fn search(pairs: &[(String, String)], directory: bool) -> Result<Search, Refused
     Ok(search)
 }
 
-fn meets(search: &Search, record: &Map<String, Value>) -> bool {
+pub(crate) fn meets(search: &Search, record: &Map<String, Value>) -> bool {
     let active = record.get("active").and_then(Value::as_str) == Some("1");
     search.active.iter().all(|set| set.contains(&active))
         && search.names.iter().all(|(columns, starts)| {

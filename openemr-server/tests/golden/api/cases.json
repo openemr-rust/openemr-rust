@@ -10953,5 +10953,53 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-person-one",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person/00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/address"
+    ],
+    "newer": [
+      "/address"
+    ]
+  },
+  {
+    "name": "api-fhir-person-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-person-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-person-search-family",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?family=Prac",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?family=Zzzz",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

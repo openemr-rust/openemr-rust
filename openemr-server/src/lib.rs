@@ -54,6 +54,7 @@ mod fhir_medication_request;
 mod fhir_observation;
 mod fhir_organization;
 pub mod fhir_patient;
+mod fhir_person;
 mod fhir_practitioner;
 mod fhir_procedure;
 mod fhir_provenance;
