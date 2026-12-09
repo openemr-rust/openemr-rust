@@ -5449,7 +5449,7 @@ async fn fhir_describes_what_is_built() {
     assert_eq!(statement["date"].as_str().map(str::len), Some(10));
     let (status, _, _) =
         api_call(&app, None, "GET", "/apis/default/fhir/OperationDefinition").await;
-    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+    assert_eq!(status, StatusCode::OK, "FH7.199");
     live.finish().await;
 }
 
@@ -5478,7 +5478,7 @@ async fn fhir_requests_pass_the_same_gate() {
     for (path, expected) in [
         ("/metadata", StatusCode::OK),
         ("/.well-known/smart-configuration", StatusCode::OK),
-        ("/OperationDefinition", StatusCode::NOT_IMPLEMENTED),
+        ("/OperationDefinition", StatusCode::OK),
     ] {
         let (status, _) = call(None, "GET", path).await;
         assert_eq!(status, expected, "FH7.7: {path}");

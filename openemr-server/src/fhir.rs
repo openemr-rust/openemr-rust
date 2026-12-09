@@ -715,10 +715,33 @@ async fn enabled(ctx: &AppContext) -> Result<(), Response> {
     }
 }
 
+/// `GET /fhir/OperationDefinition` and `/:operation` (`FH7.199`): the
+/// operations this installation defines. None is built, so the list is empty
+/// and no operation is found.
+async fn operations(ctx: &AppContext, rest: &str) -> Response {
+    if !rest.is_empty() && (!rest.starts_with('/') || rest[1..].contains('/')) {
+        return failure(StatusCode::NOT_FOUND, "Route not found", 0);
+    }
+    if !rest.is_empty() {
+        return (StatusCode::NOT_FOUND, Json(json!([]))).into_response();
+    }
+    let Ok(mut conn) = ctx.db.acquire().await else {
+        return server_error();
+    };
+    fhir_search::bundle(&mut conn, SITE, "OperationDefinition", Vec::new())
+        .await
+        .unwrap_or_else(|_| server_error())
+}
+
 /// The answer of a public path (`FH7.7`): what the server says it can do
 /// (`FH7.23`, `FH7.24`). `OperationDefinition` is not built.
 async fn described(ctx: &AppContext, method: &str, path: &str) -> Response {
-    if method != "GET" || path.starts_with("/fhir/OperationDefinition") {
+    if method == "GET"
+        && let Some(rest) = path.strip_prefix("/fhir/OperationDefinition")
+    {
+        return operations(ctx, rest).await;
+    }
+    if method != "GET" {
         return not_implemented();
     }
     let read = async {

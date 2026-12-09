@@ -1137,6 +1137,18 @@ answers.
   `status`, which FHIR requires, and the title are sent. **Not yet:**
   `_lastUpdated` and `_sort`: `501`.
 
+## OperationDefinition
+
+From `FhirOperationDefinitionRestController` and OpenEMR's answers.
+
+- **FH7.199** `GET /fhir/OperationDefinition` answers a `Bundle` of the
+  operations this installation defines, and `GET /fhir/OperationDefinition/:name`
+  one (`404` with `[]` when it defines none of that name), both without a
+  token (`FH7.7`). A path with more below it is `404` "Route not found".
+  **Differs from OpenEMR**, which defines `$bulkdata-status` without an `id`:
+  bulk data (`$export`) is not built here, so no operation is defined and the
+  list is empty. The definition is added with the operation.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1536,6 +1548,7 @@ review; and the Task writes' `If-Match`.
 | FH7.190–FH7.192 | golden cases `api-fhir-questionnaire-*`; `fhir_questionnaire::tests` |
 | FH7.193–FH7.195 | golden cases `api-fhir-qresponse-*`; `openemr-server` live `tests/oauth.rs` `fhir_responses_stay_with_their_patient`; `fhir_questionnaire_response::tests` |
 | FH7.196–FH7.198 | golden cases `api-fhir-valueset-*`; `openemr-server` live `tests/oauth.rs` `fhir_value_sets_are_for_administrators`; `fhir_value_set::tests` |
+| FH7.199 | golden cases `api-fhir-operation-*` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

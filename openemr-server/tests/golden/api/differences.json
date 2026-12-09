@@ -296,5 +296,17 @@
       "spec": "FH7.195",
       "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
     }
+  ],
+  "api-fhir-operation-bulk": [
+    {
+      "part": "status",
+      "spec": "FH7.199",
+      "reason": "OpenEMR defines $bulkdata-status; bulk data is not built here, so no operation is defined."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.199",
+      "reason": "As for status."
+    }
   ]
 }

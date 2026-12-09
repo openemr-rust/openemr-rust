@@ -11499,5 +11499,36 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-operation-list",
+    "method": "GET",
+    "path": "/apis/default/fhir/OperationDefinition",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "later": [
+      "/entry",
+      "/total"
+    ],
+    "newer": [
+      "/total"
+    ]
+  },
+  {
+    "name": "api-fhir-operation-bulk",
+    "method": "GET",
+    "path": "/apis/default/fhir/OperationDefinition/$bulkdata-status"
+  },
+  {
+    "name": "api-fhir-operation-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/OperationDefinition/nothing"
+  },
+  {
+    "name": "api-fhir-operation-nested",
+    "method": "GET",
+    "path": "/apis/default/fhir/OperationDefinition/$bulkdata-status/extra"
   }
 ]
