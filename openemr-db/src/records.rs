@@ -36,6 +36,8 @@ pub enum Table {
     Drugs,
     /// `drug_sales`.
     DrugSales,
+    /// `task`.
+    Task,
     /// `facility_user_ids`.
     FacilityUserIds,
     /// `prescriptions`.
@@ -99,6 +101,7 @@ impl Table {
             Self::Immunizations => "immunizations",
             Self::Drugs => "drugs",
             Self::DrugSales => "drug_sales",
+            Self::Task => "task",
             Self::FacilityUserIds => "facility_user_ids",
             Self::Prescriptions => "prescriptions",
             Self::ProcedureOrders => "procedure_order",

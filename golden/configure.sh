@@ -125,6 +125,11 @@ UPDATE users SET uuid = UNHEX('00000000000040018900000000009601') WHERE id = 960
 UPDATE drug_sales SET uuid = UNHEX(CONCAT('0000000000004000F100', LPAD(sale_id, 12, '0'))), last_updated = last_updated WHERE sale_id BETWEEN 9790 AND 9809;
 UPDATE drug_sales SET `user` = IF(sale_id = 9792, 'nobody', 'gold_prac'), last_updated = last_updated WHERE sale_id IN (9791, 9792, 9793);
 UPDATE facility_user_ids SET uuid = UNHEX(CONCAT('0000000000004000F200', LPAD(id, 12, '0'))), last_updated = last_updated WHERE id BETWEEN 9801 AND 9809;
+UPDATE task SET uuid = UNHEX(CONCAT('0000000000004000F300', LPAD(id, 12, '0'))), last_modified = last_modified WHERE id BETWEEN 9801 AND 9809;
+UPDATE task SET focus_uuid = UNHEX('00000000000049998000000000009801'), last_modified = last_modified WHERE id = 9801;
+UPDATE task SET owner_uuid = UNHEX('00000000000040018900000000009601'), requester_uuid = UNHEX('00000000000040018900000000009601'), last_modified = last_modified WHERE id = 9801;
+UPDATE task SET part_of_uuid = UNHEX('0000000000004000F300000000009801'), last_modified = last_modified WHERE id = 9802;
+UPDATE task_input SET value_uuid = UNHEX('00000000000049998000000000009801') WHERE id = 9801;
 DELETE FROM uuid_mapping WHERE resource = 'Group' AND target_uuid = UNHEX('00000000000040018900000000009601');
 INSERT INTO uuid_mapping (uuid, resource, `table`, target_uuid, created) VALUES (UNHEX('00000000000045088000000000009601'), 'Group', 'users', UNHEX('00000000000040018900000000009601'), '2025-01-02 10:00:00');
 UPDATE prescriptions SET uuid = UNHEX(CONCAT('00000000000040018000', LPAD(id, 12, '0'))) WHERE id > 9800;

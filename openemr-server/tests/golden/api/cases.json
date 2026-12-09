@@ -11049,5 +11049,91 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-task-full",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009801",
+    "auth": "staff",
+    "newer": [
+      "/code/coding/0/display"
+    ],
+    "later": [
+      "/code/coding/0/display"
+    ]
+  },
+  {
+    "name": "api-fhir-task-part",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-task-no-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-task-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-task-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-task-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-status",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?status=accepted",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-code",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?code=fulfill",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-part-of",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?part-of=00000000-0000-4000-f300-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-owner",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?owner=Practitioner/00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

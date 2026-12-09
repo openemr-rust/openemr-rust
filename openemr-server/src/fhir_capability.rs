@@ -143,6 +143,19 @@ fn served(kind: &str, search: &[(&str, &str)]) -> Value {
     })
 }
 
+/// The search parameters of `Task` (`FH7.184`).
+const TASK_SEARCH: [(&str, &str); 9] = [
+    ("_id", "token"),
+    ("patient", "reference"),
+    ("subject", "reference"),
+    ("status", "token"),
+    ("code", "token"),
+    ("focus", "reference"),
+    ("owner", "reference"),
+    ("requester", "reference"),
+    ("part-of", "reference"),
+];
+
 /// `GET /fhir/metadata` (`FH7.24`) for the FHIR base `base`, dated `date`.
 #[must_use]
 pub fn capability_statement(base: &str, date: &str) -> Value {
@@ -188,6 +201,7 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         served("Medication", &[("_id", "token")]),
         served("MedicationDispense", &BY_PATIENT),
         served("Group", &BY_PATIENT),
+        served("Task", &TASK_SEARCH),
         served(
             "Person",
             &[
@@ -276,7 +290,7 @@ mod tests {
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");
-        assert_eq!(resources.len(), 28);
+        assert_eq!(resources.len(), 29);
         assert_eq!(resources[0]["type"], "Patient");
     }
 }

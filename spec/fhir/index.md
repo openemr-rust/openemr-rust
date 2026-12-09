@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -1032,6 +1032,26 @@ From `FhirPatientProviderGroupService`,
 - **FH7.183** **Differs from OpenEMR:** `type` and `actual`, which FHIR requires,
   are sent. **Not yet:** `$export`, and `_lastUpdated`.
 
+## Task
+
+From `FhirTaskService`, `TaskService::search` and OpenEMR's answers. A client
+acting for an address book entry is refused (`AP6.15`); it is not yet limited to
+the tasks it owns.
+
+- **FH7.184** A task is a `task` row. `GET /fhir/Task/:uuid` answers one as
+  `FH7.30`; `GET /fhir/Task` takes `_id`, `patient` and `subject`, `status`, `code`
+  (a code, with or without its system), `focus`, `owner`, `requester` and
+  `part-of` (a uuid, or `Type/uuid`), in task order, paged. Staff need
+  `patients/med`; a patient's token finds only the tasks `for` that patient.
+- **FH7.185** The resource: `id`; `meta` with the task's version and when it
+  changed; `status`; `intent`; `statusReason` and `businessStatus` as text;
+  `priority`; `code` when it has a system; `description`; `for`, `focus`,
+  `requester`, `owner` and `partOf`; `authoredOn`; `lastModified`; and the
+  `input` and `output` in order, each by the kind of value it holds.
+- **FH7.186** **Differs from OpenEMR:** a code is not given itself as its
+  display. **Not yet:** `authored-on`, `_lastUpdated` and `_sort`: `501`; and
+  creating and updating.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1426,6 +1446,7 @@ review; and the Task writes' `If-Match`.
 | FH7.175–FH7.177 | golden cases `api-fhir-role-*`; `fhir_role::tests` |
 | FH7.178–FH7.180 | golden cases `api-fhir-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_person_without_the_directory_right` |
 | FH7.181–FH7.183 | golden cases `api-fhir-group-*`; `openemr-server` live `tests/oauth.rs` `fhir_groups_are_not_for_patients`; `fhir_group::tests` |
+| FH7.184–FH7.186 | golden cases `api-fhir-task-*`; `openemr-server` live `tests/oauth.rs` `fhir_tasks_stay_with_their_patient`; `fhir_task::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

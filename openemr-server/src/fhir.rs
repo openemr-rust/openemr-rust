@@ -26,7 +26,7 @@ use crate::{
     fhir_goal, fhir_group, fhir_immunization, fhir_location, fhir_medication,
     fhir_medication_request, fhir_observation, fhir_organization, fhir_patient, fhir_person,
     fhir_practitioner, fhir_procedure, fhir_provenance, fhir_related_person, fhir_report,
-    fhir_role, fhir_search, fhir_service_request, fhir_specimen,
+    fhir_role, fhir_search, fhir_service_request, fhir_specimen, fhir_task,
 };
 use openemr_db::site_keys::SiteKeys;
 
@@ -564,6 +564,7 @@ async fn built(
         "PractitionerRole" => serve!(fhir_role),
         "Person" => serve!(fhir_person),
         "Group" => serve!(fhir_group),
+        "Task" => serve!(fhir_task),
         "Medication" => serve!(fhir_medication),
         "MedicationDispense" => serve!(fhir_dispense),
         "MedicationRequest" => serve!(fhir_medication_request),

@@ -65,6 +65,7 @@ mod fhir_role;
 pub mod fhir_search;
 mod fhir_service_request;
 mod fhir_specimen;
+mod fhir_task;
 pub mod jwks_fetch;
 pub mod launch;
 pub mod mail;

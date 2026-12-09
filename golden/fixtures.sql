@@ -19,6 +19,22 @@ VALUES
   (9802, 9601, 9701, 'role_code', '102L00000X', '2025-01-02 10:00:00', '2025-01-03 11:00:00'),
   (9803, 9601, 9701, 'specialty_code', '102L00000X', '2025-01-02 10:00:00', '2025-01-02 10:00:00'),
   (9804, 9604, 9701, 'provider_id', '9604', '2025-01-04 10:00:00', '2025-01-04 10:00:00');
+DELETE FROM task_input WHERE task_id BETWEEN 9801 AND 9809;
+DELETE FROM task_output WHERE task_id BETWEEN 9801 AND 9809;
+DELETE FROM task WHERE id BETWEEN 9801 AND 9809;
+INSERT INTO task (id, status, status_reason, business_status, intent, priority, code, code_system, description, patient_id, focus_type, owner_type, requester_type, authored_on, last_modified, version)
+VALUES
+  (9801, 'requested', 'Synthetic reason', 'Synthetic business', 'order', 'routine', 'fulfill', 'http://hl7.org/fhir/CodeSystem/task-code', 'Synthetic task', 9801, 'ServiceRequest', 'Practitioner', 'Practitioner', '2025-03-01 09:00:00', '2025-03-02 10:00:00', 3),
+  (9802, 'accepted', NULL, NULL, 'order', NULL, NULL, NULL, NULL, 9801, NULL, NULL, NULL, '2025-03-03 09:00:00', '2025-03-03 09:00:00', 1),
+  (9803, 'requested', NULL, NULL, 'order', NULL, NULL, NULL, 'No patient', NULL, NULL, NULL, NULL, '2025-03-04 09:00:00', '2025-03-04 09:00:00', 1),
+  (9804, 'requested', NULL, NULL, 'order', NULL, NULL, NULL, 'Other patient', 9802, NULL, NULL, NULL, '2025-03-05 09:00:00', '2025-03-05 09:00:00', 1);
+INSERT INTO task_input (id, task_id, seq, type_system, type_code, type_display, type_text, value_element, value_type, value_system, value_code, value_display, value_text)
+VALUES
+  (9801, 9801, 0, 'http://hl7.org/fhir/CodeSystem/task-code', 'fulfill', 'Fulfill', NULL, 'valueReference', 'ServiceRequest', NULL, NULL, 'Synthetic order', NULL),
+  (9802, 9801, 1, NULL, NULL, NULL, 'Synthetic kind', 'valueCodeableConcept', NULL, 'http://example.org/kinds', 'k1', 'Kind one', 'Kind text'),
+  (9803, 9801, 2, NULL, NULL, NULL, 'Synthetic note', 'valueString', NULL, NULL, NULL, NULL, 'Synthetic string');
+INSERT INTO task_output (id, task_id, seq, type_system, type_code, type_display, type_text, value_element, value_text)
+VALUES (9801, 9801, 0, NULL, NULL, NULL, 'Synthetic link', 'valueUrl', 'https://example.org/result');
 DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809;
 DELETE FROM contact_telecom WHERE contact_id BETWEEN 9801 AND 9809;
