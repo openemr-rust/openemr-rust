@@ -125,6 +125,8 @@ UPDATE users SET uuid = UNHEX('00000000000040018900000000009601') WHERE id = 960
 UPDATE drug_sales SET uuid = UNHEX(CONCAT('0000000000004000F100', LPAD(sale_id, 12, '0'))), last_updated = last_updated WHERE sale_id BETWEEN 9790 AND 9809;
 UPDATE drug_sales SET `user` = IF(sale_id = 9792, 'nobody', 'gold_prac'), last_updated = last_updated WHERE sale_id IN (9791, 9792, 9793);
 UPDATE facility_user_ids SET uuid = UNHEX(CONCAT('0000000000004000F200', LPAD(id, 12, '0'))), last_updated = last_updated WHERE id BETWEEN 9801 AND 9809;
+DELETE FROM uuid_mapping WHERE resource = 'Group' AND target_uuid = UNHEX('00000000000040018900000000009601');
+INSERT INTO uuid_mapping (uuid, resource, `table`, target_uuid, created) VALUES (UNHEX('00000000000045088000000000009601'), 'Group', 'users', UNHEX('00000000000040018900000000009601'), '2025-01-02 10:00:00');
 UPDATE prescriptions SET uuid = UNHEX(CONCAT('00000000000040018000', LPAD(id, 12, '0'))) WHERE id > 9800;
 UPDATE prescriptions SET `interval` = 1 WHERE id = 9803;
 UPDATE procedure_order SET uuid = UNHEX(CONCAT('00000000000040028000', LPAD(procedure_order_id, 12, '0'))) WHERE procedure_order_id > 9800;

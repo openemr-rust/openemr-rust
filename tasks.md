@@ -669,8 +669,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       unit and 7 golden cases.
       `Person` read and search (`FH7.178`–`FH7.180`), 2026-12-09: live and 5
       golden cases.
+      `Group` read and search (`FH7.181`–`FH7.183`), 2026-12-09: unit, live, and
+      5 golden cases.
       Next: the FHIR resources of the route table not yet answered:
-      `Group`, `Task`,
+      `Task`,
       `Media`, `Questionnaire`, `QuestionnaireResponse`, `ValueSet` and
       `OperationDefinition`.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,

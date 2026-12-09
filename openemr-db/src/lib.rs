@@ -26,6 +26,7 @@ pub mod fhir_devices;
 pub mod fhir_dispenses;
 pub mod fhir_drugs;
 pub mod fhir_files;
+pub mod fhir_groups;
 pub mod fhir_history;
 pub mod fhir_labs;
 pub mod fhir_locations;

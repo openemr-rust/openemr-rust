@@ -11001,5 +11001,53 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-group-one",
+    "method": "GET",
+    "path": "/apis/default/fhir/Group/00000000-0000-4508-8000-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/type",
+      "/actual"
+    ],
+    "unordered": [
+      "/member"
+    ]
+  },
+  {
+    "name": "api-fhir-group-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Group/90000000-0000-4000-8000-000000000000",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-group-not-uuid",
+    "method": "GET",
+    "path": "/apis/default/fhir/Group/nope",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-group-search-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Group?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-group-search-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Group?patient=90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]

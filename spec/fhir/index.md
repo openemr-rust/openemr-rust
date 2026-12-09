@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -1016,6 +1016,22 @@ answers.
   (OpenEMR sends `null`), nor an invented start a year ago, nor an empty
   e-mail; and the narrative is escaped (`FH7.16`).
 
+## Group
+
+From `FhirPatientProviderGroupService`,
+`GroupService::searchPatientProviderGroups` and OpenEMR's answers.
+
+- **FH7.181** A group is the patients of one user who has an NPI, under the uuid
+  `uuid_mapping` gives that user, made where there is none. `GET
+  /fhir/Group/:uuid` answers one as `FH7.30`; `GET /fhir/Group` takes `_id` and
+  `patient` (the groups holding them), paged. Staff need `admin/users`; a
+  patient's token is `403`.
+- **FH7.182** The resource: `id`; `meta` with when the group or a member last
+  changed; `type` `person`; `actual` `true`; the practitioner's name and
+  "Patients" as `name`; and each patient as a `member`.
+- **FH7.183** **Differs from OpenEMR:** `type` and `actual`, which FHIR requires,
+  are sent. **Not yet:** `$export`, and `_lastUpdated`.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1271,8 +1287,8 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 | 39 | `GET` | `/fhir/Goal/:uuid` | `admin/super` | its patient |
 | 40 | `POST` | `/fhir/Goal` | `admin/super` | refused |
 | 41 | `PUT` | `/fhir/Goal/:uuid` | `admin/super` | refused |
-| 42 | `GET` | `/fhir/Group` | `admin/users` | its patient |
-| 43 | `GET` | `/fhir/Group/:uuid` | `admin/users` | its patient |
+| 42 | `GET` | `/fhir/Group` | `admin/users` | refused |
+| 43 | `GET` | `/fhir/Group/:uuid` | `admin/users` | refused |
 | 44 | `GET` | `/fhir/Group/:id/$export` | `admin/users` | ACL applies |
 | 45 | `POST` | `/fhir/Group` | answers `405` (`FH7.4`) | — |
 | 46 | `PUT` | `/fhir/Group/:uuid` | answers `405` (`FH7.4`) | — |
@@ -1409,6 +1425,7 @@ review; and the Task writes' `If-Match`.
 | FH7.172–FH7.174 | golden cases `api-fhir-dispense-*`; `openemr-server` live `tests/oauth.rs` `fhir_dispenses_stay_with_their_patient`; `fhir_dispense::tests` |
 | FH7.175–FH7.177 | golden cases `api-fhir-role-*`; `fhir_role::tests` |
 | FH7.178–FH7.180 | golden cases `api-fhir-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_person_without_the_directory_right` |
+| FH7.181–FH7.183 | golden cases `api-fhir-group-*`; `openemr-server` live `tests/oauth.rs` `fhir_groups_are_not_for_patients`; `fhir_group::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
