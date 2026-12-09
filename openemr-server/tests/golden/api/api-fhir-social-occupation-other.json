@@ -1,0 +1,102 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 1,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Observation"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4004-8000-000000009804",
+        "resource": {
+          "id": "00000000-0000-4004-8000-000000009804",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-occupation",
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-occupation|7.0.0",
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-occupation|8.0.0"
+            ]
+          },
+          "resourceType": "Observation",
+          "status": "final",
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                  "code": "social-history",
+                  "display": "Social History"
+                }
+              ]
+            }
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "11341-5",
+                "display": "Occupation"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009802"
+          },
+          "effectiveDateTime": "2021-01-01T00:00:00+00:00",
+          "issued": "2021-01-01T00:00:00+00:00",
+          "performer": [
+            {
+              "reference": "<varies>",
+              "type": "Practitioner"
+            }
+          ],
+          "valueCodeableConcept": {
+            "coding": [
+              {
+                "system": "urn:oid:2.16.840.1.114222.4.11.7901",
+                "code": "29-1141.00.038232",
+                "display": "Registered Nurses"
+              }
+            ]
+          },
+          "component": [
+            {
+              "code": {
+                "coding": [
+                  {
+                    "system": "http://loinc.org",
+                    "code": "86188-0",
+                    "display": "History of Occupation industry"
+                  }
+                ]
+              },
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "urn:oid:2.16.840.1.114222.4.11.7900",
+                    "code": "236220.004781",
+                    "display": "Commercial and Institutional Building Construction"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

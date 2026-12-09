@@ -9,7 +9,7 @@ use openemr_db::fhir_preferences::{self, Kind};
 use openemr_db::fhir_vitals::{self, Source};
 use openemr_db::records::{self, Table};
 use openemr_db::vitals::{self, By};
-use openemr_db::{fhir_history, fhir_labs, fhir_observation_forms};
+use openemr_db::{fhir_history, fhir_labs, fhir_observation_forms, fhir_social};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -26,6 +26,7 @@ mod lab;
 mod preference;
 mod resource;
 mod smoking;
+mod social;
 
 use resource::{CODES, resource};
 
@@ -104,6 +105,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
             CODES.contains(&base_code(c))
                 || smoking::CODES.contains(&c.as_str())
                 || preference::known(c)
+                || [social::OCCUPATION, social::ORIENTATION].contains(&c.as_str())
         });
     let social = categories
         .iter()
@@ -343,6 +345,59 @@ async fn preferred(
     Ok(out)
 }
 
+/// Whether the search's codes take in `code`.
+fn coded(search: &Search, code: &str) -> bool {
+    search.codes.iter().all(|set| set.iter().any(|c| c == code))
+}
+
+/// The occupations of `search` (`FH7.148`).
+async fn worked(
+    conn: &mut PgConnection,
+    search: &Search,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    if !coded(search, social::OCCUPATION) {
+        return Ok(Vec::new());
+    }
+    let mut out = Vec::new();
+    for record in fhir_social::occupations(conn, &search.by.patients).await? {
+        let id = given(&record, "uuid").and_then(full_uuid);
+        let named = id.is_some_and(|id| search.by.ids.iter().all(|set| set.contains(&id)));
+        if named && wanted(search, &record, "date") {
+            out.push(social::occupation(&record, offset));
+        }
+    }
+    Ok(out)
+}
+
+/// The sexual orientations of `search` (`FH7.148`).
+async fn oriented(
+    conn: &mut PgConnection,
+    search: &Search,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    if !coded(search, social::ORIENTATION) {
+        return Ok(Vec::new());
+    }
+    let mut out = Vec::new();
+    for record in fhir_social::orientations(conn, &search.by.patients).await? {
+        let Some(patient) = given(&record, "uuid").and_then(full_uuid) else {
+            continue;
+        };
+        if !wanted(search, &record, "date") {
+            continue;
+        }
+        let codes = [social::ORIENTATION];
+        let ids = fhir_vitals::observation_ids(conn, Source::Patient, patient, &codes).await?;
+        for id in ids {
+            if search.by.ids.iter().all(|set| set.contains(&id)) {
+                out.push(social::orientation(&record, &id.to_string(), offset));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
@@ -362,6 +417,7 @@ async fn found(
         Table::FormObservation,
         Table::TreatmentPreferences,
         Table::CarePreferences,
+        Table::Employers,
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
@@ -381,6 +437,10 @@ async fn found(
     }
     out.extend(entered(conn, &search, (asking, only), &offset).await?);
     out.extend(preferred(conn, &search, only, &offset).await?);
+    if takes(&search, only, "social-history") {
+        out.extend(worked(conn, &search, &offset).await?);
+        out.extend(oriented(conn, &search, &offset).await?);
+    }
     Ok(search.by.page(out))
 }
 
@@ -448,7 +508,7 @@ mod tests {
             "",
             "patient=9a0e0000-0000-4000-8000-0000000000ba",
             "category=social-history",
-            "category=social-history&code=11341-5",
+            "category=social-history&code=82810-3",
             "category=vital-signs,survey",
             "code=96607-7",
             "code=2345-7",

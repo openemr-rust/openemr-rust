@@ -4425,6 +4425,7 @@ INSERT INTO forms (id, form_id, pid, deleted, formdir) VALUES
   (9473, 9473, 9471, 0, 'observation');";
 
 const ENTERED_GONE: &str = "
+DELETE FROM employer_data WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM form_observation WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;";
@@ -4497,6 +4498,26 @@ async fn fhir_observation_entries_are_limited() {
         body["entry"][0]["resource"]["valueBoolean"], false,
         "{body}"
     );
+    // Work and orientation are social history: another patient's are not
+    // reached, nor either by a scope limited to laboratory (FH7.148).
+    let private = "
+        UPDATE patient_data SET sexual_orientation = '20430005' WHERE pid IN (9470, 9471);
+        DELETE FROM employer_data WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO employer_data (id, uuid, pid, occupation) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000003c1', 9470, 'synthetic'),
+          (9471, '9a0e0000-0000-4000-8000-0000000003c2', 9471, 'synthetic');";
+    sqlx::raw_sql(private)
+        .execute(&pool)
+        .await
+        .expect("private");
+    let (_, body) = fhir_get(&app, vera, "/Observation?code=11341-5,76690-7").await;
+    assert_eq!(bundled(&body), Vec::<&str>::new(), "out of scope: {body}");
+    let search = format!("/Observation?code=11341-5&patient={VERA}");
+    let (_, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-0000000003c1"]);
+    let search = format!("/Observation?code=76690-7&patient={VERA}");
+    let (_, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(bundled(&body).len(), 1, "{body}");
     forget_staff(&pool, &id).await;
 
     forget_client(&pool, &client).await;

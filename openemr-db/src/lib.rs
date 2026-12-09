@@ -34,6 +34,7 @@ pub mod fhir_procedures;
 pub mod fhir_referrals;
 pub mod fhir_related_persons;
 pub mod fhir_reports;
+pub mod fhir_social;
 pub mod fhir_specimens;
 pub mod fhir_vitals;
 pub mod first_user;

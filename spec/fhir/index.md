@@ -427,7 +427,7 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   leaves out a form that has none yet. A recorded detail with no
   interpretation adds none, where OpenEMR sends an empty code.
 - **FH7.64** **Not yet:** any category but `vital-signs`, `laboratory`,
-  smoking (`FH7.72`) and those of `FH7.142` and `FH7.145`, a code that is not a vital sign's or smoking's without
+  smoking (`FH7.72`) and those of `FH7.142`, `FH7.145` and `FH7.148`, a code that is not a vital sign's or smoking's without
   a category, and a search naming
   neither, since the answer would silently lack the other observations:
   `501`. The average blood pressures (`96607-7`) are not calculated.
@@ -510,6 +510,30 @@ From `FhirObservationTreatmentInterventionPreferenceService`,
   OpenEMR answers `404`; an answer with words and no code is text, not a coding
   that names LOINC; one with nothing written says so (`dataAbsentReason`); and a
   status that is none of FHIR's is `unknown`.
+
+## Observation: occupation and sexual orientation
+
+From `FhirObservationEmployerService`, `FhirObservationPatientService`,
+`FhirObservationTrait`, `UuidMapping` and OpenEMR's answers.
+
+- **FH7.148** An occupation is an `employer_data` row with an occupation or an
+  industry, its observation's id the row's uuid. A sexual orientation is a
+  patient's recorded one, its id kept in `uuid_mapping` as a vital sign's is.
+  A search names them by code (`11341-5`, `76690-7`); `FH7.30`, `FH7.32` and
+  `FH7.43` apply, as `social-history`.
+- **FH7.149** The resource: `id`; `meta` with the US Core profile and when the
+  row changed; `status` `final`; category `social-history`; the code; `subject`;
+  the recording user (for a sexual orientation, the patient's provider) as
+  `performer`, else data-absent; `effective` and `issued`; the answer, coded
+  when the list has a code (occupation and industry codes in their CDC code
+  systems), else its words; and for an occupation the industry as a
+  `component`.
+- **FH7.150** **Differs from OpenEMR:** an industry not in the list keeps its
+  words (OpenEMR sends the component with no value); a missing date is
+  `_effectiveDateTime` data-absent, where OpenEMR puts the extension where a
+  date belongs; `meta.lastUpdated` is the row's, not the time of the request;
+  and a sexual orientation's id is made when first asked for, where OpenEMR
+  answers nothing until something else has made it.
 
 ## Observation: smoking
 
@@ -1151,6 +1175,7 @@ review; and the Task writes' `If-Match`.
 | FH7.140–FH7.141 | golden cases `api-fhir-directive-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_document::tests` |
 | FH7.142–FH7.144 | golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
 | FH7.145–FH7.147 | golden cases `api-fhir-preference-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::preference::tests` |
+| FH7.148–FH7.150 | golden cases `api-fhir-social-occupation*` (sexual orientation matched OpenEMR by hand 2026-12-09, not recorded: the patient column it needs is in the older patient list recordings); `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::social::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

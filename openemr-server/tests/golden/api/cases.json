@@ -10404,5 +10404,36 @@
     "varies": [
       "/meta/lastUpdated"
     ]
+  },
+  {
+    "name": "api-fhir-social-occupation",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=11341-5&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "newer": [
+      "/entry/1/resource/component",
+      "/entry/1/resource/_effectiveDateTime",
+      "/entry/1/resource/meta/lastUpdated"
+    ],
+    "later": [
+      "/entry/1/resource/component",
+      "/entry/1/resource/effectiveDateTime",
+      "/entry/1/resource/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-social-occupation-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=11341-5&patient=00000000-0000-4000-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/meta/lastUpdated",
+      "/entry/*/resource/performer/0/reference"
+    ]
   }
 ]
