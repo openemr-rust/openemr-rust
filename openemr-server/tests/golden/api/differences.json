@@ -199,5 +199,17 @@
       "spec": "FH7.144",
       "reason": "As for status."
     }
+  ],
+  "api-fhir-preference-read": [
+    {
+      "part": "status",
+      "spec": "FH7.147",
+      "reason": "OpenEMR answers 404 when a preference is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.147",
+      "reason": "As for status."
+    }
   ]
 }

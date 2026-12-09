@@ -1,0 +1,203 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 4,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Observation"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009804",
+        "resource": {
+          "id": "00000000-0000-4003-9000-000000009804",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "2025-10-04T09:00:00+00:00",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-treatment-intervention-preference"
+            ]
+          },
+          "resourceType": "Observation",
+          "status": "final",
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                  "code": "treatment-intervention-preference",
+                  "display": "Treatment Intervention Preference"
+                }
+              ]
+            }
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "81332-9",
+                "display": "Thoughts on IV fluid and support"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009801"
+          },
+          "effectiveDateTime": "2025-10-04T09:00:00+00:00",
+          "valueCodeableConcept": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "display": "Only words"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009803",
+        "resource": {
+          "id": "00000000-0000-4003-9000-000000009803",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "2025-10-03T09:00:00+00:00",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-treatment-intervention-preference"
+            ]
+          },
+          "resourceType": "Observation",
+          "status": "final",
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                  "code": "treatment-intervention-preference",
+                  "display": "Treatment Intervention Preference"
+                }
+              ]
+            }
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "81331-1",
+                "display": "Thoughts on tube feeding"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009801"
+          },
+          "effectiveDateTime": "2025-10-03T09:00:00+00:00",
+          "valueString": "Synthetic words"
+        }
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009802",
+        "resource": {
+          "id": "00000000-0000-4003-9000-000000009802",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "2025-10-02T09:00:00+00:00",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-treatment-intervention-preference"
+            ]
+          },
+          "resourceType": "Observation",
+          "status": "amended",
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                  "code": "treatment-intervention-preference",
+                  "display": "Treatment Intervention Preference"
+                }
+              ]
+            }
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "81330-3",
+                "display": "Synthetic intubation"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009801"
+          },
+          "effectiveDateTime": "2025-10-02T09:00:00+00:00",
+          "valueBoolean": false
+        }
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009801",
+        "resource": {
+          "id": "00000000-0000-4003-9000-000000009801",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "2025-10-01T09:00:00+00:00",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-treatment-intervention-preference"
+            ]
+          },
+          "resourceType": "Observation",
+          "status": "final",
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                  "code": "treatment-intervention-preference",
+                  "display": "Treatment Intervention Preference"
+                }
+              ]
+            }
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "81329-5",
+                "display": "Thoughts on resuscitation (CPR)"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009801"
+          },
+          "effectiveDateTime": "2025-10-01T09:00:00+00:00",
+          "valueCodeableConcept": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA33-6",
+                "display": "Yes CPR"
+              }
+            ]
+          },
+          "note": [
+            {
+              "text": "Synthetic wish"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -635,8 +635,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       golden cases.
       Observation form entries (`FH7.142`–`FH7.144`), 2026-12-08: unit, live,
       and 7 golden cases.
-      Next: the other kinds of observation (social history, survey and
-      preferences); average blood pressures; a UCUM validator.
+      Stated preference observations (`FH7.145`–`FH7.147`), 2026-12-09: unit,
+      live, and 4 golden cases.
+      Next: the other kinds of observation (social history, survey, advance
+      directive); average blood pressures; a UCUM validator.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

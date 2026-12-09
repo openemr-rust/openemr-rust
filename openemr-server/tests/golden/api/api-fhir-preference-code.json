@@ -1,0 +1,63 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 1,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Observation"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-a000-000000009801",
+        "resource": {
+          "id": "00000000-0000-4003-a000-000000009801",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "2025-10-05T09:00:00+00:00",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-care-experience-preference"
+            ]
+          },
+          "resourceType": "Observation",
+          "status": "final",
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                  "code": "care-experience-preference"
+                }
+              ]
+            }
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "81364-2",
+                "display": "Religious or cultural beliefs [Reported]"
+              }
+            ]
+          },
+          "subject": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009801",
+            "type": "Patient"
+          },
+          "effectiveDateTime": "2025-10-05T09:00:00+00:00",
+          "valueString": "Synthetic belief"
+        }
+      }
+    ]
+  }
+}

@@ -29,6 +29,7 @@ pub mod fhir_observation_forms;
 pub mod fhir_orders;
 pub mod fhir_organizations;
 pub mod fhir_practitioners;
+pub mod fhir_preferences;
 pub mod fhir_procedures;
 pub mod fhir_referrals;
 pub mod fhir_related_persons;

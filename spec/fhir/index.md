@@ -427,7 +427,7 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   leaves out a form that has none yet. A recorded detail with no
   interpretation adds none, where OpenEMR sends an empty code.
 - **FH7.64** **Not yet:** any category but `vital-signs`, `laboratory`,
-  smoking (`FH7.72`) and those of `FH7.142`, a code that is not a vital sign's or smoking's without
+  smoking (`FH7.72`) and those of `FH7.142` and `FH7.145`, a code that is not a vital sign's or smoking's without
   a category, and a search naming
   neither, since the answer would silently lack the other observations:
   `501`. The average blood pressures (`96607-7`) are not calculated.
@@ -490,6 +490,26 @@ From `FhirObservationObservationFormService`, `ObservationService::search`,
   is sent.
   **Not yet:** a search of `survey`, `sdoh` or the other US Core categories,
   which other records also fill, is `501`; the reason fields are not sent.
+
+## Observation: stated preferences
+
+From `FhirObservationTreatmentInterventionPreferenceService`,
+`FhirObservationCareExperiencePreferenceService` and OpenEMR's answers.
+
+- **FH7.145** A preference is a row of
+  `patient_treatment_intervention_preferences` or
+  `patient_care_experience_preferences`. A search takes the categories
+  `treatment-intervention-preference` and `care-experience-preference`, or the
+  preference codes; `FH7.30`, `FH7.32` and `FH7.43` apply. They follow the
+  observation form entries, treatment first, each the latest first.
+- **FH7.146** The resource: `id`; `meta` with the US Core profile and the date;
+  `status`, `final` when none; the category; the LOINC code, named by the row
+  or by OpenEMR's list; `subject`; `effectiveDateTime`; the value (yes or no,
+  words, or a coded answer, LOINC when no system is named); and the note.
+- **FH7.147** **Differs from OpenEMR:** a preference can be read by its id, where
+  OpenEMR answers `404`; an answer with words and no code is text, not a coding
+  that names LOINC; one with nothing written says so (`dataAbsentReason`); and a
+  status that is none of FHIR's is `unknown`.
 
 ## Observation: smoking
 
@@ -1130,6 +1150,7 @@ review; and the Task writes' `If-Match`.
 | FH7.136–FH7.139 | golden cases `api-fhir-filed-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited` |
 | FH7.140–FH7.141 | golden cases `api-fhir-directive-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_document::tests` |
 | FH7.142–FH7.144 | golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
+| FH7.145–FH7.147 | golden cases `api-fhir-preference-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::preference::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

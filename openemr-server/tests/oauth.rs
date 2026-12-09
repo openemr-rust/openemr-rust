@@ -4425,6 +4425,7 @@ INSERT INTO forms (id, form_id, pid, deleted, formdir) VALUES
   (9473, 9473, 9471, 0, 'observation');";
 
 const ENTERED_GONE: &str = "
+DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM form_observation WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;";
 
@@ -4472,6 +4473,31 @@ async fn fhir_observation_entries_are_limited() {
     assert_eq!(bundled(&body), Vec::<&str>::new(), "out of scope: {body}");
     let (status, _) = fhir_get(&app, vera, "/Observation?category=survey").await;
     assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+    // Nor a preference, which the scope's category does not take in (FH7.145).
+    let wishes = "
+        DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO patient_treatment_intervention_preferences
+          (id, uuid, patient_id, observation_code, value_type, value_boolean) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000003b1', 9470, '81329-5', 'boolean', 0),
+          (9471, '9a0e0000-0000-4000-8000-0000000003b2', 9471, '81329-5', 'boolean', 1);";
+    sqlx::raw_sql(wishes).execute(&pool).await.expect("wishes");
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Observation/9a0e0000-0000-4000-8000-0000000003b1",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "out of scope");
+    let (id, staff) = api_token(&live, "openid%20user%2FObservation.rs").await;
+    let search = format!("/Observation?category=treatment-intervention-preference&patient={VERA}");
+    let (status, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-0000000003b1"]);
+    assert_eq!(
+        body["entry"][0]["resource"]["valueBoolean"], false,
+        "{body}"
+    );
+    forget_staff(&pool, &id).await;
 
     forget_client(&pool, &client).await;
     for sql in [ENTERED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
@@ -5706,6 +5732,10 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
         WHERE id BETWEEN 9798 AND 9809; \
     UPDATE form_observation SET uuid = ('00000000-0000-4003-8000-' || lpad(id::text, 12, '0'))::uuid, \
         \"user\" = CASE id WHEN 9804 THEN '' ELSE 'gold_prac' END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE patient_treatment_intervention_preferences \
+        SET uuid = ('00000000-0000-4003-9000-' || lpad(id::text, 12, '0'))::uuid WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE patient_care_experience_preferences \
+        SET uuid = ('00000000-0000-4003-a000-' || lpad(id::text, 12, '0'))::uuid WHERE id BETWEEN 9801 AND 9809; \
     UPDATE procedure_providers SET uuid = ('00000000-0000-4002-b000-' || lpad(ppid::text, 12, '0'))::uuid \
         WHERE ppid > 9800; \
     UPDATE procedure_result SET \"range\" = '70-99' WHERE procedure_result_id = 9801; \
@@ -5812,6 +5842,8 @@ const GOLDEN_FIXTURES_GONE: &str = "DELETE FROM uuid_registry WHERE table_name =
          DELETE FROM procedure_specimen WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
          DELETE FROM form_clinical_notes WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM form_observation WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM patient_care_experience_preferences WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM procedure_order WHERE procedure_order_id > 9800; \
          DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_report WHERE procedure_report_id > 9800); \
          DELETE FROM procedure_report WHERE procedure_report_id > 9800; \

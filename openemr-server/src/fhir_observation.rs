@@ -5,6 +5,7 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
+use openemr_db::fhir_preferences::{self, Kind};
 use openemr_db::fhir_vitals::{self, Source};
 use openemr_db::records::{self, Table};
 use openemr_db::vitals::{self, By};
@@ -22,6 +23,7 @@ use crate::fhir_search::{
 
 mod form;
 mod lab;
+mod preference;
 mod resource;
 mod smoking;
 
@@ -37,7 +39,7 @@ fn base_code(code: &str) -> &str {
 }
 
 /// The categories built, social history only for smoking.
-const BUILT: [&str; 7] = [
+const BUILT: [&str; 9] = [
     "vital-signs",
     "laboratory",
     "social-history",
@@ -45,6 +47,8 @@ const BUILT: [&str; 7] = [
     "imaging",
     "procedure",
     "therapy",
+    "treatment-intervention-preference",
+    "care-experience-preference",
 ];
 
 /// A search: by id and patient, the categories and codes wanted, and the
@@ -97,7 +101,9 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
     // Codes of the records that make several observations each.
     let built_codes = !codes.is_empty()
         && codes.iter().flatten().all(|c: &String| {
-            CODES.contains(&base_code(c)) || smoking::CODES.contains(&c.as_str())
+            CODES.contains(&base_code(c))
+                || smoking::CODES.contains(&c.as_str())
+                || preference::known(c)
         });
     let social = categories
         .iter()
@@ -313,6 +319,30 @@ async fn entered(
     Ok(out)
 }
 
+/// The stated preferences of `search` (`FH7.145`).
+async fn preferred(
+    conn: &mut PgConnection,
+    search: &Search,
+    only: Option<&[String]>,
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    let mut out = Vec::new();
+    for kind in [Kind::Treatment, Kind::CareExperience] {
+        if !takes(search, only, preference::category(kind)) {
+            continue;
+        }
+        let (ids, patients) = (&search.by.ids, &search.by.patients);
+        for record in fhir_preferences::search(conn, kind, ids, patients).await? {
+            let code = given(&record, "code").unwrap_or_default();
+            let named = search.codes.iter().all(|set| set.iter().any(|c| c == code));
+            if named && wanted(search, &record, "date") {
+                out.push(preference::resource(kind, &record, offset));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
@@ -330,6 +360,8 @@ async fn found(
         Table::ProcedureResults,
         Table::HistoryData,
         Table::FormObservation,
+        Table::TreatmentPreferences,
+        Table::CarePreferences,
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
@@ -348,6 +380,7 @@ async fn found(
         out.extend(laboratory(conn, &search, asking, &offset).await?);
     }
     out.extend(entered(conn, &search, (asking, only), &offset).await?);
+    out.extend(preferred(conn, &search, only, &offset).await?);
     Ok(search.by.page(out))
 }
 

@@ -436,3 +436,15 @@ VALUES
   (9780, '2025-09-01 09:00:00', 98011, 'Observation Form', 9780, 9801, 'Default', 1, 0, 'observation'),
   (9781, '2025-09-02 09:00:00', 98011, 'Observation Form', 9781, 9801, 'Default', 1, 0, 'observation'),
   (9782, '2025-09-03 09:00:00', 98012, 'Observation Form', 9782, 9801, 'Default', 1, 0, 'observation');
+DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9801 AND 9809;
+DELETE FROM patient_care_experience_preferences WHERE id BETWEEN 9801 AND 9809;
+INSERT INTO patient_treatment_intervention_preferences (id, patient_id, observation_code, observation_code_text, value_type, value_code, value_code_system, value_display, value_text, value_boolean, effective_datetime, status, note)
+VALUES
+  (9801, 9801, '81329-5', '', 'coded', 'LA33-6', 'http://loinc.org', 'Yes CPR', NULL, NULL, '2025-10-01 09:00:00', 'final', 'Synthetic wish'),
+  (9802, 9801, '81330-3', 'Synthetic intubation', 'boolean', NULL, NULL, NULL, NULL, 0, '2025-10-02 09:00:00', 'amended', NULL),
+  (9803, 9801, '81331-1', NULL, 'text', NULL, NULL, NULL, 'Synthetic words', NULL, '2025-10-03 09:00:00', '', NULL),
+  (9804, 9801, '81332-9', NULL, 'coded', NULL, NULL, 'Only words', NULL, NULL, '2025-10-04 09:00:00', 'final', NULL);
+INSERT INTO patient_care_experience_preferences (id, patient_id, observation_code, observation_code_text, value_type, value_text, effective_datetime, status)
+VALUES
+  (9801, 9801, '81364-2', NULL, 'text', 'Synthetic belief', '2025-10-05 09:00:00', 'final'),
+  (9802, 9801, '81343-6', NULL, 'coded', NULL, '2025-10-06 09:00:00', 'final');

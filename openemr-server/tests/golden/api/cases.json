@@ -10362,5 +10362,47 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-preference-treatment",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=treatment-intervention-preference&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/entry/0/resource/valueCodeableConcept"
+    ],
+    "later": [
+      "/entry/0/resource/valueCodeableConcept"
+    ]
+  },
+  {
+    "name": "api-fhir-preference-care",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=care-experience-preference&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/entry/0/resource/dataAbsentReason"
+    ]
+  },
+  {
+    "name": "api-fhir-preference-read",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-preference-code",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=81364-2&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
   }
 ]
