@@ -426,8 +426,8 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   every vital signs form is answered, uuids made as needed, where OpenEMR
   leaves out a form that has none yet. A recorded detail with no
   interpretation adds none, where OpenEMR sends an empty code.
-- **FH7.64** **Not yet:** any category but `vital-signs`, `laboratory` and
-  smoking (`FH7.72`), a code that is not a vital sign's or smoking's without
+- **FH7.64** **Not yet:** any category but `vital-signs`, `laboratory`,
+  smoking (`FH7.72`) and those of `FH7.142`, a code that is not a vital sign's or smoking's without
   a category, and a search naming
   neither, since the answer would silently lack the other observations:
   `501`. The average blood pressures (`96607-7`) are not calculated.
@@ -463,6 +463,33 @@ From `FhirObservationLaboratoryService`, `ProcedureService::search`,
 - **FH7.68** **Not yet:** a unit has its UCUM system and code only when it is
   one of the common laboratory units listed in `lab.rs`, else its text alone
   (OpenEMR runs a UCUM validator). A note of further specimens is not sent.
+
+## Observation: observation form entries
+
+From `FhirObservationObservationFormService`, `ObservationService::search`,
+`FhirObservationTrait` and OpenEMR's answers.
+
+- **FH7.142** An entry is an active `form_observation` row with a code, whose
+  form is not deleted. Its category is its `ob_type`, else `survey`. Searches
+  of `vital-signs` and `laboratory` include those of that category; `exam`,
+  `imaging`, `procedure` and `therapy` are these alone; `FH7.30`, `FH7.32` and
+  `FH7.33` apply, and scopes limited to categories (`FH7.43`). They follow the
+  other observations, the latest first.
+- **FH7.143** The resource: `id`; `meta` with the US Core simple observation
+  profile and the date; `status` (none stored is `preliminary`, one not known
+  `unknown`); the category; `code`, LOINC when no type is named, with the
+  code's description else the entry's; `subject`, `encounter`; `effective`
+  from the dates and `issued`; the user as `performer`, or the patient whose
+  answer it was, else data-absent; the value (coded when described, a quantity
+  when a number, else words; data-absent when none and it has no parts);
+  `hasMember` its parts; and `derivedFrom` the questionnaire response and the
+  entry it is part of.
+- **FH7.144** **Differs from OpenEMR:** an entry can be read by its id, where
+  OpenEMR lists it and answers `404`; an entry of a deleted form is not
+  answered; US Core's categories are named in its code system, not HL7's; and the encounter
+  is sent.
+  **Not yet:** a search of `survey`, `sdoh` or the other US Core categories,
+  which other records also fill, is `501`; the reason fields are not sent.
 
 ## Observation: smoking
 
@@ -1102,6 +1129,7 @@ review; and the Task writes' `If-Match`.
 | FH7.132–FH7.135 | golden cases `api-fhir-note-document-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_documents_are_limited`; `fhir_document::tests` |
 | FH7.136–FH7.139 | golden cases `api-fhir-filed-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited` |
 | FH7.140–FH7.141 | golden cases `api-fhir-directive-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_document::tests` |
+| FH7.142–FH7.144 | golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

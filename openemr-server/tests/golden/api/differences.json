@@ -151,5 +151,53 @@
       "spec": "FH7.139",
       "reason": "A file with no stored media type: OpenEMR sends none; this server says application/octet-stream."
     }
+  ],
+  "api-fhir-form-observation-quantity": [
+    {
+      "part": "status",
+      "spec": "FH7.144",
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.144",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-form-observation-panel": [
+    {
+      "part": "status",
+      "spec": "FH7.144",
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.144",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-form-observation-part": [
+    {
+      "part": "status",
+      "spec": "FH7.144",
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.144",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-form-observation-coded": [
+    {
+      "part": "status",
+      "spec": "FH7.144",
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.144",
+      "reason": "As for status."
+    }
   ]
 }

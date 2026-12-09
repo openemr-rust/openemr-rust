@@ -8,7 +8,7 @@ use axum::response::{IntoResponse as _, Response};
 use openemr_db::fhir_vitals::{self, Source};
 use openemr_db::records::{self, Table};
 use openemr_db::vitals::{self, By};
-use openemr_db::{fhir_history, fhir_labs};
+use openemr_db::{fhir_history, fhir_labs, fhir_observation_forms};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -20,6 +20,7 @@ use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
 };
 
+mod form;
 mod lab;
 mod resource;
 mod smoking;
@@ -36,7 +37,15 @@ fn base_code(code: &str) -> &str {
 }
 
 /// The categories built, social history only for smoking.
-const BUILT: [&str; 3] = ["vital-signs", "laboratory", "social-history"];
+const BUILT: [&str; 7] = [
+    "vital-signs",
+    "laboratory",
+    "social-history",
+    "exam",
+    "imaging",
+    "procedure",
+    "therapy",
+];
 
 /// A search: by id and patient, the categories and codes wanted, and the
 /// days.
@@ -275,6 +284,35 @@ async fn smoked(
     Ok(out)
 }
 
+/// The observation form entries of `search` that may be seen (`FH7.142`).
+async fn entered(
+    conn: &mut PgConnection,
+    search: &Search,
+    (asking, only): (Asking<'_>, Option<&[String]>),
+    offset: &str,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    let rows = fhir_observation_forms::search(conn, &search.by.ids, &search.by.patients).await?;
+    let mut out = Vec::new();
+    for record in rows {
+        let stored = given(&record, "code").unwrap_or_default();
+        let code = stored.rsplit(':').next().unwrap_or(stored);
+        let named = search.codes.iter().all(|set| set.iter().any(|c| c == code));
+        if !named
+            || !takes(search, only, form::category(&record))
+            || !wanted(search, &record, "date")
+        {
+            continue;
+        }
+        if let Asking::Staff(username) = asking
+            && !may_see(conn, username, &record).await?
+        {
+            continue;
+        }
+        out.push(form::resource(conn, &record, offset).await?);
+    }
+    Ok(out)
+}
+
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
@@ -291,6 +329,7 @@ async fn found(
         Table::ProcedureReports,
         Table::ProcedureResults,
         Table::HistoryData,
+        Table::FormObservation,
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
@@ -308,6 +347,7 @@ async fn found(
     if takes(&search, only, "laboratory") {
         out.extend(laboratory(conn, &search, asking, &offset).await?);
     }
+    out.extend(entered(conn, &search, (asking, only), &offset).await?);
     Ok(search.by.page(out))
 }
 

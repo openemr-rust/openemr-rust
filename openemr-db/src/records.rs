@@ -66,6 +66,8 @@ pub enum Table {
     Transactions,
     /// `form_clinical_notes`.
     ClinicalNotes,
+    /// `form_observation`.
+    FormObservation,
 }
 
 impl Table {
@@ -100,6 +102,7 @@ impl Table {
             Self::ProcedureSpecimens => "procedure_specimen",
             Self::Transactions => "transactions",
             Self::ClinicalNotes => "form_clinical_notes",
+            Self::FormObservation => "form_observation",
         }
     }
 }

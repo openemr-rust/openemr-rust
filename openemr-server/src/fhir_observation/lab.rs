@@ -11,10 +11,10 @@ use crate::fhir_encounter::{coding, instant};
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-lab";
 
 /// The common laboratory units that are UCUM codes as written.
-const UCUM: [&str; 44] = [
+const UCUM: [&str; 45] = [
     "%", "/min", "10*12/L", "10*3/uL", "10*6/uL", "10*9/L", "Cel", "L", "U/L", "[iU]/L", "[pH]",
     "cm", "fL", "g", "g/L", "g/dL", "h", "kg", "m[IU]/L", "m[iU]/mL", "mL", "mL/min", "meq/L",
-    "mg", "mg/L", "mg/dL", "min", "mm/h", "mm[Hg]", "mmol/L", "mmol/mol", "ng/dL", "ng/mL",
+    "mg", "mg/L", "mg/dL", "min", "mm", "mm/h", "mm[Hg]", "mmol/L", "mmol/mol", "ng/dL", "ng/mL",
     "nmol/L", "pg", "pg/mL", "pmol/L", "s", "u[IU]/mL", "ug", "ug/L", "ug/dL", "ug/mL", "umol/L",
 ];
 
@@ -27,7 +27,7 @@ fn text<'a>(record: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
 }
 
 /// A number, whole ones written without a decimal point.
-fn number(text: &str) -> Option<Value> {
+pub(super) fn number(text: &str) -> Option<Value> {
     let number = text.trim().parse::<f64>().ok().filter(|n| n.is_finite())?;
     #[allow(clippy::cast_possible_truncation)]
     let whole = (number.fract() == 0.0 && number.abs() < 1e15).then(|| json!(number as i64));
@@ -35,7 +35,7 @@ fn number(text: &str) -> Option<Value> {
 }
 
 /// A quantity of `value` in `unit` (`FH7.68`).
-fn quantity(value: &Value, unit: Option<&str>) -> Value {
+pub(super) fn quantity(value: &Value, unit: Option<&str>) -> Value {
     let mut out = json!({ "value": value });
     if let Some(unit) = unit.map(str::trim).filter(|u| *u != "0") {
         out["unit"] = json!(unit);

@@ -4410,6 +4410,76 @@ async fn fhir_filed_documents_are_limited() {
     live.finish().await;
 }
 
+const ENTERED: &str = "
+DELETE FROM form_observation WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO form_observation (id, uuid, form_id, pid, activity, code, ob_type, ob_value) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000003a1', 9470, 9470, 1, '8716-3', 'laboratory', 'own'),
+  (9471, '9a0e0000-0000-4000-8000-0000000003a2', 9471, 9470, 1, '8716-3', 'laboratory', 'deleted form'),
+  (9472, '9a0e0000-0000-4000-8000-0000000003a3', 9470, 9470, 0, '8716-3', 'laboratory', 'inactive'),
+  (9473, '9a0e0000-0000-4000-8000-0000000003a4', 9473, 9471, 1, '8716-3', 'laboratory', 'other'),
+  (9474, '9a0e0000-0000-4000-8000-0000000003a5', 9470, 9470, 1, '8716-3', 'exam', 'out of scope');
+INSERT INTO forms (id, form_id, pid, deleted, formdir) VALUES
+  (9470, 9470, 9470, 0, 'observation'),
+  (9471, 9471, 9470, 1, 'observation'),
+  (9473, 9473, 9471, 0, 'observation');";
+
+const ENTERED_GONE: &str = "
+DELETE FROM form_observation WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_observation_entries_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000003a1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, ENTERED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let lab =
+        form_encode_test("http://terminology.hl7.org/CodeSystem/observation-category|laboratory");
+    let grants = format!(
+        "&grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=r\
+         &grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=s\
+         &grant%5Bpatient-Observation%5D%5Bcategories%5D%5B%5D={lab}"
+    );
+    let scope = "openid launch/patient patient/Patient.rs patient/Observation.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The token's patient's, not inactive or of a deleted form (FH7.142), and
+    // nothing outside the category its scope is limited to (FH7.43).
+    let (status, body) = fhir_get(&app, vera, "/Observation?category=laboratory").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN]);
+    let (status, _) = fhir_get(&app, vera, &format!("/Observation/{OWN}")).await;
+    assert_eq!(status, StatusCode::OK, "read by id");
+    for hidden in ["a2", "a3", "a4", "a5"] {
+        let path = format!("/Observation/9a0e0000-0000-4000-8000-0000000003{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+    let (_, body) = fhir_get(&app, vera, "/Observation?category=exam").await;
+    assert_eq!(bundled(&body), Vec::<&str>::new(), "out of scope: {body}");
+    let (status, _) = fhir_get(&app, vera, "/Observation?category=survey").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+
+    forget_client(&pool, &client).await;
+    for sql in [ENTERED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
 /// Everything a token bound to `own` can and cannot reach (`FH7.28`).
 async fn only_its_patient(app: &axum::Router, token: &str, own: &str, other: &str) {
     for id in [own.to_owned(), own.to_uppercase()] {
@@ -5634,6 +5704,8 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
         WHERE id BETWEEN 9801 AND 9809; \
     UPDATE documents SET uuid = ('00000000-0000-4002-f000-' || lpad(id::text, 12, '0'))::uuid \
         WHERE id BETWEEN 9798 AND 9809; \
+    UPDATE form_observation SET uuid = ('00000000-0000-4003-8000-' || lpad(id::text, 12, '0'))::uuid, \
+        \"user\" = CASE id WHEN 9804 THEN '' ELSE 'gold_prac' END WHERE id BETWEEN 9801 AND 9809; \
     UPDATE procedure_providers SET uuid = ('00000000-0000-4002-b000-' || lpad(ppid::text, 12, '0'))::uuid \
         WHERE ppid > 9800; \
     UPDATE procedure_result SET \"range\" = '70-99' WHERE procedure_result_id = 9801; \
@@ -5739,6 +5811,7 @@ const GOLDEN_FIXTURES_GONE: &str = "DELETE FROM uuid_registry WHERE table_name =
          DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_order WHERE procedure_order_id > 9800); \
          DELETE FROM procedure_specimen WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
          DELETE FROM form_clinical_notes WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM form_observation WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM procedure_order WHERE procedure_order_id > 9800; \
          DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_report WHERE procedure_report_id > 9800); \
          DELETE FROM procedure_report WHERE procedure_report_id > 9800; \

@@ -423,3 +423,16 @@ VALUES
   (9799, 'file_url', 20, '2025-08-12 09:00:00', 'file:///golden/documents/9801/gold-9801', 'text/plain', 1, '2025-08-12 09:00:00', 9803, '2025-08-12', 'synthetic-hash-9799', 'gold-plain.txt', 1, 0);
 INSERT INTO categories_to_documents (category_id, document_id)
 VALUES (9, 9798), (2, 9799);
+DELETE FROM form_observation WHERE id BETWEEN 9801 AND 9809;
+DELETE FROM forms WHERE id IN (9780, 9781, 9782);
+INSERT INTO form_observation (id, form_id, date, pid, encounter, groupname, authorized, activity, code, ob_value, ob_unit, description, ob_type, ob_status, parent_observation_id, ob_value_code_description)
+VALUES
+  (9801, 9780, '2025-09-01 09:00:00', 9801, '98011', 'Default', 1, 1, 'LOINC:8716-3', '5', 'mm', 'Synthetic measure', 'exam', 'final', NULL, NULL),
+  (9802, 9781, '2025-09-02 09:00:00', 9801, '98011', 'Default', 1, 1, '29545-1', '', '', 'Synthetic panel', 'exam', 'preliminary', NULL, NULL),
+  (9803, 9781, '2025-09-02 09:00:00', 9801, '98011', 'Default', 1, 1, 'LOINC:32423-6', 'Looks normal', '', 'Synthetic part', 'exam', 'final', 9802, NULL),
+  (9804, 9782, '2025-09-03 09:00:00', 9801, '98012', 'Default', 1, 1, 'LOINC:36643-5', 'SNOMED-CT:17621005', '', 'Synthetic film', 'imaging', '', NULL, 'Normal');
+INSERT INTO forms (id, date, encounter, form_name, form_id, pid, groupname, authorized, deleted, formdir)
+VALUES
+  (9780, '2025-09-01 09:00:00', 98011, 'Observation Form', 9780, 9801, 'Default', 1, 0, 'observation'),
+  (9781, '2025-09-02 09:00:00', 98011, 'Observation Form', 9781, 9801, 'Default', 1, 0, 'observation'),
+  (9782, '2025-09-03 09:00:00', 98012, 'Observation Form', 9782, 9801, 'Default', 1, 0, 'observation');

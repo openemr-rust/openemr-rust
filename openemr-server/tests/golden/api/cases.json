@@ -10302,5 +10302,65 @@
       "/meta/lastUpdated",
       "/entry/*/resource"
     ]
+  },
+  {
+    "name": "api-fhir-form-observation-quantity",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4003-8000-000000009801",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-form-observation-panel",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4003-8000-000000009802",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-form-observation-part",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4003-8000-000000009803",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-form-observation-coded",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4003-8000-000000009804",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-form-observation-search-exam",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=exam&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/entry/0/resource/encounter",
+      "/entry/1/resource/encounter",
+      "/entry/2/resource/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-form-observation-search-imaging",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=imaging&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/entry/0/resource/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-form-observation-search-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=therapy&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
   }
 ]
