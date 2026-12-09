@@ -27,7 +27,7 @@ use crate::{
     fhir_medication_request, fhir_observation, fhir_organization, fhir_patient, fhir_person,
     fhir_practitioner, fhir_procedure, fhir_provenance, fhir_questionnaire,
     fhir_questionnaire_response, fhir_related_person, fhir_report, fhir_role, fhir_search,
-    fhir_service_request, fhir_specimen, fhir_task,
+    fhir_service_request, fhir_specimen, fhir_task, fhir_value_set,
 };
 use openemr_db::site_keys::SiteKeys;
 
@@ -568,6 +568,7 @@ async fn built(
         "Task" => serve!(fhir_task),
         "Media" => serve!(fhir_media),
         "Questionnaire" => serve!(fhir_questionnaire),
+        "ValueSet" => serve!(fhir_value_set),
         "QuestionnaireResponse" => serve!(fhir_questionnaire_response),
         "Medication" => serve!(fhir_medication),
         "MedicationDispense" => serve!(fhir_dispense),

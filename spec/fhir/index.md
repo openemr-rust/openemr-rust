@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`; `QuestionnaireResponse`, with those of `FH7.193`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`; `QuestionnaireResponse`, with those of `FH7.193`; `ValueSet`, with those of `FH7.196`. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -1119,6 +1119,24 @@ From `FhirQuestionnaireResponseService`, `FhirQuestionnaireResponseFormService`,
   or malformed id is answered as JSON. **Not yet:** `authored`, and creating and
   updating, including a patient app's held writes.
 
+## ValueSet
+
+From `FhirValueSetService`, `ListService`, `AppointmentService` and OpenEMR's
+answers.
+
+- **FH7.196** A value set is a list: one named in `lists` that has options, with
+  the list's id as its id; and `appointment-type`, the calendar's categories.
+  `GET /fhir/ValueSet/:id` answers one (`404` when none); `GET /fhir/ValueSet`
+  takes `_id`, paged by `_count` and `_offset`: `appointment-type` first, then the
+  lists by sequence. Staff need `admin/super`; a patient's token is `403`.
+- **FH7.197** The resource: `id`; `status` `active`; the list's title; and as
+  `compose` the code of each option in order, with its title as display when it
+  has one. Of the calendar, the categories that are active and of type 0.
+- **FH7.198** **Differs from OpenEMR:** an option that is not active is left out
+  (OpenEMR lists it), and an empty title is not sent as an empty display;
+  `status`, which FHIR requires, and the title are sent. **Not yet:**
+  `_lastUpdated` and `_sort`: `501`.
+
 ## Goal
 
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
@@ -1460,8 +1478,8 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 | 125 | `GET` | `/fhir/QuestionnaireResponse/:uuid` | `patients/med` | its patient |
 | 126 | `POST` | `/fhir/QuestionnaireResponse` | `patients/med/write,addonly` and `patients/med` | own writes (`FH7.5`) |
 | 127 | `PUT` | `/fhir/QuestionnaireResponse/:uuid` | `patients/med/write` and `patients/med` | own writes (`FH7.5`) |
-| 128 | `GET` | `/fhir/ValueSet` | `admin/super` | ACL applies |
-| 129 | `GET` | `/fhir/ValueSet/:uuid` | `admin/super` | ACL applies |
+| 128 | `GET` | `/fhir/ValueSet` | `admin/super` | refused |
+| 129 | `GET` | `/fhir/ValueSet/:uuid` | `admin/super` | refused |
 | 130 | `GET` | `/fhir/metadata` | none | no restriction |
 | 131 | `GET` | `/fhir/.well-known/smart-configuration` | none | no restriction |
 | 132 | `GET` | `/fhir/OperationDefinition` | none | no restriction |
@@ -1517,6 +1535,7 @@ review; and the Task writes' `If-Match`.
 | FH7.187–FH7.189 | golden cases `api-fhir-media-*`; `openemr-server` live `tests/oauth.rs` `fhir_media_stays_with_its_patient`; `fhir_media::tests` |
 | FH7.190–FH7.192 | golden cases `api-fhir-questionnaire-*`; `fhir_questionnaire::tests` |
 | FH7.193–FH7.195 | golden cases `api-fhir-qresponse-*`; `openemr-server` live `tests/oauth.rs` `fhir_responses_stay_with_their_patient`; `fhir_questionnaire_response::tests` |
+| FH7.196–FH7.198 | golden cases `api-fhir-valueset-*`; `openemr-server` live `tests/oauth.rs` `fhir_value_sets_are_for_administrators`; `fhir_value_set::tests` |
 | FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |

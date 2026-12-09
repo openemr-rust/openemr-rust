@@ -9206,7 +9206,7 @@
   {
     "name": "api-fhir-no-scope",
     "method": "GET",
-    "path": "/apis/default/fhir/ValueSet",
+    "path": "/apis/default/fhir/Patient/$export",
     "auth": "staff"
   },
   {
@@ -11435,6 +11435,65 @@
     "name": "api-fhir-qresponse-search-id",
     "method": "GET",
     "path": "/apis/default/fhir/QuestionnaireResponse?_id=00000000-0000-4000-f500-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-valueset-list",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet/drug_form",
+    "auth": "staff",
+    "newer": [
+      "/status",
+      "/title",
+      "/compose/include/0/concept/0/display"
+    ],
+    "later": [
+      "/compose/include/0/concept/0/display"
+    ]
+  },
+  {
+    "name": "api-fhir-valueset-appointment-type",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet/appointment-type",
+    "auth": "staff",
+    "newer": [
+      "/status"
+    ]
+  },
+  {
+    "name": "api-fhir-valueset-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet/no_such_list",
+    "auth": "staff"
+  },
+  {
+    "name": "api-fhir-valueset-search-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet?_id=drug_form",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-valueset-search-two",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet?_id=drug_form,drug_route",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-valueset-search-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet?_id=no_such_list",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",

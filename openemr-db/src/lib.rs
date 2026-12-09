@@ -46,6 +46,7 @@ pub mod fhir_roles;
 pub mod fhir_social;
 pub mod fhir_specimens;
 pub mod fhir_tasks;
+pub mod fhir_value_sets;
 pub mod fhir_vitals;
 pub mod first_user;
 pub mod immunizations;

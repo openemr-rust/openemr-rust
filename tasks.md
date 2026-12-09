@@ -676,7 +676,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `Media` read and search (`FH7.187`–`FH7.189`), 2026-12-09.
       `Questionnaire` read and search (`FH7.190`–`FH7.192`), 2026-12-09.
       `QuestionnaireResponse` read and search (`FH7.193`–`FH7.195`), 2026-12-09.
-      Next: `ValueSet` and `OperationDefinition`.
+      `ValueSet` read and search (`FH7.196`–`FH7.198`), 2026-12-09.
+      Next: `OperationDefinition`.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
