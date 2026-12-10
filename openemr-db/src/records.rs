@@ -331,7 +331,7 @@ const PRACTITIONER_BOOKS: &str = "'ord_lab', 'spe', 'external_provider'";
 
 /// The practitioners `filter` selects (`PractitionerService::search`,
 /// `AP6.34`): users with an `npi` and either a username or an address
-/// book type of [`PRACTITIONER_BOOKS`], with the titles of their address
+/// book type of `PRACTITIONER_BOOKS`, with the titles of their address
 /// book and physician types. An `npi` or `username` in `filter`, even
 /// empty, replaces that test with an exact match (the username's still
 /// or'd with the address book types).
@@ -412,7 +412,7 @@ const USER_COLUMNS: [&str; 31] = [
 ];
 
 /// The users `filter` selects, by `id` (`UserService::search`,
-/// `AP6.36`): [`USER_COLUMNS`], then `abook_title` (the title of the
+/// `AP6.36`): `USER_COLUMNS`, then `abook_title` (the title of the
 /// `abook_type` list's option for the user's `abook_type`) and
 /// `last_updated`.
 ///
