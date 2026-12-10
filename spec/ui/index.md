@@ -144,6 +144,21 @@ System, only the specified API, WCAG 2.2 AA.
   it could not be read, as `UI8.12`. Evidence: `src/lib/allergies.test.ts`,
   `e2e/patients.spec.ts`.
 
+- **UI8.15** **New patient**, `/new-patient` (linked from the main
+  navigation), enters a patient with `POST /api/patient` (`AP6.48`) through the
+  session (`AP6.126`). It asks first name, last name, sex (Female, Male,
+  UNK), and date of birth, each required by the page's own markup and by the
+  API (`AP6.47`), then email, home phone, street, city, state, and postal
+  code. Only what was written goes, trimmed. The page applies no rule of its
+  own beyond "required"; the API's messages (`400`) show as alerts. On
+  success (`201`) it opens the new patient's demographics (`UI8.7`) by the
+  uuid the API returns; `403` says the person may not add patients; `401`
+  goes to sign in. **Not yet:** the rest of the registration form
+  (`new_comprehensive.php`: insurance, employer, contacts, the layout-driven
+  fields), duplicate checks (`new_search_popup.php`), and editing
+  (`PUT`, `AP6.49`). Evidence: `src/lib/patient.test.ts`,
+  `e2e/patients.spec.ts` (a refused and an entered patient, with axe-core).
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -166,7 +181,7 @@ the screen would call; **no API yet** means none is written.
 | Patient finder (dynamic and select) | `main/finder/dynamic_finder.php`, `patient_select.php` | `GET /patient`; **built** (`UI8.6`), without opening a chart |
 | Multiple-patient finder | `main/finder/multi_patients_finder.php` | `GET /patient` |
 | Document finder | `main/finder/document_select.php` | `GET /patient/:puuid/document` |
-| New patient | `new/new.php`, `new_comprehensive.php`, `new_search_popup.php` | `POST /patient` |
+| New patient | `new/new.php`, `new_comprehensive.php`, `new_search_popup.php` | `POST /patient`; basic form **built** (`UI8.15`) |
 | Duplicates, merge | `patient_file/manage_dup_patients.php`, `merge_patients.php` | no API yet |
 
 ### The patient's chart

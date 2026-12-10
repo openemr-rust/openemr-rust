@@ -38,7 +38,7 @@ describe("addSoapNote", () => {
         : new Response(JSON.stringify({ sid: 1, fid: 2 }), { status: 201 });
     };
     const sent = await addSoapNote(9731, 97410, { subjective: " Cough ", objective: "", assessment: "  ", plan: "Rest" }, fetcher);
-    expect(sent).toEqual({ kind: "done", status: 201 });
+    expect(sent).toEqual({ kind: "done", status: 201, body: { sid: 1, fid: 2 } });
     expect(calls[1].url).toBe("/apis/default/api/patient/9731/encounter/97410/soap_note");
     expect(calls[1].init?.method).toBe("POST");
     expect((calls[1].init?.headers as Record<string, string>)["x-csrf-token"]).toBe("tok");
@@ -66,7 +66,7 @@ describe("addVitals", () => {
       calls.push({ url: String(url), init });
       return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response("{}", { status: 201 });
     };
-    expect(await addVitals(9731, 97410, { ...blank, pulse: "62" }, fetcher)).toEqual({ kind: "done", status: 201 });
+    expect(await addVitals(9731, 97410, { ...blank, pulse: "62" }, fetcher)).toMatchObject({ kind: "done", status: 201 });
     expect(calls[1].url).toBe("/apis/default/api/patient/9731/encounter/97410/vital");
     expect(JSON.parse(String(calls[1].init?.body))).toEqual({ pulse: "62" });
   });

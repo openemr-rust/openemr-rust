@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressLines, patientPage, readPatient, UUID } from "./patient.ts";
+import { addPatient, addressLines, createdUuid, newPatientBody, patientPage, readPatient, UUID } from "./patient.ts";
 
 describe("readPatient", () => {
   it("reads the record from data", async () => {
@@ -29,6 +29,33 @@ describe("addressLines", () => {
     ]);
     expect(addressLines({ street: "", city: "Hillton", state: null, postal_code: null, country_code: "" })).toEqual(["Hillton"]);
     expect(addressLines({ street: null, city: null, state: null, postal_code: null, country_code: null })).toEqual([]);
+  });
+});
+
+describe("addPatient", () => {
+  const blank = { fname: "", lname: "", sex: "", DOB: "", email: "", phone_home: "", street: "", city: "", state: "", postal_code: "" };
+  it("sends only what was written, trimmed", () => {
+    expect(newPatientBody({ ...blank, fname: " Eve ", lname: "Gold", sex: "Female", DOB: "1990-04-01", city: "  " })).toEqual({
+      fname: "Eve",
+      lname: "Gold",
+      sex: "Female",
+      DOB: "1990-04-01",
+    });
+  });
+  it("posts to the patient route with the form token, and reads the new uuid", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return String(url) === "/auth/session"
+        ? new Response(JSON.stringify({ csrf_token: "tok" }))
+        : new Response(JSON.stringify({ data: { pid: 9, uuid: "9a0e0000-0000-4000-8000-000000009731" } }), { status: 201 });
+    };
+    const sent = await addPatient({ ...blank, fname: "Eve", lname: "Gold" }, fetcher);
+    expect(calls[1].url).toBe("/apis/default/api/patient");
+    expect((calls[1].init?.headers as Record<string, string>)["x-csrf-token"]).toBe("tok");
+    expect(createdUuid(sent)).toBe("9a0e0000-0000-4000-8000-000000009731");
+    expect(createdUuid({ kind: "forbidden" })).toBeNull();
+    expect(createdUuid({ kind: "done", status: 201, body: { data: { uuid: "nope" } } })).toBeNull();
   });
 });
 

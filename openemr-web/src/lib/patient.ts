@@ -1,5 +1,5 @@
 // One patient's demographics (UI8.7): `GET /api/patient/:puuid` (AP6.46).
-import { getOne, type Reply } from "./api.ts";
+import { getOne, send, type Reply, type Sent } from "./api.ts";
 
 /** The patient columns the demographics screen shows (AP6.45). */
 export type Patient = {
@@ -30,6 +30,47 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 /** The patient whose uuid is `uuid`. */
 export function readPatient(uuid: string, fetcher: typeof fetch = fetch): Promise<Reply<Patient>> {
   return getOne<Patient>(`/patient/${encodeURIComponent(uuid)}`, fetcher);
+}
+
+/** What a new patient is entered with (AP6.47: the first four are required). */
+export type NewPatient = {
+  fname: string;
+  lname: string;
+  sex: string;
+  DOB: string;
+  email: string;
+  phone_home: string;
+  street: string;
+  city: string;
+  state: string;
+  postal_code: string;
+};
+
+/** The values `sex` may be given, OpenEMR's `sex` list. */
+export const SEXES = ["Female", "Male", "UNK"] as const;
+
+/** Only what was written, trimmed; the API checks it (AP6.47). */
+export function newPatientBody(patient: NewPatient): Record<string, string> {
+  const body: Record<string, string> = {};
+  for (const [name, value] of Object.entries(patient)) {
+    if (value.trim() !== "") {
+      body[name] = value.trim();
+    }
+  }
+  return body;
+}
+
+/** Enter a patient (AP6.48). */
+export const addPatient = (patient: NewPatient, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("POST", "/patient", newPatientBody(patient), fetcher);
+
+/** The uuid of the patient a successful `POST /api/patient` made (AP6.48), if the answer has one. */
+export function createdUuid(sent: Sent): string | null {
+  if (sent.kind !== "done") {
+    return null;
+  }
+  const data = (sent.body as { data?: { uuid?: unknown } } | null)?.data;
+  return typeof data?.uuid === "string" && UUID.test(data.uuid) ? data.uuid : null;
 }
 
 /** The address as lines: street, then "City, State Postal"; empty parts left out. */

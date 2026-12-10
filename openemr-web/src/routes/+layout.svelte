@@ -22,6 +22,7 @@
 <nav aria-label={i18n.xl("Main")}>
   <a href="/">{i18n.xl("Home")}</a>
   <a href="/patients">{i18n.xl("Patient Finder")}</a>
+  <a href="/new-patient">{i18n.xl("New Patient")}</a>
 </nav>
 <main id="main">
   {@render children()}

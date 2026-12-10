@@ -51,7 +51,7 @@ export async function get<T>(
 
 /** What a change came to. */
 export type Sent =
-  | { kind: "done"; status: number }
+  | { kind: "done"; status: number; body: unknown }
   | { kind: "signed-out" }
   | { kind: "forbidden" }
   | { kind: "refused"; messages: string[] }
@@ -92,7 +92,10 @@ export async function send(
   if (response.status === 400) {
     return { kind: "refused", messages: await messages(response) };
   }
-  return response.ok ? { kind: "done", status: response.status } : { kind: "unreachable" };
+  if (!response.ok) {
+    return { kind: "unreachable" };
+  }
+  return { kind: "done", status: response.status, body: await response.json().catch(() => null) };
 }
 
 /** The refusal's messages, wherever the body keeps them (AP6.38's form). */

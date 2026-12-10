@@ -15,6 +15,7 @@ DELETE FROM form_soap WHERE pid = 9731;
 DELETE FROM forms WHERE pid = 9731;
 DELETE FROM form_encounter WHERE id = 9741;
 DELETE FROM patient_data WHERE id BETWEEN 9731 AND 9733;
+DELETE FROM patient_data WHERE lname = 'Zznewpatient';
 `;
 
 test.beforeAll(() => {
@@ -58,6 +59,31 @@ async function violations(page: Page) {
     .analyze();
   return results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`);
 }
+
+test("a new patient is entered, and opened (UI8.15)", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+  await page.goto("/new-patient");
+  await expect(page.getByRole("heading", { name: "New Patient" })).toBeVisible();
+  expect(await violations(page), "new patient").toEqual([]);
+  // A last name of one letter is refused with the API's message.
+  await page.getByLabel("First Name").fill("Synthetic");
+  await page.getByLabel("Last Name").fill("Z");
+  await page.getByLabel("Sex").selectOption("Female");
+  await page.getByLabel("Date of Birth").fill("1991-02-03");
+  await page.getByRole("button", { name: "Add Patient" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(await violations(page), "refused patient").toEqual([]);
+  await page.getByLabel("Last Name").fill("Zznewpatient");
+  await page.getByLabel("City").fill("Newtown");
+  await page.getByRole("button", { name: "Add Patient" }).click();
+  await expect(page.getByRole("heading", { name: "Zznewpatient, Synthetic" })).toBeVisible();
+  await expect(page.getByText("Newtown")).toBeVisible();
+  expect(await violations(page), "entered patient").toEqual([]);
+});
 
 test("signed out, the finder sends the person to sign in", async ({ page }) => {
   await page.goto("/patients");
