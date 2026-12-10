@@ -165,6 +165,27 @@ pub async fn account(conn: &mut PgConnection, uuid: Uuid) -> Result<Option<Accou
         .map(|pid| Account::Patient { pid }))
 }
 
+/// A staff user by username, for a signed-in session (`AP6.124`): `users.id`,
+/// `users.uuid`, and whether `active` is `1`.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn staff_by_name(
+    conn: &mut PgConnection,
+    username: &str,
+) -> Result<Option<(i64, Option<Uuid>, bool)>, Error> {
+    let row: Option<(i64, Option<Uuid>, Option<i16>)> = sqlx::query_as(
+        "SELECT id::int8, uuid, active FROM users WHERE username = $1 ORDER BY id LIMIT 1",
+    )
+    .bind(username)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row
+        .filter(|(id, ..)| *id != 0)
+        .map(|(id, uuid, active)| (id, uuid, active == Some(1))))
+}
+
 /// The name of `username`'s group: a `groups` row whose `user` is exactly
 /// it, with a name (`UserService::getAuthGroupForUser`, `AP6.20`).
 ///

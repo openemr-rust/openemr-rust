@@ -32,6 +32,7 @@ const ORDERS: &str = "SELECT o.uuid::text AS uuid, p.uuid::text AS puuid, c.proc
 const SURGERIES: &str = "SELECT l.uuid::text AS uuid, p.uuid::text AS puuid, l.title, \
     l.diagnosis, l.comments, e.uuid::text AS euuid, e.sensitivity, \
     to_char(l.begdate, 'YYYY-MM-DD HH24:MI:SS') AS begdate, \
+    CASE WHEN l.begdate < CURRENT_DATE THEN '1' END AS began_before_today, \
     to_char(l.enddate, 'YYYY-MM-DD HH24:MI:SS') AS enddate, \
     to_char(l.modifydate, 'YYYY-MM-DD HH24:MI:SS') AS date_modified, \
     CASE WHEN u.npi <> '' THEN u.uuid::text END AS recorder_uuid \

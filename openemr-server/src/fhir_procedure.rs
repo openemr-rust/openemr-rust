@@ -130,7 +130,7 @@ async fn surgery(
     offset: &str,
 ) -> Result<Value, openemr_db::Error> {
     let mut out = common(Source::Surgery, record);
-    let ended = given(record, "enddate").is_some();
+    let ended = given(record, "enddate").is_some() || given(record, "began_before_today").is_some();
     out["status"] = json!(if ended { "completed" } else { "in-progress" });
     if let Some(changed) = given(record, "date_modified") {
         out["meta"]["lastUpdated"] = json!(instant(changed, offset));

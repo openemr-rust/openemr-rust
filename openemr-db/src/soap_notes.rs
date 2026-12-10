@@ -27,7 +27,7 @@ pub async fn notes(
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut select = format!(
         "SELECT {} FROM forms fo JOIN form_soap t ON t.id = fo.form_id \
-          WHERE fo.encounter = $1::float8 AND t.pid = $2::float8",
+          WHERE fo.formdir = 'soap' AND fo.encounter = $1::float8 AND t.pid = $2::float8",
         columns(conn, Table::FormSoap).await?.join(", ")
     );
     let mut binds = vec![Bind::Float(eid), Bind::Float(pid)];

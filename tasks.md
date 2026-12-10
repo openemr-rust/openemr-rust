@@ -692,7 +692,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       built from; accessibility target WCAG 2.2 AA at minimum.
       Inventory written (2026-12-10, `UI8.1`–`UI8.5`); per-screen behaviour,
       Lily components and the missing endpoints come with each screen.
-- [ ] **Clinical UI** (XL). Patient finder (Lily `svelte-data-grid`,
+- [ ] **Clinical UI** (XL). Started 2026-12-10: the API takes the signed-in session (`AP6.124`–`AP6.129`); no screen yet. Patient finder (Lily `svelte-data-grid`,
       `svelte-filter`), demographics (`svelte-headless-identifiers`),
       encounter, issues, vitals, SOAP, LBF renderer driven by
       `layout_options`, documents, calendar (`svelte-calendar`), messages,

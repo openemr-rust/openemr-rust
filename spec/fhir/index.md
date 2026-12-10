@@ -718,11 +718,11 @@ From `FhirProcedureService`, its `Procedure/` services,
   encounter is the linked one (OpenEMR matches the encounter number against
   the wrong column), and no `recorder` is named without an entering user.
   `_count` and `_offset` page.
-- **FH7.91** A surgery's `status` is as OpenEMR's: `completed` only with an end
-  date, else `in-progress`. **To be confirmed by the maintainer:** OpenEMR
-  records most past surgeries with a date alone, so they are reported as
-  still going on. Reporting an entry with a past date `completed` states what
-  the surgical history means; `unknown` states nothing.
+- **FH7.91** A surgery's `status` is `completed` when it has an end date or
+  began before today, else `in-progress`. **Differs from OpenEMR**, which
+  says `completed` only with an end date, so most past surgeries, recorded
+  with a date alone, are reported as still going on. Decided by the
+  maintainer, 2026-12-10.
 - **FH7.92** **Not yet:** `code`, `_lastUpdated`, `_sort`, `_revinclude` and
   modifiers: `501`.
 

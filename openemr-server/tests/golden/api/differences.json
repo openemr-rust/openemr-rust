@@ -308,5 +308,33 @@
       "spec": "FH7.199",
       "reason": "As for status."
     }
+  ],
+  "api-soap-list": [
+    {
+      "part": "body",
+      "spec": "AP6.56",
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+    }
+  ],
+  "api-soap-list-text": [
+    {
+      "part": "body",
+      "spec": "AP6.56",
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+    }
+  ],
+  "api-soap-after-post": [
+    {
+      "part": "body",
+      "spec": "AP6.56",
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+    }
+  ],
+  "api-fhir-procedure-surgery": [
+    {
+      "part": "body",
+      "spec": "FH7.91",
+      "reason": "OpenEMR reports a surgery with no end date as in-progress, whatever its date; this server reports one that began before today as completed."
+    }
   ]
 }

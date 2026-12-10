@@ -19,7 +19,7 @@ implemented; this document fixes the surface every route shares.
   carrying the `api:oemr` scope. `GET /api/version` and `GET
   /api/product` need nothing more; every other route also needs the
   resource scope OpenEMR's dispatcher derives from it (`AP6.25`,
-  `AP6.26`). Amended 2026-12-06: the authorization server exists
+  `AP6.26`). A signed-in session may stand in for the token (`AP6.124`). Amended 2026-12-06: the authorization server exists
   (`AC4`), and the resource scope is specified.
 - **AP6.3** The session user of a request is the token's user, and each
   route's ACL check (`AP6.9`) is OpenEMR's `aclCheckCore` for that user
@@ -617,8 +617,11 @@ and `putSoapNote`, `EncounterService::getSoapNotes`, `getSoapNote`,
 - **AP6.56** `GET /api/patient/:pid/encounter/:eid/soap_note` (ACL
   `encounters/notes`) answers `200` with the bare JSON array of the
   patient's `form_soap` rows (every column, in table order) that a
-  `forms` row of encounter `eid` names by `form_id`, whatever its
-  `formdir` or `deleted`, one per such form, by form; none is `404` with
+  `forms` row of encounter `eid` with `formdir` `soap` names by
+  `form_id`, whatever its `deleted`, one per such form, by form. **Differs
+  from OpenEMR:** OpenEMR matches any `forms` row by `form_id`, so a form
+  of another kind with the same id lists another visit's note, or one note
+  twice; none is `404` with
   an empty `text/html;charset=utf-8` body. `…/soap_note/:sid` answers the
   first such row with id `sid` as a bare object, or the same `404`.
 - **AP6.57** `POST /api/patient/:pid/encounter/:eid/soap_note` (ACL
@@ -1353,6 +1356,37 @@ A name matches without regard to case. A **lease** is live while
   `X12_SFTP_Receive` and `UUID_Service`. The server's own email loop obeys
   the `Email_Service` row (`AC4.65`).
 
+## Session callers
+
+The clinical user interface (`UI8`) signs in with the cookie session of
+`/auth` (`AC4.41`) and calls the API from the same origin. It cannot be an
+OAuth 2 public client: a public client is a patient's (`AC4.82`). Decided by
+the maintainer, 2026-12-10.
+
+- **AP6.124** **Differs from OpenEMR**, whose API takes bearer tokens only. A
+  request to a standard API route with **no `Authorization` header** and the
+  cookie of a signed-in session is made by that session's user, whose role is
+  `users`. The session is checked as `AC4.63` (the user still active, same
+  password hash, not idle past `timeout`); a session that fails the check, or
+  no session, goes on to the bearer check, so the answer is the same
+  `401` as for no token. A request on a user who is inactive, or is
+  `oe-system`, is `401` as a bearer token's.
+- **AP6.125** An `Authorization` header of any kind, even an invalid one,
+  makes the request a bearer request alone: the cookie is not tried.
+- **AP6.126** A request that is not `GET`, `HEAD`, or `OPTIONS` MUST carry
+  the session's form token in `x-csrf-token` (`AC4.45`). Without it, or with a
+  wrong one, it is `403` with message "The form token is missing or wrong",
+  and nothing is done. The session cookie is `HttpOnly` (`AC4.42`).
+- **AP6.127** A session caller holds `api:oemr` and every `user/` scope any
+  route needs, so no scope refuses it; **the ACL of the route alone decides**
+  (`AP6.3`, `AP6.9`): a user without `admin/super` is `403` on a facility
+  write. It never holds a `patient/` or `system/` scope.
+- **AP6.128** A session request has no token, so it writes no token audit
+  event (`AP6.17`). Its `api` event (`AU5.17`) names the user and an empty
+  client.
+- **AP6.129** **Not yet:** the FHIR API (`FH7`) does not take the session's
+  cookie; it takes bearer tokens as before.
+
 ## Routes
 
 - **AP6.9** The standard API is these 100 routes, in OpenEMR's order. ACL is
@@ -1505,6 +1539,7 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.98–AP6.101 | `api_employers::tests`; golden cases `api-employer*` (the rows, each search parameter and date prefix, each refusal, and the stated difference) |
 | AP6.102–AP6.108 | golden cases `api-insurance-policy-*` (the list, its order and each search; reads; each validation message; writes and what they leave; each swap outcome, with the stated differences) |
 | AP6.109–AP6.112 | `reopen::tests` (the policy in force); golden cases `api-reopen-*` (each level and each reason an encounter is not a candidate; each refusal; reopening and what it leaves); `openemr-db` live `reopening_unbills_the_charges_and_sets_the_levels_back` |
+| AP6.124–AP6.128 | `openemr-server` live `tests/auth.rs` `sign_in_session_and_sign_out` (`assert_session_api`: read with the cookie, none without, a change needs the form token, the route runs with it, the ACL still refuses a facility write, an `Authorization` header keeps the cookie out) |
 | AP6.119–AP6.123 | golden cases `api-service-*` (each status, forcing, leases, the run of all that are due); `openemr-db` live `tests/background.rs` (what a run leaves on the row) |
 | AP6.113–AP6.118 | golden cases `api-message-*` and `api-transaction-*` (each validation message, each write and refusal, what the writes leave in a list, with the stated differences); `openemr-db` live `tests/notes.rs` (what a message write stores) |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |

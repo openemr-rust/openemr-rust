@@ -557,6 +557,66 @@ async fn assert_mfa_sign_in(app: &axum::Router, pool: &sqlx::PgPool) {
     assert!(logged >= 1, "{logged}");
 }
 
+/// The signed-in session as a caller of the standard API (`AP6.124`–`AP6.129`).
+async fn assert_session_api(app: &axum::Router, pool: &sqlx::PgPool, jar: &str, csrf: &str) {
+    sqlx::raw_sql(
+        "DELETE FROM globals WHERE gl_name = 'rest_api';
+         INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1');",
+    )
+    .execute(pool)
+    .await
+    .expect("rest_api on");
+    let call = |method: &str, path: &str, jar: &str, token: Option<&str>, bearer: Option<&str>| {
+        let mut request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::COOKIE, jar)
+            .header(header::CONTENT_TYPE, "application/json");
+        if let Some(token) = token {
+            request = request.header(CSRF_HEADER, token);
+        }
+        if let Some(bearer) = bearer {
+            request = request.header(header::AUTHORIZATION, bearer);
+        }
+        let mut request = request.body(Body::from("{}")).expect("request");
+        request.extensions_mut().insert(peer());
+        request
+    };
+    let patients = "/apis/default/api/patient";
+    // The session reads with no token, as its ACL allows (AP6.124, AP6.127).
+    let read = send(app, call("GET", patients, jar, None, None)).await;
+    assert_eq!(read.status(), StatusCode::OK);
+    // No cookie and no token: the bearer check's refusal.
+    let none = send(app, call("GET", patients, "", None, None)).await;
+    assert_eq!(none.status(), StatusCode::UNAUTHORIZED);
+    // A change needs the session's form token (AP6.126).
+    let bare = send(app, call("POST", patients, jar, None, None)).await;
+    assert_eq!(bare.status(), StatusCode::FORBIDDEN);
+    let wrong = send(app, call("POST", patients, jar, Some("wrong"), None)).await;
+    assert_eq!(wrong.status(), StatusCode::FORBIDDEN);
+    // With it, the route runs: an empty patient is invalid, not refused.
+    let sent = send(app, call("POST", patients, jar, Some(csrf), None)).await;
+    assert_eq!(sent.status(), StatusCode::BAD_REQUEST);
+    // The ACL still decides (AP6.127): a physician may not write facilities.
+    let facility = send(
+        app,
+        call("POST", "/apis/default/api/facility", jar, Some(csrf), None),
+    )
+    .await;
+    assert_eq!(facility.status(), StatusCode::FORBIDDEN);
+    // An Authorization header is the bearer check's alone (AP6.128).
+    let bad = send(
+        app,
+        call("GET", patients, jar, None, Some("Bearer nonsense")),
+    )
+    .await;
+    assert_eq!(bad.status(), StatusCode::UNAUTHORIZED);
+    sqlx::query("DELETE FROM globals WHERE gl_name = 'rest_api'")
+        .execute(pool)
+        .await
+        .expect("rest_api off");
+}
+
 async fn send(app: &axum::Router, request: Request<Body>) -> axum::response::Response {
     app.clone().oneshot(request).await.expect("response")
 }
@@ -665,6 +725,7 @@ async fn sign_in_session_and_sign_out() {
     assert_password_change(&app, &jar, &signed.csrf_token).await;
     assert_mfa_sign_in(&app, &pool).await;
     assert_totp_enrolment(&app, &pool, &jar, &signed.csrf_token).await;
+    assert_session_api(&app, &pool, &jar, &signed.csrf_token).await;
 
     // Signing out needs the token (AC4.45).
     let refused = send(&app, post_json("/auth/logout", "{}", &jar)).await;

@@ -32,8 +32,11 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::api_log::{self, Asked, Who};
-use crate::auth::{Peer, client_of};
+use crate::auth::{Peer, SignedIn, client_of, require_csrf};
 use crate::oauth::{Keys, SITE};
+use axa_web_session::Session;
+use axa_web_session::SessionPgPool;
+use axum::extract::FromRequestParts as _;
 
 /// The standard API's 100 routes in OpenEMR's order: method, path, and
 /// ACL checks (`AP6.9`): `section/value` or `section/value/r1,r2`, several
@@ -313,6 +316,10 @@ const NO_ATTRIBUTES: &str = "OpenEMR Error: userid or tokenid not available, so 
 const ADDRESS_BOOK: &str = "This client is limited to its own Tasks and referrals.";
 const NOT_TRUSTED: &str = "Refresh Token revoked or logged out";
 const EXPIRED: &str = "OpenEMR Error: API call failed due to invalid token or expired token.";
+/// The refusal of a session request that changes something without the form
+/// token (`AP6.126`).
+const CSRF: &str = "The form token is missing or wrong";
+
 const NO_PERMISSION: &str =
     "OpenEMR Error: API call failed due to insufficient permissions for the requested resource.";
 /// The clock skew a token's times are allowed (`AP6.12`).
@@ -358,7 +365,7 @@ async fn dispatch(
     Path((site, rest)): Path<(String, String)>,
     keys: Option<Extension<Keys>>,
     Peer(peer): Peer,
-    parts: axum::http::request::Parts,
+    mut parts: axum::http::request::Parts,
     body: axum::body::Body,
 ) -> Response {
     if !site_served(&site) {
@@ -383,12 +390,14 @@ async fn dispatch(
             return Err(server_error());
         };
         let remote = client_of(peer, &parts.headers).remote_addr;
+        let session = session_caller(&ctx, &mut parts).await?;
         let caller = accept(
             &ctx,
             &keys,
             &parts.headers,
             &format!("/{site}{path}"),
             &remote,
+            session,
         )
         .await?;
         // The body is read only for an accepted token (`AP6.95`), and with no
@@ -450,6 +459,7 @@ async fn accept(
     headers: &axum::http::HeaderMap,
     path: &str,
     ip: &str,
+    session: Option<Caller>,
 ) -> Result<Caller, Response> {
     let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
     let rest_api = global(&mut conn, "rest_api", "0")
@@ -459,7 +469,77 @@ async fn accept(
         return Err(failure(StatusCode::NOT_FOUND, "Route not found", 0));
     }
     drop(conn);
+    if let Some(caller) = session {
+        return Ok(caller);
+    }
     bearer(ctx, keys, headers, path, ip).await
+}
+
+/// Methods that change nothing, which need no form token (`AP6.126`).
+fn safe(method: &Method) -> bool {
+    matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS)
+}
+
+/// The scopes of a session caller (`AP6.127`): `api:oemr` and every
+/// `user/` scope any route needs, so that the ACL alone decides.
+fn session_scopes() -> &'static [String] {
+    static SCOPES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    SCOPES.get_or_init(|| {
+        let mut scopes = vec!["api:oemr".to_owned()];
+        for (_, pattern, _) in ROUTES {
+            for method in ["GET", "POST", "PUT", "DELETE"] {
+                for params in [&[""][..], &["x"][..]] {
+                    let scope = needed_scope(pattern, params, method)
+                        .identifier()
+                        .to_owned();
+                    if !scopes.contains(&scope) {
+                        scopes.push(scope);
+                    }
+                }
+            }
+        }
+        scopes
+    })
+}
+
+/// The caller of a request that carries no `Authorization` header but the
+/// cookie of a signed-in session (`AP6.124`–`AP6.129`); `None` for any
+/// other request, which goes on to the bearer check.
+async fn session_caller(
+    ctx: &AppContext,
+    parts: &mut axum::http::request::Parts,
+) -> Result<Option<Caller>, Response> {
+    if parts.headers.contains_key(header::AUTHORIZATION) {
+        return Ok(None);
+    }
+    let Ok(session) = Session::<SessionPgPool>::from_request_parts(parts, ctx).await else {
+        return Ok(None);
+    };
+    let Ok(user) = SignedIn::from_request_parts(parts, ctx).await else {
+        return Ok(None);
+    };
+    if !safe(&parts.method) && require_csrf(&session, &parts.headers).is_err() {
+        return Err(failure(StatusCode::FORBIDDEN, CSRF, 0));
+    }
+    let denied = || failure(StatusCode::UNAUTHORIZED, DENIED, 0);
+    let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
+    let (user_id, uuid, active) = api_access::staff_by_name(&mut conn, &user.username)
+        .await
+        .map_err(|_| server_error())?
+        .ok_or_else(denied)?;
+    if !active || user.username == "oe-system" {
+        return Err(denied());
+    }
+    Ok(Some(Caller {
+        user_id,
+        role: "users",
+        username: user.username,
+        group: user.group,
+        client_id: String::new(),
+        token_id: String::new(),
+        subject: uuid.map_or_default(|u| u.to_string()),
+        scopes: session_scopes().to_vec(),
+    }))
 }
 
 /// The caller of a request to `path`, when its bearer token passes.
