@@ -3,7 +3,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { i18n } from "#lib/i18n.svelte.ts";
-  import { addressLines, readPatient, UUID, type Patient } from "#lib/patient.ts";
+  import { addressLines, editPage, readPatient, UUID, type Patient } from "#lib/patient.ts";
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
   import { listAllergies, type Allergy } from "#lib/allergies.ts";
@@ -69,6 +69,7 @@
 {:else if message}
   <p role="alert">{i18n.xl(message)}</p>
 {:else if patient}
+  <p><a href={editPage(patient.uuid)}>{i18n.xl("Edit")}</a></p>
   <dl>
     <dt>{i18n.xl("ID")}</dt>
     <dd>{patient.pubpid}</dd>

@@ -159,6 +159,16 @@ System, only the specified API, WCAG 2.2 AA.
   (`PUT`, `AP6.49`). Evidence: `src/lib/patient.test.ts`,
   `e2e/patients.spec.ts` (a refused and an entered patient, with axe-core).
 
+- **UI8.16** **Edit patient**: the demographics screen (`UI8.7`) links "Edit"
+  to the form of `UI8.15` with `?id=<uuid>`, which reads the patient
+  (`AP6.46`), fills the fields, and saves with
+  `PUT /api/patient/:puuid` (`AP6.49`) through the session, then returns to
+  the demographics. The same fields and rules apply (the API's messages show
+  as alerts; `403` says the person may not change patients). A field left
+  empty is not sent, so it keeps its value: **the screen cannot clear a
+  field yet**. Evidence: `src/lib/patient.test.ts`, `e2e/patients.spec.ts` (a
+  patient entered, then its city changed, with axe-core).
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -188,7 +198,7 @@ the screen would call; **no API yet** means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`) |
+| Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`), the basic fields editable (`UI8.16`) |
 | Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), allergies read **built** from FHIR (`UI8.14`) |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |

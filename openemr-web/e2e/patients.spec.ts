@@ -82,6 +82,15 @@ test("a new patient is entered, and opened (UI8.15)", async ({ page }) => {
   await page.getByRole("button", { name: "Add Patient" }).click();
   await expect(page.getByRole("heading", { name: "Zznewpatient, Synthetic" })).toBeVisible();
   await expect(page.getByText("Newtown")).toBeVisible();
+  // The patient is changed from the same form (UI8.16).
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Edit Patient" })).toBeVisible();
+  await expect(page.getByLabel("Last Name")).toHaveValue("Zznewpatient");
+  expect(await violations(page), "edit patient").toEqual([]);
+  await page.getByLabel("City").fill("Oldtown");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Oldtown")).toBeVisible();
+  await expect(page.getByText("Newtown")).toHaveCount(0);
   expect(await violations(page), "entered patient").toEqual([]);
 });
 

@@ -1,25 +1,55 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import { Button, DateInput, ErrorMessage, Field, Form, Select, TextInput } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
-  import { addPatient, createdUuid, patientPage, SEXES, type NewPatient } from "#lib/patient.ts";
+  import {
+    addPatient,
+    createdUuid,
+    formOf,
+    patientPage,
+    readPatient,
+    SEXES,
+    updatePatient,
+    UUID,
+    type NewPatient,
+  } from "#lib/patient.ts";
 
   let patient: NewPatient = $state({ fname: "", lname: "", sex: "", DOB: "", email: "", phone_home: "", street: "", city: "", state: "", postal_code: "" });
   let problems: string[] = $state([]);
   let busy = $state(false);
+  // The patient being changed, when the address names one (UI8.16).
+  let editing = $state("");
+
+  onMount(async () => {
+    const id = page.url.searchParams.get("id") ?? "";
+    if (!UUID.test(id)) {
+      return;
+    }
+    const reply = await readPatient(id);
+    if (reply.kind === "done") {
+      editing = id;
+      patient = formOf(reply.value);
+    } else if (reply.kind === "signed-out") {
+      await goto("/login");
+    } else {
+      problems = ["No such patient."];
+    }
+  });
 
   async function save() {
     busy = true;
     problems = [];
-    const sent = await addPatient(patient);
+    const sent = editing ? await updatePatient(editing, patient) : await addPatient(patient);
     busy = false;
-    const uuid = createdUuid(sent);
+    const uuid = editing && sent.kind === "done" ? editing : createdUuid(sent);
     if (uuid) {
       await goto(patientPage(uuid));
     } else if (sent.kind === "signed-out") {
       await goto("/login");
     } else if (sent.kind === "forbidden") {
-      problems = ["You do not have permission to add patients."];
+      problems = ["You do not have permission to change patients."];
     } else if (sent.kind === "refused") {
       problems = sent.messages;
     } else {
@@ -37,14 +67,15 @@
     ["state", "State"],
     ["postal_code", "Postal Code"],
   ];
+  const heading = $derived(editing ? i18n.xl("Edit Patient") : i18n.xl("New Patient"));
 </script>
 
 <svelte:head>
-  <title>{i18n.xl("New Patient")} · OpenEMR Rust</title>
+  <title>{heading} · OpenEMR Rust</title>
 </svelte:head>
 
-<h1>{i18n.xl("New Patient")}</h1>
-<Form label={i18n.xl("New Patient")} onsubmit={save}>
+<h1>{heading}</h1>
+<Form label={heading} onsubmit={save}>
   {#each fields.slice(0, 2) as [name, label] (name)}
     <Field label={i18n.xl(label)} inputId={`np-${name}`} required>
       <TextInput id={`np-${name}`} label={i18n.xl(label)} autocomplete="off" required bind:value={patient[name]} />
@@ -69,5 +100,5 @@
   {#each problems as problem (problem)}
     <ErrorMessage role="alert">{i18n.xl(problem)}</ErrorMessage>
   {/each}
-  <Button type="submit" disabled={busy}>{i18n.xl("Add Patient")}</Button>
+  <Button type="submit" disabled={busy}>{editing ? i18n.xl("Save") : i18n.xl("Add Patient")}</Button>
 </Form>

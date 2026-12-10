@@ -64,6 +64,30 @@ export function newPatientBody(patient: NewPatient): Record<string, string> {
 export const addPatient = (patient: NewPatient, fetcher: typeof fetch = fetch): Promise<Sent> =>
   send("POST", "/patient", newPatientBody(patient), fetcher);
 
+/** Change a patient (AP6.49): the fields written; one left empty is left as it is. */
+export const updatePatient = (uuid: string, patient: NewPatient, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("PUT", `/patient/${encodeURIComponent(uuid)}`, newPatientBody(patient), fetcher);
+
+/** The form's fields from a patient read (a null becomes empty). */
+export function formOf(patient: Patient): NewPatient {
+  const text = (value: string | null | undefined): string => value ?? "";
+  return {
+    fname: text(patient.fname),
+    lname: text(patient.lname),
+    sex: text(patient.sex),
+    DOB: text(patient.DOB),
+    email: text(patient.email),
+    phone_home: text(patient.phone_home),
+    street: text(patient.street),
+    city: text(patient.city),
+    state: text(patient.state),
+    postal_code: text(patient.postal_code),
+  };
+}
+
+/** The page that edits a patient. */
+export const editPage = (uuid: string): string => `/new-patient?id=${encodeURIComponent(uuid)}`;
+
 /** The uuid of the patient a successful `POST /api/patient` made (AP6.48), if the answer has one. */
 export function createdUuid(sent: Sent): string | null {
   if (sent.kind !== "done") {

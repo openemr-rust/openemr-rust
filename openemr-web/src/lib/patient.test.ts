@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPatient, addressLines, createdUuid, newPatientBody, patientPage, readPatient, UUID } from "./patient.ts";
+import { addPatient, addressLines, createdUuid, editPage, formOf, newPatientBody, updatePatient, patientPage, readPatient, UUID } from "./patient.ts";
 
 describe("readPatient", () => {
   it("reads the record from data", async () => {
@@ -56,6 +56,25 @@ describe("addPatient", () => {
     expect(createdUuid(sent)).toBe("9a0e0000-0000-4000-8000-000000009731");
     expect(createdUuid({ kind: "forbidden" })).toBeNull();
     expect(createdUuid({ kind: "done", status: 201, body: { data: { uuid: "nope" } } })).toBeNull();
+  });
+});
+
+describe("updatePatient", () => {
+  it("puts the written fields to the patient's route with the form token", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "t" })) : new Response("{}", { status: 200 });
+    };
+    const form = { ...formOf({ fname: "Eve", lname: "Gold", sex: "Female", DOB: "1990-04-01" } as never), city: " Lakeside " };
+    expect(await updatePatient("9a0e", form, fetcher)).toMatchObject({ kind: "done", status: 200 });
+    expect(calls[1].url).toBe("/apis/default/api/patient/9a0e");
+    expect(calls[1].init?.method).toBe("PUT");
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ fname: "Eve", lname: "Gold", sex: "Female", DOB: "1990-04-01", city: "Lakeside" });
+  });
+  it("fills the form from a patient, nulls as empty", () => {
+    expect(formOf({ fname: "Eve", email: null } as never).email).toBe("");
+    expect(editPage("a b")).toBe("/new-patient?id=a%20b");
   });
 });
 
