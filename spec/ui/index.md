@@ -84,6 +84,20 @@ System, only the specified API, WCAG 2.2 AA.
   **Not yet:** other forms, the encounter's header details, and writing
   notes or vitals. Evidence: `src/lib/notes.test.ts`, `e2e/patients.spec.ts`.
 
+- **UI8.10** The encounter screen (`UI8.9`) has a **New SOAP Note** form
+  with the four parts, each a labelled text area. Saving sends
+  `POST /api/patient/:pid/encounter/:eid/soap_note` (`AP6.57`) with the
+  session's form token in `x-csrf-token` (`AP6.126`), read from
+  `/auth/session` just before, and only the parts that are not empty, trimmed
+  (an empty part is absent, as the API takes it). A `400` shows the API's
+  messages each as an alert; `403` says the person may not write notes;
+  `401` goes to sign in; an unreachable service says so. A saved note says
+  "The note was saved.", empties the form, and shows in the list at once.
+  The screen applies no length rule of its own: the API's (`AP6.57`) is the
+  one. **Not yet:** editing a note (`PUT`, `AP6.58`), and writing vitals.
+  Evidence: `src/lib/notes.test.ts`, `e2e/patients.spec.ts` (a refused and a
+  saved note, with axe-core).
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -135,7 +149,7 @@ the screen would call; **no API yet** means none is written.
 | --- | --- | --- |
 | Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php` | `/patient/:puuid/encounter`; list **built** (`UI8.8`) |
 | New encounter | `forms/newpatient/` | `POST /patient/:puuid/encounter` |
-| SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note`; read **built** (`UI8.9`) |
+| SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note`; read **built** (`UI8.9`), write **built** (`UI8.10`) |
 | Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital`; read **built** (`UI8.9`) |
 | Layout-based forms (LBF) | `forms/LBF/`, `super/edit_layout.php` | no API yet |
 | Other forms: care plan, clinical notes, review of systems, physical exam, SDOH, PHQ-9, GAD-7, eye, procedure order, fee sheet, track anything, and the rest of the `forms/` directory | `forms/*` | each form's own route, by form; most have no API yet |

@@ -9,8 +9,8 @@ test.describe.configure({ mode: "serial" });
 const OFF = `
 DELETE FROM globals WHERE gl_name = 'rest_api';
 DELETE FROM form_vitals WHERE id = 9751;
-DELETE FROM form_soap WHERE id = 9761;
-DELETE FROM forms WHERE id IN (9771, 9772);
+DELETE FROM form_soap WHERE pid = 9731;
+DELETE FROM forms WHERE pid = 9731;
 DELETE FROM form_encounter WHERE id = 9741;
 DELETE FROM patient_data WHERE id BETWEEN 9731 AND 9733;
 `;
@@ -88,6 +88,18 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByText("120 mm[Hg]", { exact: true })).toBeVisible();
   await expect(page.getByText("62 /min", { exact: true })).toBeVisible();
   expect(await violations(page), "encounter").toEqual([]);
+  // A note too short is refused with the API's message; a good one is saved (UI8.10).
+  await page.getByLabel("Subjective").last().fill("x");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(await violations(page), "refused note").toEqual([]);
+  await page.getByLabel("Subjective").last().fill("Written in the browser");
+  await page.getByLabel("Plan").last().fill("Follow up");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("The note was saved.");
+  await expect(page.getByText("Written in the browser", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Subjective").last()).toHaveValue("");
+  expect(await violations(page), "saved note").toEqual([]);
   await page.goto("/encounter?patient=x&pid=1&eid=2");
   await expect(page.getByRole("alert")).toContainText("No encounter was chosen");
   expect(await violations(page), "no encounter").toEqual([]);

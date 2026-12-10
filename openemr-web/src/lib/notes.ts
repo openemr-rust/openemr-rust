@@ -1,6 +1,6 @@
 // What was recorded at an encounter (UI8.9): SOAP notes (AP6.56) and vitals
 // (AP6.59), each a bare list that is `404` when empty.
-import { BASE, type Reply } from "./api.ts";
+import { BASE, send, type Reply, type Sent } from "./api.ts";
 
 /** A SOAP note (AP6.56; the members it shows). */
 export type SoapNote = {
@@ -63,6 +63,31 @@ const encounterPath = (pid: number | string, eid: number | string, kind: string)
 /** The SOAP notes of an encounter. */
 export const soapNotes = (pid: number | string, eid: number | string, fetcher: typeof fetch = fetch) =>
   bare<SoapNote>(encounterPath(pid, eid, "soap_note"), fetcher);
+
+/** The parts of a SOAP note one writes (AP6.57). */
+export type SoapFields = Pick<SoapNote, "subjective" | "objective" | "assessment" | "plan">;
+
+/** The shortest a part may be, when it is not empty (AP6.57). */
+export const SHORTEST = 2;
+
+/** Parts that are empty are left out, as the API takes them as absent. */
+export function soapBody(fields: Record<keyof SoapFields, string>): Partial<SoapFields> {
+  const body: Partial<SoapFields> = {};
+  for (const [name, value] of Object.entries(fields) as [keyof SoapFields, string][]) {
+    if (value.trim() !== "") {
+      body[name] = value.trim();
+    }
+  }
+  return body;
+}
+
+/** Write a SOAP note at an encounter (AP6.57). */
+export const addSoapNote = (
+  pid: number | string,
+  eid: number | string,
+  fields: Record<keyof SoapFields, string>,
+  fetcher: typeof fetch = fetch,
+): Promise<Sent> => send("POST", encounterPath(pid, eid, "soap_note"), soapBody(fields), fetcher);
 
 /** The vitals taken at an encounter, newest first. */
 export const vitals = (pid: number | string, eid: number | string, fetcher: typeof fetch = fetch) =>

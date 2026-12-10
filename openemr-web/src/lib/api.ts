@@ -45,6 +45,69 @@ export async function get<T>(
   return read<T>(response);
 }
 
+/** What a change came to. */
+export type Sent =
+  | { kind: "done"; status: number }
+  | { kind: "signed-out" }
+  | { kind: "forbidden" }
+  | { kind: "refused"; messages: string[] }
+  | { kind: "unreachable" };
+
+/**
+ * Send a change to a route (AP6.126): the session's form token goes in
+ * `x-csrf-token`, read from `/auth/session` just before.
+ */
+export async function send(
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  body: unknown,
+  fetcher: typeof fetch = fetch,
+): Promise<Sent> {
+  let response: Response;
+  try {
+    const held = await fetcher("/auth/session", { credentials: "same-origin" });
+    if (!held.ok) {
+      return { kind: "signed-out" };
+    }
+    const { csrf_token } = (await held.json()) as { csrf_token: string };
+    response = await fetcher(`${BASE}${path}`, {
+      method,
+      headers: { "content-type": "application/json", accept: "application/json", "x-csrf-token": csrf_token },
+      body: JSON.stringify(body),
+      credentials: "same-origin",
+    });
+  } catch {
+    return { kind: "unreachable" };
+  }
+  if (response.status === 401) {
+    return { kind: "signed-out" };
+  }
+  if (response.status === 403) {
+    return { kind: "forbidden" };
+  }
+  if (response.status === 400) {
+    return { kind: "refused", messages: await messages(response) };
+  }
+  return response.ok ? { kind: "done", status: response.status } : { kind: "unreachable" };
+}
+
+/** The refusal's messages, wherever the body keeps them (AP6.38's form). */
+async function messages(response: Response): Promise<string[]> {
+  const body: unknown = await response.json().catch(() => null);
+  const found: string[] = [];
+  const walk = (value: unknown): void => {
+    if (typeof value === "string") {
+      found.push(value);
+    } else if (Array.isArray(value)) {
+      value.forEach(walk);
+    } else if (value && typeof value === "object") {
+      Object.values(value).forEach(walk);
+    }
+  };
+  walk(body);
+  return found.length > 0 ? found : ["The request was refused."];
+}
+
 /** `GET` one record of a single-record route: its `data` (AP6.4). */
 export async function getOne<T>(path: string, fetcher: typeof fetch = fetch): Promise<Reply<T>> {
   const reply = await get<{ data: T }>(path, {}, fetcher);

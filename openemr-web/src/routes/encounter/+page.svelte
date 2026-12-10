@@ -4,13 +4,19 @@
   import { page } from "$app/state";
   import { i18n } from "#lib/i18n.svelte.ts";
   import type { Reply } from "#lib/api.ts";
-  import { shown, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
+  import { Button, ErrorMessage, Field, Form, TextAreaInput } from "@lilydesignsystem/svelte-headless";
+  import { addSoapNote, shown, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
   import { UUID } from "#lib/patient.ts";
 
   let patient = $state("");
   let notes: SoapNote[] | "denied" | "unavailable" | null = $state(null);
   let taken: Vitals[] | "denied" | "unavailable" | null = $state(null);
   let message = $state("");
+  let draft = $state({ subjective: "", objective: "", assessment: "", plan: "" });
+  let problems: string[] = $state([]);
+  let saved = $state(false);
+  let saving = $state(false);
+  let identity = { pid: "", eid: "" };
 
   function outcome<T>(reply: Reply<T[]>): T[] | "denied" | "unavailable" | "signed-out" {
     if (reply.kind === "done") {
@@ -23,10 +29,16 @@
     const query = page.url.searchParams;
     patient = query.get("patient") ?? "";
     const [pid, eid] = [query.get("pid") ?? "", query.get("eid") ?? ""];
+    identity = { pid, eid };
     if (!UUID.test(patient) || !/^[0-9]+$/.test(pid) || !/^[0-9]+$/.test(eid)) {
       message = "No encounter was chosen.";
       return;
     }
+    await load();
+  });
+
+  async function load() {
+    const { pid, eid } = identity;
     const [soap, vital] = await Promise.all([soapNotes(pid, eid), vitals(pid, eid)]);
     const [a, b] = [outcome(soap), outcome(vital)];
     if (a === "signed-out" || b === "signed-out") {
@@ -35,7 +47,28 @@
     }
     notes = a;
     taken = b;
-  });
+  }
+
+  async function save() {
+    saving = true;
+    saved = false;
+    problems = [];
+    const sent = await addSoapNote(identity.pid, identity.eid, draft);
+    saving = false;
+    if (sent.kind === "done") {
+      draft = { subjective: "", objective: "", assessment: "", plan: "" };
+      saved = true;
+      await load();
+    } else if (sent.kind === "signed-out") {
+      await goto("/login");
+    } else if (sent.kind === "forbidden") {
+      problems = ["You do not have permission to write notes."];
+    } else if (sent.kind === "refused") {
+      problems = sent.messages;
+    } else {
+      problems = ["The service cannot be reached. Try again shortly."];
+    }
+  }
 </script>
 
 <svelte:head>
@@ -98,4 +131,27 @@
       </section>
     {/each}
   {/if}
+
+  <h2>{i18n.xl("New SOAP Note")}</h2>
+  <Form label={i18n.xl("New SOAP Note")} onsubmit={save}>
+    <Field label={i18n.xl("Subjective")} inputId="new-subjective">
+      <TextAreaInput id="new-subjective" label={i18n.xl("Subjective")} rows={3} bind:value={draft.subjective} />
+    </Field>
+    <Field label={i18n.xl("Objective")} inputId="new-objective">
+      <TextAreaInput id="new-objective" label={i18n.xl("Objective")} rows={3} bind:value={draft.objective} />
+    </Field>
+    <Field label={i18n.xl("Assessment")} inputId="new-assessment">
+      <TextAreaInput id="new-assessment" label={i18n.xl("Assessment")} rows={3} bind:value={draft.assessment} />
+    </Field>
+    <Field label={i18n.xl("Plan")} inputId="new-plan">
+      <TextAreaInput id="new-plan" label={i18n.xl("Plan")} rows={3} bind:value={draft.plan} />
+    </Field>
+    {#each problems as problem (problem)}
+      <ErrorMessage role="alert">{i18n.xl(problem)}</ErrorMessage>
+    {/each}
+    {#if saved}
+      <p role="status">{i18n.xl("The note was saved.")}</p>
+    {/if}
+    <Button type="submit" disabled={saving}>{i18n.xl("Save")}</Button>
+  </Form>
 {/if}

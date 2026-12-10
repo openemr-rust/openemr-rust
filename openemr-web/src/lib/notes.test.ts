@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encounterPage, shown, soapNotes, vitals } from "./notes.ts";
+import { addSoapNote, encounterPage, shown, soapNotes, vitals } from "./notes.ts";
 
 describe("soapNotes and vitals", () => {
   it("ask the encounter's route and read a bare list", async () => {
@@ -25,6 +25,33 @@ describe("soapNotes and vitals", () => {
       throw new TypeError("network");
     };
     expect((await vitals(1, 2, down)).kind).toBe("unreachable");
+  });
+});
+
+describe("addSoapNote", () => {
+  it("sends only the parts written, with the session's form token", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return String(url) === "/auth/session"
+        ? new Response(JSON.stringify({ csrf_token: "tok" }))
+        : new Response(JSON.stringify({ sid: 1, fid: 2 }), { status: 201 });
+    };
+    const sent = await addSoapNote(9731, 97410, { subjective: " Cough ", objective: "", assessment: "  ", plan: "Rest" }, fetcher);
+    expect(sent).toEqual({ kind: "done", status: 201 });
+    expect(calls[1].url).toBe("/apis/default/api/patient/9731/encounter/97410/soap_note");
+    expect(calls[1].init?.method).toBe("POST");
+    expect((calls[1].init?.headers as Record<string, string>)["x-csrf-token"]).toBe("tok");
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ subjective: "Cough", plan: "Rest" });
+  });
+  it("tells a refusal's messages, a signed-out session and a refused token apart", async () => {
+    const withSession = (answer: Response) => async (url: RequestInfo | URL) =>
+      String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "t" })) : answer;
+    const fields = { subjective: "x", objective: "", assessment: "", plan: "" };
+    const refused = await addSoapNote(1, 2, fields, withSession(new Response(JSON.stringify({ subjective: ["Too short"] }), { status: 400 })));
+    expect(refused).toEqual({ kind: "refused", messages: ["Too short"] });
+    expect((await addSoapNote(1, 2, fields, withSession(new Response("{}", { status: 403 })))).kind).toBe("forbidden");
+    expect((await addSoapNote(1, 2, fields, async () => new Response("{}", { status: 401 }))).kind).toBe("signed-out");
   });
 });
 
