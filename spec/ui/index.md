@@ -1,0 +1,144 @@
+# User interface
+
+Normative. Prefix `UI8` (registered in [`../index.md`](../index.md)).
+The screens of the clinical user interface, taken from OpenEMR's `interface/`
+tree, so that no screen is forgotten and each one names the API it needs.
+This first part is the **inventory**; the behaviour of each screen is written
+screen by screen as it is built, under the same prefix.
+
+The source is OpenEMR 8.6.0 at `72d558ee` (`W0.9`): the directories of
+`interface/` and `interface/README.md`. The rules the screens obey are
+`W0.38`–`W0.40` and `W0.41`–`W0.45`: SvelteKit 3, Svelte 5, Lily Design
+System, only the specified API, WCAG 2.2 AA.
+
+## Rules
+
+- **UI8.1** Every screen of OpenEMR's `interface/` that a person reaches from
+  the menus (`interface/main/tabs/menu_json.php`) MUST be in the inventory
+  below, as built, as replaced by another screen, or as dropped with a reason.
+  A screen that is only a popup, an AJAX endpoint, or an include is listed
+  with the screen that uses it, not on its own.
+- **UI8.2** A screen reads and writes only through the endpoints the API
+  specification names (`W0.39`). A screen whose endpoint is not yet specified
+  is marked **no API yet**, and the endpoint is specified first (`W0.41`).
+- **UI8.3** Each screen meets WCAG 2.2 AA at the least (`W0.40`): every
+  control reachable and operable by keyboard alone, every field with a label,
+  every status shown by more than colour, and focus never lost when a
+  dialog opens or closes.
+- **UI8.4** OpenEMR's themes (`light`, `manila`, the `color_*` variants and
+  their `rtl_` forms) are replaced by Lily's tokens. Right-to-left languages
+  MUST still lay out correctly (`TR13`).
+- **UI8.5** The calendar, the patient finder, and the encounter forms are the
+  screens a clinician uses all day; each MUST be usable with the keyboard
+  without the pointer, and each MUST show its first rows before the rest of
+  the page has loaded.
+
+## Inventory
+
+Status is **planned** for every row: no screen is built. "API" names the
+routes under `/api` (standard REST, `AP6`) or `/fhir` (`FH7`) that
+the screen would call; **no API yet** means none is written.
+
+### Shell and sign-in
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| Sign-in, password change, MFA | `login/login.php`, `main/pwd_expires_alert.php`, `usergroup/mfa_*.php` | OAuth 2 (`AC4`); no API yet for MFA enrolment |
+| Main frame, tabs, menu | `main/tabs/main.php`, `main/tabs/menu_json.php`, `main/main_screen.php` | no API yet (the menu follows the user's ACL) |
+| About, product information | `main/about_page.php`, `main/main_info.php` | `GET /api/version`, `GET /api/product` |
+| Dated reminders, own notes | `main/dated_reminders/`, `main/onotes/` | no API yet |
+
+### Finding people
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| Patient finder (dynamic and select) | `main/finder/dynamic_finder.php`, `patient_select.php` | `GET /patient` |
+| Multiple-patient finder | `main/finder/multi_patients_finder.php` | `GET /patient` |
+| Document finder | `main/finder/document_select.php` | `GET /patient/:puuid/document` |
+| New patient | `new/new.php`, `new_comprehensive.php`, `new_search_popup.php` | `POST /patient` |
+| Duplicates, merge | `patient_file/manage_dup_patients.php`, `merge_patients.php` | no API yet |
+
+### The patient's chart
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid` |
+| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue` |
+| Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
+| Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
+| Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |
+| Laboratory data | `summary/labdata.php` | `/fhir/Observation`, `/fhir/DiagnosticReport` |
+| Advance directives | `summary/advancedirectives.php` | `/fhir/Observation` |
+| Amendments, disclosures | `summary/list_amendments.php`, `record_disclosure.php` | no API yet |
+| Reminders | `summary/clinical_reminders_fragment.php`, `patient_reminders_fragment.php` | no API yet |
+| Vitals | `summary/vitals_fragment.php` | `/patient/:pid/encounter/:eid/vital` |
+| Patient portal login | `summary/create_portallogin.php` | no API yet |
+| Letters, labels, education | `patient_file/letter.php`, `label.php`, `education.php` | no API yet |
+| Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction` |
+| Documents | `main/display_documents.php` | `/patient/:pid/document` |
+| Delete, void | `patient_file/deleter.php`, `void_dialog.php` | the matching `DELETE` routes |
+
+### Encounters and forms
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php` | `/patient/:puuid/encounter` |
+| New encounter | `forms/newpatient/` | `POST /patient/:puuid/encounter` |
+| SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note` |
+| Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital` |
+| Layout-based forms (LBF) | `forms/LBF/`, `super/edit_layout.php` | no API yet |
+| Other forms: care plan, clinical notes, review of systems, physical exam, SDOH, PHQ-9, GAD-7, eye, procedure order, fee sheet, track anything, and the rest of the `forms/` directory | `forms/*` | each form's own route, by form; most have no API yet |
+| Coding and the fee sheet | `encounter/coding.php`, `forms/fee_sheet/`, `encounter/find_code_*.php` | no API yet (`BL9`) |
+| Issues of an encounter | `patient_file/problem_encounter.php` | no API yet |
+
+### Scheduling
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment` |
+| Patient tracker (flow board) | `patient_tracker/patient_tracker.php` | no API yet |
+| Therapy groups | `therapy_groups/` | no API yet |
+
+### Messages and orders
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| Messages | `main/messages/messages.php` | `/patient/:pid/message` |
+| Trusted (Direct) messages | `main/messages/trusted-messages.php` | no API yet (`IO10`) |
+| Patient app submissions | `main/patient_app_submissions.php` | no API yet (held writes, `FH7`) |
+| Procedure orders and results | `orders/` | `/procedure`, `/fhir/ServiceRequest`, `/fhir/DiagnosticReport` |
+| Prescriptions, drugs | `drugs/`, `eRx*.php` | `/prescription`, `/drug` |
+
+### Billing
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| Billing manager, claims, EDI, ERA, statements, day sheets, payments | `billing/`, `patient_file/front_payment*.php`, `pos_checkout*.php` | no API yet (`BL9`) |
+
+### Reports
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| The reports listed in `reports/` (patient list, appointments, encounters, collections, inventory, clinical, CQM, AMC, immunization, referrals, prescriptions, audit tamper report, and the rest) | `reports/*.php` | no API yet (`CQ11`, `AU5`) |
+| Log viewer | `logview/logview.php` | no API yet (`AU5`) |
+
+### Administration
+
+| Screen | OpenEMR source | API |
+| --- | --- | --- |
+| Users, groups, ACL | `usergroup/usergroup_admin.php`, `user_admin.php`, `adminacl.php` | `/user` (read only); no API yet for writes |
+| Facilities | `usergroup/facilities.php`, `facility_admin.php` | `/facility` |
+| Address book | `usergroup/addrbook_list.php`, `addrbook_edit.php` | `/practitioner` |
+| Globals, lists, layouts, codes, document templates, questionnaires | `super/*.php` | no API yet |
+| Background services | `reports/background_services.php` | `/background_service` |
+| Modules, webhooks, product registration | `modules/`, `webhooks/`, `product_registration/` | no API yet |
+| Language and translation | `language/` | `TR13` |
+
+## Not yet decided
+
+- The list of Lily components each screen is built from. `tasks.md` names the
+  finder (`svelte-data-grid`, `svelte-filter`) and demographics
+  (`svelte-headless-identifiers`); the rest are chosen with each screen.
+- Whether the tabbed main frame is kept or replaced by routes with one
+  window per page (the tabs hold state across screens, which a route
+  design must replace).
