@@ -32,7 +32,9 @@ test.beforeAll(() => {
     VALUES (9783, '9a0e0000-0000-4000-8000-000000009783', '2025-03-01 08:00:00', 'allergy', 'Synthetic pollen', '2019-01-01 00:00:00', 1, 9731, 'sneezing', 'SNOMED-CT:256259004');
     INSERT INTO lists (id, date, type, title, begdate, activity, pid)
     VALUES (9781, '2025-03-01 08:00:00', 'medical_problem', 'Synthetic asthma', '2020-02-03 00:00:00', 1, 9731),
-           (9782, '2025-03-01 08:00:00', 'medication', 'Synthetic aspirin', '2024-05-06 00:00:00', 1, 9731);
+           (9782, '2025-03-01 08:00:00', 'medication', 'Synthetic aspirin', '2024-05-06 00:00:00', 1, 9731),
+           (9784, '2025-03-01 08:00:00', 'surgery', 'Synthetic appendectomy', '2010-07-08 00:00:00', 1, 9731),
+           (9785, '2025-03-01 08:00:00', 'dental', 'Synthetic filling', '2022-09-10 00:00:00', 1, 9731);
     INSERT INTO form_encounter (id, uuid, date, reason, pid, encounter)
     VALUES (9741, '9a0e0000-0000-4000-8000-000000009741', '2025-03-04 09:30:00', 'Synthetic checkup', 9731, 97410);
     INSERT INTO form_soap (id, date, pid, activity, subjective, objective, assessment, plan)
@@ -127,6 +129,8 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("heading", { name: "Medical Problems" })).toBeVisible();
   await expect(page.getByText("Synthetic asthma (2020-02-03)")).toBeVisible();
   await expect(page.getByText("Synthetic aspirin (2024-05-06)")).toBeVisible();
+  await expect(page.getByText("Synthetic appendectomy (2010-07-08)")).toBeVisible();
+  await expect(page.getByText("Synthetic filling (2022-09-10)")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Allergies" })).toBeVisible();
   await expect(page.getByText("Synthetic pollen — sneezing (Active)")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();

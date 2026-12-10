@@ -24,11 +24,22 @@ export async function listProblems(patientUuid: string, fetcher: typeof fetch = 
   return reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
 }
 
+/** The kinds of entry the list route of AP6.71 answers. */
+export type Kind = "medication" | "surgery" | "dental_issue";
+
 /** The patient's medications (AP6.71), a bare list that is `404` when none. */
-export async function listMedications(pid: number | string, fetcher: typeof fetch = fetch): Promise<Reply<Issue[]>> {
+export const listMedications = (pid: number | string, fetcher: typeof fetch = fetch): Promise<Reply<Issue[]>> =>
+  listIssues(pid, "medication", fetcher);
+
+/** The patient's entries of one kind (AP6.71). */
+export async function listIssues(
+  pid: number | string,
+  kind: Kind,
+  fetcher: typeof fetch = fetch,
+): Promise<Reply<Issue[]>> {
   let response: Response;
   try {
-    response = await fetcher(`${BASE}/patient/${encodeURIComponent(String(pid))}/medication`, {
+    response = await fetcher(`${BASE}/patient/${encodeURIComponent(String(pid))}/${kind}`, {
       headers: { accept: "application/json" },
       credentials: "same-origin",
     });

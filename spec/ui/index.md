@@ -117,8 +117,10 @@ System, only the specified API, WCAG 2.2 AA.
   its title and, when it has a date, "(from)" or "(from – to)" in days. Each
   list says "None recorded" for `404` or an empty answer, says the person may
   not view it for `403` (that list only), and says it could not be read for
-  any other failure. **Not yet:** surgeries, dental issues, adding or ending
-  an entry. Allergies are in `UI8.14`. Evidence: `src/lib/issues.test.ts`,
+  any other failure. The same screen lists **surgeries**
+  (`…/surgery`) and **dental issues** (`…/dental_issue`) the same way
+  (`AP6.71`). **Not yet:** adding or ending an entry. Allergies are in
+  `UI8.14`. Evidence: `src/lib/issues.test.ts`,
   `e2e/patients.spec.ts`.
 
 - **UI8.13** The demographics screen lists the patient's **appointments**

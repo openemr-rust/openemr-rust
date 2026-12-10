@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listMedications, listProblems, period } from "./issues.ts";
+import { listIssues, listMedications, listProblems, period } from "./issues.ts";
 
 describe("listProblems", () => {
   it("reads the list from data, and none is empty", async () => {
@@ -30,6 +30,19 @@ describe("listMedications", () => {
     expect(await listMedications(1, answer(404))).toEqual({ kind: "done", value: [] });
     expect((await listMedications(1, answer(401))).kind).toBe("signed-out");
     expect((await listMedications(1, answer(500))).kind).toBe("refused");
+  });
+});
+
+describe("listIssues", () => {
+  it("asks the route of its kind", async () => {
+    const asked: string[] = [];
+    const fetcher = async (url: RequestInfo | URL) => {
+      asked.push(String(url));
+      return new Response("[]");
+    };
+    await listIssues(9731, "surgery", fetcher);
+    await listIssues(9731, "dental_issue", fetcher);
+    expect(asked).toEqual(["/apis/default/api/patient/9731/surgery", "/apis/default/api/patient/9731/dental_issue"]);
   });
 });
 

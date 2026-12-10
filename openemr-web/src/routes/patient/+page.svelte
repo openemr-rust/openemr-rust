@@ -7,7 +7,7 @@
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
   import { listAllergies, type Allergy } from "#lib/allergies.ts";
-  import { listMedications, listProblems, period, type Issue } from "#lib/issues.ts";
+  import { listIssues, listMedications, listProblems, period, type Issue } from "#lib/issues.ts";
   import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
   import { Table } from "@lilydesignsystem/svelte-headless";
@@ -18,6 +18,8 @@
   // null: not read yet; "denied": the user may not see encounters.
   let problems: Issue[] | "denied" | "unavailable" | null = $state(null);
   let medications: Issue[] | "denied" | "unavailable" | null = $state(null);
+  let surgeries: Issue[] | "denied" | "unavailable" | null = $state(null);
+  let dentals: Issue[] | "denied" | "unavailable" | null = $state(null);
   let allergies: Allergy[] | "denied" | "unavailable" | null = $state(null);
   let appointments: Appointment[] | "denied" | "unavailable" | null = $state(null);
   let encounters: Encounter[] | "denied" | "unavailable" | null = $state(null);
@@ -31,7 +33,16 @@
     const reply = await readPatient(id);
     if (reply.kind === "done") {
       patient = reply.value;
-      const [issues, drugs] = await Promise.all([listProblems(id), listMedications(reply.value.pid)]);
+      const [issues, drugs, cuts, teeth] = await Promise.all([
+        listProblems(id),
+        listMedications(reply.value.pid),
+        listIssues(reply.value.pid, "surgery"),
+        listIssues(reply.value.pid, "dental_issue"),
+      ]);
+      const shape = (r: typeof issues): Issue[] | "denied" | "unavailable" =>
+        r.kind === "done" ? r.value : r.kind === "forbidden" ? "denied" : "unavailable";
+      surgeries = shape(cuts);
+      dentals = shape(teeth);
       problems = issues.kind === "done" ? issues.value : issues.kind === "forbidden" ? "denied" : "unavailable";
       medications = drugs.kind === "done" ? drugs.value : drugs.kind === "forbidden" ? "denied" : "unavailable";
       const allergic = await listAllergies(id);
@@ -104,7 +115,7 @@
       <dd>{patient.language}</dd>
     {/if}
   </dl>
-  {#each [["Medical Problems", problems], ["Medications", medications]] as [heading, list] (heading)}
+  {#each [["Medical Problems", problems], ["Medications", medications], ["Surgeries", surgeries], ["Dental Issues", dentals]] as [heading, list] (heading)}
     <h2>{i18n.xl(String(heading))}</h2>
     {#if list === "denied"}
       <p>{i18n.xl("You do not have permission to view this list.")}</p>
