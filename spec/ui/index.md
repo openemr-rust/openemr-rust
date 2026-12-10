@@ -139,10 +139,10 @@ System, only the specified API, WCAG 2.2 AA.
   session (`AP6.129`), not from `GET /api/patient/:puuid/allergy`, which
   answers `500` for almost every row as OpenEMR's does (`AP6.69`). Each
   entry is the substance, then " — " and its reactions when it has any, then
-  its clinical status in brackets. The substance is the resource's `code`
-  as words: its text, else the first coding's display, else the first
-  coding's code; so an allergy with no code reads "Unknown", as FHIR gives
-  it. The list says "None recorded", the person may not view it (`403`), or
+  its clinical status in brackets. The substance is the allergy's title as it was written, which the
+  resource carries as its narrative (`text.div`, read as text, never as
+  markup); without one, the resource's `code` as words: its text, else the
+  first coding's display, else the first coding's code. The list says "None recorded", the person may not view it (`403`), or
   it could not be read, as `UI8.12`. Evidence: `src/lib/allergies.test.ts`,
   `e2e/patients.spec.ts`.
 
@@ -225,6 +225,17 @@ System, only the specified API, WCAG 2.2 AA.
   `UI8.18`, shown in that list's form. Evidence: `src/lib/issues.test.ts`,
   `e2e/patients.spec.ts` (a deletion declined, then two confirmed, with
   axe-core on the question).
+- **UI8.21** Below the allergies (`UI8.14`) is a **New Allergy** form with
+  the fields of `UI8.18`, only the title required, which sends
+  `POST /api/patient/:puuid/allergy` (`AP6.70`) through the session and
+  reads the list again from FHIR. Each allergy has a **Delete** button that
+  asks first, as `UI8.20`, and then sends
+  `DELETE /api/patient/:puuid/allergy/:auuid`, the uuid being the FHIR
+  resource's id. `403` says the person may not change allergies; the other
+  messages are as `UI8.18`. **Not yet:** the reaction, severity and
+  comments, and changing an allergy (`PUT` answers `500`, `AP6.69`).
+  Evidence: `src/lib/allergies.test.ts`, `e2e/patients.spec.ts` (a refused
+  allergy, one added and shown by its title, then deleted, with axe-core).
 
 ## Inventory
 
@@ -256,7 +267,7 @@ the screen would call; **no API yet** means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`), the basic fields editable (`UI8.16`) |
-| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`) changed (`UI8.19`) and deleted (`UI8.20`), allergies read **built** from FHIR (`UI8.14`) |
+| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`) changed (`UI8.19`) and deleted (`UI8.20`), allergies read **built** from FHIR (`UI8.14`), added and deleted (`UI8.21`) |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |

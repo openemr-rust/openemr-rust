@@ -6,7 +6,7 @@
   import { addressLines, editPage, readPatient, UUID, type Patient } from "#lib/patient.ts";
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
-  import { listAllergies, type Allergy } from "#lib/allergies.ts";
+  import { addAllergy, listAllergies, removeAllergy, type Allergy } from "#lib/allergies.ts";
   import { addIssue, addProblem, blankProblem, draftOf, listIssues, listProblems, period, removeIssue, removeProblem, updateIssue, updateProblem, type Issue } from "#lib/issues.ts";
   import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
@@ -115,6 +115,41 @@
       refusals[key] = sent.messages;
     } else {
       refusals[key] = ["The service cannot be reached. Try again shortly."];
+    }
+  }
+
+  // The allergy being written, and the one a person asked to delete (UI8.21).
+  let allergen = $state(blankProblem());
+  let allergyRefusals: string[] = $state([]);
+  let allergySaved = $state(false);
+  let allergyBusy = $state(false);
+  let dropping: string | null = $state(null);
+
+  async function allergic(remove: string | null) {
+    if (!patient) {
+      return;
+    }
+    allergyBusy = true;
+    allergySaved = false;
+    allergyRefusals = [];
+    const sent = remove === null ? await addAllergy(patient.uuid, allergen) : await removeAllergy(patient.uuid, remove);
+    allergyBusy = false;
+    dropping = null;
+    if (sent.kind === "done") {
+      if (remove === null) {
+        allergen = blankProblem();
+        allergySaved = true;
+      }
+      const again = await listAllergies(patient.uuid);
+      allergies = again.kind === "done" ? again.value : again.kind === "forbidden" ? "denied" : "unavailable";
+    } else if (sent.kind === "signed-out") {
+      await goto("/login");
+    } else if (sent.kind === "forbidden") {
+      allergyRefusals = ["You do not have permission to change allergies."];
+    } else if (sent.kind === "refused") {
+      allergyRefusals = sent.messages;
+    } else {
+      allergyRefusals = ["The service cannot be reached. Try again shortly."];
     }
   }
 
@@ -276,11 +311,42 @@
     <ul>
       {#each allergies as allergy (allergy.id)}
         <li>
-          {allergy.substance}{allergy.reactions.length > 0 ? ` — ${allergy.reactions.join(", ")}` : ""}{allergy.status ? ` (${allergy.status})` : ""}
+          <span>{allergy.substance}{allergy.reactions.length > 0 ? ` — ${allergy.reactions.join(", ")}` : ""}{allergy.status ? ` (${allergy.status})` : ""}</span>
+          {#if dropping === allergy.id}
+            <span role="group" aria-label={`${i18n.xl("Delete")} ${allergy.substance}`}>
+              {i18n.xl("Delete this entry?")}
+              <Button type="button" onclick={() => allergic(allergy.id)}>{i18n.xl("Yes, delete")}</Button>
+              <Button type="button" onclick={() => (dropping = null)}>{i18n.xl("Keep")}</Button>
+            </span>
+          {:else}
+            <Button type="button" aria-label={`${i18n.xl("Delete")} ${allergy.substance}`} onclick={() => (dropping = allergy.id)}>{i18n.xl("Delete")}</Button>
+          {/if}
         </li>
       {/each}
     </ul>
   {/if}
+  <h3>{i18n.xl("New Allergy")}</h3>
+  <Form label={i18n.xl("New Allergy")} onsubmit={() => allergic(null)}>
+    <Field label={i18n.xl("Title")} inputId="allergy-title" required>
+      <TextInput id="allergy-title" label={i18n.xl("Title")} autocomplete="off" required bind:value={allergen.title} />
+    </Field>
+    <Field label={i18n.xl("Begin Date")} inputId="allergy-begdate">
+      <DateInput id="allergy-begdate" label={i18n.xl("Begin Date")} bind:value={allergen.begdate} />
+    </Field>
+    <Field label={i18n.xl("End Date")} inputId="allergy-enddate">
+      <DateInput id="allergy-enddate" label={i18n.xl("End Date")} bind:value={allergen.enddate} />
+    </Field>
+    <Field label={i18n.xl("Diagnosis Code")} inputId="allergy-diagnosis">
+      <TextInput id="allergy-diagnosis" label={i18n.xl("Diagnosis Code")} autocomplete="off" bind:value={allergen.diagnosis} />
+    </Field>
+    {#each allergyRefusals as refusal (refusal)}
+      <ErrorMessage role="alert">{i18n.xl(refusal)}</ErrorMessage>
+    {/each}
+    {#if allergySaved}
+      <p role="status">{i18n.xl("The allergy was saved.")}</p>
+    {/if}
+    <Button type="submit" disabled={allergyBusy}>{i18n.xl("Add allergy")}</Button>
+  </Form>
   <h2>{i18n.xl("Appointments")}</h2>
   {#if appointments === "denied"}
     <p>{i18n.xl("You do not have permission to view appointments.")}</p>

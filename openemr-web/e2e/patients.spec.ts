@@ -207,6 +207,20 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByText("Synthetic eczema", { exact: false })).toHaveCount(0);
   await expect(page.getByText("Synthetic asthma (2020-02-03)")).toBeVisible();
   expect(await violations(page), "deleted entries").toEqual([]);
+  // An allergy is added by its title, shown by it, and deleted after confirming (UI8.21).
+  const allergy = page.getByRole("form", { name: "New Allergy" });
+  await allergy.getByLabel("Title").fill("x");
+  await allergy.getByRole("button", { name: "Add allergy" }).click();
+  await expect(allergy.getByRole("alert")).toBeVisible();
+  await allergy.getByLabel("Title").fill("Synthetic latex");
+  await allergy.getByRole("button", { name: "Add allergy" }).click();
+  await expect(page.getByText("The allergy was saved.")).toBeVisible();
+  await expect(page.getByText("Synthetic latex", { exact: false }).first()).toBeVisible();
+  expect(await violations(page), "added allergy").toEqual([]);
+  await page.getByRole("button", { name: "Delete Synthetic latex" }).click();
+  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(page.getByText("Synthetic latex", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("Synthetic pollen — sneezing (Active)")).toBeVisible();
   // An encounter shows what was recorded at it (UI8.9).
   await page.getByRole("link", { name: "2025-03-04" }).click();
   await expect(page.getByRole("heading", { name: "Encounter" })).toBeVisible();

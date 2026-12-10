@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listAllergies, words } from "./allergies.ts";
+import { addAllergy, listAllergies, narrated, removeAllergy, words } from "./allergies.ts";
 
 const bundle = {
   resourceType: "Bundle",
@@ -49,5 +49,38 @@ describe("words", () => {
     expect(words({ coding: [{ code: "c" }, { display: "D" }] })).toBe("D");
     expect(words({ coding: [{ code: "c" }] })).toBe("c");
     expect(words(undefined)).toBe("");
+  });
+});
+
+describe("narrated", () => {
+  it("is the title the narrative holds, without its markup", () => {
+    expect(narrated("<div xmlns='http://www.w3.org/1999/xhtml'>Cat &amp; dog &lt;hair&gt;</div>")).toBe("Cat & dog <hair>");
+    expect(narrated(undefined)).toBe("");
+  });
+  it("is shown in place of an unknown code", async () => {
+    const titled = {
+      entry: [{ resource: { id: "a3", text: { div: "<div>Latex</div>" }, code: { coding: [{ code: "unknown", display: "Unknown" }] } } }],
+    };
+    const reply = await listAllergies("x", async () => new Response(JSON.stringify(titled)));
+    expect(reply).toEqual({ kind: "done", value: [{ id: "a3", substance: "Latex", status: "", reactions: [] }] });
+  });
+});
+
+describe("addAllergy and removeAllergy", () => {
+  it("send to the patient's allergy routes", async () => {
+    const asked: [string, string, string][] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url) === "/auth/session") {
+        return new Response(JSON.stringify({ csrf_token: "tok" }));
+      }
+      asked.push([init?.method ?? "", String(url), String(init?.body)]);
+      return new Response(JSON.stringify({ data: { id: 1, uuid: "u" } }), { status: init?.method === "POST" ? 201 : 200 });
+    };
+    await addAllergy("9a0e", { title: " Latex ", begdate: "", enddate: "", diagnosis: "" }, fetcher);
+    await removeAllergy("9a0e", "77bb", fetcher);
+    expect(asked).toEqual([
+      ["POST", "/apis/default/api/patient/9a0e/allergy", '{"title":"Latex"}'],
+      ["DELETE", "/apis/default/api/patient/9a0e/allergy/77bb", "{}"],
+    ]);
   });
 });
