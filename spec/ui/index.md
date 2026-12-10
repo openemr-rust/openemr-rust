@@ -210,10 +210,21 @@ System, only the specified API, WCAG 2.2 AA.
   its value (**the screen cannot clear one yet**), while for the other
   kinds the four fields are set from the body, so **one emptied here is
   cleared**. Ending an entry is giving it an end date. Cancel leaves the
-  edit with nothing sent. The messages are those of `UI8.18`. **Not yet:**
-  deleting an entry. Evidence: `src/lib/issues.test.ts`,
+  edit with nothing sent. The messages are those of `UI8.18`. Deleting is
+  `UI8.20`. Evidence: `src/lib/issues.test.ts`,
   `e2e/patients.spec.ts` (a problem ended, a medication renamed and its
   date cleared, an edit cancelled, with axe-core).
+- **UI8.20** Each entry of the four lists also has a **Delete** button
+  (named "Delete" and the entry's title). It sends nothing: it asks "Delete
+  this entry?" beside the entry, with **Yes, delete** and **Keep**. Only
+  "Yes, delete" sends `DELETE /api/patient/:puuid/medical_problem/:muuid`
+  (`AP6.68`) or `DELETE /api/patient/:pid/<kind>/:id` (`AP6.72`) through the
+  session, after which the list is read again; "Keep" leaves the entry. An
+  entry deleted while it was being edited (`UI8.19`) leaves the edit. `403`
+  says the person may not delete the entry; the other failures are as
+  `UI8.18`, shown in that list's form. Evidence: `src/lib/issues.test.ts`,
+  `e2e/patients.spec.ts` (a deletion declined, then two confirmed, with
+  axe-core on the question).
 
 ## Inventory
 
@@ -245,7 +256,7 @@ the screen would call; **no API yet** means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`), the basic fields editable (`UI8.16`) |
-| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`) and changed (`UI8.19`), allergies read **built** from FHIR (`UI8.14`) |
+| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`) changed (`UI8.19`) and deleted (`UI8.20`), allergies read **built** from FHIR (`UI8.14`) |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |

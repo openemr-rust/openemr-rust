@@ -7,7 +7,7 @@
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
   import { listAllergies, type Allergy } from "#lib/allergies.ts";
-  import { addIssue, addProblem, blankProblem, draftOf, listIssues, listProblems, period, updateIssue, updateProblem, type Issue } from "#lib/issues.ts";
+  import { addIssue, addProblem, blankProblem, draftOf, listIssues, listProblems, period, removeIssue, removeProblem, updateIssue, updateProblem, type Issue } from "#lib/issues.ts";
   import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
@@ -85,6 +85,37 @@
     drafts[key] = draftOf(issue);
     recorded[key] = false;
     refusals[key] = [];
+  }
+
+  // The entry a person asked to delete, until they confirm or cancel (UI8.20).
+  let removing: Record<Key, Issue | null> = $state(each(() => null));
+
+  async function remove(key: Key) {
+    const issue = removing[key];
+    if (!patient || !issue) {
+      return;
+    }
+    refusals[key] = [];
+    recorded[key] = false;
+    const sent =
+      key === "medical_problem"
+        ? await removeProblem(patient.uuid, issue.uuid ?? "")
+        : await removeIssue(patient.pid, key, issue.id);
+    removing[key] = null;
+    if (sent.kind === "done") {
+      if (changing[key]?.id === issue.id) {
+        cancel(key);
+      }
+      await read(key);
+    } else if (sent.kind === "signed-out") {
+      await goto("/login");
+    } else if (sent.kind === "forbidden") {
+      refusals[key] = ["You do not have permission to delete this entry."];
+    } else if (sent.kind === "refused") {
+      refusals[key] = sent.messages;
+    } else {
+      refusals[key] = ["The service cannot be reached. Try again shortly."];
+    }
   }
 
   function cancel(key: Key) {
@@ -194,6 +225,15 @@
           <li>
             <span>{issue.title ?? ""}{period(issue) ? ` (${period(issue)})` : ""}</span>
             <Button type="button" aria-label={`${i18n.xl("Edit")} ${issue.title ?? ""}`} onclick={() => change(kind.key, issue)}>{i18n.xl("Edit")}</Button>
+            {#if removing[kind.key]?.id === issue.id}
+              <span role="group" aria-label={`${i18n.xl("Delete")} ${issue.title ?? ""}`}>
+                {i18n.xl("Delete this entry?")}
+                <Button type="button" onclick={() => remove(kind.key)}>{i18n.xl("Yes, delete")}</Button>
+                <Button type="button" onclick={() => (removing[kind.key] = null)}>{i18n.xl("Keep")}</Button>
+              </span>
+            {:else}
+              <Button type="button" aria-label={`${i18n.xl("Delete")} ${issue.title ?? ""}`} onclick={() => (removing[kind.key] = issue)}>{i18n.xl("Delete")}</Button>
+            {/if}
           </li>
         {/each}
       </ul>

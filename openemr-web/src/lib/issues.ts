@@ -117,6 +117,19 @@ export const updateIssue = (
 ): Promise<Sent> =>
   send("PUT", `/patient/${encodeURIComponent(String(pid))}/${kind}/${encodeURIComponent(String(id))}`, issueBody(draft), fetcher);
 
+/** Delete a medical problem (AP6.68). */
+export const removeProblem = (patientUuid: string, problemUuid: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send(
+    "DELETE",
+    `/patient/${encodeURIComponent(patientUuid)}/medical_problem/${encodeURIComponent(problemUuid)}`,
+    {},
+    fetcher,
+  );
+
+/** Delete an entry (AP6.72). */
+export const removeIssue = (pid: number | string, kind: Kind, id: number | string, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("DELETE", `/patient/${encodeURIComponent(String(pid))}/${kind}/${encodeURIComponent(String(id))}`, {}, fetcher);
+
 /** The patient's medications (AP6.71), a bare list that is `404` when none. */
 export const listMedications = (pid: number | string, fetcher: typeof fetch = fetch): Promise<Reply<Issue[]>> =>
   listIssues(pid, "medication", fetcher);

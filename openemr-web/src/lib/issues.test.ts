@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnosisText, draftOf, updateIssue, updateProblem, addIssue, issueBody, addProblem, blankProblem, listIssues, listMedications, listProblems, period, problemBody } from "./issues.ts";
+import { removeIssue, removeProblem, diagnosisText, draftOf, updateIssue, updateProblem, addIssue, issueBody, addProblem, blankProblem, listIssues, listMedications, listProblems, period, problemBody } from "./issues.ts";
 
 describe("listProblems", () => {
   it("reads the list from data, and none is empty", async () => {
@@ -92,6 +92,12 @@ describe("changing an entry", () => {
     const draft = { title: "Asthma", begdate: "2020-02-03", enddate: "2024-01-01", diagnosis: "" };
     await updateProblem("9a0e", "77bb", draft, fetcher);
     await updateIssue(9731, "surgery", 12, draft, fetcher);
+    expect((await removeProblem("9a0e", "77bb", fetcher)).kind).toBe("done");
+    expect((await removeIssue(9731, "medication", 13, fetcher)).kind).toBe("done");
+    expect(asked.splice(2)).toEqual([
+      ["DELETE", "/apis/default/api/patient/9a0e/medical_problem/77bb"],
+      ["DELETE", "/apis/default/api/patient/9731/medication/13"],
+    ]);
     expect(asked).toEqual([
       ["PUT", "/apis/default/api/patient/9a0e/medical_problem/77bb"],
       ["PUT", "/apis/default/api/patient/9731/surgery/12"],

@@ -192,6 +192,21 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await page.getByRole("form", { name: "Edit Dental Issue" }).getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("form", { name: "New Dental Issue" }).getByLabel("Title")).toHaveValue("");
   expect(await violations(page), "changed entries").toEqual([]);
+  // An entry is deleted only after the person confirms (UI8.20).
+  await page.getByRole("button", { name: "Delete Synthetic crown" }).click();
+  const asking = page.getByRole("group", { name: "Delete Synthetic crown" });
+  await expect(asking).toContainText("Delete this entry?");
+  expect(await violations(page), "confirm delete").toEqual([]);
+  await asking.getByRole("button", { name: "Keep" }).click();
+  await expect(page.getByText("Synthetic crown (2023-01-02)")).toBeVisible();
+  await page.getByRole("button", { name: "Delete Synthetic crown" }).click();
+  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(page.getByText("Synthetic crown (2023-01-02)")).toHaveCount(0);
+  await page.getByRole("button", { name: "Delete Synthetic eczema" }).click();
+  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(page.getByText("Synthetic eczema", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("Synthetic asthma (2020-02-03)")).toBeVisible();
+  expect(await violations(page), "deleted entries").toEqual([]);
   // An encounter shows what was recorded at it (UI8.9).
   await page.getByRole("link", { name: "2025-03-04" }).click();
   await expect(page.getByRole("heading", { name: "Encounter" })).toBeVisible();
