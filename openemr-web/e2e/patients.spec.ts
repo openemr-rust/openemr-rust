@@ -49,6 +49,10 @@ test.afterAll(() => {
 });
 
 async function violations(page: Page) {
+  // The pointer rests on the button just pressed, and its hover colour fades in;
+  // check the page at rest.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(400);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

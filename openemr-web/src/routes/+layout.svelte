@@ -19,6 +19,10 @@
 <Header label="OpenEMR Rust">
   <p>OpenEMR Rust</p>
 </Header>
+<nav aria-label={i18n.xl("Main")}>
+  <a href="/">{i18n.xl("Home")}</a>
+  <a href="/patients">{i18n.xl("Patient Finder")}</a>
+</nav>
 <main id="main">
   {@render children()}
 </main>
