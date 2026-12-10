@@ -60,6 +60,15 @@ System, only the specified API, WCAG 2.2 AA.
   **Not yet:** editing (`PUT /api/patient/:puuid`), insurance, employer,
   contacts, and the layout-driven fields (`layout_options`).
 
+- **UI8.8** The demographics screen (`UI8.7`) lists the patient's
+  **encounters** below the demographics, from
+  `GET /api/patient/:puuid/encounter` (`AP6.51`), newest first as the API
+  answers: date, reason, class, category, facility, and provider. A patient
+  with none (`404` there) shows "No encounters"; a `403` says the person may
+  not view encounters, without hiding the demographics; any other failure says
+  the encounters could not be read. **Not yet:** opening an encounter, and
+  creating one. Evidence: `src/lib/encounters.test.ts`, `e2e/patients.spec.ts`.
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -109,7 +118,7 @@ the screen would call; **no API yet** means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php` | `/patient/:puuid/encounter` |
+| Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php` | `/patient/:puuid/encounter`; list **built** (`UI8.8`) |
 | New encounter | `forms/newpatient/` | `POST /patient/:puuid/encounter` |
 | SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note` |
 | Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital` |

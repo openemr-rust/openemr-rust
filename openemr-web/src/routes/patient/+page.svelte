@@ -5,10 +5,14 @@
   import { i18n } from "#lib/i18n.svelte.ts";
   import { addressLines, readPatient, UUID, type Patient } from "#lib/patient.ts";
   import { displayName } from "#lib/patients.ts";
+  import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
+  import { Table } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
   let message = $state("");
   let forbidden = $state(false);
+  // null: not read yet; "denied": the user may not see encounters.
+  let encounters: Encounter[] | "denied" | "unavailable" | null = $state(null);
 
   onMount(async () => {
     const id = page.url.searchParams.get("id") ?? "";
@@ -19,6 +23,8 @@
     const reply = await readPatient(id);
     if (reply.kind === "done") {
       patient = reply.value;
+      const found = await listEncounters(id);
+      encounters = found.kind === "done" ? found.value : found.kind === "forbidden" ? "denied" : "unavailable";
     } else if (reply.kind === "signed-out") {
       await goto("/login");
     } else if (reply.kind === "forbidden") {
@@ -82,4 +88,37 @@
       <dd>{patient.language}</dd>
     {/if}
   </dl>
+  <h2>{i18n.xl("Encounters")}</h2>
+  {#if encounters === "denied"}
+    <p>{i18n.xl("You do not have permission to view encounters.")}</p>
+  {:else if encounters === "unavailable"}
+    <p role="alert">{i18n.xl("The encounters could not be read.")}</p>
+  {:else if encounters && encounters.length === 0}
+    <p>{i18n.xl("No encounters")}</p>
+  {:else if encounters}
+    <Table label={i18n.xl("Encounters")}>
+      <thead>
+        <tr>
+          <th scope="col">{i18n.xl("Date")}</th>
+          <th scope="col">{i18n.xl("Reason")}</th>
+          <th scope="col">{i18n.xl("Class")}</th>
+          <th scope="col">{i18n.xl("Category")}</th>
+          <th scope="col">{i18n.xl("Facility")}</th>
+          <th scope="col">{i18n.xl("Provider")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each encounters as encounter (encounter.euuid)}
+          <tr>
+            <td>{dayOf(encounter.date)}</td>
+            <td>{encounter.reason ?? ""}</td>
+            <td>{encounter.class_title ?? ""}</td>
+            <td>{encounter.pc_catname ?? ""}</td>
+            <td>{encounter.facility_name ?? ""}</td>
+            <td>{encounter.provider_username ?? ""}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </Table>
+  {/if}
 {/if}

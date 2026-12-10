@@ -8,6 +8,7 @@ test.describe.configure({ mode: "serial" });
 
 const OFF = `
 DELETE FROM globals WHERE gl_name = 'rest_api';
+DELETE FROM form_encounter WHERE id = 9741;
 DELETE FROM patient_data WHERE id BETWEEN 9731 AND 9733;
 `;
 
@@ -18,7 +19,9 @@ test.beforeAll(() => {
     VALUES
       (9731, 9731, '9a0e0000-0000-4000-8000-000000009731', 'F9731', 'Synthetic', 'A', 'Zzfinder', 'Female', '1990-04-01', '555-0101', 'Lakeside'),
       (9732, 9732, '9a0e0000-0000-4000-8000-000000009732', 'F9732', 'Another', '', 'Zzfinder', 'Male', '1985-07-09', '555-0102', 'Hillton'),
-      (9733, 9733, '9a0e0000-0000-4000-8000-000000009733', 'F9733', 'Third', '', 'Zzother', 'Male', '1970-01-01', '', '');`);
+      (9733, 9733, '9a0e0000-0000-4000-8000-000000009733', 'F9733', 'Third', '', 'Zzother', 'Male', '1970-01-01', '', '');
+    INSERT INTO form_encounter (id, uuid, date, reason, pid, encounter)
+    VALUES (9741, '9a0e0000-0000-4000-8000-000000009741', '2025-03-04 09:30:00', 'Synthetic checkup', 9731, 97410);`);
 });
 test.afterAll(() => {
   psql(OFF);
@@ -62,6 +65,9 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("heading", { name: "Zzfinder, Synthetic A" })).toBeVisible();
   await expect(page.getByText("Lakeside")).toBeVisible();
   await expect(page.getByText("555-0101")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Encounters" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Synthetic checkup" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "2025-03-04" })).toBeVisible();
   expect(await violations(page), "demographics").toEqual([]);
   await page.goto("/patient?id=not-a-uuid");
   await expect(page.getByRole("alert")).toContainText("No patient was chosen");
