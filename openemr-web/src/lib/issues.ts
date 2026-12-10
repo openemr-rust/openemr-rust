@@ -48,6 +48,25 @@ export const addProblem = (patientUuid: string, draft: ProblemDraft, fetcher: ty
 /** The kinds of entry the list route of AP6.71 answers. */
 export type Kind = "medication" | "surgery" | "dental_issue";
 
+/** A date of the form as AP6.72 takes one: the day at midnight. */
+const atMidnight = (day: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day} 00:00:00` : day);
+
+/** Only what was written, trimmed, the dates with a time (AP6.72). */
+export function issueBody(draft: ProblemDraft): Partial<ProblemDraft> {
+  const body = problemBody(draft);
+  if (body.begdate) {
+    body.begdate = atMidnight(body.begdate);
+  }
+  if (body.enddate) {
+    body.enddate = atMidnight(body.enddate);
+  }
+  return body;
+}
+
+/** Record a medication, surgery or dental issue of a patient (AP6.72). */
+export const addIssue = (pid: number | string, kind: Kind, draft: ProblemDraft, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("POST", `/patient/${encodeURIComponent(String(pid))}/${kind}`, issueBody(draft), fetcher);
+
 /** The patient's medications (AP6.71), a bare list that is `404` when none. */
 export const listMedications = (pid: number | string, fetcher: typeof fetch = fetch): Promise<Reply<Issue[]>> =>
   listIssues(pid, "medication", fetcher);

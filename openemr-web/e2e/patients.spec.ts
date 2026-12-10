@@ -141,17 +141,35 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("cell", { name: "2025-03-04" })).toBeVisible();
   expect(await violations(page), "demographics").toEqual([]);
   // A problem too short is refused with the API's message; a good one is added (UI8.18).
-  await page.getByLabel("Title").fill("x");
-  await page.getByLabel("Begin Date").fill("2021-03-04");
-  await page.getByRole("button", { name: "Add medical problem" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  const problem = page.getByRole("form", { name: "New Medical Problem" });
+  await problem.getByLabel("Title").fill("x");
+  await problem.getByLabel("Begin Date").fill("2021-03-04");
+  await problem.getByRole("button", { name: "Add medical problem" }).click();
+  await expect(problem.getByRole("alert")).toBeVisible();
   expect(await violations(page), "refused problem").toEqual([]);
-  await page.getByLabel("Title").fill("Synthetic eczema");
-  await page.getByRole("button", { name: "Add medical problem" }).click();
+  await problem.getByLabel("Title").fill("Synthetic eczema");
+  await problem.getByRole("button", { name: "Add medical problem" }).click();
   await expect(page.getByText("The medical problem was saved.")).toBeVisible();
   await expect(page.getByText("Synthetic eczema (2021-03-04)")).toBeVisible();
-  await expect(page.getByLabel("Title")).toHaveValue("");
-  expect(await violations(page), "added problem").toEqual([]);
+  await expect(problem.getByLabel("Title")).toHaveValue("");
+  // The other lists take an entry the same way, the date optional (UI8.18).
+  for (const [form, button, title, saved] of [
+    ["New Medication", "Add medication", "Synthetic ibuprofen", "The medication was saved."],
+    ["New Surgery", "Add surgery", "Synthetic tonsillectomy", "The surgery was saved."],
+    ["New Dental Issue", "Add dental issue", "Synthetic crown", "The dental issue was saved."],
+  ]) {
+    const entry = page.getByRole("form", { name: form });
+    await entry.getByLabel("Title").fill(title);
+    await entry.getByLabel("Begin Date").fill("2023-01-02");
+    await entry.getByRole("button", { name: button }).click();
+    await expect(page.getByText(saved)).toBeVisible();
+    await expect(page.getByText(`${title} (2023-01-02)`)).toBeVisible();
+  }
+  const dateless = page.getByRole("form", { name: "New Medication" });
+  await dateless.getByLabel("Title").fill("Synthetic vitamin");
+  await dateless.getByRole("button", { name: "Add medication" }).click();
+  await expect(page.getByText("Synthetic vitamin", { exact: true })).toBeVisible();
+  expect(await violations(page), "added entries").toEqual([]);
   // An encounter shows what was recorded at it (UI8.9).
   await page.getByRole("link", { name: "2025-03-04" }).click();
   await expect(page.getByRole("heading", { name: "Encounter" })).toBeVisible();

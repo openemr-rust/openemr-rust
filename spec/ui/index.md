@@ -119,8 +119,8 @@ System, only the specified API, WCAG 2.2 AA.
   not view it for `403` (that list only), and says it could not be read for
   any other failure. The same screen lists **surgeries**
   (`…/surgery`) and **dental issues** (`…/dental_issue`) the same way
-  (`AP6.71`). **Not yet:** ending or changing an entry, and adding one
-  other than a medical problem (`UI8.18`). Allergies are in
+  (`AP6.71`). **Not yet:** ending or changing an entry (adding one is
+  `UI8.18`). Allergies are in
   `UI8.14`. Evidence: `src/lib/issues.test.ts`,
   `e2e/patients.spec.ts`.
 
@@ -181,18 +181,24 @@ System, only the specified API, WCAG 2.2 AA.
   Cancel button leaves the edit with nothing sent. The same messages
   apply as for a new note. Evidence: `src/lib/notes.test.ts`,
   `e2e/patients.spec.ts` (a note written, then rewritten, with axe-core).
-- **UI8.18** Below the medical problems (`UI8.12`) is a **New Medical
-  Problem** form: title and begin date, each required by the page's own
-  markup and by the API, then end date and diagnosis code. Saving sends
-  `POST /api/patient/:puuid/medical_problem` (`AP6.66`) through the session
-  (`AP6.126`) with only what was written, trimmed. The page applies no rule
-  of its own beyond "required": the API's messages (`400`) show as alerts;
-  `403` says the person may not add medical problems; `401` goes to sign
-  in. A saved problem says "The medical problem was saved.", empties the
-  form, and shows in the list at once. **Not yet:** choosing the diagnosis
-  from the code sets (it is typed as `TYPE:CODE`, `AP6.64`), and the other
-  fields of `add_edit_issue.php`. Evidence: `src/lib/issues.test.ts`,
-  `e2e/patients.spec.ts` (a refused and an added problem, with axe-core).
+- **UI8.18** Below each list of `UI8.12` is a form to add an entry, **New
+  Medical Problem**, **New Medication**, **New Surgery** and **New Dental
+  Issue**: title, begin date, end date and diagnosis code. A medical
+  problem goes to `POST /api/patient/:puuid/medical_problem` (`AP6.66`),
+  where title and begin date are required by the page's own markup and by
+  the API; the others go to `POST /api/patient/:pid/medication`,
+  `…/surgery` and `…/dental_issue` (`AP6.72`), where only the title is
+  required and a date is sent as its day at `00:00:00`, the form that route
+  takes. Each goes through the session (`AP6.126`) with only what was
+  written, trimmed. The page applies no rule of its own beyond "required":
+  the API's messages (`400`) show as alerts in that form; `403` says the
+  person may not add entries of that kind; `401` goes to sign in. A saved
+  entry says so ("The medication was saved."), empties its form, and shows
+  in its list at once. **Not yet:** choosing the diagnosis from the code
+  sets (it is typed as `TYPE:CODE`, `AP6.64`), the other fields of
+  `add_edit_issue.php`, and adding an allergy (`AP6.70`). Evidence:
+  `src/lib/issues.test.ts`, `e2e/patients.spec.ts` (a refused problem, and
+  an entry added to each list, with axe-core).
 
 ## Inventory
 
@@ -224,7 +230,7 @@ the screen would call; **no API yet** means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`), the basic fields editable (`UI8.16`) |
-| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), a problem added (`UI8.18`), allergies read **built** from FHIR (`UI8.14`) |
+| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`), allergies read **built** from FHIR (`UI8.14`) |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |

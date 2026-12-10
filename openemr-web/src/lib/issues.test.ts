@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addProblem, blankProblem, listIssues, listMedications, listProblems, period, problemBody } from "./issues.ts";
+import { addIssue, issueBody, addProblem, blankProblem, listIssues, listMedications, listProblems, period, problemBody } from "./issues.ts";
 
 describe("listProblems", () => {
   it("reads the list from data, and none is empty", async () => {
@@ -41,6 +41,29 @@ describe("addProblem", () => {
         ? new Response(JSON.stringify({ csrf_token: "tok" }))
         : new Response(JSON.stringify({ validationErrors: { title: { "LengthBetween::TOO_SHORT": "too short" } } }), { status: 400 });
     expect(await addProblem("9a0e", blankProblem(), fetcher)).toEqual({ kind: "refused", messages: ["too short"] });
+  });
+});
+
+describe("addIssue", () => {
+  it("sends the dates with a time, to the route of its kind", async () => {
+    expect(issueBody({ title: "Aspirin", begdate: "2024-05-06", enddate: "", diagnosis: "" })).toEqual({
+      title: "Aspirin",
+      begdate: "2024-05-06 00:00:00",
+    });
+    let asked = "";
+    let body = "";
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url) === "/auth/session") {
+        return new Response(JSON.stringify({ csrf_token: "tok" }));
+      }
+      asked = String(url);
+      body = String(init?.body);
+      return new Response(JSON.stringify({ id: 7 }), { status: 201 });
+    };
+    const draft = { title: "Filling", begdate: "", enddate: "2022-09-10", diagnosis: "" };
+    expect((await addIssue(9731, "dental_issue", draft, fetcher)).kind).toBe("done");
+    expect(asked).toBe("/apis/default/api/patient/9731/dental_issue");
+    expect(JSON.parse(body)).toEqual({ title: "Filling", enddate: "2022-09-10 00:00:00" });
   });
 });
 
