@@ -111,6 +111,20 @@ System, only the specified API, WCAG 2.2 AA.
   `src/lib/notes.test.ts`, `e2e/patients.spec.ts` (a refused and a saved
   record, with axe-core).
 
+- **UI8.12** The demographics screen (`UI8.7`) lists the patient's **medical
+  problems** (`GET /api/patient/:puuid/medical_problem`, `AP6.62`) and
+  **medications** (`GET /api/patient/:pid/medication`, `AP6.71`), each entry as
+  its title and, when it has a date, "(from)" or "(from – to)" in days. Each
+  list says "None recorded" for `404` or an empty answer, says the person may
+  not view it for `403` (that list only), and says it could not be read for
+  any other failure. **Not yet:** allergies. `GET /api/patient/:puuid/allergy`
+  (`AP6.69`) is answered as OpenEMR answers it, which is `500` for almost
+  every row (the practitioner's uuid is 16 raw bytes, not text); the screen
+  waits for that to be decided, or reads allergies from FHIR
+  `AllergyIntolerance` (`FH7`). Also not yet: surgeries, dental issues,
+  adding or ending an entry. Evidence: `src/lib/issues.test.ts`,
+  `e2e/patients.spec.ts`.
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -141,7 +155,7 @@ the screen would call; **no API yet** means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`) |
-| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue` |
+| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`) |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |

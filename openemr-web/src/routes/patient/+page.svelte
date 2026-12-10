@@ -6,6 +6,7 @@
   import { addressLines, readPatient, UUID, type Patient } from "#lib/patient.ts";
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
+  import { listMedications, listProblems, period, type Issue } from "#lib/issues.ts";
   import { encounterPage } from "#lib/notes.ts";
   import { Table } from "@lilydesignsystem/svelte-headless";
 
@@ -13,6 +14,8 @@
   let message = $state("");
   let forbidden = $state(false);
   // null: not read yet; "denied": the user may not see encounters.
+  let problems: Issue[] | "denied" | "unavailable" | null = $state(null);
+  let medications: Issue[] | "denied" | "unavailable" | null = $state(null);
   let encounters: Encounter[] | "denied" | "unavailable" | null = $state(null);
 
   onMount(async () => {
@@ -24,6 +27,9 @@
     const reply = await readPatient(id);
     if (reply.kind === "done") {
       patient = reply.value;
+      const [issues, drugs] = await Promise.all([listProblems(id), listMedications(reply.value.pid)]);
+      problems = issues.kind === "done" ? issues.value : issues.kind === "forbidden" ? "denied" : "unavailable";
+      medications = drugs.kind === "done" ? drugs.value : drugs.kind === "forbidden" ? "denied" : "unavailable";
       const found = await listEncounters(id);
       encounters = found.kind === "done" ? found.value : found.kind === "forbidden" ? "denied" : "unavailable";
     } else if (reply.kind === "signed-out") {
@@ -89,6 +95,22 @@
       <dd>{patient.language}</dd>
     {/if}
   </dl>
+  {#each [["Medical Problems", problems], ["Medications", medications]] as [heading, list] (heading)}
+    <h2>{i18n.xl(String(heading))}</h2>
+    {#if list === "denied"}
+      <p>{i18n.xl("You do not have permission to view this list.")}</p>
+    {:else if list === "unavailable"}
+      <p role="alert">{i18n.xl("The list could not be read.")}</p>
+    {:else if Array.isArray(list) && list.length === 0}
+      <p>{i18n.xl("None recorded")}</p>
+    {:else if Array.isArray(list)}
+      <ul>
+        {#each list as issue (issue.id)}
+          <li>{issue.title ?? ""}{period(issue) ? ` (${period(issue)})` : ""}</li>
+        {/each}
+      </ul>
+    {/if}
+  {/each}
   <h2>{i18n.xl("Encounters")}</h2>
   {#if encounters === "denied"}
     <p>{i18n.xl("You do not have permission to view encounters.")}</p>
