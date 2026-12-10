@@ -119,8 +119,7 @@ System, only the specified API, WCAG 2.2 AA.
   not view it for `403` (that list only), and says it could not be read for
   any other failure. The same screen lists **surgeries**
   (`…/surgery`) and **dental issues** (`…/dental_issue`) the same way
-  (`AP6.71`). **Not yet:** ending or changing an entry (adding one is
-  `UI8.18`). Allergies are in
+  (`AP6.71`). Adding an entry is `UI8.18`, changing one `UI8.19`. Allergies are in
   `UI8.14`. Evidence: `src/lib/issues.test.ts`,
   `e2e/patients.spec.ts`.
 
@@ -199,6 +198,22 @@ System, only the specified API, WCAG 2.2 AA.
   `add_edit_issue.php`, and adding an allergy (`AP6.70`). Evidence:
   `src/lib/issues.test.ts`, `e2e/patients.spec.ts` (a refused problem, and
   an entry added to each list, with axe-core).
+- **UI8.19** Each entry of the four lists (`UI8.12`) has an **Edit** button
+  (named "Edit" and the entry's title), which fills that list's form
+  (`UI8.18`) with the entry and names it "Edit Medical Problem" (or
+  Medication, Surgery, Dental Issue); the dates fill as days, and a medical
+  problem's diagnosis, which the API answers as a coding (`AP6.64`), as
+  the `TYPE:CODE` parts joined by `;`. Saving sends
+  `PUT /api/patient/:puuid/medical_problem/:muuid` (`AP6.67`) or
+  `PUT /api/patient/:pid/<kind>/:id` (`AP6.72`) through the session. As the
+  API has it, a medical problem's field left empty is not sent and keeps
+  its value (**the screen cannot clear one yet**), while for the other
+  kinds the four fields are set from the body, so **one emptied here is
+  cleared**. Ending an entry is giving it an end date. Cancel leaves the
+  edit with nothing sent. The messages are those of `UI8.18`. **Not yet:**
+  deleting an entry. Evidence: `src/lib/issues.test.ts`,
+  `e2e/patients.spec.ts` (a problem ended, a medication renamed and its
+  date cleared, an edit cancelled, with axe-core).
 
 ## Inventory
 
@@ -230,7 +245,7 @@ the screen would call; **no API yet** means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`), the basic fields editable (`UI8.16`) |
-| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`), allergies read **built** from FHIR (`UI8.14`) |
+| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`) and changed (`UI8.19`), allergies read **built** from FHIR (`UI8.14`) |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |

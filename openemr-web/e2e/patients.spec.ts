@@ -170,6 +170,28 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await dateless.getByRole("button", { name: "Add medication" }).click();
   await expect(page.getByText("Synthetic vitamin", { exact: true })).toBeVisible();
   expect(await violations(page), "added entries").toEqual([]);
+  // An entry is changed from its list's form (UI8.19): a problem ended, a medication's date cleared.
+  await page.getByRole("button", { name: "Edit Synthetic eczema" }).click();
+  const ending = page.getByRole("form", { name: "Edit Medical Problem" });
+  await expect(ending.getByLabel("Title")).toHaveValue("Synthetic eczema");
+  await expect(ending.getByLabel("Begin Date")).toHaveValue("2021-03-04");
+  expect(await violations(page), "edit problem").toEqual([]);
+  await ending.getByLabel("End Date").fill("2022-05-06");
+  await ending.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Synthetic eczema (2021-03-04 – 2022-05-06)")).toBeVisible();
+  await expect(page.getByRole("form", { name: "New Medical Problem" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit Synthetic ibuprofen" }).click();
+  const renaming = page.getByRole("form", { name: "Edit Medication" });
+  await renaming.getByLabel("Title").fill("Synthetic naproxen");
+  await renaming.getByLabel("Begin Date").fill("");
+  await renaming.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Synthetic naproxen", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Synthetic ibuprofen")).toHaveCount(0);
+  await expect(page.getByText("Synthetic naproxen (2023-01-02)")).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit Synthetic crown" }).click();
+  await page.getByRole("form", { name: "Edit Dental Issue" }).getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("form", { name: "New Dental Issue" }).getByLabel("Title")).toHaveValue("");
+  expect(await violations(page), "changed entries").toEqual([]);
   // An encounter shows what was recorded at it (UI8.9).
   await page.getByRole("link", { name: "2025-03-04" }).click();
   await expect(page.getByRole("heading", { name: "Encounter" })).toBeVisible();

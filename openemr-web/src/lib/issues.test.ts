@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addIssue, issueBody, addProblem, blankProblem, listIssues, listMedications, listProblems, period, problemBody } from "./issues.ts";
+import { diagnosisText, draftOf, updateIssue, updateProblem, addIssue, issueBody, addProblem, blankProblem, listIssues, listMedications, listProblems, period, problemBody } from "./issues.ts";
 
 describe("listProblems", () => {
   it("reads the list from data, and none is empty", async () => {
@@ -64,6 +64,38 @@ describe("addIssue", () => {
     expect((await addIssue(9731, "dental_issue", draft, fetcher)).kind).toBe("done");
     expect(asked).toBe("/apis/default/api/patient/9731/dental_issue");
     expect(JSON.parse(body)).toEqual({ title: "Filling", enddate: "2022-09-10 00:00:00" });
+  });
+});
+
+describe("changing an entry", () => {
+  it("fills the form from an entry, a coding typed as it would be", () => {
+    expect(diagnosisText(null)).toBe("");
+    expect(diagnosisText("ICD10:J45")).toBe("ICD10:J45");
+    expect(diagnosisText({ J45: { code: "J45", code_type: "ICD10" }, x1: { code: "x1", code_type: null } })).toBe("ICD10:J45;x1");
+    expect(draftOf({ id: 1, title: "Asthma", begdate: "2020-02-03 00:00:00", enddate: null, diagnosis: [] })).toEqual({
+      title: "Asthma",
+      begdate: "2020-02-03",
+      enddate: "",
+      diagnosis: "",
+    });
+  });
+
+  it("sends PUT to the entry's route", async () => {
+    const asked: [string, string][] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url) === "/auth/session") {
+        return new Response(JSON.stringify({ csrf_token: "tok" }));
+      }
+      asked.push([init?.method ?? "", String(url)]);
+      return new Response(JSON.stringify({ id: "7" }));
+    };
+    const draft = { title: "Asthma", begdate: "2020-02-03", enddate: "2024-01-01", diagnosis: "" };
+    await updateProblem("9a0e", "77bb", draft, fetcher);
+    await updateIssue(9731, "surgery", 12, draft, fetcher);
+    expect(asked).toEqual([
+      ["PUT", "/apis/default/api/patient/9a0e/medical_problem/77bb"],
+      ["PUT", "/apis/default/api/patient/9731/surgery/12"],
+    ]);
   });
 });
 

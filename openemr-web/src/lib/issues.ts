@@ -7,9 +7,35 @@ export type Issue = {
   title: string | null;
   begdate: string | null;
   enddate: string | null;
-  diagnosis?: string | null;
+  uuid?: string | null;
+  /** Text as stored, or AP6.64's coding for a medical problem. */
+  diagnosis?: string | Coding[] | Record<string, Coding> | null;
   comments?: string | null;
 };
+
+/** One code of a diagnosis (AP6.64). */
+export type Coding = { code: string | number | null; code_type: string | null };
+
+/** A diagnosis as it is typed: `TYPE:CODE` parts joined by `;` (AP6.64). */
+export function diagnosisText(diagnosis: Issue["diagnosis"]): string {
+  if (diagnosis === null || diagnosis === undefined) {
+    return "";
+  }
+  if (typeof diagnosis === "string") {
+    return diagnosis;
+  }
+  return Object.values(diagnosis)
+    .map((c) => (c.code_type ? `${c.code_type}:${c.code ?? ""}` : String(c.code ?? "")))
+    .join(";");
+}
+
+/** The form's fields filled from an entry, the dates as days. */
+export const draftOf = (issue: Issue): ProblemDraft => ({
+  title: issue.title ?? "",
+  begdate: (issue.begdate ?? "").slice(0, 10),
+  enddate: (issue.enddate ?? "").slice(0, 10),
+  diagnosis: diagnosisText(issue.diagnosis),
+});
 
 /** The patient's medical problems (AP6.62); none is an empty list. */
 export async function listProblems(patientUuid: string, fetcher: typeof fetch = fetch): Promise<Reply<Issue[]>> {
@@ -66,6 +92,30 @@ export function issueBody(draft: ProblemDraft): Partial<ProblemDraft> {
 /** Record a medication, surgery or dental issue of a patient (AP6.72). */
 export const addIssue = (pid: number | string, kind: Kind, draft: ProblemDraft, fetcher: typeof fetch = fetch): Promise<Sent> =>
   send("POST", `/patient/${encodeURIComponent(String(pid))}/${kind}`, issueBody(draft), fetcher);
+
+/** Change a medical problem (AP6.67): a field left empty is not sent, so it keeps its value. */
+export const updateProblem = (
+  patientUuid: string,
+  problemUuid: string,
+  draft: ProblemDraft,
+  fetcher: typeof fetch = fetch,
+): Promise<Sent> =>
+  send(
+    "PUT",
+    `/patient/${encodeURIComponent(patientUuid)}/medical_problem/${encodeURIComponent(problemUuid)}`,
+    problemBody(draft),
+    fetcher,
+  );
+
+/** Change an entry (AP6.72): the four fields are set from the body, so an absent one is cleared. */
+export const updateIssue = (
+  pid: number | string,
+  kind: Kind,
+  id: number | string,
+  draft: ProblemDraft,
+  fetcher: typeof fetch = fetch,
+): Promise<Sent> =>
+  send("PUT", `/patient/${encodeURIComponent(String(pid))}/${kind}/${encodeURIComponent(String(id))}`, issueBody(draft), fetcher);
 
 /** The patient's medications (AP6.71), a bare list that is `404` when none. */
 export const listMedications = (pid: number | string, fetcher: typeof fetch = fetch): Promise<Reply<Issue[]>> =>

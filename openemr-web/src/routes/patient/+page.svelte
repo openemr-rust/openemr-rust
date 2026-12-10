@@ -7,7 +7,7 @@
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
   import { listAllergies, type Allergy } from "#lib/allergies.ts";
-  import { addIssue, addProblem, blankProblem, listIssues, listProblems, period, type Issue } from "#lib/issues.ts";
+  import { addIssue, addProblem, blankProblem, draftOf, listIssues, listProblems, period, updateIssue, updateProblem, type Issue } from "#lib/issues.ts";
   import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
@@ -19,10 +19,10 @@
   type Listing = Issue[] | "denied" | "unavailable" | null;
   // The four lists of UI8.12, each with the words of its form (UI8.18).
   const KINDS = [
-    { key: "medical_problem", heading: "Medical Problems", fresh: "New Medical Problem", add: "Add medical problem", saved: "The medical problem was saved.", denied: "You do not have permission to add medical problems." },
-    { key: "medication", heading: "Medications", fresh: "New Medication", add: "Add medication", saved: "The medication was saved.", denied: "You do not have permission to add medications." },
-    { key: "surgery", heading: "Surgeries", fresh: "New Surgery", add: "Add surgery", saved: "The surgery was saved.", denied: "You do not have permission to add surgeries." },
-    { key: "dental_issue", heading: "Dental Issues", fresh: "New Dental Issue", add: "Add dental issue", saved: "The dental issue was saved.", denied: "You do not have permission to add dental issues." },
+    { key: "medical_problem", edit: "Edit Medical Problem", heading: "Medical Problems", fresh: "New Medical Problem", add: "Add medical problem", saved: "The medical problem was saved.", denied: "You do not have permission to add medical problems." },
+    { key: "medication", edit: "Edit Medication", heading: "Medications", fresh: "New Medication", add: "Add medication", saved: "The medication was saved.", denied: "You do not have permission to add medications." },
+    { key: "surgery", edit: "Edit Surgery", heading: "Surgeries", fresh: "New Surgery", add: "Add surgery", saved: "The surgery was saved.", denied: "You do not have permission to add surgeries." },
+    { key: "dental_issue", edit: "Edit Dental Issue", heading: "Dental Issues", fresh: "New Dental Issue", add: "Add dental issue", saved: "The dental issue was saved.", denied: "You do not have permission to add dental issues." },
   ] as const;
   type Key = (typeof KINDS)[number]["key"];
   const each = <T,>(make: () => T): Record<Key, T> => ({
@@ -77,6 +77,29 @@
   let refusals: Record<Key, string[]> = $state(each(() => []));
   let recorded: Record<Key, boolean> = $state(each(() => false));
   let recording: Record<Key, boolean> = $state(each(() => false));
+  // The entry being changed in each list, when one is (UI8.19).
+  let changing: Record<Key, Issue | null> = $state(each(() => null));
+
+  function change(key: Key, issue: Issue) {
+    changing[key] = issue;
+    drafts[key] = draftOf(issue);
+    recorded[key] = false;
+    refusals[key] = [];
+  }
+
+  function cancel(key: Key) {
+    changing[key] = null;
+    drafts[key] = blankProblem();
+    refusals[key] = [];
+  }
+
+  function send(key: Key, patient: Patient) {
+    const [draft, issue] = [drafts[key], changing[key]];
+    if (key === "medical_problem") {
+      return issue ? updateProblem(patient.uuid, issue.uuid ?? "", draft) : addProblem(patient.uuid, draft);
+    }
+    return issue ? updateIssue(patient.pid, key, issue.id, draft) : addIssue(patient.pid, key, draft);
+  }
 
   async function record(key: Key, denied: string) {
     if (!patient) {
@@ -85,11 +108,11 @@
     recording[key] = true;
     recorded[key] = false;
     refusals[key] = [];
-    const sent =
-      key === "medical_problem" ? await addProblem(patient.uuid, drafts[key]) : await addIssue(patient.pid, key, drafts[key]);
+    const sent = await send(key, patient);
     recording[key] = false;
     if (sent.kind === "done") {
       drafts[key] = blankProblem();
+      changing[key] = null;
       recorded[key] = true;
       await read(key);
     } else if (sent.kind === "signed-out") {
@@ -168,12 +191,16 @@
     {:else if list}
       <ul>
         {#each list as issue (issue.id)}
-          <li>{issue.title ?? ""}{period(issue) ? ` (${period(issue)})` : ""}</li>
+          <li>
+            <span>{issue.title ?? ""}{period(issue) ? ` (${period(issue)})` : ""}</span>
+            <Button type="button" aria-label={`${i18n.xl("Edit")} ${issue.title ?? ""}`} onclick={() => change(kind.key, issue)}>{i18n.xl("Edit")}</Button>
+          </li>
         {/each}
       </ul>
     {/if}
-    <h3>{i18n.xl(kind.fresh)}</h3>
-    <Form label={i18n.xl(kind.fresh)} onsubmit={() => record(kind.key, kind.denied)}>
+    {@const naming = i18n.xl(changing[kind.key] ? kind.edit : kind.fresh)}
+    <h3>{naming}</h3>
+    <Form label={naming} onsubmit={() => record(kind.key, kind.denied)}>
       <Field label={i18n.xl("Title")} inputId={`${kind.key}-title`} required>
         <TextInput id={`${kind.key}-title`} label={i18n.xl("Title")} autocomplete="off" required bind:value={drafts[kind.key].title} />
       </Field>
@@ -192,7 +219,10 @@
       {#if recorded[kind.key]}
         <p role="status">{i18n.xl(kind.saved)}</p>
       {/if}
-      <Button type="submit" disabled={recording[kind.key]}>{i18n.xl(kind.add)}</Button>
+      <Button type="submit" disabled={recording[kind.key]}>{changing[kind.key] ? i18n.xl("Save") : i18n.xl(kind.add)}</Button>
+      {#if changing[kind.key]}
+        <Button type="button" onclick={() => cancel(kind.key)}>{i18n.xl("Cancel")}</Button>
+      {/if}
     </Form>
   {/each}
   <h2>{i18n.xl("Allergies")}</h2>
