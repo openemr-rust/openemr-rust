@@ -171,6 +171,16 @@ System, only the specified API, WCAG 2.2 AA.
   field yet**. Evidence: `src/lib/patient.test.ts`, `e2e/patients.spec.ts` (a
   patient entered, then its city changed, with axe-core).
 
+- **UI8.17** Each SOAP note of the encounter screen (`UI8.9`) has an **Edit
+  note** button, which fills the form of `UI8.10` with the note's parts and
+  names it "Edit SOAP Note"; saving sends
+  `PUT /api/patient/:pid/encounter/:eid/soap_note/:sid` (`AP6.58`) through the
+  session with the parts that are not empty. The API sets the four parts
+  from the body alone (`AP6.58`), so **a part emptied here is cleared**. A
+  Cancel button leaves the edit with nothing sent. The same messages
+  apply as for a new note. Evidence: `src/lib/notes.test.ts`,
+  `e2e/patients.spec.ts` (a note written, then rewritten, with axe-core).
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the

@@ -5,7 +5,7 @@
   import { i18n } from "#lib/i18n.svelte.ts";
   import type { Reply } from "#lib/api.ts";
   import { Button, ErrorMessage, Field, Form, TextAreaInput, TextInput } from "@lilydesignsystem/svelte-headless";
-  import { addSoapNote, addVitals, ENTERED, shown, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
+  import { addSoapNote, addVitals, ENTERED, shown, updateSoapNote, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
   import { UUID } from "#lib/patient.ts";
 
   let patient = $state("");
@@ -15,6 +15,8 @@
   let draft = $state({ subjective: "", objective: "", assessment: "", plan: "" });
   let problems: string[] = $state([]);
   let saved = $state(false);
+  // The note being changed, when one is (UI8.17).
+  let changing: number | null = $state(null);
   let saving = $state(false);
   let identity = { pid: "", eid: "" };
   const blankVitals = () => ({ bps: "", bpd: "", pulse: "", respiration: "", temperature: "", oxygen_saturation: "", weight: "", height: "", note: "" });
@@ -75,14 +77,36 @@
     }
   }
 
+  function change(note: SoapNote) {
+    changing = note.id;
+    saved = false;
+    problems = [];
+    draft = {
+      subjective: note.subjective ?? "",
+      objective: note.objective ?? "",
+      assessment: note.assessment ?? "",
+      plan: note.plan ?? "",
+    };
+  }
+
+  function cancel() {
+    changing = null;
+    draft = { subjective: "", objective: "", assessment: "", plan: "" };
+    problems = [];
+  }
+
   async function save() {
     saving = true;
     saved = false;
     problems = [];
-    const sent = await addSoapNote(identity.pid, identity.eid, draft);
+    const sent =
+      changing === null
+        ? await addSoapNote(identity.pid, identity.eid, draft)
+        : await updateSoapNote(identity.pid, identity.eid, changing, draft);
     saving = false;
     if (sent.kind === "done") {
       draft = { subjective: "", objective: "", assessment: "", plan: "" };
+      changing = null;
       saved = true;
       await load();
     } else if (sent.kind === "signed-out") {
@@ -173,12 +197,13 @@
           <dt>{i18n.xl("Plan")}</dt>
           <dd>{note.plan ?? ""}</dd>
         </dl>
+        <Button type="button" onclick={() => change(note)}>{i18n.xl("Edit note")}</Button>
       </section>
     {/each}
   {/if}
 
-  <h2>{i18n.xl("New SOAP Note")}</h2>
-  <Form label={i18n.xl("New SOAP Note")} onsubmit={save}>
+  <h2>{changing === null ? i18n.xl("New SOAP Note") : i18n.xl("Edit SOAP Note")}</h2>
+  <Form label={changing === null ? i18n.xl("New SOAP Note") : i18n.xl("Edit SOAP Note")} onsubmit={save}>
     <Field label={i18n.xl("Subjective")} inputId="new-subjective">
       <TextAreaInput id="new-subjective" label={i18n.xl("Subjective")} rows={3} bind:value={draft.subjective} />
     </Field>
@@ -198,5 +223,8 @@
       <p role="status">{i18n.xl("The note was saved.")}</p>
     {/if}
     <Button type="submit" disabled={saving}>{i18n.xl("Save")}</Button>
+    {#if changing !== null}
+      <Button type="button" onclick={cancel}>{i18n.xl("Cancel")}</Button>
+    {/if}
   </Form>
 {/if}

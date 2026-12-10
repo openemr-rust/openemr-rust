@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSoapNote, addVitals, vitalsBody, encounterPage, shown, soapNotes, vitals } from "./notes.ts";
+import { addSoapNote, addVitals, updateSoapNote, vitalsBody, encounterPage, shown, soapNotes, vitals } from "./notes.ts";
 
 describe("soapNotes and vitals", () => {
   it("ask the encounter's route and read a bare list", async () => {
@@ -52,6 +52,21 @@ describe("addSoapNote", () => {
     expect(refused).toEqual({ kind: "refused", messages: ["Too short"] });
     expect((await addSoapNote(1, 2, fields, withSession(new Response("{}", { status: 403 })))).kind).toBe("forbidden");
     expect((await addSoapNote(1, 2, fields, async () => new Response("{}", { status: 401 }))).kind).toBe("signed-out");
+  });
+});
+
+describe("updateSoapNote", () => {
+  it("puts the parts written to the note's route", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "t" })) : new Response('{"sid":"7"}', { status: 200 });
+    };
+    const sent = await updateSoapNote(9731, 97410, 7, { subjective: "Better", objective: "", assessment: "", plan: " Rest " }, fetcher);
+    expect(sent).toMatchObject({ kind: "done", status: 200 });
+    expect(calls[1].url).toBe("/apis/default/api/patient/9731/encounter/97410/soap_note/7");
+    expect(calls[1].init?.method).toBe("PUT");
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ subjective: "Better", plan: "Rest" });
   });
 });
 

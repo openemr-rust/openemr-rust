@@ -116,6 +116,16 @@ export const addVitals = (
   fetcher: typeof fetch = fetch,
 ): Promise<Sent> => send("POST", encounterPath(pid, eid, "vital"), vitalsBody(draft), fetcher);
 
+/** Change a SOAP note (AP6.58): every part is set from the body, so an absent one is cleared. */
+export const updateSoapNote = (
+  pid: number | string,
+  eid: number | string,
+  sid: number | string,
+  fields: Record<keyof SoapFields, string>,
+  fetcher: typeof fetch = fetch,
+): Promise<Sent> =>
+  send("PUT", `${encounterPath(pid, eid, "soap_note")}/${encodeURIComponent(String(sid))}`, soapBody(fields), fetcher);
+
 /** The vitals taken at an encounter, newest first. */
 export const vitals = (pid: number | string, eid: number | string, fetcher: typeof fetch = fetch) =>
   bare<Vitals>(encounterPath(pid, eid, "vital"), fetcher);

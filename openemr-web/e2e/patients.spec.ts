@@ -170,6 +170,15 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByText("The note was saved.")).toBeVisible();
   await expect(page.getByText("Written in the browser", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Subjective").last()).toHaveValue("");
+  // A note is changed from the same form (UI8.17).
+  await page.getByRole("region", { name: /^SOAP Note/ }).filter({ hasText: "Written in the browser" }).getByRole("button", { name: "Edit note" }).click();
+  await expect(page.getByRole("heading", { name: "Edit SOAP Note" })).toBeVisible();
+  await expect(page.getByLabel("Subjective").last()).toHaveValue("Written in the browser");
+  expect(await violations(page), "edit note").toEqual([]);
+  await page.getByLabel("Subjective").last().fill("Rewritten in the browser");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Rewritten in the browser", { exact: true })).toBeVisible();
+  await expect(page.getByText("Written in the browser", { exact: true })).toHaveCount(0);
   expect(await violations(page), "saved note").toEqual([]);
   await page.goto("/encounter?patient=x&pid=1&eid=2");
   await expect(page.getByRole("alert")).toContainText("No encounter was chosen");
