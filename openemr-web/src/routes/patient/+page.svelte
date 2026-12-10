@@ -7,6 +7,7 @@
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
   import { listMedications, listProblems, period, type Issue } from "#lib/issues.ts";
+  import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
   import { Table } from "@lilydesignsystem/svelte-headless";
 
@@ -16,6 +17,7 @@
   // null: not read yet; "denied": the user may not see encounters.
   let problems: Issue[] | "denied" | "unavailable" | null = $state(null);
   let medications: Issue[] | "denied" | "unavailable" | null = $state(null);
+  let appointments: Appointment[] | "denied" | "unavailable" | null = $state(null);
   let encounters: Encounter[] | "denied" | "unavailable" | null = $state(null);
 
   onMount(async () => {
@@ -30,6 +32,8 @@
       const [issues, drugs] = await Promise.all([listProblems(id), listMedications(reply.value.pid)]);
       problems = issues.kind === "done" ? issues.value : issues.kind === "forbidden" ? "denied" : "unavailable";
       medications = drugs.kind === "done" ? drugs.value : drugs.kind === "forbidden" ? "denied" : "unavailable";
+      const booked = await listAppointments(reply.value.pid);
+      appointments = booked.kind === "done" ? booked.value : booked.kind === "forbidden" ? "denied" : "unavailable";
       const found = await listEncounters(id);
       encounters = found.kind === "done" ? found.value : found.kind === "forbidden" ? "denied" : "unavailable";
     } else if (reply.kind === "signed-out") {
@@ -111,6 +115,37 @@
       </ul>
     {/if}
   {/each}
+  <h2>{i18n.xl("Appointments")}</h2>
+  {#if appointments === "denied"}
+    <p>{i18n.xl("You do not have permission to view appointments.")}</p>
+  {:else if appointments === "unavailable"}
+    <p role="alert">{i18n.xl("The appointments could not be read.")}</p>
+  {:else if Array.isArray(appointments) && appointments.length === 0}
+    <p>{i18n.xl("No appointments")}</p>
+  {:else if Array.isArray(appointments)}
+    <Table label={i18n.xl("Appointments")}>
+      <thead>
+        <tr>
+          <th scope="col">{i18n.xl("When")}</th>
+          <th scope="col">{i18n.xl("Title")}</th>
+          <th scope="col">{i18n.xl("Provider")}</th>
+          <th scope="col">{i18n.xl("Facility")}</th>
+          <th scope="col">{i18n.xl("Status")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each appointments as appointment (appointment.pc_eid)}
+          <tr>
+            <td>{startOf(appointment)}</td>
+            <td>{appointment.pc_title ?? ""}</td>
+            <td>{providerOf(appointment)}</td>
+            <td>{appointment.facility_name ?? ""}</td>
+            <td>{appointment.pc_apptstatus ?? ""}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </Table>
+  {/if}
   <h2>{i18n.xl("Encounters")}</h2>
   {#if encounters === "denied"}
     <p>{i18n.xl("You do not have permission to view encounters.")}</p>

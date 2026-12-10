@@ -125,6 +125,17 @@ System, only the specified API, WCAG 2.2 AA.
   adding or ending an entry. Evidence: `src/lib/issues.test.ts`,
   `e2e/patients.spec.ts`.
 
+- **UI8.13** The demographics screen lists the patient's **appointments**
+  from `GET /api/patient/:pid/appointment` (`AP6.73`): when (date and start
+  time to the minute), title, provider, facility, and status, the latest
+  first (the API answers by number). `404` or an empty answer says "No
+  appointments"; `403` says the person may not view them, for that list
+  only; any other failure says they could not be read. **Not yet:** the
+  calendar itself (the day, week, and month views; the API has no date
+  filter, so a day view needs one specified first), and booking or changing
+  an appointment. Evidence: `src/lib/appointments.test.ts`,
+  `e2e/patients.spec.ts`.
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -187,7 +198,7 @@ the screen would call; **no API yet** means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment` |
+| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment`; a patient's list **built** (`UI8.13`) |
 | Patient tracker (flow board) | `patient_tracker/patient_tracker.php` | no API yet |
 | Therapy groups | `therapy_groups/` | no API yet |
 
