@@ -1,0 +1,68 @@
+// The patient finder (UI8.6), in a browser against openemr-server and
+// PostgreSQL, with axe-core (W0.40). The patients are synthetic.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { PASSWORD, USERNAME, makeUser, psql, removeUser } from "./database.ts";
+
+test.describe.configure({ mode: "serial" });
+
+const OFF = `
+DELETE FROM globals WHERE gl_name = 'rest_api';
+DELETE FROM patient_data WHERE id BETWEEN 9731 AND 9733;
+`;
+
+test.beforeAll(() => {
+  makeUser();
+  psql(`${OFF}INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1');
+    INSERT INTO patient_data (id, pid, uuid, pubpid, fname, mname, lname, sex, dob, phone_home, city)
+    VALUES
+      (9731, 9731, '9a0e0000-0000-4000-8000-000000009731', 'F9731', 'Synthetic', 'A', 'Zzfinder', 'Female', '1990-04-01', '555-0101', 'Lakeside'),
+      (9732, 9732, '9a0e0000-0000-4000-8000-000000009732', 'F9732', 'Another', '', 'Zzfinder', 'Male', '1985-07-09', '555-0102', 'Hillton'),
+      (9733, 9733, '9a0e0000-0000-4000-8000-000000009733', 'F9733', 'Third', '', 'Zzother', 'Male', '1970-01-01', '', '');`);
+});
+test.afterAll(() => {
+  psql(OFF);
+  removeUser();
+});
+
+async function violations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  return results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`);
+}
+
+test("signed out, the finder sends the person to sign in", async ({ page }) => {
+  await page.goto("/patients");
+  await page.getByRole("button", { name: "Search" }).click();
+  // The first call to the API makes the server's signing keys, which takes a while.
+  await expect(page).toHaveURL(/\/login$/, { timeout: 60_000 });
+});
+
+test("a signed-in user finds patients by name and page through them", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+  await page.goto("/patients");
+  await expect(page.getByRole("heading", { name: "Patient Finder" })).toBeVisible();
+  expect(await violations(page), "empty finder").toEqual([]);
+  await page.getByLabel("Last Name").fill("zzfinder");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("status")).toHaveText("1–2");
+  await expect(page.getByRole("cell", { name: "Zzfinder, Another" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Zzfinder, Synthetic A" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Zzother, Third" })).toHaveCount(0);
+  // The names searched for stay out of the page's address.
+  await expect(page).toHaveURL(/\/patients$/);
+  expect(await violations(page), "results").toEqual([]);
+  await page.getByLabel("Date of Birth").first().fill("1990-04-01");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("status")).toHaveText("1–1");
+  await page.getByLabel("Last Name").fill("nobody-by-this-name");
+  await page.getByLabel("Date of Birth").first().fill("");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("status")).toHaveText("No patients found");
+  expect(await violations(page), "none found").toEqual([]);
+});

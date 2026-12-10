@@ -33,6 +33,19 @@ System, only the specified API, WCAG 2.2 AA.
   without the pointer, and each MUST show its first rows before the rest of
   the page has loaded.
 
+- **UI8.6** The **patient finder**, `/patients`, calls the standard API with
+  the signed-in session (`AP6.124`) and no other source. It searches
+  `GET /api/patient` (`AP6.44`) by first name, last name, date of birth, and
+  home phone, each narrowing the list, ordered by surname then first name,
+  with a page of 25 (it asks for 26 to know whether a next page exists). The
+  names searched for stay out of the page's address. It lists name, ID
+  (`pubpid`), date of birth, sex, home phone, and city, and says "No patients
+  found" for an empty answer. A `401` sends the person to sign in; a `403`
+  says they may not view patients. Evidence: `openemr-web`
+  `src/lib/patients.test.ts` and `e2e/patients.spec.ts` (axe-core, WCAG 2.2
+  AA, in each state). **Not yet:** choosing a patient to open the chart,
+  other search fields (`pubpid`, `ss`, address), and the Lily `svelte-data-grid`.
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -52,7 +65,7 @@ the screen would call; **no API yet** means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Patient finder (dynamic and select) | `main/finder/dynamic_finder.php`, `patient_select.php` | `GET /patient` |
+| Patient finder (dynamic and select) | `main/finder/dynamic_finder.php`, `patient_select.php` | `GET /patient`; **built** (`UI8.6`), without opening a chart |
 | Multiple-patient finder | `main/finder/multi_patients_finder.php` | `GET /patient` |
 | Document finder | `main/finder/document_select.php` | `GET /patient/:puuid/document` |
 | New patient | `new/new.php`, `new_comprehensive.php`, `new_search_popup.php` | `POST /patient` |

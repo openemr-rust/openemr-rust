@@ -41,6 +41,7 @@
     <p role="alert">{i18n.xl("Your password has expired.")} <a href="/password">{i18n.xl("Change it now")}</a>.</p>
   {:else}
     <p><a href="/password">{i18n.xl("Change password")}</a></p>
+    <p><a href="/patients">{i18n.xl("Patient Finder")}</a></p>
     <p><a href="/mfa">{i18n.xl("Multi-factor authentication")}</a></p>
   {/if}
   <Button onclick={signOut}>{i18n.xl("Sign out")}</Button>
