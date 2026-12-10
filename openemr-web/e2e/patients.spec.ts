@@ -140,6 +140,18 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("cell", { name: "Synthetic checkup" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "2025-03-04" })).toBeVisible();
   expect(await violations(page), "demographics").toEqual([]);
+  // A problem too short is refused with the API's message; a good one is added (UI8.18).
+  await page.getByLabel("Title").fill("x");
+  await page.getByLabel("Begin Date").fill("2021-03-04");
+  await page.getByRole("button", { name: "Add medical problem" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(await violations(page), "refused problem").toEqual([]);
+  await page.getByLabel("Title").fill("Synthetic eczema");
+  await page.getByRole("button", { name: "Add medical problem" }).click();
+  await expect(page.getByText("The medical problem was saved.")).toBeVisible();
+  await expect(page.getByText("Synthetic eczema (2021-03-04)")).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveValue("");
+  expect(await violations(page), "added problem").toEqual([]);
   // An encounter shows what was recorded at it (UI8.9).
   await page.getByRole("link", { name: "2025-03-04" }).click();
   await expect(page.getByRole("heading", { name: "Encounter" })).toBeVisible();

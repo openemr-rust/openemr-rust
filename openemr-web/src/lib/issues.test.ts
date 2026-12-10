@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listIssues, listMedications, listProblems, period } from "./issues.ts";
+import { addProblem, blankProblem, listIssues, listMedications, listProblems, period, problemBody } from "./issues.ts";
 
 describe("listProblems", () => {
   it("reads the list from data, and none is empty", async () => {
@@ -14,6 +14,33 @@ describe("listProblems", () => {
     expect(await listProblems("9a0e", none)).toEqual({ kind: "done", value: [] });
     const denied = async () => new Response("{}", { status: 403 });
     expect((await listProblems("9a0e", denied)).kind).toBe("forbidden");
+  });
+});
+
+describe("addProblem", () => {
+  it("sends only what was written, trimmed, with the form token", async () => {
+    expect(problemBody(blankProblem())).toEqual({});
+    const calls: [string, RequestInit | undefined][] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push([String(url), init]);
+      return String(url) === "/auth/session"
+        ? new Response(JSON.stringify({ csrf_token: "tok" }))
+        : new Response(JSON.stringify({ data: { id: 5, uuid: "u" } }), { status: 201 });
+    };
+    const sent = await addProblem("9a0e", { title: " Asthma ", begdate: "2020-02-03", enddate: "", diagnosis: " " }, fetcher);
+    expect(sent.kind).toBe("done");
+    expect(calls[1][0]).toBe("/apis/default/api/patient/9a0e/medical_problem");
+    expect(calls[1][1]?.method).toBe("POST");
+    expect(new Headers(calls[1][1]?.headers).get("x-csrf-token")).toBe("tok");
+    expect(JSON.parse(String(calls[1][1]?.body))).toEqual({ title: "Asthma", begdate: "2020-02-03" });
+  });
+
+  it("gives the API's messages for a refusal", async () => {
+    const fetcher = async (url: RequestInfo | URL) =>
+      String(url) === "/auth/session"
+        ? new Response(JSON.stringify({ csrf_token: "tok" }))
+        : new Response(JSON.stringify({ validationErrors: { title: { "LengthBetween::TOO_SHORT": "too short" } } }), { status: 400 });
+    expect(await addProblem("9a0e", blankProblem(), fetcher)).toEqual({ kind: "refused", messages: ["too short"] });
   });
 });
 

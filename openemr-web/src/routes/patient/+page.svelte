@@ -7,10 +7,10 @@
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
   import { listAllergies, type Allergy } from "#lib/allergies.ts";
-  import { listIssues, listMedications, listProblems, period, type Issue } from "#lib/issues.ts";
+  import { addProblem, blankProblem, listIssues, listMedications, listProblems, period, type Issue } from "#lib/issues.ts";
   import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
-  import { Table } from "@lilydesignsystem/svelte-headless";
+  import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
   let message = $state("");
@@ -61,6 +61,37 @@
       message = "The service cannot be reached. Try again shortly.";
     }
   });
+
+  // The new medical problem being written (UI8.18).
+  let draft = $state(blankProblem());
+  let refusals: string[] = $state([]);
+  let recorded = $state(false);
+  let recording = $state(false);
+
+  async function record() {
+    if (!patient) {
+      return;
+    }
+    recording = true;
+    recorded = false;
+    refusals = [];
+    const sent = await addProblem(patient.uuid, draft);
+    recording = false;
+    if (sent.kind === "done") {
+      draft = blankProblem();
+      recorded = true;
+      const again = await listProblems(patient.uuid);
+      problems = again.kind === "done" ? again.value : again.kind === "forbidden" ? "denied" : "unavailable";
+    } else if (sent.kind === "signed-out") {
+      await goto("/login");
+    } else if (sent.kind === "forbidden") {
+      refusals = ["You do not have permission to add medical problems."];
+    } else if (sent.kind === "refused") {
+      refusals = sent.messages;
+    } else {
+      refusals = ["The service cannot be reached. Try again shortly."];
+    }
+  }
 
   const phones = (p: Patient): [string, string | null][] => [
     ["Home Phone", p.phone_home],
@@ -129,6 +160,30 @@
           <li>{issue.title ?? ""}{period(issue) ? ` (${period(issue)})` : ""}</li>
         {/each}
       </ul>
+    {/if}
+    {#if heading === "Medical Problems"}
+      <h3>{i18n.xl("New Medical Problem")}</h3>
+      <Form label={i18n.xl("New Medical Problem")} onsubmit={record}>
+        <Field label={i18n.xl("Title")} inputId="mp-title" required>
+          <TextInput id="mp-title" label={i18n.xl("Title")} autocomplete="off" required bind:value={draft.title} />
+        </Field>
+        <Field label={i18n.xl("Begin Date")} inputId="mp-begdate" required>
+          <DateInput id="mp-begdate" label={i18n.xl("Begin Date")} required bind:value={draft.begdate} />
+        </Field>
+        <Field label={i18n.xl("End Date")} inputId="mp-enddate">
+          <DateInput id="mp-enddate" label={i18n.xl("End Date")} bind:value={draft.enddate} />
+        </Field>
+        <Field label={i18n.xl("Diagnosis Code")} inputId="mp-diagnosis">
+          <TextInput id="mp-diagnosis" label={i18n.xl("Diagnosis Code")} autocomplete="off" bind:value={draft.diagnosis} />
+        </Field>
+        {#each refusals as refusal (refusal)}
+          <ErrorMessage role="alert">{i18n.xl(refusal)}</ErrorMessage>
+        {/each}
+        {#if recorded}
+          <p role="status">{i18n.xl("The medical problem was saved.")}</p>
+        {/if}
+        <Button type="submit" disabled={recording}>{i18n.xl("Add medical problem")}</Button>
+      </Form>
     {/if}
   {/each}
   <h2>{i18n.xl("Allergies")}</h2>

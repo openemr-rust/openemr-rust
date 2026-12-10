@@ -1,5 +1,5 @@
 // A patient's medical problems and medications (UI8.12): AP6.62 and AP6.71.
-import { BASE, get, type Listed, type Reply } from "./api.ts";
+import { BASE, get, send, type Listed, type Reply, type Sent } from "./api.ts";
 
 /** A medical problem or a medication as the lists show one. */
 export type Issue = {
@@ -23,6 +23,27 @@ export async function listProblems(patientUuid: string, fetcher: typeof fetch = 
   }
   return reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
 }
+
+/** What a person writes of a medical problem (AP6.66). */
+export type ProblemDraft = { title: string; begdate: string; enddate: string; diagnosis: string };
+
+/** A draft with nothing written. */
+export const blankProblem = (): ProblemDraft => ({ title: "", begdate: "", enddate: "", diagnosis: "" });
+
+/** Only what was written, trimmed; the API checks it (AP6.66). */
+export function problemBody(draft: ProblemDraft): Partial<ProblemDraft> {
+  const body: Partial<ProblemDraft> = {};
+  for (const [name, value] of Object.entries(draft) as [keyof ProblemDraft, string][]) {
+    if (value.trim() !== "") {
+      body[name] = value.trim();
+    }
+  }
+  return body;
+}
+
+/** Record a medical problem of a patient (AP6.66). */
+export const addProblem = (patientUuid: string, draft: ProblemDraft, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("POST", `/patient/${encodeURIComponent(patientUuid)}/medical_problem`, problemBody(draft), fetcher);
 
 /** The kinds of entry the list route of AP6.71 answers. */
 export type Kind = "medication" | "surgery" | "dental_issue";
