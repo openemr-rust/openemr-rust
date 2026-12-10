@@ -367,6 +367,24 @@ fn public(path: &str) -> bool {
             .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
+/// The scopes of a session caller (`AP6.129`): `api:fhir` and every `user/`
+/// read scope a route needs, so that the ACL alone decides.
+fn session_scopes() -> Vec<String> {
+    let mut scopes = vec!["api:fhir".to_owned()];
+    for (method, pattern, _) in ROUTES {
+        if method != "GET" {
+            continue;
+        }
+        if let (_, Some(scope)) = needed(pattern, "user", method) {
+            let scope = scope.identifier().to_owned();
+            if !scopes.contains(&scope) {
+                scopes.push(scope);
+            }
+        }
+    }
+    scopes
+}
+
 /// The first route matching `method` and `path` (`FH7.9`): its number from 0
 /// and its path parameters.
 fn resolve<'p>(method: &str, path: &'p str) -> Option<(usize, Vec<&'p str>)> {
@@ -768,7 +786,7 @@ async fn dispatch(
     Path((site, rest)): Path<(String, String)>,
     keys: Option<Extension<Keys>>,
     Peer(peer): Peer,
-    parts: axum::http::request::Parts,
+    mut parts: axum::http::request::Parts,
 ) -> Response {
     if site != SITE {
         return failure(StatusCode::BAD_REQUEST, api::SITE_ERROR, 0);
@@ -797,7 +815,11 @@ async fn dispatch(
         };
         let remote = client_of(peer, &parts.headers).remote_addr;
         let full = format!("/{site}{path}");
-        let caller = api::bearer(&ctx, &keys, &parts.headers, &full, &remote).await?;
+        let scopes = session_scopes();
+        let caller = match api::session_caller(&ctx, &mut parts, &scopes).await? {
+            Some(caller) => caller,
+            None => api::bearer(&ctx, &keys, &parts.headers, &full, &remote).await?,
+        };
         Ok(Some((keys, caller)))
     };
     let (who, answered) = match accepted.await {

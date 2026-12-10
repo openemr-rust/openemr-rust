@@ -6,6 +6,7 @@
   import { addressLines, readPatient, UUID, type Patient } from "#lib/patient.ts";
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
+  import { listAllergies, type Allergy } from "#lib/allergies.ts";
   import { listMedications, listProblems, period, type Issue } from "#lib/issues.ts";
   import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
@@ -17,6 +18,7 @@
   // null: not read yet; "denied": the user may not see encounters.
   let problems: Issue[] | "denied" | "unavailable" | null = $state(null);
   let medications: Issue[] | "denied" | "unavailable" | null = $state(null);
+  let allergies: Allergy[] | "denied" | "unavailable" | null = $state(null);
   let appointments: Appointment[] | "denied" | "unavailable" | null = $state(null);
   let encounters: Encounter[] | "denied" | "unavailable" | null = $state(null);
 
@@ -32,6 +34,8 @@
       const [issues, drugs] = await Promise.all([listProblems(id), listMedications(reply.value.pid)]);
       problems = issues.kind === "done" ? issues.value : issues.kind === "forbidden" ? "denied" : "unavailable";
       medications = drugs.kind === "done" ? drugs.value : drugs.kind === "forbidden" ? "denied" : "unavailable";
+      const allergic = await listAllergies(id);
+      allergies = allergic.kind === "done" ? allergic.value : allergic.kind === "forbidden" ? "denied" : "unavailable";
       const booked = await listAppointments(reply.value.pid);
       appointments = booked.kind === "done" ? booked.value : booked.kind === "forbidden" ? "denied" : "unavailable";
       const found = await listEncounters(id);
@@ -115,6 +119,22 @@
       </ul>
     {/if}
   {/each}
+  <h2>{i18n.xl("Allergies")}</h2>
+  {#if allergies === "denied"}
+    <p>{i18n.xl("You do not have permission to view this list.")}</p>
+  {:else if allergies === "unavailable"}
+    <p role="alert">{i18n.xl("The list could not be read.")}</p>
+  {:else if Array.isArray(allergies) && allergies.length === 0}
+    <p>{i18n.xl("None recorded")}</p>
+  {:else if Array.isArray(allergies)}
+    <ul>
+      {#each allergies as allergy (allergy.id)}
+        <li>
+          {allergy.substance}{allergy.reactions.length > 0 ? ` — ${allergy.reactions.join(", ")}` : ""}{allergy.status ? ` (${allergy.status})` : ""}
+        </li>
+      {/each}
+    </ul>
+  {/if}
   <h2>{i18n.xl("Appointments")}</h2>
   {#if appointments === "denied"}
     <p>{i18n.xl("You do not have permission to view appointments.")}</p>

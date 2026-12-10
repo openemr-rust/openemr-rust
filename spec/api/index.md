@@ -1384,8 +1384,14 @@ the maintainer, 2026-12-10.
 - **AP6.128** A session request has no token, so it writes no token audit
   event (`AP6.17`). Its `api` event (`AU5.17`) names the user and an empty
   client.
-- **AP6.129** **Not yet:** the FHIR API (`FH7`) does not take the session's
-  cookie; it takes bearer tokens as before.
+- **AP6.129** The FHIR API (`FH7`) takes the session as `AP6.124`–`AP6.128`
+  do, for the reads it has (no FHIR route changes anything, so no form
+  token is asked). The session holds `api:fhir` and every `user/` read and
+  search scope a FHIR route needs; the route's ACL alone decides, as in
+  `AP6.127`. A route that `W0.42` or `FH7` marks "refused" is refused as
+  before. Evidence: the same live test, `assert_session_api` (a Bundle
+  with the cookie, `401` without, `403` on `Group` for a user without
+  `admin/users`).
 
 ## Routes
 
@@ -1539,7 +1545,7 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.98–AP6.101 | `api_employers::tests`; golden cases `api-employer*` (the rows, each search parameter and date prefix, each refusal, and the stated difference) |
 | AP6.102–AP6.108 | golden cases `api-insurance-policy-*` (the list, its order and each search; reads; each validation message; writes and what they leave; each swap outcome, with the stated differences) |
 | AP6.109–AP6.112 | `reopen::tests` (the policy in force); golden cases `api-reopen-*` (each level and each reason an encounter is not a candidate; each refusal; reopening and what it leaves); `openemr-db` live `reopening_unbills_the_charges_and_sets_the_levels_back` |
-| AP6.124–AP6.128 | `openemr-server` live `tests/auth.rs` `sign_in_session_and_sign_out` (`assert_session_api`: read with the cookie, none without, a change needs the form token, the route runs with it, the ACL still refuses a facility write, an `Authorization` header keeps the cookie out) |
+| AP6.124–AP6.129 | `openemr-server` live `tests/auth.rs` `sign_in_session_and_sign_out` (`assert_session_api`: read with the cookie, none without, a change needs the form token, the route runs with it, the ACL still refuses a facility write, an `Authorization` header keeps the cookie out) |
 | AP6.119–AP6.123 | golden cases `api-service-*` (each status, forcing, leases, the run of all that are due); `openemr-db` live `tests/background.rs` (what a run leaves on the row) |
 | AP6.113–AP6.118 | golden cases `api-message-*` and `api-transaction-*` (each validation message, each write and refusal, what the writes leave in a list, with the stated differences); `openemr-db` live `tests/notes.rs` (what a message write stores) |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |

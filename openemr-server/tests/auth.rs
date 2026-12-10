@@ -561,7 +561,9 @@ async fn assert_mfa_sign_in(app: &axum::Router, pool: &sqlx::PgPool) {
 async fn assert_session_api(app: &axum::Router, pool: &sqlx::PgPool, jar: &str, csrf: &str) {
     sqlx::raw_sql(
         "DELETE FROM globals WHERE gl_name = 'rest_api';
-         INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1');",
+         INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1');
+         DELETE FROM globals WHERE gl_name = 'rest_fhir_api';
+         INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_fhir_api', 0, '1');",
     )
     .execute(pool)
     .await
@@ -604,6 +606,26 @@ async fn assert_session_api(app: &axum::Router, pool: &sqlx::PgPool, jar: &str, 
     )
     .await;
     assert_eq!(facility.status(), StatusCode::FORBIDDEN);
+    // The FHIR API takes the session too, for reads (AP6.129), by ACL alone.
+    let bundle = send(
+        app,
+        call("GET", "/apis/default/fhir/Patient", jar, None, None),
+    )
+    .await;
+    assert_eq!(bundle.status(), StatusCode::OK);
+    assert_eq!(body(bundle).await["resourceType"], "Bundle");
+    let none = send(
+        app,
+        call("GET", "/apis/default/fhir/Patient", "", None, None),
+    )
+    .await;
+    assert_eq!(none.status(), StatusCode::UNAUTHORIZED);
+    let admin = send(
+        app,
+        call("GET", "/apis/default/fhir/Group", jar, None, None),
+    )
+    .await;
+    assert_eq!(admin.status(), StatusCode::FORBIDDEN);
     // An Authorization header is the bearer check's alone (AP6.128).
     let bad = send(
         app,
@@ -611,7 +633,7 @@ async fn assert_session_api(app: &axum::Router, pool: &sqlx::PgPool, jar: &str, 
     )
     .await;
     assert_eq!(bad.status(), StatusCode::UNAUTHORIZED);
-    sqlx::query("DELETE FROM globals WHERE gl_name = 'rest_api'")
+    sqlx::query("DELETE FROM globals WHERE gl_name IN ('rest_api', 'rest_fhir_api')")
         .execute(pool)
         .await
         .expect("rest_api off");

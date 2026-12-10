@@ -4,6 +4,9 @@
 /** The standard API's base path for the one site served (AP6.10). */
 export const BASE = "/apis/default/api";
 
+/** The FHIR API's base path (FH7.1). */
+export const FHIR = "/apis/default/fhir";
+
 /** What a call came to. */
 export type Reply<T> =
   | { kind: "done"; value: T }
@@ -25,6 +28,7 @@ export async function get<T>(
   path: string,
   query: Record<string, string | number | undefined> = {},
   fetcher: typeof fetch = fetch,
+  base: string = BASE,
 ): Promise<Reply<T>> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -35,7 +39,7 @@ export async function get<T>(
   const search = params.size > 0 ? `?${params}` : "";
   let response: Response;
   try {
-    response = await fetcher(`${BASE}${path}${search}`, {
+    response = await fetcher(`${base}${path}${search}`, {
       headers: { accept: "application/json" },
       credentials: "same-origin",
     });

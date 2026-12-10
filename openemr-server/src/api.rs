@@ -390,7 +390,7 @@ async fn dispatch(
             return Err(server_error());
         };
         let remote = client_of(peer, &parts.headers).remote_addr;
-        let session = session_caller(&ctx, &mut parts).await?;
+        let session = session_caller(&ctx, &mut parts, session_scopes()).await?;
         let caller = accept(
             &ctx,
             &keys,
@@ -505,9 +505,10 @@ fn session_scopes() -> &'static [String] {
 /// The caller of a request that carries no `Authorization` header but the
 /// cookie of a signed-in session (`AP6.124`–`AP6.129`); `None` for any
 /// other request, which goes on to the bearer check.
-async fn session_caller(
+pub(crate) async fn session_caller(
     ctx: &AppContext,
     parts: &mut axum::http::request::Parts,
+    scopes: &[String],
 ) -> Result<Option<Caller>, Response> {
     if parts.headers.contains_key(header::AUTHORIZATION) {
         return Ok(None);
@@ -538,7 +539,7 @@ async fn session_caller(
         client_id: String::new(),
         token_id: String::new(),
         subject: uuid.map_or_default(|u| u.to_string()),
-        scopes: session_scopes().to_vec(),
+        scopes: scopes.to_vec(),
     }))
 }
 

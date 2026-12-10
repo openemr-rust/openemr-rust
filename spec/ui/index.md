@@ -117,12 +117,8 @@ System, only the specified API, WCAG 2.2 AA.
   its title and, when it has a date, "(from)" or "(from – to)" in days. Each
   list says "None recorded" for `404` or an empty answer, says the person may
   not view it for `403` (that list only), and says it could not be read for
-  any other failure. **Not yet:** allergies. `GET /api/patient/:puuid/allergy`
-  (`AP6.69`) is answered as OpenEMR answers it, which is `500` for almost
-  every row (the practitioner's uuid is 16 raw bytes, not text); the screen
-  waits for that to be decided, or reads allergies from FHIR
-  `AllergyIntolerance` (`FH7`). Also not yet: surgeries, dental issues,
-  adding or ending an entry. Evidence: `src/lib/issues.test.ts`,
+  any other failure. **Not yet:** surgeries, dental issues, adding or ending
+  an entry. Allergies are in `UI8.14`. Evidence: `src/lib/issues.test.ts`,
   `e2e/patients.spec.ts`.
 
 - **UI8.13** The demographics screen lists the patient's **appointments**
@@ -134,6 +130,18 @@ System, only the specified API, WCAG 2.2 AA.
   calendar itself (the day, week, and month views; the API has no date
   filter, so a day view needs one specified first), and booking or changing
   an appointment. Evidence: `src/lib/appointments.test.ts`,
+  `e2e/patients.spec.ts`.
+
+- **UI8.14** The demographics screen lists the patient's **allergies** from
+  FHIR `GET /fhir/AllergyIntolerance?patient=<uuid>` (`FH7`), through the
+  session (`AP6.129`), not from `GET /api/patient/:puuid/allergy`, which
+  answers `500` for almost every row as OpenEMR's does (`AP6.69`). Each
+  entry is the substance, then " — " and its reactions when it has any, then
+  its clinical status in brackets. The substance is the resource's `code`
+  as words: its text, else the first coding's display, else the first
+  coding's code; so an allergy with no code reads "Unknown", as FHIR gives
+  it. The list says "None recorded", the person may not view it (`403`), or
+  it could not be read, as `UI8.12`. Evidence: `src/lib/allergies.test.ts`,
   `e2e/patients.spec.ts`.
 
 ## Inventory
@@ -166,7 +174,7 @@ the screen would call; **no API yet** means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`) |
-| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`) |
+| Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), allergies read **built** from FHIR (`UI8.14`) |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |

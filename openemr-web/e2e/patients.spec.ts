@@ -7,7 +7,7 @@ import { PASSWORD, USERNAME, makeUser, psql, removeUser } from "./database.ts";
 test.describe.configure({ mode: "serial" });
 
 const OFF = `
-DELETE FROM globals WHERE gl_name = 'rest_api';
+DELETE FROM globals WHERE gl_name IN ('rest_api', 'rest_fhir_api');
 DELETE FROM openemr_postcalendar_events WHERE pc_eid = 9791;
 DELETE FROM lists WHERE pid = 9731;
 DELETE FROM form_vitals WHERE pid = 9731;
@@ -19,7 +19,7 @@ DELETE FROM patient_data WHERE id BETWEEN 9731 AND 9733;
 
 test.beforeAll(() => {
   makeUser();
-  psql(`${OFF}INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1');
+  psql(`${OFF}INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1'), ('rest_fhir_api', 0, '1');
     INSERT INTO patient_data (id, pid, uuid, pubpid, fname, mname, lname, sex, dob, phone_home, city)
     VALUES
       (9731, 9731, '9a0e0000-0000-4000-8000-000000009731', 'F9731', 'Synthetic', 'A', 'Zzfinder', 'Female', '1990-04-01', '555-0101', 'Lakeside'),
@@ -27,6 +27,8 @@ test.beforeAll(() => {
       (9733, 9733, '9a0e0000-0000-4000-8000-000000009733', 'F9733', 'Third', '', 'Zzother', 'Male', '1970-01-01', '', '');
     INSERT INTO openemr_postcalendar_events (pc_eid, uuid, pc_catid, pc_pid, pc_title, pc_eventDate, pc_endDate, pc_startTime, pc_endTime, pc_duration, pc_apptstatus, pc_facility, pc_billing_location, pc_aid, pc_multiple)
     VALUES (9791, '9a0e0000-0000-4000-8000-000000009791', 5, '9731', 'Synthetic follow-up', '2025-04-05', '2025-04-05', '10:15:00', '10:30:00', 900, '-', 0, 0, '', 0);
+    INSERT INTO lists (id, uuid, date, type, title, begdate, activity, pid, reaction, diagnosis)
+    VALUES (9783, '9a0e0000-0000-4000-8000-000000009783', '2025-03-01 08:00:00', 'allergy', 'Synthetic pollen', '2019-01-01 00:00:00', 1, 9731, 'sneezing', 'SNOMED-CT:256259004');
     INSERT INTO lists (id, date, type, title, begdate, activity, pid)
     VALUES (9781, '2025-03-01 08:00:00', 'medical_problem', 'Synthetic asthma', '2020-02-03 00:00:00', 1, 9731),
            (9782, '2025-03-01 08:00:00', 'medication', 'Synthetic aspirin', '2024-05-06 00:00:00', 1, 9731);
@@ -86,6 +88,8 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("heading", { name: "Medical Problems" })).toBeVisible();
   await expect(page.getByText("Synthetic asthma (2020-02-03)")).toBeVisible();
   await expect(page.getByText("Synthetic aspirin (2024-05-06)")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Allergies" })).toBeVisible();
+  await expect(page.getByText("Synthetic pollen — sneezing (Active)")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "2025-04-05 10:15" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
