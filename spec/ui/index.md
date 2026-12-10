@@ -46,6 +46,20 @@ System, only the specified API, WCAG 2.2 AA.
   AA, in each state). **Not yet:** choosing a patient to open the chart,
   other search fields (`pubpid`, `ss`, address), and the Lily `svelte-data-grid`.
 
+- **UI8.7** The **demographics** screen, `/patient?id=<uuid>`, reads one
+  patient with `GET /api/patient/:puuid` (`AP6.46`) and shows, as a
+  description list, the ID (`pubpid`), title, date of birth, sex, the phones,
+  email, address (street, "City, State Postal", country) and language that
+  the patient has; an empty field is left out. The heading is the name as
+  the finder shows it. Each row of the finder (`UI8.6`) links to it. An `id`
+  that is not a uuid says "No patient was chosen" without calling the API;
+  a patient the API does not find says "No such patient"; `401` goes to sign
+  in and `403` says the person may not view patients. The uuid is in the
+  address because the page is a static build, so the address holds no
+  names. Evidence: `src/lib/patient.test.ts`, `e2e/patients.spec.ts` (axe).
+  **Not yet:** editing (`PUT /api/patient/:puuid`), insurance, employer,
+  contacts, and the layout-driven fields (`layout_options`).
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -75,7 +89,7 @@ the screen would call; **no API yet** means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid` |
+| Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`) |
 | Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue` |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |

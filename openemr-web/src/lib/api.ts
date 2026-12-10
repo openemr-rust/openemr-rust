@@ -45,6 +45,12 @@ export async function get<T>(
   return read<T>(response);
 }
 
+/** `GET` one record of a single-record route: its `data` (AP6.4). */
+export async function getOne<T>(path: string, fetcher: typeof fetch = fetch): Promise<Reply<T>> {
+  const reply = await get<{ data: T }>(path, {}, fetcher);
+  return reply.kind === "done" ? { kind: "done", value: reply.value.data } : reply;
+}
+
 async function read<T>(response: Response): Promise<Reply<T>> {
   if (response.status === 401) {
     return { kind: "signed-out" };

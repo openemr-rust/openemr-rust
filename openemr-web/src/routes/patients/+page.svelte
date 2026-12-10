@@ -2,6 +2,7 @@
   import { goto } from "$app/navigation";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
+  import { patientPage } from "#lib/patient.ts";
   import { displayName, findPatients, PAGE, type PatientRow, type Search } from "#lib/patients.ts";
 
   let search: Search = $state({ fname: "", lname: "", DOB: "", phone_home: "" });
@@ -80,7 +81,7 @@
         <tbody>
           {#each rows as row (row.uuid)}
             <tr>
-              <td>{displayName(row)}</td>
+              <td><a href={patientPage(row.uuid)}>{displayName(row)}</a></td>
               <td>{row.pubpid}</td>
               <td>{row.DOB ?? ""}</td>
               <td>{row.sex ?? ""}</td>

@@ -57,6 +57,17 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   // The names searched for stay out of the page's address.
   await expect(page).toHaveURL(/\/patients$/);
   expect(await violations(page), "results").toEqual([]);
+  // A row opens the patient's demographics (UI8.7).
+  await page.getByRole("link", { name: "Zzfinder, Synthetic A" }).click();
+  await expect(page.getByRole("heading", { name: "Zzfinder, Synthetic A" })).toBeVisible();
+  await expect(page.getByText("Lakeside")).toBeVisible();
+  await expect(page.getByText("555-0101")).toBeVisible();
+  expect(await violations(page), "demographics").toEqual([]);
+  await page.goto("/patient?id=not-a-uuid");
+  await expect(page.getByRole("alert")).toContainText("No patient was chosen");
+  expect(await violations(page), "no patient").toEqual([]);
+  await page.goto("/patients");
+  await page.getByLabel("Last Name").fill("zzfinder");
   await page.getByLabel("Date of Birth").first().fill("1990-04-01");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("status")).toHaveText("1–1");
