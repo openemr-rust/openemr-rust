@@ -4,6 +4,7 @@ import { getOne, type Reply } from "./api.ts";
 /** The patient columns the demographics screen shows (AP6.45). */
 export type Patient = {
   uuid: string;
+  pid: number;
   pubpid: string;
   title: string | null;
   fname: string | null;

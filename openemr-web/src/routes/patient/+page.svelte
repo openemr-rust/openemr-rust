@@ -6,6 +6,7 @@
   import { addressLines, readPatient, UUID, type Patient } from "#lib/patient.ts";
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
+  import { encounterPage } from "#lib/notes.ts";
   import { Table } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
@@ -110,7 +111,7 @@
       <tbody>
         {#each encounters as encounter (encounter.euuid)}
           <tr>
-            <td>{dayOf(encounter.date)}</td>
+            <td><a href={encounterPage(patient.uuid, patient.pid, encounter.eid)}>{dayOf(encounter.date)}</a></td>
             <td>{encounter.reason ?? ""}</td>
             <td>{encounter.class_title ?? ""}</td>
             <td>{encounter.pc_catname ?? ""}</td>

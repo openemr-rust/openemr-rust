@@ -8,6 +8,9 @@ test.describe.configure({ mode: "serial" });
 
 const OFF = `
 DELETE FROM globals WHERE gl_name = 'rest_api';
+DELETE FROM form_vitals WHERE id = 9751;
+DELETE FROM form_soap WHERE id = 9761;
+DELETE FROM forms WHERE id IN (9771, 9772);
 DELETE FROM form_encounter WHERE id = 9741;
 DELETE FROM patient_data WHERE id BETWEEN 9731 AND 9733;
 `;
@@ -21,7 +24,15 @@ test.beforeAll(() => {
       (9732, 9732, '9a0e0000-0000-4000-8000-000000009732', 'F9732', 'Another', '', 'Zzfinder', 'Male', '1985-07-09', '555-0102', 'Hillton'),
       (9733, 9733, '9a0e0000-0000-4000-8000-000000009733', 'F9733', 'Third', '', 'Zzother', 'Male', '1970-01-01', '', '');
     INSERT INTO form_encounter (id, uuid, date, reason, pid, encounter)
-    VALUES (9741, '9a0e0000-0000-4000-8000-000000009741', '2025-03-04 09:30:00', 'Synthetic checkup', 9731, 97410);`);
+    VALUES (9741, '9a0e0000-0000-4000-8000-000000009741', '2025-03-04 09:30:00', 'Synthetic checkup', 9731, 97410);
+    INSERT INTO form_soap (id, date, pid, activity, subjective, objective, assessment, plan)
+    VALUES (9761, '2025-03-04 09:40:00', 9731, 1, 'Synthetic complaint', 'Synthetic finding', 'Synthetic assessment', 'Synthetic plan');
+    INSERT INTO forms (id, date, encounter, form_name, form_id, pid, formdir, deleted)
+    VALUES (9771, '2025-03-04 09:40:00', 97410, 'SOAP', 9761, 9731, 'soap', 0);
+    INSERT INTO form_vitals (id, uuid, date, pid, bps, bpd, pulse)
+    VALUES (9751, '9a0e0000-0000-4000-8000-000000009751', '2025-03-04 09:35:00', 9731, '120', '80', '62');
+    INSERT INTO forms (id, date, encounter, form_name, form_id, pid, formdir, deleted)
+    VALUES (9772, '2025-03-04 09:35:00', 97410, 'Vitals', 9751, 9731, 'vitals', 0);`);
 });
 test.afterAll(() => {
   psql(OFF);
@@ -69,6 +80,19 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("cell", { name: "Synthetic checkup" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "2025-03-04" })).toBeVisible();
   expect(await violations(page), "demographics").toEqual([]);
+  // An encounter shows what was recorded at it (UI8.9).
+  await page.getByRole("link", { name: "2025-03-04" }).click();
+  await expect(page.getByRole("heading", { name: "Encounter" })).toBeVisible();
+  await expect(page.getByText("Synthetic complaint")).toBeVisible();
+  await expect(page.getByText("Synthetic plan")).toBeVisible();
+  await expect(page.getByText("120 mm[Hg]", { exact: true })).toBeVisible();
+  await expect(page.getByText("62 /min", { exact: true })).toBeVisible();
+  expect(await violations(page), "encounter").toEqual([]);
+  await page.goto("/encounter?patient=x&pid=1&eid=2");
+  await expect(page.getByRole("alert")).toContainText("No encounter was chosen");
+  expect(await violations(page), "no encounter").toEqual([]);
+  await page.goBack();
+  await page.goBack();
   await page.goto("/patient?id=not-a-uuid");
   await expect(page.getByRole("alert")).toContainText("No patient was chosen");
   expect(await violations(page), "no patient").toEqual([]);

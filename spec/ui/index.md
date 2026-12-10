@@ -69,6 +69,21 @@ System, only the specified API, WCAG 2.2 AA.
   the encounters could not be read. **Not yet:** opening an encounter, and
   creating one. Evidence: `src/lib/encounters.test.ts`, `e2e/patients.spec.ts`.
 
+- **UI8.9** The date of an encounter in the list (`UI8.8`) opens the
+  **encounter** screen, `/encounter?patient=<uuid>&pid=<pid>&eid=<number>`,
+  which shows what was recorded at it, read through the API only: the
+  vitals (`GET /api/patient/:pid/encounter/:eid/vital`, `AP6.59`) and the SOAP
+  notes (`…/soap_note`, `AP6.56`). A vitals record shows the measurements it
+  has, among blood pressure, pulse, respiration, temperature, oxygen
+  saturation, weight, height and BMI, each with its unit as the API gives
+  it, a decimal without its trailing zeros ("62.000000" is "62"), and
+  leaves out an empty or zero one. A note shows its four parts. `404` (none
+  recorded) says "No vitals recorded" or "No notes recorded"; `403` says
+  the person may not view them, for that part only; `401` goes to sign in.
+  A bad address says "No encounter was chosen" and calls nothing.
+  **Not yet:** other forms, the encounter's header details, and writing
+  notes or vitals. Evidence: `src/lib/notes.test.ts`, `e2e/patients.spec.ts`.
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -120,8 +135,8 @@ the screen would call; **no API yet** means none is written.
 | --- | --- | --- |
 | Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php` | `/patient/:puuid/encounter`; list **built** (`UI8.8`) |
 | New encounter | `forms/newpatient/` | `POST /patient/:puuid/encounter` |
-| SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note` |
-| Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital` |
+| SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note`; read **built** (`UI8.9`) |
+| Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital`; read **built** (`UI8.9`) |
 | Layout-based forms (LBF) | `forms/LBF/`, `super/edit_layout.php` | no API yet |
 | Other forms: care plan, clinical notes, review of systems, physical exam, SDOH, PHQ-9, GAD-7, eye, procedure order, fee sheet, track anything, and the rest of the `forms/` directory | `forms/*` | each form's own route, by form; most have no API yet |
 | Coding and the fee sheet | `encounter/coding.php`, `forms/fee_sheet/`, `encounter/find_code_*.php` | no API yet (`BL9`) |
