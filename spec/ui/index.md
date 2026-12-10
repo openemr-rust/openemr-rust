@@ -81,8 +81,8 @@ System, only the specified API, WCAG 2.2 AA.
   recorded) says "No vitals recorded" or "No notes recorded"; `403` says
   the person may not view them, for that part only; `401` goes to sign in.
   A bad address says "No encounter was chosen" and calls nothing.
-  **Not yet:** other forms, the encounter's header details, and writing
-  notes or vitals. Evidence: `src/lib/notes.test.ts`, `e2e/patients.spec.ts`.
+  **Not yet:** other forms and the encounter's header details (writing
+  is in `UI8.10`, `UI8.11` and `UI8.17`). Evidence: `src/lib/notes.test.ts`, `e2e/patients.spec.ts`.
 
 - **UI8.10** The encounter screen (`UI8.9`) has a **New SOAP Note** form
   with the four parts, each a labelled text area. Saving sends
