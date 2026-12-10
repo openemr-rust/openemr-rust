@@ -4,8 +4,8 @@
   import { page } from "$app/state";
   import { i18n } from "#lib/i18n.svelte.ts";
   import type { Reply } from "#lib/api.ts";
-  import { Button, ErrorMessage, Field, Form, TextAreaInput } from "@lilydesignsystem/svelte-headless";
-  import { addSoapNote, shown, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
+  import { Button, ErrorMessage, Field, Form, TextAreaInput, TextInput } from "@lilydesignsystem/svelte-headless";
+  import { addSoapNote, addVitals, ENTERED, shown, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
   import { UUID } from "#lib/patient.ts";
 
   let patient = $state("");
@@ -17,6 +17,11 @@
   let saved = $state(false);
   let saving = $state(false);
   let identity = { pid: "", eid: "" };
+  const blankVitals = () => ({ bps: "", bpd: "", pulse: "", respiration: "", temperature: "", oxygen_saturation: "", weight: "", height: "", note: "" });
+  let reading = $state(blankVitals());
+  let readingProblems: string[] = $state([]);
+  let readingSaved = $state(false);
+  let recording = $state(false);
 
   function outcome<T>(reply: Reply<T[]>): T[] | "denied" | "unavailable" | "signed-out" {
     if (reply.kind === "done") {
@@ -47,6 +52,27 @@
     }
     notes = a;
     taken = b;
+  }
+
+  async function record() {
+    recording = true;
+    readingSaved = false;
+    readingProblems = [];
+    const sent = await addVitals(identity.pid, identity.eid, reading);
+    recording = false;
+    if (sent.kind === "done") {
+      reading = blankVitals();
+      readingSaved = true;
+      await load();
+    } else if (sent.kind === "signed-out") {
+      await goto("/login");
+    } else if (sent.kind === "forbidden") {
+      readingProblems = ["You do not have permission to write vitals."];
+    } else if (sent.kind === "refused") {
+      readingProblems = sent.messages;
+    } else {
+      readingProblems = ["The service cannot be reached. Try again shortly."];
+    }
   }
 
   async function save() {
@@ -106,6 +132,25 @@
       </section>
     {/each}
   {/if}
+
+  <h2>{i18n.xl("New Vitals")}</h2>
+  <Form label={i18n.xl("New Vitals")} onsubmit={record}>
+    {#each ENTERED as [name, label] (name)}
+      <Field label={i18n.xl(label)} inputId={`new-${name}`}>
+        <TextInput id={`new-${name}`} label={i18n.xl(label)} inputmode="decimal" autocomplete="off" bind:value={reading[name]} />
+      </Field>
+    {/each}
+    <Field label={i18n.xl("Note")} inputId="new-vitals-note">
+      <TextInput id="new-vitals-note" label={i18n.xl("Note")} autocomplete="off" bind:value={reading.note} />
+    </Field>
+    {#each readingProblems as problem (problem)}
+      <ErrorMessage role="alert">{i18n.xl(problem)}</ErrorMessage>
+    {/each}
+    {#if readingSaved}
+      <p role="status">{i18n.xl("The vitals were saved.")}</p>
+    {/if}
+    <Button type="submit" disabled={recording}>{i18n.xl("Save vitals")}</Button>
+  </Form>
 
   <h2>{i18n.xl("SOAP Note")}</h2>
   {#if notes === "denied"}

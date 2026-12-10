@@ -8,7 +8,7 @@ test.describe.configure({ mode: "serial" });
 
 const OFF = `
 DELETE FROM globals WHERE gl_name = 'rest_api';
-DELETE FROM form_vitals WHERE id = 9751;
+DELETE FROM form_vitals WHERE pid = 9731;
 DELETE FROM form_soap WHERE pid = 9731;
 DELETE FROM forms WHERE pid = 9731;
 DELETE FROM form_encounter WHERE id = 9741;
@@ -88,15 +88,26 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByText("120 mm[Hg]", { exact: true })).toBeVisible();
   await expect(page.getByText("62 /min", { exact: true })).toBeVisible();
   expect(await violations(page), "encounter").toEqual([]);
+  // Vitals: a word where a number belongs is refused; numbers are saved (UI8.11).
+  await page.getByLabel("Pulse").last().fill("fast");
+  await page.getByRole("button", { name: "Save vitals" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(await violations(page), "refused vitals").toEqual([]);
+  await page.getByLabel("Pulse").last().fill("71");
+  await page.getByLabel("BP Systolic").last().fill("118");
+  await page.getByRole("button", { name: "Save vitals" }).click();
+  await expect(page.getByText("The vitals were saved.")).toBeVisible();
+  await expect(page.getByText("71", { exact: false }).first()).toBeVisible();
+  expect(await violations(page), "saved vitals").toEqual([]);
   // A note too short is refused with the API's message; a good one is saved (UI8.10).
   await page.getByLabel("Subjective").last().fill("x");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   expect(await violations(page), "refused note").toEqual([]);
   await page.getByLabel("Subjective").last().fill("Written in the browser");
   await page.getByLabel("Plan").last().fill("Follow up");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText("The note was saved.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("The note was saved.")).toBeVisible();
   await expect(page.getByText("Written in the browser", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Subjective").last()).toHaveValue("");
   expect(await violations(page), "saved note").toEqual([]);

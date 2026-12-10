@@ -98,6 +98,19 @@ System, only the specified API, WCAG 2.2 AA.
   Evidence: `src/lib/notes.test.ts`, `e2e/patients.spec.ts` (a refused and a
   saved note, with axe-core).
 
+- **UI8.11** The encounter screen has a **New Vitals** form: blood pressure
+  (systolic, diastolic), pulse, respiration, temperature, oxygen saturation,
+  weight, height, and a note, each a labelled field. Saving sends
+  `POST /api/patient/:pid/encounter/:eid/vital` (`AP6.60`), as `UI8.10` does
+  for notes, with only the fields written, trimmed; the screen checks no
+  number itself, so a word where a number belongs comes back as the API's
+  refusal (`400`, shown as an alert). A saved record says "The vitals were
+  saved.", empties the form, and shows in the list at once. **Not yet:** the
+  units (the screen sends the numbers as the site's units, `units_of_measurement`),
+  BMI and the circumferences, editing (`PUT`, `AP6.61`). Evidence:
+  `src/lib/notes.test.ts`, `e2e/patients.spec.ts` (a refused and a saved
+  record, with axe-core).
+
 ## Inventory
 
 Status is **planned** for every row: no screen is built. "API" names the
@@ -150,7 +163,7 @@ the screen would call; **no API yet** means none is written.
 | Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php` | `/patient/:puuid/encounter`; list **built** (`UI8.8`) |
 | New encounter | `forms/newpatient/` | `POST /patient/:puuid/encounter` |
 | SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note`; read **built** (`UI8.9`), write **built** (`UI8.10`) |
-| Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital`; read **built** (`UI8.9`) |
+| Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital`; read **built** (`UI8.9`), write **built** (`UI8.11`) |
 | Layout-based forms (LBF) | `forms/LBF/`, `super/edit_layout.php` | no API yet |
 | Other forms: care plan, clinical notes, review of systems, physical exam, SDOH, PHQ-9, GAD-7, eye, procedure order, fee sheet, track anything, and the rest of the `forms/` directory | `forms/*` | each form's own route, by form; most have no API yet |
 | Coding and the fee sheet | `encounter/coding.php`, `forms/fee_sheet/`, `encounter/find_code_*.php` | no API yet (`BL9`) |

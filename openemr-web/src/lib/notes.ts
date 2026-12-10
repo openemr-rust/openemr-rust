@@ -89,6 +89,33 @@ export const addSoapNote = (
   fetcher: typeof fetch = fetch,
 ): Promise<Sent> => send("POST", encounterPath(pid, eid, "soap_note"), soapBody(fields), fetcher);
 
+/** The numbers a person may enter (AP6.60), with their labels. */
+export const ENTERED = MEASUREMENTS.filter(([name]) => name !== "BMI") as unknown as readonly (readonly [
+  Exclude<Measurement, "BMI">,
+  string,
+])[];
+
+export type VitalsDraft = Record<Exclude<Measurement, "BMI"> | "note", string>;
+
+/** Only what was written, trimmed; the API checks the numbers (AP6.60). */
+export function vitalsBody(draft: VitalsDraft): Record<string, string> {
+  const body: Record<string, string> = {};
+  for (const [name, value] of Object.entries(draft)) {
+    if (value.trim() !== "") {
+      body[name] = value.trim();
+    }
+  }
+  return body;
+}
+
+/** Record vitals at an encounter (AP6.60). */
+export const addVitals = (
+  pid: number | string,
+  eid: number | string,
+  draft: VitalsDraft,
+  fetcher: typeof fetch = fetch,
+): Promise<Sent> => send("POST", encounterPath(pid, eid, "vital"), vitalsBody(draft), fetcher);
+
 /** The vitals taken at an encounter, newest first. */
 export const vitals = (pid: number | string, eid: number | string, fetcher: typeof fetch = fetch) =>
   bare<Vitals>(encounterPath(pid, eid, "vital"), fetcher);
