@@ -36,7 +36,7 @@ test("signed out, the finder sends the person to sign in", async ({ page }) => {
   await page.goto("/patients");
   await page.getByRole("button", { name: "Search" }).click();
   // The first call to the API makes the server's signing keys, which takes a while.
-  await expect(page).toHaveURL(/\/login$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/login$/, { timeout: 30_000 });
 });
 
 test("a signed-in user finds patients by name and page through them", async ({ page }) => {
