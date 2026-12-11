@@ -51,7 +51,7 @@ pnpm run test:e2e   # browser tests (needs OPENEMR_TEST_DATABASE_URL); starts th
 
 What the browser app does so far (`spec/ui/index.md`): sign in (with a second
 factor if the user has one), find patients (`/patients`), open one
-(`/patient?id=…`) to see demographics, insurance, appointments and
+(`/patient?id=…`) to see demographics, insurance, prescriptions, appointments and
 encounters, enter and edit a patient (`/new-patient`), keep the patient's
 medical problems, medications, surgeries, dental issues (add, change,
 delete) and allergies (add, delete), and open an encounter

@@ -254,6 +254,19 @@ System, only the specified API, WCAG 2.2 AA.
   Evidence: `src/lib/insurance.test.ts` (the name read once for each
   insurer, and left out when refused), `e2e/patients.spec.ts` (a policy
   shown to a physician, without the name).
+- **UI8.23** The demographics screen lists the patient's **prescriptions**
+  from `GET /api/prescription?patient_uuid=<uuid>&source_table=prescriptions`
+  (`AP6.81`): drug, directions (the dosage and unit, the route, and the
+  interval, as their list titles, whatever is there), quantity, status
+  (`active`, `completed` or `stopped`) and the day it was added, in the
+  API's order. The route also answers the medication list entries that no
+  prescription ties to; `source_table` leaves them out, as they are
+  `UI8.12`'s medications. An empty answer says "No prescriptions"; `403`
+  says the person may not view them, for that list only; any other
+  failure says they could not be read. **Not yet:** writing a prescription
+  (`AP6.83`) and stopping one (`AP6.84`). Evidence:
+  `src/lib/prescriptions.test.ts`, `e2e/patients.spec.ts` (a prescription
+  shown, and a medication entry not repeated).
 
 ## Inventory
 
@@ -329,7 +342,7 @@ the screen would call; **no API yet** means none is written.
 | Trusted (Direct) messages | `main/messages/trusted-messages.php` | no API yet (`IO10`) |
 | Patient app submissions | `main/patient_app_submissions.php` | no API yet (held writes, `FH7`) |
 | Procedure orders and results | `orders/` | `/procedure`, `/fhir/ServiceRequest`, `/fhir/DiagnosticReport` |
-| Prescriptions, drugs | `drugs/`, `eRx*.php` | `/prescription`, `/drug` |
+| Prescriptions, drugs | `drugs/`, `eRx*.php` | `/prescription`, `/drug`; a patient's prescriptions read **built** (`UI8.23`) |
 
 ### Billing
 

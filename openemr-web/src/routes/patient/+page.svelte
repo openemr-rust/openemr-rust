@@ -11,6 +11,7 @@
   import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
   import { inForce, listInsurance, typeOf, type Policy } from "#lib/insurance.ts";
+  import { directions, listPrescriptions, type Prescription } from "#lib/prescriptions.ts";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
@@ -34,6 +35,7 @@
   });
   let lists: Record<Key, Listing> = $state(each(() => null));
   let allergies: Allergy[] | "denied" | "unavailable" | null = $state(null);
+  let prescriptions: Prescription[] | "denied" | "unavailable" | null = $state(null);
   let policies: Policy[] | "denied" | "unavailable" | null = $state(null);
   let appointments: Appointment[] | "denied" | "unavailable" | null = $state(null);
   let encounters: Encounter[] | "denied" | "unavailable" | null = $state(null);
@@ -50,6 +52,8 @@
       await Promise.all(KINDS.map(({ key }) => read(key)));
       const allergic = await listAllergies(id);
       allergies = allergic.kind === "done" ? allergic.value : allergic.kind === "forbidden" ? "denied" : "unavailable";
+      const written = await listPrescriptions(id);
+      prescriptions = written.kind === "done" ? written.value : written.kind === "forbidden" ? "denied" : "unavailable";
       const insured = await listInsurance(id);
       policies = insured.kind === "done" ? insured.value : insured.kind === "forbidden" ? "denied" : "unavailable";
       const booked = await listAppointments(reply.value.pid);
@@ -351,6 +355,37 @@
     {/if}
     <Button type="submit" disabled={allergyBusy}>{i18n.xl("Add allergy")}</Button>
   </Form>
+  <h2>{i18n.xl("Prescriptions")}</h2>
+  {#if prescriptions === "denied"}
+    <p>{i18n.xl("You do not have permission to view prescriptions.")}</p>
+  {:else if prescriptions === "unavailable"}
+    <p role="alert">{i18n.xl("The prescriptions could not be read.")}</p>
+  {:else if prescriptions && prescriptions.length === 0}
+    <p>{i18n.xl("No prescriptions")}</p>
+  {:else if prescriptions}
+    <Table label={i18n.xl("Prescriptions")}>
+      <thead>
+        <tr>
+          <th scope="col">{i18n.xl("Drug")}</th>
+          <th scope="col">{i18n.xl("Directions")}</th>
+          <th scope="col">{i18n.xl("Quantity")}</th>
+          <th scope="col">{i18n.xl("Status")}</th>
+          <th scope="col">{i18n.xl("Date")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each prescriptions as prescription (prescription.uuid)}
+          <tr>
+            <td>{prescription.drug ?? ""}</td>
+            <td>{directions(prescription)}</td>
+            <td>{prescription.quantity ?? ""}</td>
+            <td>{i18n.xl(prescription.status ?? "")}</td>
+            <td>{(prescription.date_added ?? "").slice(0, 10)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </Table>
+  {/if}
   <h2>{i18n.xl("Insurance")}</h2>
   {#if policies === "denied"}
     <p>{i18n.xl("You do not have permission to view insurance.")}</p>

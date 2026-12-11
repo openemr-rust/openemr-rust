@@ -11,6 +11,7 @@ DELETE FROM globals WHERE gl_name IN ('rest_api', 'rest_fhir_api');
 DELETE FROM openemr_postcalendar_events WHERE pc_eid = 9791;
 DELETE FROM lists WHERE pid = 9731;
 DELETE FROM insurance_data WHERE pid = 9731;
+DELETE FROM prescriptions WHERE id = 9797;
 DELETE FROM insurance_companies WHERE id = 9795;
 DELETE FROM form_vitals WHERE pid = 9731;
 DELETE FROM form_soap WHERE pid = 9731;
@@ -37,6 +38,8 @@ test.beforeAll(() => {
            (9782, '2025-03-01 08:00:00', 'medication', 'Synthetic aspirin', '2024-05-06 00:00:00', 1, 9731),
            (9784, '2025-03-01 08:00:00', 'surgery', 'Synthetic appendectomy', '2010-07-08 00:00:00', 1, 9731),
            (9785, '2025-03-01 08:00:00', 'dental', 'Synthetic filling', '2022-09-10 00:00:00', 1, 9731);
+    INSERT INTO prescriptions (id, uuid, patient_id, drug, dosage, quantity, active, date_added, start_date, txDate, usage_category_title, request_intent_title)
+    VALUES (9797, '9a0e0000-0000-4000-8000-000000009797', 9731, 'Synthetic amoxicillin', '1', '30', 1, '2025-03-04 09:45:00', '2025-03-04', '2025-03-04', '', '');
     INSERT INTO insurance_companies (id, uuid, name) VALUES (9795, '9a0e0000-0000-4000-8000-000000009795', 'Synthetic Mutual');
     INSERT INTO insurance_data (id, uuid, type, provider, plan_name, policy_number, group_number, date, pid)
     VALUES (9796, '9a0e0000-0000-4000-8000-000000009796', 'primary', '9795', 'Synthetic Gold', 'SYN-POL-1', 'SYN-GRP-1', '2024-01-01', 9731);
@@ -138,6 +141,11 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByText("Synthetic filling (2022-09-10)")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Allergies" })).toBeVisible();
   await expect(page.getByText("Synthetic pollen — sneezing (Active)")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prescriptions" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Synthetic amoxicillin" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Prescriptions" }).getByRole("cell", { name: "2025-03-04" })).toBeVisible();
+  // The medication list entries the route also answers are not repeated here.
+  await expect(page.getByRole("cell", { name: "Synthetic aspirin" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Insurance" })).toBeVisible();
   // The tests' user is a physician, who may not read insurers (acct/bill): the name is left out.
   await expect(page.getByRole("cell", { name: "Synthetic Mutual" })).toHaveCount(0);
@@ -149,7 +157,7 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Encounters" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Synthetic checkup" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "2025-03-04" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Encounters" }).getByRole("cell", { name: "2025-03-04" })).toBeVisible();
   expect(await violations(page), "demographics").toEqual([]);
   // A problem too short is refused with the API's message; a good one is added (UI8.18).
   const problem = page.getByRole("form", { name: "New Medical Problem" });
