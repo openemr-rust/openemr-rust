@@ -51,13 +51,17 @@ pnpm run test:e2e   # browser tests (needs OPENEMR_TEST_DATABASE_URL); starts th
 
 What the browser app does so far (`spec/ui/index.md`): sign in (with a second
 factor if the user has one), find patients (`/patients`), open one
-(`/patient?id=…`) to see demographics, medical problems, medications,
-appointments and encounters, and open an encounter (`/encounter?…`) to read
-and write vitals and SOAP notes. It calls the standard API with the signed-in
+(`/patient?id=…`) to see demographics, insurance, appointments and
+encounters, enter and edit a patient (`/new-patient`), keep the patient's
+medical problems, medications, surgeries, dental issues (add, change,
+delete) and allergies (add, delete), and open an encounter
+(`/encounter?…`) to read and write vitals and SOAP notes. Allergies are read
+from FHIR, so the `rest_fhir_api` global must be `1` as well. It calls the standard API with the signed-in
 session (`AP6.124`), so the site's `rest_api` global must be `1`:
 
 ```sql
-INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1');
+INSERT INTO globals (gl_name, gl_index, gl_value)
+VALUES ('rest_api', 0, '1'), ('rest_fhir_api', 0, '1');
 ```
 
 The browser tests need `psql` on the `PATH` (they make and remove their own
