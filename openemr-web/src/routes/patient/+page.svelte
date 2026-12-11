@@ -15,13 +15,14 @@
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
+  import { shown, type Shown } from "#lib/api.ts";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
   let message = $state("");
   let forbidden = $state(false);
   // null: not read yet; "denied": the user may not see encounters.
-  type Listing = Issue[] | "denied" | "unavailable" | null;
+  type Listing = Shown<Issue>;
   // The four lists of UI8.12, each with the words of its form (UI8.18).
   const KINDS = [
     { key: "medical_problem", edit: "Edit Medical Problem", heading: "Medical Problems", fresh: "New Medical Problem", add: "Add medical problem", saved: "The medical problem was saved.", denied: "You do not have permission to add medical problems." },
@@ -37,14 +38,14 @@
     dental_issue: make(),
   });
   let lists: Record<Key, Listing> = $state(each(() => null));
-  let allergies: Allergy[] | "denied" | "unavailable" | null = $state(null);
-  let transactions: Transaction[] | "denied" | "unavailable" | null = $state(null);
-  let employers: Employer[] | "denied" | "unavailable" | null = $state(null);
-  let doses: Dose[] | "denied" | "unavailable" | null = $state(null);
-  let prescriptions: Prescription[] | "denied" | "unavailable" | null = $state(null);
-  let policies: Policy[] | "denied" | "unavailable" | null = $state(null);
-  let appointments: Appointment[] | "denied" | "unavailable" | null = $state(null);
-  let encounters: Encounter[] | "denied" | "unavailable" | null = $state(null);
+  let allergies: Shown<Allergy> = $state(null);
+  let transactions: Shown<Transaction> = $state(null);
+  let employers: Shown<Employer> = $state(null);
+  let doses: Shown<Dose> = $state(null);
+  let prescriptions: Shown<Prescription> = $state(null);
+  let policies: Shown<Policy> = $state(null);
+  let appointments: Shown<Appointment> = $state(null);
+  let encounters: Shown<Encounter> = $state(null);
 
   onMount(async () => {
     const id = page.url.searchParams.get("id") ?? "";
@@ -57,21 +58,21 @@
       patient = reply.value;
       await Promise.all(KINDS.map(({ key }) => read(key)));
       const allergic = await listAllergies(id);
-      allergies = allergic.kind === "done" ? allergic.value : allergic.kind === "forbidden" ? "denied" : "unavailable";
+      allergies = shown(allergic);
       const dealt = await listTransactions(reply.value.pid);
-      transactions = dealt.kind === "done" ? dealt.value : dealt.kind === "forbidden" ? "denied" : "unavailable";
+      transactions = shown(dealt);
       const working = await listEmployers(id);
-      employers = working.kind === "done" ? working.value : working.kind === "forbidden" ? "denied" : "unavailable";
+      employers = shown(working);
       const given = await listImmunizations(id);
-      doses = given.kind === "done" ? given.value : given.kind === "forbidden" ? "denied" : "unavailable";
+      doses = shown(given);
       const written = await listPrescriptions(id);
-      prescriptions = written.kind === "done" ? written.value : written.kind === "forbidden" ? "denied" : "unavailable";
+      prescriptions = shown(written);
       const insured = await listInsurance(id);
-      policies = insured.kind === "done" ? insured.value : insured.kind === "forbidden" ? "denied" : "unavailable";
+      policies = shown(insured);
       const booked = await listAppointments(reply.value.pid);
-      appointments = booked.kind === "done" ? booked.value : booked.kind === "forbidden" ? "denied" : "unavailable";
+      appointments = shown(booked);
       const found = await listEncounters(id);
-      encounters = found.kind === "done" ? found.value : found.kind === "forbidden" ? "denied" : "unavailable";
+      encounters = shown(found);
     } else if (reply.kind === "signed-out") {
       await goto("/login");
     } else if (reply.kind === "forbidden") {
@@ -89,7 +90,7 @@
       return;
     }
     const reply = key === "medical_problem" ? await listProblems(patient.uuid) : await listIssues(patient.pid, key);
-    lists[key] = reply.kind === "done" ? reply.value : reply.kind === "forbidden" ? "denied" : "unavailable";
+    lists[key] = shown(reply);
   }
 
   // The entries being written, one form for each list (UI8.18).
@@ -161,7 +162,7 @@
         allergySaved = true;
       }
       const again = await listAllergies(patient.uuid);
-      allergies = again.kind === "done" ? again.value : again.kind === "forbidden" ? "denied" : "unavailable";
+      allergies = shown(again);
     } else if (sent.kind === "signed-out") {
       await goto("/login");
     } else if (sent.kind === "forbidden") {

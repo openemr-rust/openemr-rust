@@ -15,6 +15,16 @@ export type Reply<T> =
   | { kind: "refused"; status: number; message: string }
   | { kind: "unreachable" };
 
+/**
+ * A list as a screen holds it: not read yet (`null`), the rows, or why there
+ * are none to show.
+ */
+export type Shown<T> = T[] | "denied" | "unavailable" | null;
+
+/** What a list's reply leaves the screen holding (a sign-out is `unavailable` here). */
+export const shown = <T>(reply: Reply<T[]>): Exclude<Shown<T>, null> =>
+  reply.kind === "done" ? reply.value : reply.kind === "forbidden" ? "denied" : "unavailable";
+
 /** A list route's answer (AP6.4). */
 export type Listed<T> = {
   validationErrors: unknown;
