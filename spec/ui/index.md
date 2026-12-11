@@ -236,6 +236,22 @@ System, only the specified API, WCAG 2.2 AA.
   comments, and changing an allergy (`PUT` answers `500`, `AP6.69`).
   Evidence: `src/lib/allergies.test.ts`, `e2e/patients.spec.ts` (a refused
   allergy, one added and shown by its title, then deleted, with axe-core).
+- **UI8.22** The demographics screen lists the patient's **insurance**
+  policies from `GET /api/patient/:puuid/insurance` (`AP6.102`), in the
+  API's order: type ("Primary"), insurer, plan name, policy number, group
+  number, and when it is in force ("from" or "from – to"). The record holds
+  the insurer's number only, so its name is read from
+  `GET /api/insurance_company/:iid` (`AP6.88`), once for each insurer. That
+  route needs the ACL `acct/bill`, which a physician does not have: **for
+  such a user the insurer's name is left empty**, the rest of the row
+  shown (OpenEMR's demographics shows the name to anyone who may see the
+  patient). An empty answer or `404` says "No insurance recorded"; `403`
+  says the person may not view insurance, for that list only; any other
+  failure says it could not be read. **Not yet:** the subscriber and
+  copay, and adding, changing or swapping a policy (`AP6.104`–`AP6.107`).
+  Evidence: `src/lib/insurance.test.ts` (the name read once for each
+  insurer, and left out when refused), `e2e/patients.spec.ts` (a policy
+  shown to a physician, without the name).
 
 ## Inventory
 
@@ -268,7 +284,7 @@ the screen would call; **no API yet** means none is written.
 | --- | --- | --- |
 | Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`), the basic fields editable (`UI8.16`) |
 | Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`) changed (`UI8.19`) and deleted (`UI8.20`), allergies read **built** from FHIR (`UI8.14`), added and deleted (`UI8.21`) |
-| Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company` |
+| Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company`; read **built** (`UI8.22`) |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |
 | Laboratory data | `summary/labdata.php` | `/fhir/Observation`, `/fhir/DiagnosticReport` |
