@@ -15,7 +15,7 @@
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
-  import { shown, type Shown } from "#lib/api.ts";
+  import { refusalOf, shown, type Shown } from "#lib/api.ts";
   import Listing from "#lib/Listing.svelte";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
@@ -57,23 +57,19 @@
     const reply = await readPatient(id);
     if (reply.kind === "done") {
       patient = reply.value;
-      await Promise.all(KINDS.map(({ key }) => read(key)));
-      const allergic = await listAllergies(id);
-      allergies = shown(allergic);
-      const dealt = await listTransactions(reply.value.pid);
-      transactions = shown(dealt);
-      const working = await listEmployers(id);
-      employers = shown(working);
-      const given = await listImmunizations(id);
-      doses = shown(given);
-      const written = await listPrescriptions(id);
-      prescriptions = shown(written);
-      const insured = await listInsurance(id);
-      policies = shown(insured);
-      const booked = await listAppointments(reply.value.pid);
-      appointments = shown(booked);
-      const found = await listEncounters(id);
-      encounters = shown(found);
+      const { pid } = reply.value;
+      // The lists are read side by side; each is shown as soon as it comes.
+      await Promise.all([
+        ...KINDS.map(({ key }) => read(key)),
+        listAllergies(id).then((r) => (allergies = shown(r))),
+        listTransactions(pid).then((r) => (transactions = shown(r))),
+        listEmployers(id).then((r) => (employers = shown(r))),
+        listImmunizations(id).then((r) => (doses = shown(r))),
+        listPrescriptions(id).then((r) => (prescriptions = shown(r))),
+        listInsurance(id).then((r) => (policies = shown(r))),
+        listAppointments(pid).then((r) => (appointments = shown(r))),
+        listEncounters(id).then((r) => (encounters = shown(r))),
+      ]);
     } else if (reply.kind === "signed-out") {
       await goto("/login");
     } else if (reply.kind === "forbidden") {
@@ -131,12 +127,8 @@
       await read(key);
     } else if (sent.kind === "signed-out") {
       await goto("/login");
-    } else if (sent.kind === "forbidden") {
-      refusals[key] = ["You do not have permission to delete this entry."];
-    } else if (sent.kind === "refused") {
-      refusals[key] = sent.messages;
     } else {
-      refusals[key] = ["The service cannot be reached. Try again shortly."];
+      refusals[key] = refusalOf(sent, "You do not have permission to delete this entry.");
     }
   }
 
@@ -166,12 +158,8 @@
       allergies = shown(again);
     } else if (sent.kind === "signed-out") {
       await goto("/login");
-    } else if (sent.kind === "forbidden") {
-      allergyRefusals = ["You do not have permission to change allergies."];
-    } else if (sent.kind === "refused") {
-      allergyRefusals = sent.messages;
     } else {
-      allergyRefusals = ["The service cannot be reached. Try again shortly."];
+      allergyRefusals = refusalOf(sent, "You do not have permission to change allergies.");
     }
   }
 
@@ -205,12 +193,8 @@
       await read(key);
     } else if (sent.kind === "signed-out") {
       await goto("/login");
-    } else if (sent.kind === "forbidden") {
-      refusals[key] = [denied];
-    } else if (sent.kind === "refused") {
-      refusals[key] = sent.messages;
     } else {
-      refusals[key] = ["The service cannot be reached. Try again shortly."];
+      refusals[key] = refusalOf(sent, denied);
     }
   }
 

@@ -3,14 +3,15 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { i18n } from "#lib/i18n.svelte.ts";
-  import type { Reply } from "#lib/api.ts";
+  import { refusalOf, type Reply, type Shown } from "#lib/api.ts";
+  import Listing from "#lib/Listing.svelte";
   import { Button, ErrorMessage, Field, Form, TextAreaInput, TextInput } from "@lilydesignsystem/svelte-headless";
   import { addSoapNote, addVitals, ENTERED, shown, updateSoapNote, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
   import { UUID } from "#lib/patient.ts";
 
   let patient = $state("");
-  let notes: SoapNote[] | "denied" | "unavailable" | null = $state(null);
-  let taken: Vitals[] | "denied" | "unavailable" | null = $state(null);
+  let notes: Shown<SoapNote> = $state(null);
+  let taken: Shown<Vitals> = $state(null);
   let message = $state("");
   let draft = $state({ subjective: "", objective: "", assessment: "", plan: "" });
   let problems: string[] = $state([]);
@@ -68,12 +69,8 @@
       await load();
     } else if (sent.kind === "signed-out") {
       await goto("/login");
-    } else if (sent.kind === "forbidden") {
-      readingProblems = ["You do not have permission to write vitals."];
-    } else if (sent.kind === "refused") {
-      readingProblems = sent.messages;
     } else {
-      readingProblems = ["The service cannot be reached. Try again shortly."];
+      readingProblems = refusalOf(sent, "You do not have permission to write vitals.");
     }
   }
 
@@ -111,12 +108,8 @@
       await load();
     } else if (sent.kind === "signed-out") {
       await goto("/login");
-    } else if (sent.kind === "forbidden") {
-      problems = ["You do not have permission to write notes."];
-    } else if (sent.kind === "refused") {
-      problems = sent.messages;
     } else {
-      problems = ["The service cannot be reached. Try again shortly."];
+      problems = refusalOf(sent, "You do not have permission to write notes.");
     }
   }
 </script>
@@ -132,30 +125,25 @@
 {#if message}
   <p role="alert">{i18n.xl(message)}</p>
 {:else}
-  <h2>{i18n.xl("Vitals")}</h2>
-  {#if taken === "denied"}
-    <p>{i18n.xl("You do not have permission to view vitals.")}</p>
-  {:else if taken === "unavailable"}
-    <p role="alert">{i18n.xl("The vitals could not be read.")}</p>
-  {:else if taken && taken.length === 0}
-    <p>{i18n.xl("No vitals recorded")}</p>
-  {:else if taken}
-    {#each taken as record (record.id)}
-      <section aria-label={`${i18n.xl("Vitals")} ${record.date ?? ""}`}>
-        <h3>{record.date ?? ""}</h3>
-        <dl>
-          {#each shown(record) as [label, value] (label)}
-            <dt>{i18n.xl(label)}</dt>
-            <dd>{value}</dd>
-          {/each}
-          {#if record.note}
-            <dt>{i18n.xl("Note")}</dt>
-            <dd>{record.note}</dd>
-          {/if}
-        </dl>
-      </section>
-    {/each}
-  {/if}
+  <Listing heading={i18n.xl("Vitals")} list={taken} denied="You do not have permission to view vitals." failed="The vitals could not be read." empty="No vitals recorded">
+    {#snippet rows(taken)}
+      {#each taken as record (record.id)}
+        <section aria-label={`${i18n.xl("Vitals")} ${record.date ?? ""}`}>
+          <h3>{record.date ?? ""}</h3>
+          <dl>
+            {#each shown(record) as [label, value] (label)}
+              <dt>{i18n.xl(label)}</dt>
+              <dd>{value}</dd>
+            {/each}
+            {#if record.note}
+              <dt>{i18n.xl("Note")}</dt>
+              <dd>{record.note}</dd>
+            {/if}
+          </dl>
+        </section>
+      {/each}
+    {/snippet}
+  </Listing>
 
   <h2>{i18n.xl("New Vitals")}</h2>
   <Form label={i18n.xl("New Vitals")} onsubmit={record}>
@@ -176,31 +164,26 @@
     <Button type="submit" disabled={recording}>{i18n.xl("Save vitals")}</Button>
   </Form>
 
-  <h2>{i18n.xl("SOAP Note")}</h2>
-  {#if notes === "denied"}
-    <p>{i18n.xl("You do not have permission to view notes.")}</p>
-  {:else if notes === "unavailable"}
-    <p role="alert">{i18n.xl("The notes could not be read.")}</p>
-  {:else if notes && notes.length === 0}
-    <p>{i18n.xl("No notes recorded")}</p>
-  {:else if notes}
-    {#each notes as note (note.id)}
-      <section aria-label={`${i18n.xl("SOAP Note")} ${note.date ?? ""}`}>
-        <h3>{note.date ?? ""}</h3>
-        <dl>
-          <dt>{i18n.xl("Subjective")}</dt>
-          <dd>{note.subjective ?? ""}</dd>
-          <dt>{i18n.xl("Objective")}</dt>
-          <dd>{note.objective ?? ""}</dd>
-          <dt>{i18n.xl("Assessment")}</dt>
-          <dd>{note.assessment ?? ""}</dd>
-          <dt>{i18n.xl("Plan")}</dt>
-          <dd>{note.plan ?? ""}</dd>
-        </dl>
-        <Button type="button" onclick={() => change(note)}>{i18n.xl("Edit note")}</Button>
-      </section>
-    {/each}
-  {/if}
+  <Listing heading={i18n.xl("SOAP Note")} list={notes} denied="You do not have permission to view notes." failed="The notes could not be read." empty="No notes recorded">
+    {#snippet rows(notes)}
+      {#each notes as note (note.id)}
+        <section aria-label={`${i18n.xl("SOAP Note")} ${note.date ?? ""}`}>
+          <h3>{note.date ?? ""}</h3>
+          <dl>
+            <dt>{i18n.xl("Subjective")}</dt>
+            <dd>{note.subjective ?? ""}</dd>
+            <dt>{i18n.xl("Objective")}</dt>
+            <dd>{note.objective ?? ""}</dd>
+            <dt>{i18n.xl("Assessment")}</dt>
+            <dd>{note.assessment ?? ""}</dd>
+            <dt>{i18n.xl("Plan")}</dt>
+            <dd>{note.plan ?? ""}</dd>
+          </dl>
+          <Button type="button" onclick={() => change(note)}>{i18n.xl("Edit note")}</Button>
+        </section>
+      {/each}
+    {/snippet}
+  </Listing>
 
   <h2>{changing === null ? i18n.xl("New SOAP Note") : i18n.xl("Edit SOAP Note")}</h2>
   <Form label={changing === null ? i18n.xl("New SOAP Note") : i18n.xl("Edit SOAP Note")} onsubmit={save}>

@@ -4,6 +4,7 @@
   import { page } from "$app/state";
   import { Button, DateInput, ErrorMessage, Field, Form, Select, TextInput } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
+  import { refusalOf } from "#lib/api.ts";
   import {
     addPatient,
     createdUuid,
@@ -48,12 +49,8 @@
       await goto(patientPage(uuid));
     } else if (sent.kind === "signed-out") {
       await goto("/login");
-    } else if (sent.kind === "forbidden") {
-      problems = ["You do not have permission to change patients."];
-    } else if (sent.kind === "refused") {
-      problems = sent.messages;
     } else {
-      problems = ["The service cannot be reached. Try again shortly."];
+      problems = refusalOf(sent, "You do not have permission to change patients.");
     }
   }
 

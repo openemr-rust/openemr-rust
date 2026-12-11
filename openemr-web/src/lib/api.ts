@@ -125,6 +125,14 @@ async function messages(response: Response): Promise<string[]> {
   return found.length > 0 ? found : ["The request was refused."];
 }
 
+/** What a person is told when a change did not land (`denied` when not allowed). */
+export function refusalOf(sent: Sent, denied: string): string[] {
+  if (sent.kind === "forbidden") {
+    return [denied];
+  }
+  return sent.kind === "refused" ? sent.messages : ["The service cannot be reached. Try again shortly."];
+}
+
 /** `GET` one record of a single-record route: its `data` (AP6.4). */
 export async function getOne<T>(path: string, fetcher: typeof fetch = fetch): Promise<Reply<T>> {
   const reply = await get<{ data: T }>(path, {}, fetcher);
