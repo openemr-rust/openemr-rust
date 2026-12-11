@@ -16,6 +16,7 @@
   import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
   import { shown, type Shown } from "#lib/api.ts";
+  import Listing from "#lib/Listing.svelte";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
@@ -266,65 +267,55 @@
       <dd>{patient.language}</dd>
     {/if}
   </dl>
-  <h2>{i18n.xl("Employer")}</h2>
-  {#if employers === "denied"}
-    <p>{i18n.xl("You do not have permission to view this list.")}</p>
-  {:else if employers === "unavailable"}
-    <p role="alert">{i18n.xl("The list could not be read.")}</p>
-  {:else if employers && employers.length === 0}
-    <p>{i18n.xl("None recorded")}</p>
-  {:else if employers}
-    <Table label={i18n.xl("Employer")}>
-      <thead>
-        <tr>
-          <th scope="col">{i18n.xl("Name")}</th>
-          <th scope="col">{i18n.xl("Occupation")}</th>
-          <th scope="col">{i18n.xl("Industry")}</th>
-          <th scope="col">{i18n.xl("City")}</th>
-          <th scope="col">{i18n.xl("Dates")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each employers as employer (employer.uuid)}
+  <Listing heading={i18n.xl("Employer")} list={employers}>
+    {#snippet rows(employers)}
+      <Table label={i18n.xl("Employer")}>
+        <thead>
           <tr>
-            <td>{employer.name ?? ""}</td>
-            <td>{occupationOf(employer)}</td>
-            <td>{industryOf(employer)}</td>
-            <td>{placeOf(employer)}</td>
-            <td>{periodOf(employer)}</td>
+            <th scope="col">{i18n.xl("Name")}</th>
+            <th scope="col">{i18n.xl("Occupation")}</th>
+            <th scope="col">{i18n.xl("Industry")}</th>
+            <th scope="col">{i18n.xl("City")}</th>
+            <th scope="col">{i18n.xl("Dates")}</th>
           </tr>
-        {/each}
-      </tbody>
-    </Table>
-  {/if}
+        </thead>
+        <tbody>
+          {#each employers as employer (employer.uuid)}
+            <tr>
+              <td>{employer.name ?? ""}</td>
+              <td>{occupationOf(employer)}</td>
+              <td>{industryOf(employer)}</td>
+              <td>{placeOf(employer)}</td>
+              <td>{periodOf(employer)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
   {#each KINDS as kind (kind.key)}
     {@const list = lists[kind.key]}
-    <h2>{i18n.xl(kind.heading)}</h2>
-    {#if list === "denied"}
-      <p>{i18n.xl("You do not have permission to view this list.")}</p>
-    {:else if list === "unavailable"}
-      <p role="alert">{i18n.xl("The list could not be read.")}</p>
-    {:else if list && list.length === 0}
-      <p>{i18n.xl("None recorded")}</p>
-    {:else if list}
-      <ul>
-        {#each list as issue (issue.id)}
-          <li>
-            <span>{issue.title ?? ""}{period(issue) ? ` (${period(issue)})` : ""}</span>
-            <Button type="button" aria-label={`${i18n.xl("Edit")} ${issue.title ?? ""}`} onclick={() => change(kind.key, issue)}>{i18n.xl("Edit")}</Button>
-            {#if removing[kind.key]?.id === issue.id}
-              <span role="group" aria-label={`${i18n.xl("Delete")} ${issue.title ?? ""}`}>
-                {i18n.xl("Delete this entry?")}
-                <Button type="button" onclick={() => remove(kind.key)}>{i18n.xl("Yes, delete")}</Button>
-                <Button type="button" onclick={() => (removing[kind.key] = null)}>{i18n.xl("Keep")}</Button>
-              </span>
-            {:else}
-              <Button type="button" aria-label={`${i18n.xl("Delete")} ${issue.title ?? ""}`} onclick={() => (removing[kind.key] = issue)}>{i18n.xl("Delete")}</Button>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    {/if}
+    <Listing heading={i18n.xl(kind.heading)} {list}>
+      {#snippet rows(list)}
+        <ul>
+          {#each list as issue (issue.id)}
+            <li>
+              <span>{issue.title ?? ""}{period(issue) ? ` (${period(issue)})` : ""}</span>
+              <Button type="button" aria-label={`${i18n.xl("Edit")} ${issue.title ?? ""}`} onclick={() => change(kind.key, issue)}>{i18n.xl("Edit")}</Button>
+              {#if removing[kind.key]?.id === issue.id}
+                <span role="group" aria-label={`${i18n.xl("Delete")} ${issue.title ?? ""}`}>
+                  {i18n.xl("Delete this entry?")}
+                  <Button type="button" onclick={() => remove(kind.key)}>{i18n.xl("Yes, delete")}</Button>
+                  <Button type="button" onclick={() => (removing[kind.key] = null)}>{i18n.xl("Keep")}</Button>
+                </span>
+              {:else}
+                <Button type="button" aria-label={`${i18n.xl("Delete")} ${issue.title ?? ""}`} onclick={() => (removing[kind.key] = issue)}>{i18n.xl("Delete")}</Button>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/snippet}
+    </Listing>
     {@const naming = i18n.xl(changing[kind.key] ? kind.edit : kind.fresh)}
     <h3>{naming}</h3>
     <Form label={naming} onsubmit={() => record(kind.key, kind.denied)}>
@@ -352,31 +343,26 @@
       {/if}
     </Form>
   {/each}
-  <h2>{i18n.xl("Allergies")}</h2>
-  {#if allergies === "denied"}
-    <p>{i18n.xl("You do not have permission to view this list.")}</p>
-  {:else if allergies === "unavailable"}
-    <p role="alert">{i18n.xl("The list could not be read.")}</p>
-  {:else if Array.isArray(allergies) && allergies.length === 0}
-    <p>{i18n.xl("None recorded")}</p>
-  {:else if Array.isArray(allergies)}
-    <ul>
-      {#each allergies as allergy (allergy.id)}
-        <li>
-          <span>{allergy.substance}{allergy.reactions.length > 0 ? ` — ${allergy.reactions.join(", ")}` : ""}{allergy.status ? ` (${allergy.status})` : ""}</span>
-          {#if dropping === allergy.id}
-            <span role="group" aria-label={`${i18n.xl("Delete")} ${allergy.substance}`}>
-              {i18n.xl("Delete this entry?")}
-              <Button type="button" onclick={() => allergic(allergy.id)}>{i18n.xl("Yes, delete")}</Button>
-              <Button type="button" onclick={() => (dropping = null)}>{i18n.xl("Keep")}</Button>
-            </span>
-          {:else}
-            <Button type="button" aria-label={`${i18n.xl("Delete")} ${allergy.substance}`} onclick={() => (dropping = allergy.id)}>{i18n.xl("Delete")}</Button>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-  {/if}
+  <Listing heading={i18n.xl("Allergies")} list={allergies}>
+    {#snippet rows(allergies)}
+      <ul>
+        {#each allergies as allergy (allergy.id)}
+          <li>
+            <span>{allergy.substance}{allergy.reactions.length > 0 ? ` — ${allergy.reactions.join(", ")}` : ""}{allergy.status ? ` (${allergy.status})` : ""}</span>
+            {#if dropping === allergy.id}
+              <span role="group" aria-label={`${i18n.xl("Delete")} ${allergy.substance}`}>
+                {i18n.xl("Delete this entry?")}
+                <Button type="button" onclick={() => allergic(allergy.id)}>{i18n.xl("Yes, delete")}</Button>
+                <Button type="button" onclick={() => (dropping = null)}>{i18n.xl("Keep")}</Button>
+              </span>
+            {:else}
+              <Button type="button" aria-label={`${i18n.xl("Delete")} ${allergy.substance}`} onclick={() => (dropping = allergy.id)}>{i18n.xl("Delete")}</Button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/snippet}
+  </Listing>
   <h3>{i18n.xl("New Allergy")}</h3>
   <Form label={i18n.xl("New Allergy")} onsubmit={() => allergic(null)}>
     <Field label={i18n.xl("Title")} inputId="allergy-title" required>
@@ -399,192 +385,162 @@
     {/if}
     <Button type="submit" disabled={allergyBusy}>{i18n.xl("Add allergy")}</Button>
   </Form>
-  <h2>{i18n.xl("Immunizations")}</h2>
-  {#if doses === "denied"}
-    <p>{i18n.xl("You do not have permission to view this list.")}</p>
-  {:else if doses === "unavailable"}
-    <p role="alert">{i18n.xl("The list could not be read.")}</p>
-  {:else if doses && doses.length === 0}
-    <p>{i18n.xl("None recorded")}</p>
-  {:else if doses}
-    <Table label={i18n.xl("Immunizations")}>
-      <thead>
-        <tr>
-          <th scope="col">{i18n.xl("Vaccine")}</th>
-          <th scope="col">{i18n.xl("Date")}</th>
-          <th scope="col">{i18n.xl("Status")}</th>
-          <th scope="col">{i18n.xl("Lot Number")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each doses as dose (dose.id)}
+  <Listing heading={i18n.xl("Immunizations")} list={doses}>
+    {#snippet rows(doses)}
+      <Table label={i18n.xl("Immunizations")}>
+        <thead>
           <tr>
-            <td>{dose.vaccine}</td>
-            <td>{dose.date}</td>
-            <td>{i18n.xl(dose.status)}</td>
-            <td>{dose.lot}</td>
+            <th scope="col">{i18n.xl("Vaccine")}</th>
+            <th scope="col">{i18n.xl("Date")}</th>
+            <th scope="col">{i18n.xl("Status")}</th>
+            <th scope="col">{i18n.xl("Lot Number")}</th>
           </tr>
-        {/each}
-      </tbody>
-    </Table>
-  {/if}
-  <h2>{i18n.xl("Prescriptions")}</h2>
-  {#if prescriptions === "denied"}
-    <p>{i18n.xl("You do not have permission to view prescriptions.")}</p>
-  {:else if prescriptions === "unavailable"}
-    <p role="alert">{i18n.xl("The prescriptions could not be read.")}</p>
-  {:else if prescriptions && prescriptions.length === 0}
-    <p>{i18n.xl("No prescriptions")}</p>
-  {:else if prescriptions}
-    <Table label={i18n.xl("Prescriptions")}>
-      <thead>
-        <tr>
-          <th scope="col">{i18n.xl("Drug")}</th>
-          <th scope="col">{i18n.xl("Directions")}</th>
-          <th scope="col">{i18n.xl("Quantity")}</th>
-          <th scope="col">{i18n.xl("Status")}</th>
-          <th scope="col">{i18n.xl("Date")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each prescriptions as prescription (prescription.uuid)}
+        </thead>
+        <tbody>
+          {#each doses as dose (dose.id)}
+            <tr>
+              <td>{dose.vaccine}</td>
+              <td>{dose.date}</td>
+              <td>{i18n.xl(dose.status)}</td>
+              <td>{dose.lot}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
+  <Listing heading={i18n.xl("Prescriptions")} list={prescriptions} denied="You do not have permission to view prescriptions." failed="The prescriptions could not be read." empty="No prescriptions">
+    {#snippet rows(prescriptions)}
+      <Table label={i18n.xl("Prescriptions")}>
+        <thead>
           <tr>
-            <td>{prescription.drug ?? ""}</td>
-            <td>{directions(prescription)}</td>
-            <td>{prescription.quantity ?? ""}</td>
-            <td>{i18n.xl(prescription.status ?? "")}</td>
-            <td>{(prescription.date_added ?? "").slice(0, 10)}</td>
+            <th scope="col">{i18n.xl("Drug")}</th>
+            <th scope="col">{i18n.xl("Directions")}</th>
+            <th scope="col">{i18n.xl("Quantity")}</th>
+            <th scope="col">{i18n.xl("Status")}</th>
+            <th scope="col">{i18n.xl("Date")}</th>
           </tr>
-        {/each}
-      </tbody>
-    </Table>
-  {/if}
-  <h2>{i18n.xl("Insurance")}</h2>
-  {#if policies === "denied"}
-    <p>{i18n.xl("You do not have permission to view insurance.")}</p>
-  {:else if policies === "unavailable"}
-    <p role="alert">{i18n.xl("The insurance could not be read.")}</p>
-  {:else if policies && policies.length === 0}
-    <p>{i18n.xl("No insurance recorded")}</p>
-  {:else if policies}
-    <Table label={i18n.xl("Insurance")}>
-      <thead>
-        <tr>
-          <th scope="col">{i18n.xl("Type")}</th>
-          <th scope="col">{i18n.xl("Insurer")}</th>
-          <th scope="col">{i18n.xl("Plan Name")}</th>
-          <th scope="col">{i18n.xl("Policy Number")}</th>
-          <th scope="col">{i18n.xl("Group Number")}</th>
-          <th scope="col">{i18n.xl("Effective Date")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each policies as policy (policy.uuid)}
+        </thead>
+        <tbody>
+          {#each prescriptions as prescription (prescription.uuid)}
+            <tr>
+              <td>{prescription.drug ?? ""}</td>
+              <td>{directions(prescription)}</td>
+              <td>{prescription.quantity ?? ""}</td>
+              <td>{i18n.xl(prescription.status ?? "")}</td>
+              <td>{(prescription.date_added ?? "").slice(0, 10)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
+  <Listing heading={i18n.xl("Insurance")} list={policies} denied="You do not have permission to view insurance." failed="The insurance could not be read." empty="No insurance recorded">
+    {#snippet rows(policies)}
+      <Table label={i18n.xl("Insurance")}>
+        <thead>
           <tr>
-            <td>{i18n.xl(typeOf(policy))}</td>
-            <td>{policy.insurer ?? ""}</td>
-            <td>{policy.plan_name ?? ""}</td>
-            <td>{policy.policy_number ?? ""}</td>
-            <td>{policy.group_number ?? ""}</td>
-            <td>{inForce(policy)}</td>
+            <th scope="col">{i18n.xl("Type")}</th>
+            <th scope="col">{i18n.xl("Insurer")}</th>
+            <th scope="col">{i18n.xl("Plan Name")}</th>
+            <th scope="col">{i18n.xl("Policy Number")}</th>
+            <th scope="col">{i18n.xl("Group Number")}</th>
+            <th scope="col">{i18n.xl("Effective Date")}</th>
           </tr>
-        {/each}
-      </tbody>
-    </Table>
-  {/if}
-  <h2>{i18n.xl("Transactions")}</h2>
-  {#if transactions === "denied"}
-    <p>{i18n.xl("You do not have permission to view this list.")}</p>
-  {:else if transactions === "unavailable"}
-    <p role="alert">{i18n.xl("The list could not be read.")}</p>
-  {:else if transactions && transactions.length === 0}
-    <p>{i18n.xl("None recorded")}</p>
-  {:else if transactions}
-    <Table label={i18n.xl("Transactions")}>
-      <thead>
-        <tr>
-          <th scope="col">{i18n.xl("Type")}</th>
-          <th scope="col">{i18n.xl("Date")}</th>
-          <th scope="col">{i18n.xl("Reason")}</th>
-          <th scope="col">{i18n.xl("Diagnosis")}</th>
-          <th scope="col">{i18n.xl("Risk Level")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each transactions as transaction, n (transaction.form_id ?? `none-${n}`)}
+        </thead>
+        <tbody>
+          {#each policies as policy (policy.uuid)}
+            <tr>
+              <td>{i18n.xl(typeOf(policy))}</td>
+              <td>{policy.insurer ?? ""}</td>
+              <td>{policy.plan_name ?? ""}</td>
+              <td>{policy.policy_number ?? ""}</td>
+              <td>{policy.group_number ?? ""}</td>
+              <td>{inForce(policy)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
+  <Listing heading={i18n.xl("Transactions")} list={transactions}>
+    {#snippet rows(transactions)}
+      <Table label={i18n.xl("Transactions")}>
+        <thead>
           <tr>
-            <td>{i18n.xl(transactionType(transaction))}</td>
-            <td>{transaction.refer_date ?? ""}</td>
-            <td>{transaction.body ?? ""}</td>
-            <td>{transaction.refer_diag ?? ""}</td>
-            <td>{transaction.refer_risk_level ?? ""}</td>
+            <th scope="col">{i18n.xl("Type")}</th>
+            <th scope="col">{i18n.xl("Date")}</th>
+            <th scope="col">{i18n.xl("Reason")}</th>
+            <th scope="col">{i18n.xl("Diagnosis")}</th>
+            <th scope="col">{i18n.xl("Risk Level")}</th>
           </tr>
-        {/each}
-      </tbody>
-    </Table>
-  {/if}
-  <h2>{i18n.xl("Appointments")}</h2>
-  {#if appointments === "denied"}
-    <p>{i18n.xl("You do not have permission to view appointments.")}</p>
-  {:else if appointments === "unavailable"}
-    <p role="alert">{i18n.xl("The appointments could not be read.")}</p>
-  {:else if Array.isArray(appointments) && appointments.length === 0}
-    <p>{i18n.xl("No appointments")}</p>
-  {:else if Array.isArray(appointments)}
-    <Table label={i18n.xl("Appointments")}>
-      <thead>
-        <tr>
-          <th scope="col">{i18n.xl("When")}</th>
-          <th scope="col">{i18n.xl("Title")}</th>
-          <th scope="col">{i18n.xl("Provider")}</th>
-          <th scope="col">{i18n.xl("Facility")}</th>
-          <th scope="col">{i18n.xl("Status")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each appointments as appointment (appointment.pc_eid)}
+        </thead>
+        <tbody>
+          {#each transactions as transaction, n (transaction.form_id ?? `none-${n}`)}
+            <tr>
+              <td>{i18n.xl(transactionType(transaction))}</td>
+              <td>{transaction.refer_date ?? ""}</td>
+              <td>{transaction.body ?? ""}</td>
+              <td>{transaction.refer_diag ?? ""}</td>
+              <td>{transaction.refer_risk_level ?? ""}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
+  <Listing heading={i18n.xl("Appointments")} list={appointments} denied="You do not have permission to view appointments." failed="The appointments could not be read." empty="No appointments">
+    {#snippet rows(appointments)}
+      <Table label={i18n.xl("Appointments")}>
+        <thead>
           <tr>
-            <td>{startOf(appointment)}</td>
-            <td>{appointment.pc_title ?? ""}</td>
-            <td>{providerOf(appointment)}</td>
-            <td>{appointment.facility_name ?? ""}</td>
-            <td>{appointment.pc_apptstatus ?? ""}</td>
+            <th scope="col">{i18n.xl("When")}</th>
+            <th scope="col">{i18n.xl("Title")}</th>
+            <th scope="col">{i18n.xl("Provider")}</th>
+            <th scope="col">{i18n.xl("Facility")}</th>
+            <th scope="col">{i18n.xl("Status")}</th>
           </tr>
-        {/each}
-      </tbody>
-    </Table>
-  {/if}
-  <h2>{i18n.xl("Encounters")}</h2>
-  {#if encounters === "denied"}
-    <p>{i18n.xl("You do not have permission to view encounters.")}</p>
-  {:else if encounters === "unavailable"}
-    <p role="alert">{i18n.xl("The encounters could not be read.")}</p>
-  {:else if encounters && encounters.length === 0}
-    <p>{i18n.xl("No encounters")}</p>
-  {:else if encounters}
-    <Table label={i18n.xl("Encounters")}>
-      <thead>
-        <tr>
-          <th scope="col">{i18n.xl("Date")}</th>
-          <th scope="col">{i18n.xl("Reason")}</th>
-          <th scope="col">{i18n.xl("Class")}</th>
-          <th scope="col">{i18n.xl("Category")}</th>
-          <th scope="col">{i18n.xl("Facility")}</th>
-          <th scope="col">{i18n.xl("Provider")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each encounters as encounter (encounter.euuid)}
+        </thead>
+        <tbody>
+          {#each appointments as appointment (appointment.pc_eid)}
+            <tr>
+              <td>{startOf(appointment)}</td>
+              <td>{appointment.pc_title ?? ""}</td>
+              <td>{providerOf(appointment)}</td>
+              <td>{appointment.facility_name ?? ""}</td>
+              <td>{appointment.pc_apptstatus ?? ""}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
+  <Listing heading={i18n.xl("Encounters")} list={encounters} denied="You do not have permission to view encounters." failed="The encounters could not be read." empty="No encounters">
+    {#snippet rows(encounters)}
+      <Table label={i18n.xl("Encounters")}>
+        <thead>
           <tr>
-            <td><a href={encounterPage(patient.uuid, patient.pid, encounter.eid)}>{dayOf(encounter.date)}</a></td>
-            <td>{encounter.reason ?? ""}</td>
-            <td>{encounter.class_title ?? ""}</td>
-            <td>{encounter.pc_catname ?? ""}</td>
-            <td>{encounter.facility_name ?? ""}</td>
-            <td>{encounter.provider_username ?? ""}</td>
+            <th scope="col">{i18n.xl("Date")}</th>
+            <th scope="col">{i18n.xl("Reason")}</th>
+            <th scope="col">{i18n.xl("Class")}</th>
+            <th scope="col">{i18n.xl("Category")}</th>
+            <th scope="col">{i18n.xl("Facility")}</th>
+            <th scope="col">{i18n.xl("Provider")}</th>
           </tr>
-        {/each}
-      </tbody>
-    </Table>
-  {/if}
+        </thead>
+        <tbody>
+          {#each encounters as encounter (encounter.euuid)}
+            <tr>
+              <td><a href={encounterPage(patient?.uuid ?? "", patient?.pid ?? 0, encounter.eid)}>{dayOf(encounter.date)}</a></td>
+              <td>{encounter.reason ?? ""}</td>
+              <td>{encounter.class_title ?? ""}</td>
+              <td>{encounter.pc_catname ?? ""}</td>
+              <td>{encounter.facility_name ?? ""}</td>
+              <td>{encounter.provider_username ?? ""}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
 {/if}
