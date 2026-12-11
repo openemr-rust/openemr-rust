@@ -267,6 +267,18 @@ System, only the specified API, WCAG 2.2 AA.
   (`AP6.83`) and stopping one (`AP6.84`). Evidence:
   `src/lib/prescriptions.test.ts`, `e2e/patients.spec.ts` (a prescription
   shown, and a medication entry not repeated).
+- **UI8.24** The demographics screen lists the patient's **immunizations**
+  from FHIR `GET /fhir/Immunization?patient=<uuid>` (`FH7.50`), through the
+  session (`AP6.129`), not from `GET /api/immunization` (`AP6.77`), which
+  takes no patient and would send every patient's doses to the browser.
+  Each dose is the vaccine (its `vaccineCode` as words, as `UI8.14` reads a
+  code, or "Unknown"), the day given, the status as words ("Completed",
+  "Not done", "Entered in error", `FH7.51`), and the lot number, the
+  latest first. The list says "None recorded", the person may not view it
+  (`403`), or it could not be read, as `UI8.12`. **Not yet:** recording a
+  dose (FHIR writes are refused, `FH7`; the standard API has no write for
+  immunizations). Evidence: `src/lib/immunizations.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -300,7 +312,7 @@ the screen would call; **no API yet** means none is written.
 | Demographics (summary and full) | `patient_file/summary/demographics.php`, `demographics_full.php` | `GET/PUT /patient/:puuid`; read **built** (`UI8.7`), the basic fields editable (`UI8.16`) |
 | Medical problems, allergies, medications, surgeries, dental | `summary/stats.php`, `stats_full.php`, `add_edit_issue.php` | `/patient/:puuid/medical_problem`, `/allergy`, `/medication`, `/surgery`, `/dental_issue`; problems and medications read **built** (`UI8.12`), entries added (`UI8.18`) changed (`UI8.19`) and deleted (`UI8.20`), allergies read **built** from FHIR (`UI8.14`), added and deleted (`UI8.21`) |
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company`; read **built** (`UI8.22`) |
-| Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization` |
+| Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization`, `/fhir/Immunization`; read **built** from FHIR (`UI8.24`) |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |
 | Laboratory data | `summary/labdata.php` | `/fhir/Observation`, `/fhir/DiagnosticReport` |
 | Advance directives | `summary/advancedirectives.php` | `/fhir/Observation` |

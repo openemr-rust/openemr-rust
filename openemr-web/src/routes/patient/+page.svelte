@@ -12,6 +12,7 @@
   import { encounterPage } from "#lib/notes.ts";
   import { inForce, listInsurance, typeOf, type Policy } from "#lib/insurance.ts";
   import { directions, listPrescriptions, type Prescription } from "#lib/prescriptions.ts";
+  import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
@@ -35,6 +36,7 @@
   });
   let lists: Record<Key, Listing> = $state(each(() => null));
   let allergies: Allergy[] | "denied" | "unavailable" | null = $state(null);
+  let doses: Dose[] | "denied" | "unavailable" | null = $state(null);
   let prescriptions: Prescription[] | "denied" | "unavailable" | null = $state(null);
   let policies: Policy[] | "denied" | "unavailable" | null = $state(null);
   let appointments: Appointment[] | "denied" | "unavailable" | null = $state(null);
@@ -52,6 +54,8 @@
       await Promise.all(KINDS.map(({ key }) => read(key)));
       const allergic = await listAllergies(id);
       allergies = allergic.kind === "done" ? allergic.value : allergic.kind === "forbidden" ? "denied" : "unavailable";
+      const given = await listImmunizations(id);
+      doses = given.kind === "done" ? given.value : given.kind === "forbidden" ? "denied" : "unavailable";
       const written = await listPrescriptions(id);
       prescriptions = written.kind === "done" ? written.value : written.kind === "forbidden" ? "denied" : "unavailable";
       const insured = await listInsurance(id);
@@ -355,6 +359,35 @@
     {/if}
     <Button type="submit" disabled={allergyBusy}>{i18n.xl("Add allergy")}</Button>
   </Form>
+  <h2>{i18n.xl("Immunizations")}</h2>
+  {#if doses === "denied"}
+    <p>{i18n.xl("You do not have permission to view this list.")}</p>
+  {:else if doses === "unavailable"}
+    <p role="alert">{i18n.xl("The list could not be read.")}</p>
+  {:else if doses && doses.length === 0}
+    <p>{i18n.xl("None recorded")}</p>
+  {:else if doses}
+    <Table label={i18n.xl("Immunizations")}>
+      <thead>
+        <tr>
+          <th scope="col">{i18n.xl("Vaccine")}</th>
+          <th scope="col">{i18n.xl("Date")}</th>
+          <th scope="col">{i18n.xl("Status")}</th>
+          <th scope="col">{i18n.xl("Lot Number")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each doses as dose (dose.id)}
+          <tr>
+            <td>{dose.vaccine}</td>
+            <td>{dose.date}</td>
+            <td>{i18n.xl(dose.status)}</td>
+            <td>{dose.lot}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </Table>
+  {/if}
   <h2>{i18n.xl("Prescriptions")}</h2>
   {#if prescriptions === "denied"}
     <p>{i18n.xl("You do not have permission to view prescriptions.")}</p>
