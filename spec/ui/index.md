@@ -35,16 +35,18 @@ System, only the specified API, WCAG 2.2 AA.
 
 - **UI8.6** The **patient finder**, `/patients`, calls the standard API with
   the signed-in session (`AP6.124`) and no other source. It searches
-  `GET /api/patient` (`AP6.44`) by first name, last name, date of birth, and
-  home phone, each narrowing the list, ordered by surname then first name,
+  `GET /api/patient` (`AP6.44`) by first name, last name, date of birth, home
+  phone, mobile phone, email, city, and postal code, each narrowing the list
+  (the names, city and postal code by any part, the others exactly, as the
+  API searches them), ordered by surname then first name,
   with a page of 25 (it asks for 26 to know whether a next page exists). The
   names searched for stay out of the page's address. It lists name, ID
   (`pubpid`), date of birth, sex, home phone, and city, and says "No patients
   found" for an empty answer. A `401` sends the person to sign in; a `403`
   says they may not view patients. Evidence: `openemr-web`
   `src/lib/patients.test.ts` and `e2e/patients.spec.ts` (axe-core, WCAG 2.2
-  AA, in each state). **Not yet:** choosing a patient to open the chart,
-  other search fields (`pubpid`, `ss`, address), and the Lily `svelte-data-grid`.
+  AA, in each state). **Not yet:** searching by `pubpid` (the API does not search it),
+  by `ss` and street, and the Lily `svelte-data-grid`.
 
 - **UI8.7** The **demographics** screen, `/patient?id=<uuid>`, reads one
   patient with `GET /api/patient/:puuid` (`AP6.46`) and shows, as a

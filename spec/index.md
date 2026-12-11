@@ -357,5 +357,6 @@ Requirement prefix for this document: `W0`.
 | 2026-12-10 | `UI8.19` written: changing or ending one. |
 | 2026-12-10 | `UI8.20` written: deleting one, after confirming. |
 | 2026-12-10 | `UI8.21` written: adding and deleting an allergy; `UI8.14` shows an allergy by its title. |
+| 2026-12-11 | `UI8.6` amended: the finder also searches by mobile phone, email, city and postal code. |
 | 2026-12-11 | `UI8.22` written: a patient's insurance policies, read. |
 | 2026-12-10 | `AP6.2`, `AP6.3` amended; `AP6.124`–`AP6.129` written: the signed-in session calls the standard API, with the form token on changes. `AP6.56` and `FH7.91` amended: the SOAP list takes only `soap` forms; past surgeries are `completed`. |

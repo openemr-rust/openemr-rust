@@ -285,6 +285,13 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await page.getByLabel("Date of Birth").first().fill("1990-04-01");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("status")).toHaveText("1–1");
+  // The other fields narrow the list too (UI8.6): part of a city.
+  await page.getByLabel("Date of Birth").first().fill("");
+  await page.getByLabel("City").fill("akesid");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("status")).toHaveText("1–1");
+  await expect(page.getByRole("cell", { name: "Zzfinder, Synthetic A" })).toBeVisible();
+  await page.getByLabel("City").fill("");
   await page.getByLabel("Last Name").fill("nobody-by-this-name");
   await page.getByLabel("Date of Birth").first().fill("");
   await page.getByRole("button", { name: "Search" }).click();

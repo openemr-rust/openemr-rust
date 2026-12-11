@@ -16,7 +16,28 @@ export type PatientRow = {
 };
 
 /** What the finder asks: each field narrows the list (AP6.44). */
-export type Search = { fname: string; lname: string; DOB: string; phone_home: string };
+export type Search = {
+  fname: string;
+  lname: string;
+  DOB: string;
+  phone_home: string;
+  phone_cell: string;
+  email: string;
+  city: string;
+  postal_code: string;
+};
+
+/** A search with nothing asked. */
+export const blankSearch = (): Search => ({
+  fname: "",
+  lname: "",
+  DOB: "",
+  phone_home: "",
+  phone_cell: "",
+  email: "",
+  city: "",
+  postal_code: "",
+});
 
 /** Rows to a page. */
 export const PAGE = 25;
@@ -34,6 +55,10 @@ export function findPatients(
       lname: search.lname.trim(),
       DOB: search.DOB,
       phone_home: search.phone_home.trim(),
+      phone_cell: search.phone_cell.trim(),
+      email: search.email.trim(),
+      city: search.city.trim(),
+      postal_code: search.postal_code.trim(),
       _sort: "lname,fname",
       // One more than a page, to know whether another follows.
       _limit: PAGE + 1,

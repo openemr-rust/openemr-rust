@@ -3,9 +3,9 @@
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
   import { patientPage } from "#lib/patient.ts";
-  import { displayName, findPatients, PAGE, type PatientRow, type Search } from "#lib/patients.ts";
+  import { displayName, blankSearch, findPatients, PAGE, type PatientRow, type Search } from "#lib/patients.ts";
 
-  let search: Search = $state({ fname: "", lname: "", DOB: "", phone_home: "" });
+  let search: Search = $state(blankSearch());
   let offset = $state(0);
   let rows: PatientRow[] | null = $state(null);
   let more = $state(false);
@@ -55,6 +55,18 @@
     </Field>
     <Field label={i18n.xl("Home Phone")} inputId="phone">
       <TextInput id="phone" label={i18n.xl("Home Phone")} inputmode="tel" autocomplete="off" bind:value={search.phone_home} />
+    </Field>
+    <Field label={i18n.xl("Mobile Phone")} inputId="cell">
+      <TextInput id="cell" label={i18n.xl("Mobile Phone")} inputmode="tel" autocomplete="off" bind:value={search.phone_cell} />
+    </Field>
+    <Field label={i18n.xl("Email")} inputId="email">
+      <TextInput id="email" label={i18n.xl("Email")} inputmode="email" autocomplete="off" bind:value={search.email} />
+    </Field>
+    <Field label={i18n.xl("City")} inputId="city">
+      <TextInput id="city" label={i18n.xl("City")} autocomplete="off" bind:value={search.city} />
+    </Field>
+    <Field label={i18n.xl("Postal Code")} inputId="postal">
+      <TextInput id="postal" label={i18n.xl("Postal Code")} autocomplete="off" bind:value={search.postal_code} />
     </Field>
     {#if message}
       <ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>
