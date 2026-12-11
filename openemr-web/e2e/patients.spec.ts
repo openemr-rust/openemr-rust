@@ -14,6 +14,8 @@ DELETE FROM insurance_data WHERE pid = 9731;
 DELETE FROM prescriptions WHERE id = 9797;
 DELETE FROM immunizations WHERE id = 9798;
 DELETE FROM employer_data WHERE id = 9799;
+DELETE FROM lbt_data WHERE form_id = 9800;
+DELETE FROM transactions WHERE id = 9800;
 DELETE FROM insurance_companies WHERE id = 9795;
 DELETE FROM form_vitals WHERE pid = 9731;
 DELETE FROM form_soap WHERE pid = 9731;
@@ -40,6 +42,10 @@ test.beforeAll(() => {
            (9782, '2025-03-01 08:00:00', 'medication', 'Synthetic aspirin', '2024-05-06 00:00:00', 1, 9731),
            (9784, '2025-03-01 08:00:00', 'surgery', 'Synthetic appendectomy', '2010-07-08 00:00:00', 1, 9731),
            (9785, '2025-03-01 08:00:00', 'dental', 'Synthetic filling', '2022-09-10 00:00:00', 1, 9731);
+    INSERT INTO transactions (id, date, title, pid, "user", groupname, authorized)
+    VALUES (9800, '2025-02-01 10:00:00', 'LBTref', 9731, 'e2e_pat', 'Default', 1);
+    INSERT INTO lbt_data (form_id, field_id, field_value)
+    VALUES (9800, 'body', 'Synthetic referral reason'), (9800, 'refer_date', '2025-02-01'), (9800, 'refer_risk_level', 'low');
     INSERT INTO employer_data (id, uuid, name, city, state, pid, occupation, industry, start_date)
     VALUES (9799, '9a0e0000-0000-4000-8000-000000009799', 'Synthetic Works', 'Lakeside', 'CA', 9731, 'Synthetic welder', 'Synthetic metals', '2019-06-01');
     INSERT INTO immunizations (id, uuid, patient_id, administered_date, cvx_code, lot_number, completion_status, added_erroneously, note, update_date)
@@ -167,6 +173,10 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("cell", { name: "Synthetic Gold" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "SYN-POL-1" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Primary" })).toBeVisible();
+  const transactions = page.getByRole("table", { name: "Transactions" });
+  await expect(transactions.getByRole("cell", { name: "Referral", exact: true })).toBeVisible();
+  await expect(transactions.getByRole("cell", { name: "Synthetic referral reason" })).toBeVisible();
+  await expect(transactions.getByRole("cell", { name: "2025-02-01" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "2025-04-05 10:15" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();

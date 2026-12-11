@@ -287,6 +287,17 @@ System, only the specified API, WCAG 2.2 AA.
   read, as `UI8.12`. **Not yet:** changing an employer (the API has no
   write for it). Evidence: `src/lib/employers.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.26** The demographics screen lists the patient's **transactions**
+  (referrals and the other `LBT` layouts) from
+  `GET /api/patient/:pid/transaction` (`AP6.115`), whose `data` holds one
+  element, the array of rows: type (OpenEMR's words for its layouts,
+  "Referral" for `LBTref`, else the type as stored), the referral date, the
+  reason (`body`), the diagnosis and the risk level, in the API's order.
+  The list says "None recorded", the person may not view it (`403`), or it
+  could not be read, as `UI8.12`. **Not yet:** the referring and referred
+  providers (the API answers their user ids), and writing a referral
+  (`AP6.116`, `AP6.117`). Evidence: `src/lib/transactions.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -329,7 +340,7 @@ the screen would call; **no API yet** means none is written.
 | Vitals | `summary/vitals_fragment.php` | `/patient/:pid/encounter/:eid/vital` |
 | Patient portal login | `summary/create_portallogin.php` | no API yet |
 | Letters, labels, education | `patient_file/letter.php`, `label.php`, `education.php` | no API yet |
-| Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction` |
+| Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction`; read **built** (`UI8.26`) |
 | Documents | `main/display_documents.php` | `/patient/:pid/document` |
 | Delete, void | `patient_file/deleter.php`, `void_dialog.php` | the matching `DELETE` routes |
 

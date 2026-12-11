@@ -13,6 +13,7 @@
   import { inForce, listInsurance, typeOf, type Policy } from "#lib/insurance.ts";
   import { directions, listPrescriptions, type Prescription } from "#lib/prescriptions.ts";
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
+  import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
@@ -37,6 +38,7 @@
   });
   let lists: Record<Key, Listing> = $state(each(() => null));
   let allergies: Allergy[] | "denied" | "unavailable" | null = $state(null);
+  let transactions: Transaction[] | "denied" | "unavailable" | null = $state(null);
   let employers: Employer[] | "denied" | "unavailable" | null = $state(null);
   let doses: Dose[] | "denied" | "unavailable" | null = $state(null);
   let prescriptions: Prescription[] | "denied" | "unavailable" | null = $state(null);
@@ -56,6 +58,8 @@
       await Promise.all(KINDS.map(({ key }) => read(key)));
       const allergic = await listAllergies(id);
       allergies = allergic.kind === "done" ? allergic.value : allergic.kind === "forbidden" ? "denied" : "unavailable";
+      const dealt = await listTransactions(reply.value.pid);
+      transactions = dealt.kind === "done" ? dealt.value : dealt.kind === "forbidden" ? "denied" : "unavailable";
       const working = await listEmployers(id);
       employers = working.kind === "done" ? working.value : working.kind === "forbidden" ? "denied" : "unavailable";
       const given = await listImmunizations(id);
@@ -482,6 +486,37 @@
             <td>{policy.policy_number ?? ""}</td>
             <td>{policy.group_number ?? ""}</td>
             <td>{inForce(policy)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </Table>
+  {/if}
+  <h2>{i18n.xl("Transactions")}</h2>
+  {#if transactions === "denied"}
+    <p>{i18n.xl("You do not have permission to view this list.")}</p>
+  {:else if transactions === "unavailable"}
+    <p role="alert">{i18n.xl("The list could not be read.")}</p>
+  {:else if transactions && transactions.length === 0}
+    <p>{i18n.xl("None recorded")}</p>
+  {:else if transactions}
+    <Table label={i18n.xl("Transactions")}>
+      <thead>
+        <tr>
+          <th scope="col">{i18n.xl("Type")}</th>
+          <th scope="col">{i18n.xl("Date")}</th>
+          <th scope="col">{i18n.xl("Reason")}</th>
+          <th scope="col">{i18n.xl("Diagnosis")}</th>
+          <th scope="col">{i18n.xl("Risk Level")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each transactions as transaction, n (transaction.form_id ?? `none-${n}`)}
+          <tr>
+            <td>{i18n.xl(transactionType(transaction))}</td>
+            <td>{transaction.refer_date ?? ""}</td>
+            <td>{transaction.body ?? ""}</td>
+            <td>{transaction.refer_diag ?? ""}</td>
+            <td>{transaction.refer_risk_level ?? ""}</td>
           </tr>
         {/each}
       </tbody>
