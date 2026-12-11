@@ -279,6 +279,14 @@ System, only the specified API, WCAG 2.2 AA.
   dose (FHIR writes are refused, `FH7`; the standard API has no write for
   immunizations). Evidence: `src/lib/immunizations.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.25** The demographics screen lists the patient's **employers** from
+  `GET /api/patient/:puuid/employer` (`AP6.98`), in the API's order: name,
+  occupation and industry (each its coded title, else as typed), city and
+  state, and the dates ("from – to", "from", or "– to"). The list says
+  "None recorded", the person may not view it (`403`), or it could not be
+  read, as `UI8.12`. **Not yet:** changing an employer (the API has no
+  write for it). Evidence: `src/lib/employers.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 

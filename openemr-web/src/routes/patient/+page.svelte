@@ -13,6 +13,7 @@
   import { inForce, listInsurance, typeOf, type Policy } from "#lib/insurance.ts";
   import { directions, listPrescriptions, type Prescription } from "#lib/prescriptions.ts";
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
+  import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
@@ -36,6 +37,7 @@
   });
   let lists: Record<Key, Listing> = $state(each(() => null));
   let allergies: Allergy[] | "denied" | "unavailable" | null = $state(null);
+  let employers: Employer[] | "denied" | "unavailable" | null = $state(null);
   let doses: Dose[] | "denied" | "unavailable" | null = $state(null);
   let prescriptions: Prescription[] | "denied" | "unavailable" | null = $state(null);
   let policies: Policy[] | "denied" | "unavailable" | null = $state(null);
@@ -54,6 +56,8 @@
       await Promise.all(KINDS.map(({ key }) => read(key)));
       const allergic = await listAllergies(id);
       allergies = allergic.kind === "done" ? allergic.value : allergic.kind === "forbidden" ? "denied" : "unavailable";
+      const working = await listEmployers(id);
+      employers = working.kind === "done" ? working.value : working.kind === "forbidden" ? "denied" : "unavailable";
       const given = await listImmunizations(id);
       doses = given.kind === "done" ? given.value : given.kind === "forbidden" ? "denied" : "unavailable";
       const written = await listPrescriptions(id);
@@ -257,6 +261,37 @@
       <dd>{patient.language}</dd>
     {/if}
   </dl>
+  <h2>{i18n.xl("Employer")}</h2>
+  {#if employers === "denied"}
+    <p>{i18n.xl("You do not have permission to view this list.")}</p>
+  {:else if employers === "unavailable"}
+    <p role="alert">{i18n.xl("The list could not be read.")}</p>
+  {:else if employers && employers.length === 0}
+    <p>{i18n.xl("None recorded")}</p>
+  {:else if employers}
+    <Table label={i18n.xl("Employer")}>
+      <thead>
+        <tr>
+          <th scope="col">{i18n.xl("Name")}</th>
+          <th scope="col">{i18n.xl("Occupation")}</th>
+          <th scope="col">{i18n.xl("Industry")}</th>
+          <th scope="col">{i18n.xl("City")}</th>
+          <th scope="col">{i18n.xl("Dates")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each employers as employer (employer.uuid)}
+          <tr>
+            <td>{employer.name ?? ""}</td>
+            <td>{occupationOf(employer)}</td>
+            <td>{industryOf(employer)}</td>
+            <td>{placeOf(employer)}</td>
+            <td>{periodOf(employer)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </Table>
+  {/if}
   {#each KINDS as kind (kind.key)}
     {@const list = lists[kind.key]}
     <h2>{i18n.xl(kind.heading)}</h2>
