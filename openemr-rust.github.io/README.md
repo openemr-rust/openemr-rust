@@ -21,8 +21,9 @@ A documentation fix belongs in the repository's own file, not in
 ## Content
 
 `bin/sync-content.mjs` copies Markdown into `content/` at the same relative
-paths. `content/` is committed so the site builds standalone, and CI fails
-when it is out of date.
+paths. `content/` is committed so the site builds standalone; CI re-syncs
+before it builds, so a commit that changes a document need not touch
+`content/`. Sync before publishing.
 
 | Site | Source |
 | --- | --- |
