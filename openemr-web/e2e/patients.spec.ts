@@ -383,6 +383,19 @@ test("the day's calendar lists its appointments, and an encounter is opened (UI8
   await expect(day.getByRole("cell", { name: "10:15" })).toBeVisible();
   await expect(day.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
   expect(await violations(page), "calendar").toEqual([]);
+  // By provider, each provider's appointments apart; one with none named is "No provider" (UI8.44).
+  await page.getByRole("link", { name: "By Provider" }).click();
+  await expect(page).toHaveURL(/date=2025-04-05&by=provider/);
+  const unassigned = page.getByRole("table", { name: "Appointments No provider" });
+  await expect(unassigned.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
+  expect(await violations(page), "by provider").toEqual([]);
+  // Moving a day keeps the providers apart; "One List" joins them again.
+  await page.getByRole("link", { name: "Next Day" }).click();
+  await expect(page).toHaveURL(/date=2025-04-06&by=provider/);
+  await page.getByRole("link", { name: "Previous Day" }).click();
+  await page.getByRole("link", { name: "One List" }).click();
+  await expect(page).toHaveURL(/date=2025-04-05$/);
+  await expect(day.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
   // The day before has none; the date field moves to any day.
   await page.getByRole("link", { name: "Previous Day" }).click();
   await expect(page).toHaveURL(/date=2025-04-04/);

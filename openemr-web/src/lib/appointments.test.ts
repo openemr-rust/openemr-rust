@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayAfter, listDay, listWeek, patientOf, today, weekDays, weekStart } from "./appointments.ts";
 import { listMonth, monthDays, monthStart } from "./appointments.ts";
+import { byProvider, type Booking } from "./appointments.ts";
 import { listAppointments, providerOf, removeAppointment, startOf } from "./appointments.ts";
 
 const row = (pc_eid: number, pc_eventDate: string, pc_startTime: string) => ({ pc_eid, pc_eventDate, pc_startTime });
@@ -124,5 +125,31 @@ describe("monthStart, monthDays and listMonth (UI8.41)", () => {
     expect(await listMonth("2025-04-01", fetcher)).toEqual({ kind: "done", value: [] });
     expect(asked.toSorted()).toEqual(monthDays("2025-04-01"));
     expect((await listMonth("2025-04-01", async () => new Response("{}", { status: 403 }))).kind).toBe("forbidden");
+  });
+});
+
+describe("byProvider (UI8.44)", () => {
+  const booking = (pc_eid: string, first: string | null, last: string | null): Booking => ({
+    pc_eid,
+    pc_eventDate: "2025-04-05",
+    pc_startTime: "09:00:00",
+    pc_title: null,
+    pc_apptstatus: null,
+    pce_aid_fname: first,
+    pce_aid_lname: last,
+    facility_name: null,
+    fname: null,
+    lname: null,
+    puuid: null,
+  });
+
+  it("groups by provider, by name, the unnamed last, keeping each group's order", () => {
+    const groups = byProvider([booking("1", "Zed", "Doc"), booking("2", null, null), booking("3", "Amy", "Doc"), booking("4", "Zed", "Doc")]);
+    expect(groups.map((g) => [g.provider, g.bookings.map((b) => b.pc_eid)])).toEqual([
+      ["Amy Doc", ["3"]],
+      ["Zed Doc", ["1", "4"]],
+      ["", ["2"]],
+    ]);
+    expect(byProvider([])).toEqual([]);
   });
 });

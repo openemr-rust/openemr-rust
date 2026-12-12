@@ -9,7 +9,7 @@
   import { i18n } from "#lib/i18n.svelte.ts";
   import { shown, type Shown } from "#lib/api.ts";
   import Listing from "#lib/Listing.svelte";
-  import { dayAfter, listDay, listMonth, listWeek, monthStart, patientOf, providerOf, today, weekStart, type Booking } from "#lib/appointments.ts";
+  import { byProvider, dayAfter, listDay, listMonth, listWeek, monthStart, patientOf, providerOf, today, weekStart, type Booking } from "#lib/appointments.ts";
   import { patientPage } from "#lib/patient.ts";
 
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -23,6 +23,8 @@
     return asked === "week" || asked === "month" ? asked : "day";
   });
   const week = $derived(view === "week");
+  // The day's providers side by side (UI8.44), kept as the day moves.
+  const sideBySide = $derived(view === "day" && page.url.searchParams.get("by") === "provider");
   const month = $derived(view === "month");
   // The first day shown.
   const first = $derived(month ? monthStart(day) : week ? weekStart(day) : day);
@@ -43,8 +45,8 @@
     });
   });
 
-  const calendarPage = (date: string, shownView: View = view) =>
-    `/calendar?date=${encodeURIComponent(date)}${shownView === "day" ? "" : `&view=${shownView}`}`;
+  const calendarPage = (date: string, shownView: View = view, split: boolean = sideBySide) =>
+    `/calendar?date=${encodeURIComponent(date)}${shownView === "day" ? (split ? "&by=provider" : "") : `&view=${shownView}`}`;
   const heading = $derived(month ? first.slice(0, 7) : week ? `${first} – ${dayAfter(first, 6)}` : day);
 </script>
 
@@ -69,6 +71,10 @@
   {/if}
   {#if view !== "day"}
     <a href={calendarPage(day, "day")}>{i18n.xl("Day View")}</a>
+  {:else if sideBySide}
+    <a href={calendarPage(day, "day", false)}>{i18n.xl("One List")}</a>
+  {:else}
+    <a href={calendarPage(day, "day", true)}>{i18n.xl("By Provider")}</a>
   {/if}
   {#if view !== "week"}
     <a href={calendarPage(day, "week")}>{i18n.xl("Week View")}</a>
@@ -85,6 +91,42 @@
 </Form>
 <Listing heading={`${i18n.xl("Appointments")} ${heading}`} list={bookings} denied="You do not have permission to view appointments." failed="The appointments could not be read." empty="No appointments">
   {#snippet rows(bookings)}
+    {#if sideBySide}
+      <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start">
+        {#each byProvider(bookings) as group (group.provider)}
+          {@const name = group.provider || i18n.xl("No provider")}
+          <section aria-label={name}>
+            <h3>{name}</h3>
+            <Table label={`${i18n.xl("Appointments")} ${name}`}>
+              <thead>
+                <tr>
+                  <th scope="col">{i18n.xl("Time")}</th>
+                  <th scope="col">{i18n.xl("Patient")}</th>
+                  <th scope="col">{i18n.xl("Title")}</th>
+                  <th scope="col">{i18n.xl("Status")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each group.bookings as booking (booking.pc_eid)}
+                  <tr>
+                    <td>{(booking.pc_startTime ?? "").slice(0, 5)}</td>
+                    <td>
+                      {#if booking.puuid}
+                        <a href={patientPage(booking.puuid)}>{patientOf(booking)}</a>
+                      {:else}
+                        {patientOf(booking)}
+                      {/if}
+                    </td>
+                    <td>{booking.pc_title ?? ""}</td>
+                    <td>{booking.pc_apptstatus ?? ""}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </Table>
+          </section>
+        {/each}
+      </div>
+    {:else}
     <Table label={i18n.xl("Appointments")}>
       <thead>
         <tr>
@@ -121,5 +163,6 @@
         {/each}
       </tbody>
     </Table>
+    {/if}
   {/snippet}
 </Listing>

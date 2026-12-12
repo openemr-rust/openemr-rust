@@ -343,8 +343,8 @@ System, only the specified API, WCAG 2.2 AA.
   starts on Monday, OpenEMR's default for `first_day_week`
   (`library/globals.inc.php`); a site or user that changes it is not
   followed, since no route reads that setting. Repeating appointments show
-  on their first day only (`AP6.130`). The month view is `UI8.41`. **Not
-  yet:** providers side by side. Evidence: `src/lib/appointments.test.ts`,
+  on their first day only (`AP6.130`). The month view is `UI8.41`; providers
+  side by side, for a day, `UI8.44`. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.31** The demographics screen **adds a referral** under the
   transactions: the referral date (today to start), the reason, the
@@ -513,6 +513,18 @@ System, only the specified API, WCAG 2.2 AA.
   as the chart's text. OpenEMR draws its graph of one measurement with
   dygraphs from `library/ajax/graphs.php`; this one is drawn in the page,
   with no library. **Not yet:** the values of each point. Evidence: `src/lib/vitals.test.ts`,
+  `e2e/patients.spec.ts`.
+- **UI8.44** The calendar's day view (`UI8.27`) has **By Provider**
+  (`&by=provider`), which shows the day's appointments as a table for
+  each provider, side by side, as OpenEMR's day view
+  (`templates/calendar/default/views/day/ajax_template.html.twig`) gives
+  each provider a column: providers by name, appointments with no provider
+  last under "No provider", each table with the time, patient, title and
+  status. Moving a day keeps it; **One List** returns to `UI8.27`'s single
+  table. **Differs from OpenEMR:** only the providers with an appointment
+  that day are shown, since the provider list needs `admin/users` (the
+  decision recorded in `tasks.md`); OpenEMR shows every chosen provider,
+  with empty time slots. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
 
 ## Inventory

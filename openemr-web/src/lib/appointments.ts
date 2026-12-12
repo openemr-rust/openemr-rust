@@ -72,6 +72,24 @@ export function monthDays(start: string): string[] {
 /** The appointments of the month that starts on `start` (UI8.41), as `listWeek` reads a week. */
 export const listMonth = (start: string, fetcher: typeof fetch = fetch): Promise<Reply<Booking[]>> => listDays(monthDays(start), fetcher);
 
+/** A provider's appointments, for the day view side by side (UI8.44). */
+export type ProviderDay = { provider: string; bookings: Booking[] };
+
+/**
+ * The bookings grouped by provider, providers by name and the unnamed last,
+ * each keeping the bookings' order.
+ */
+export function byProvider(bookings: Booking[]): ProviderDay[] {
+  const groups = new Map<string, Booking[]>();
+  for (const booking of bookings) {
+    const provider = providerOf(booking);
+    groups.set(provider, [...(groups.get(provider) ?? []), booking]);
+  }
+  return [...groups.entries()]
+    .map(([provider, held]) => ({ provider, bookings: held }))
+    .sort((a, b) => (a.provider === "" ? 1 : b.provider === "" ? -1 : a.provider.localeCompare(b.provider)));
+}
+
 /** The appointments of `days`, read as day filters (AP6.130), by day and then time; the first failure is the answer. */
 async function listDays(days: string[], fetcher: typeof fetch): Promise<Reply<Booking[]>> {
   const replies = await Promise.all(days.map((date) => listDay(date, fetcher)));
