@@ -14,6 +14,7 @@
   import { directions, listPrescriptions, stopPrescription, stoppable, type Prescription } from "#lib/prescriptions.ts";
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { listLabResults, type LabResult } from "#lib/labs.ts";
+  import { latestVitals, whenOf, type Reading } from "#lib/vitals.ts";
   import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import NewReferral from "#lib/NewReferral.svelte";
   import ChangeReferral from "#lib/ChangeReferral.svelte";
@@ -50,6 +51,7 @@
   let employers: Shown<Employer> = $state(null);
   let doses: Shown<Dose> = $state(null);
   let labs: Shown<LabResult> = $state(null);
+  let vitals: Shown<Reading> = $state(null);
   let prescriptions: Shown<Prescription> = $state(null);
   let policies: Shown<Policy> = $state(null);
   let appointments: Shown<Appointment> = $state(null);
@@ -73,6 +75,7 @@
         listEmployers(id).then((r) => (employers = shown(r))),
         listImmunizations(id).then((r) => (doses = shown(r))),
         listLabResults(id).then((r) => (labs = shown(r))),
+        latestVitals(id).then((r) => (vitals = shown(r))),
         listPrescriptions(id).then((r) => (prescriptions = shown(r))),
         listInsurance(id).then((r) => (policies = shown(r))),
         listAppointments(pid).then((r) => (appointments = shown(r))),
@@ -435,6 +438,27 @@
               <td>{dose.date}</td>
               <td>{i18n.xl(dose.status)}</td>
               <td>{dose.lot}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
+  <Listing heading={i18n.xl("Vitals")} list={vitals} denied="You do not have permission to view vitals." failed="The vitals could not be read." empty="No vitals have been documented.">
+    {#snippet rows(vitals)}
+      <p>{i18n.xl("Most recent vitals from:")} {whenOf(vitals[0]?.date ?? "")}</p>
+      <Table label={i18n.xl("Vitals")}>
+        <thead>
+          <tr>
+            <th scope="col">{i18n.xl("Measurement")}</th>
+            <th scope="col">{i18n.xl("Value")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each vitals as reading (reading.id)}
+            <tr>
+              <td>{reading.name}</td>
+              <td>{reading.value}</td>
             </tr>
           {/each}
         </tbody>

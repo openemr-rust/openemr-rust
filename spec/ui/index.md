@@ -440,6 +440,22 @@ System, only the specified API, WCAG 2.2 AA.
   fields of OpenEMR's form (`interface/forms/newpatient/common.php`).
   Evidence: `src/lib/encounters.test.ts` (a date that did not take),
   `e2e/patients.spec.ts` (date, category and reason changed).
+- **UI8.38** The demographics screen shows the patient's **most recent
+  vitals**, as OpenEMR's `interface/patient_file/summary/vitals_fragment.php`
+  shows its newest vitals form ("Most recent vitals from:" and the time),
+  read from `GET /fhir/Observation?patient=&category=vital-signs`
+  (`FH7.60`, `FH7.61`, through the session, `AP6.129`): the measurements
+  taken at the newest time any was, each named as FHIR names it, blood
+  pressure as systolic/diastolic with its unit, the others as a quantity
+  with its unit. The standard API has vitals only encounter by encounter
+  (`AP6.59`). The vital signs panel, which has no value of its own, is
+  left out, as is each measurement not recorded (`FH7.60` answers one for
+  every field of a form, with a data-absent reason). "No vitals have been
+  documented.", OpenEMR's words, when none was; `403` and a failure as
+  `UI8.12`. **Differs from OpenEMR:** a newer form that recorded nothing
+  is passed over, where OpenEMR shows it, empty. **Not yet:** the trend
+  graph OpenEMR links to (`encounter/trend_form.php`). Evidence:
+  `src/lib/vitals.test.ts`, `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -480,7 +496,7 @@ means none is written.
 | Advance directives | `summary/advancedirectives.php` | `/fhir/Observation` |
 | Amendments, disclosures | `summary/list_amendments.php`, `record_disclosure.php` | no API yet |
 | Reminders | `summary/clinical_reminders_fragment.php`, `patient_reminders_fragment.php` | no API yet |
-| Vitals | `summary/vitals_fragment.php` | `/patient/:pid/encounter/:eid/vital` |
+| Vitals | `summary/vitals_fragment.php` | `/fhir/Observation?category=vital-signs`; the most recent **built** (`UI8.38`) |
 | Patient portal login | `summary/create_portallogin.php` | no API yet |
 | Letters, labels, education | `patient_file/letter.php`, `label.php`, `education.php` | no API yet |
 | Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction`; read **built** (`UI8.26`), adding a referral **built** (`UI8.31`) |

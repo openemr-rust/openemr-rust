@@ -180,6 +180,11 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(glucose.getByRole("cell", { name: "2025-03-05" })).toBeVisible();
   await expect(immunizations.getByRole("cell", { name: "2024-10-01" })).toBeVisible();
   await expect(immunizations.getByRole("cell", { name: "Completed" })).toBeVisible();
+  // The most recent vitals, from FHIR (UI8.38).
+  const vitals = page.getByRole("table", { name: "Vitals" });
+  await expect(page.getByText("Most recent vitals from: 2025-03-04 09:35")).toBeVisible();
+  await expect(vitals.getByRole("cell", { name: "120/80 mm[Hg]" })).toBeVisible();
+  await expect(vitals.getByRole("cell", { name: "62 /min" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Prescriptions" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Synthetic amoxicillin", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Prescriptions" }).getByRole("cell", { name: "2025-03-04" })).toBeVisible();

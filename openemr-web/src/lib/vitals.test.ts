@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { latest, latestVitals, readingOf, whenOf } from "./vitals.ts";
+
+const loinc = (code: string, text: string) => ({ text, coding: [{ system: "http://loinc.org", code }] });
+const at = "2025-03-04T09:35:00+00:00";
+const earlier = "2025-01-02T08:00:00+00:00";
+
+const pressure = (id: string, date: string, high?: number, low?: number) => ({
+  id,
+  effectiveDateTime: date,
+  code: loinc("85354-9", "Blood pressure panel"),
+  component: [
+    { code: loinc("8480-6", "Systolic"), valueQuantity: high === undefined ? undefined : { value: high, unit: "mm[Hg]" } },
+    { code: loinc("8462-4", "Diastolic"), valueQuantity: low === undefined ? undefined : { value: low, unit: "mm[Hg]" } },
+  ],
+});
+
+describe("readingOf", () => {
+  it("writes blood pressure as systolic over diastolic, and others as a quantity", () => {
+    expect(readingOf(pressure("p", at, 120, 80))).toBe("120/80 mm[Hg]");
+    expect(readingOf(pressure("p", at))).toBe("");
+    expect(readingOf({ id: "h", code: loinc("8867-4", "Heart rate"), valueQuantity: { value: 62, unit: "/min" } })).toBe("62 /min");
+    expect(readingOf({ id: "t", code: loinc("8310-5", "Body temperature") })).toBe("");
+  });
+});
+
+describe("latest", () => {
+  it("keeps the newest time's recorded measurements, without the panel", () => {
+    const found = latest([
+      { id: "panel", effectiveDateTime: at, code: loinc("85353-1", "Vital signs") },
+      pressure("p", at, 120, 80),
+      { id: "h", effectiveDateTime: at, code: loinc("8867-4", "Heart rate"), valueQuantity: { value: 62, unit: "/min" } },
+      { id: "t", effectiveDateTime: at, code: loinc("8310-5", "Body temperature") },
+      { id: "old", effectiveDateTime: earlier, code: loinc("8867-4", "Heart rate"), valueQuantity: { value: 90, unit: "/min" } },
+    ]);
+    expect(found).toEqual([
+      { id: "p", date: at, name: "Blood pressure panel", value: "120/80 mm[Hg]" },
+      { id: "h", date: at, name: "Heart rate", value: "62 /min" },
+    ]);
+  });
+
+  it("is empty when nothing was recorded", () => {
+    expect(latest([])).toEqual([]);
+    expect(latest([{ id: "t", effectiveDateTime: at, code: loinc("8310-5", "Body temperature") }])).toEqual([]);
+  });
+
+  it("passes over a newer form that recorded nothing", () => {
+    const found = latest([
+      { id: "t", effectiveDateTime: at, code: loinc("8310-5", "Body temperature") },
+      { id: "old", effectiveDateTime: earlier, code: loinc("8867-4", "Heart rate"), valueQuantity: { value: 90, unit: "/min" } },
+    ]);
+    expect(found.map((r) => r.id)).toEqual(["old"]);
+  });
+});
+
+describe("latestVitals", () => {
+  it("asks FHIR for the patient's vital signs", async () => {
+    let asked = "";
+    const fetcher = async (url: RequestInfo | URL) => {
+      asked = String(url);
+      return new Response(JSON.stringify({ resourceType: "Bundle", entry: [{ resource: pressure("p", at, 118, 76) }] }));
+    };
+    expect(await latestVitals("9a0e", fetcher)).toEqual({ kind: "done", value: [{ id: "p", date: at, name: "Blood pressure panel", value: "118/76 mm[Hg]" }] });
+    const url = new URL(asked, "http://x");
+    expect(url.pathname).toBe("/apis/default/fhir/Observation");
+    expect([url.searchParams.get("patient"), url.searchParams.get("category")]).toEqual(["9a0e", "vital-signs"]);
+    expect((await latestVitals("x", async () => new Response("{}", { status: 403 }))).kind).toBe("forbidden");
+  });
+});
+
+describe("whenOf", () => {
+  it("is the day and the minute", () => {
+    expect(whenOf(at)).toBe("2025-03-04 09:35");
+  });
+});
