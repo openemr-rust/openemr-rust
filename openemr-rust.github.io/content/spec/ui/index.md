@@ -263,7 +263,7 @@ System, only the specified API, WCAG 2.2 AA.
   `UI8.12`'s medications. An empty answer says "No prescriptions"; `403`
   says the person may not view them, for that list only; any other
   failure says they could not be read. **Not yet:** writing a prescription
-  (`AP6.83`) and stopping one (`AP6.84`). Evidence:
+  (`AP6.83`); stopping one is `UI8.35`. Evidence:
   `src/lib/prescriptions.test.ts`, `e2e/patients.spec.ts` (a prescription
   shown, and a medication entry not repeated).
 - **UI8.24** The demographics screen lists the patient's **immunizations**
@@ -294,8 +294,8 @@ System, only the specified API, WCAG 2.2 AA.
   reason (`body`), the diagnosis and the risk level, in the API's order.
   The list says "None recorded", the person may not view it (`403`), or it
   could not be read, as `UI8.12`. **Not yet:** the referring and referred
-  providers (the API answers their user ids), and changing a transaction
-  (`AP6.117`); adding a referral is `UI8.31`. Evidence: `src/lib/transactions.test.ts`,
+  providers (the API answers their user ids); adding a referral is
+  `UI8.31`, changing one `UI8.36`. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.27** The **calendar** (`/calendar?date=YYYY-MM-DD`, today in the
   browser's zone when the date is absent or not one) lists one day's
@@ -359,8 +359,8 @@ System, only the specified API, WCAG 2.2 AA.
   list of users. `groupname` is the user's own group (`authProvider`,
   the session's `group`), as OpenEMR's form gives it. A refusal is shown as `UI8.18`'s; a saved referral
   clears the form and reads the list again. **Not yet:** the other
-  transaction types, changing one (`AP6.117`), and the referral's other
-  fields. Evidence: `src/lib/transactions.test.ts`,
+  transaction types and the referral's other fields; changing a referral
+  is `UI8.36`. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.32** The demographics screen lists the patient's **laboratory
   results** from `GET /fhir/Observation?patient=&category=laboratory`
@@ -394,9 +394,52 @@ System, only the specified API, WCAG 2.2 AA.
   alone, the signed-in user's name and group (`authProvider`, from
   `/auth/session`), as OpenEMR's `interface/forms/newpatient/save.php`
   gives its own. A saved reason is read again; a refusal is shown as
-  `UI8.18`'s. **Not yet:** changing the date, category, class, facility,
-  provider and the other fields of OpenEMR's form (`forms/newpatient/`).
-  Evidence: `src/lib/encounters.test.ts`, `e2e/patients.spec.ts`.
+  `UI8.18`'s. Amended by `UI8.37`, which changes the reason with the
+  date, category and class. Evidence: `src/lib/encounters.test.ts`,
+  `e2e/patients.spec.ts`.
+- **UI8.35** Each prescription of `UI8.23`'s list that is not `stopped`
+  has a **Stop** button that asks first, as `UI8.20` does, and then sends
+  `DELETE /api/prescription/:uuid?patient_uuid=<uuid>` (`AP6.84`), naming
+  the patient so that another patient's prescription is refused, and reads
+  the list again: the prescription stays, `stopped`. A refusal is shown
+  under the list as `UI8.18`'s. This differs from OpenEMR in two ways.
+  OpenEMR's list (`templates/prescription/general_list.html.twig`) has a
+  **Delete** that removes the row and the medication list entries of the
+  same name (`library/deletedrug.php`); and its form's "Currently Active"
+  box, unticked, stores `active` as `-1`
+  (`controllers/C_Prescription.class.php`), where `AP6.84` stores `0`.
+  Both read as inactive. Evidence: `src/lib/prescriptions.test.ts`,
+  `e2e/patients.spec.ts`.
+- **UI8.36** Each referral (`LBTref`) of `UI8.26`'s list has a
+  **Change** button that opens `UI8.31`'s fields filled from the row (the
+  NPIs empty, as the list gives user ids, not NPIs) and sends
+  `PUT /api/transaction/:tid` (`AP6.117`) with the fields written,
+  trimmed. The form says that a field left empty keeps its value, as
+  `AP6.117` ignores an empty one. `AP6.117` also changes only a field the
+  transaction already has, so after saving the list is read again, and a
+  field written that the saved row does not hold (date, reason, diagnosis
+  or risk level) is named as not changed; with none, the form closes. A
+  refusal is shown as `UI8.18`'s. **Differs from OpenEMR:** OpenEMR's
+  form (`interface/patient_file/transaction/add_transaction.php`) writes
+  every field of the layout on a change, adding one the transaction lacks
+  (`REPLACE INTO lbt_data`) and deleting one left empty. Evidence:
+  `src/lib/transactions.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.37** The encounter screen's **Change encounter** (replacing
+  `UI8.34`'s change of reason) opens a form filled from the encounter:
+  the date of service, the visit category (`AP6.131`'s, with the
+  encounter's own kept first when that list leaves it out), the class
+  (`AP6.28`'s active `_ActEncounterCode` options) and the reason. A list
+  that cannot be read leaves its field out, as `UI8.28` does. It sends
+  `AP6.55` the reason (an empty one clears it), and the date, category
+  and class only when changed, so a field not touched is not written
+  again, with the user and group as `UI8.34` sends them. `AP6.55` drops
+  the date without `encounters/date_a` and says nothing, so the encounter
+  is read again, and a field sent that it does not hold is named as not
+  changed, with the date's reason. **Not yet:** the facility and provider,
+  whose lists wait on the decision recorded in `tasks.md`, and the other
+  fields of OpenEMR's form (`interface/forms/newpatient/common.php`).
+  Evidence: `src/lib/encounters.test.ts` (a date that did not take),
+  `e2e/patients.spec.ts` (date, category and reason changed).
 
 ## Inventory
 
@@ -473,7 +516,7 @@ means none is written.
 | Trusted (Direct) messages | `main/messages/trusted-messages.php` | no API yet (`IO10`) |
 | Patient app submissions | `main/patient_app_submissions.php` | no API yet (held writes, `FH7`) |
 | Procedure orders and results | `orders/` | `/procedure`, `/fhir/ServiceRequest`, `/fhir/DiagnosticReport` |
-| Prescriptions, drugs | `drugs/`, `eRx*.php` | `/prescription`, `/drug`; a patient's prescriptions read **built** (`UI8.23`) |
+| Prescriptions, drugs | `drugs/`, `eRx*.php` | `/prescription`, `/drug`; a patient's prescriptions read and stopped **built** (`UI8.23`, `UI8.35`) |
 
 ### Billing
 

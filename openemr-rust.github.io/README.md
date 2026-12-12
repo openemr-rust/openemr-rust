@@ -40,6 +40,9 @@ OPENEMR_RUST=/path/to/openemr-rust pnpm run sync
 the site publishes becomes a site route, and a link to anything else (source
 code, an example, the licence) becomes a link to that file on GitHub.
 
+`/llms.txt` and `/sitemap.xml` are built from the same list of pages, so
+neither needs editing when a document is added.
+
 ## Design system
 
 `bin/sync-lily.mjs` vendors the Lily components, helpers and themes the site
