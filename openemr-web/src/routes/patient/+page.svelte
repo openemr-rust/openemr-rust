@@ -8,7 +8,7 @@
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
   import { addAllergy, listAllergies, removeAllergy, type Allergy } from "#lib/allergies.ts";
   import { addIssue, addProblem, blankProblem, draftOf, listIssues, listProblems, period, removeIssue, removeProblem, updateIssue, updateProblem, type Issue } from "#lib/issues.ts";
-  import { listAppointments, providerOf, startOf, type Appointment } from "#lib/appointments.ts";
+  import { listAppointments, providerOf, removeAppointment, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
   import { inForce, listInsurance, typeOf, type Policy } from "#lib/insurance.ts";
   import { directions, listPrescriptions, type Prescription } from "#lib/prescriptions.ts";
@@ -161,6 +161,26 @@
       await goto("/login");
     } else {
       allergyRefusals = refusalOf(sent, "You do not have permission to change allergies.");
+    }
+  }
+
+  // The appointment a person asked to delete, until they confirm or keep it (UI8.29).
+  let unbooking: number | null = $state(null);
+  let appointmentRefusals: string[] = $state([]);
+
+  async function unbook(eid: number) {
+    if (!patient) {
+      return;
+    }
+    appointmentRefusals = [];
+    const sent = await removeAppointment(patient.pid, eid);
+    unbooking = null;
+    if (sent.kind === "done") {
+      appointments = shown(await listAppointments(patient.pid));
+    } else if (sent.kind === "signed-out") {
+      await goto("/login");
+    } else {
+      appointmentRefusals = refusalOf(sent, "You do not have permission to delete appointments.");
     }
   }
 
@@ -484,6 +504,7 @@
             <th scope="col">{i18n.xl("Provider")}</th>
             <th scope="col">{i18n.xl("Facility")}</th>
             <th scope="col">{i18n.xl("Status")}</th>
+            <th scope="col">{i18n.xl("Actions")}</th>
           </tr>
         </thead>
         <tbody>
@@ -494,12 +515,26 @@
               <td>{providerOf(appointment)}</td>
               <td>{appointment.facility_name ?? ""}</td>
               <td>{appointment.pc_apptstatus ?? ""}</td>
+              <td>
+                {#if unbooking === appointment.pc_eid}
+                  <span role="group" aria-label={`${i18n.xl("Delete")} ${appointment.pc_title ?? ""}`}>
+                    {i18n.xl("Delete this appointment?")}
+                    <Button type="button" onclick={() => unbook(appointment.pc_eid)}>{i18n.xl("Yes, delete")}</Button>
+                    <Button type="button" onclick={() => (unbooking = null)}>{i18n.xl("Keep")}</Button>
+                  </span>
+                {:else}
+                  <Button type="button" aria-label={`${i18n.xl("Delete")} ${appointment.pc_title ?? ""}`} onclick={() => (unbooking = appointment.pc_eid)}>{i18n.xl("Delete")}</Button>
+                {/if}
+              </td>
             </tr>
           {/each}
         </tbody>
       </Table>
     {/snippet}
   </Listing>
+  {#each appointmentRefusals as refusal (refusal)}
+    <ErrorMessage role="alert">{i18n.xl(refusal)}</ErrorMessage>
+  {/each}
   <Listing heading={i18n.xl("Encounters")} list={encounters} denied="You do not have permission to view encounters." failed="The encounters could not be read." empty="No encounters">
     {#snippet rows(encounters)}
       <Table label={i18n.xl("Encounters")}>

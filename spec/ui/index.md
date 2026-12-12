@@ -130,10 +130,9 @@ System, only the specified API, WCAG 2.2 AA.
   time to the minute), title, provider, facility, and status, the latest
   first (the API answers by number). `404` or an empty answer says "No
   appointments"; `403` says the person may not view them, for that list
-  only; any other failure says they could not be read. **Not yet:** the
-  calendar itself (the day, week, and month views; the API has no date
-  filter, so a day view needs one specified first), and booking or changing
-  an appointment. Evidence: `src/lib/appointments.test.ts`,
+  only; any other failure says they could not be read. The day view is
+  `UI8.27`, and deleting `UI8.29`. **Not yet:** the week and month
+  views, and booking or changing an appointment. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
 
 - **UI8.14** The demographics screen lists the patient's **allergies** from
@@ -326,6 +325,15 @@ System, only the specified API, WCAG 2.2 AA.
   facility, provider, sensitivity, referral source and the other fields of
   OpenEMR's form (`forms/newpatient/`). Evidence:
   `src/lib/encounters.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.29** Each appointment of `UI8.13`'s list has a **Delete**
+  button that asks first, as `UI8.20` does, and then sends
+  `DELETE /api/patient/:pid/appointment/:eid` (`AP6.76`) and reads the
+  list again; a refusal is shown under the list as `UI8.18`'s. This
+  differs from OpenEMR for a repeating appointment: OpenEMR's
+  `interface/main/calendar/add_edit_event.php` asks whether to delete
+  this occurrence, the future ones, or all, where this deletes the whole
+  series, the one row `AP6.76` knows. Evidence:
+  `src/lib/appointments.test.ts`, `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -389,7 +397,7 @@ the screen would call; **no API yet** means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment`; a patient's list **built** (`UI8.13`), one day **built** (`UI8.27`) |
+| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment`; a patient's list **built** (`UI8.13`), one day **built** (`UI8.27`), deleting **built** (`UI8.29`) |
 | Patient tracker (flow board) | `patient_tracker/patient_tracker.php` | no API yet |
 | Therapy groups | `therapy_groups/` | no API yet |
 

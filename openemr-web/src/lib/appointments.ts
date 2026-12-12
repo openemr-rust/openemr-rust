@@ -1,5 +1,5 @@
 // A patient's appointments (UI8.13): `GET /api/patient/:pid/appointment` (AP6.73).
-import { BASE, get, type Reply } from "./api.ts";
+import { BASE, get, send, type Reply, type Sent } from "./api.ts";
 
 /** An appointment as the list shows one (AP6.73; the members it shows). */
 export type Appointment = {
@@ -73,6 +73,10 @@ export async function listAppointments(pid: number | string, fetcher: typeof fet
   // Soonest last: the newest date and time first reads as what is next.
   return { kind: "done", value: [...rows].sort((a, b) => when(b).localeCompare(when(a))) };
 }
+
+/** Delete one of the patient's appointments (AP6.76, UI8.29). */
+export const removeAppointment = (pid: number | string, eid: number | string, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("DELETE", `/patient/${encodeURIComponent(String(pid))}/appointment/${encodeURIComponent(String(eid))}`, {}, fetcher);
 
 const when = (a: Pick<Appointment, "pc_eventDate" | "pc_startTime">): string => `${a.pc_eventDate ?? ""} ${a.pc_startTime ?? ""}`;
 

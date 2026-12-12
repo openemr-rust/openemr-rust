@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayAfter, listDay, patientOf, today } from "./appointments.ts";
-import { listAppointments, providerOf, startOf } from "./appointments.ts";
+import { listAppointments, providerOf, removeAppointment, startOf } from "./appointments.ts";
 
 const row = (pc_eid: number, pc_eventDate: string, pc_startTime: string) => ({ pc_eid, pc_eventDate, pc_startTime });
 
@@ -21,6 +21,22 @@ describe("listAppointments", () => {
     expect((await listAppointments(1, answer(401))).kind).toBe("signed-out");
     expect((await listAppointments(1, answer(403))).kind).toBe("forbidden");
     expect((await listAppointments(1, answer(500))).kind).toBe("refused");
+  });
+});
+
+describe("removeAppointment", () => {
+  it("deletes by the patient's number and the appointment's, with the form token", async () => {
+    const calls: [string, RequestInit | undefined][] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push([String(url), init]);
+      return String(url) === "/auth/session"
+        ? new Response(JSON.stringify({ csrf_token: "tok" }))
+        : new Response(JSON.stringify({ message: "record deleted" }));
+    };
+    expect((await removeAppointment(9731, 41, fetcher)).kind).toBe("done");
+    const [url, init] = calls.at(-1) ?? ["", undefined];
+    expect([init?.method, url]).toEqual(["DELETE", "/apis/default/api/patient/9731/appointment/41"]);
+    expect(new Headers(init?.headers).get("x-csrf-token")).toBe("tok");
   });
 });
 

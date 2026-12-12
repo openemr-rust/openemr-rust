@@ -8,7 +8,7 @@ test.describe.configure({ mode: "serial" });
 
 const OFF = `
 DELETE FROM globals WHERE gl_name IN ('rest_api', 'rest_fhir_api');
-DELETE FROM openemr_postcalendar_events WHERE pc_eid = 9791;
+DELETE FROM openemr_postcalendar_events WHERE pc_eid IN (9791, 9792);
 DELETE FROM lists WHERE pid = 9731;
 DELETE FROM insurance_data WHERE pid = 9731;
 DELETE FROM prescriptions WHERE id = 9797;
@@ -34,7 +34,8 @@ test.beforeAll(() => {
       (9732, 9732, '9a0e0000-0000-4000-8000-000000009732', 'F9732', 'Another', '', 'Zzfinder', 'Male', '1985-07-09', '555-0102', 'Hillton'),
       (9733, 9733, '9a0e0000-0000-4000-8000-000000009733', 'F9733', 'Third', '', 'Zzother', 'Male', '1970-01-01', '', '');
     INSERT INTO openemr_postcalendar_events (pc_eid, uuid, pc_catid, pc_pid, pc_title, pc_eventDate, pc_endDate, pc_startTime, pc_endTime, pc_duration, pc_apptstatus, pc_facility, pc_billing_location, pc_aid, pc_multiple)
-    VALUES (9791, '9a0e0000-0000-4000-8000-000000009791', 5, '9731', 'Synthetic follow-up', '2025-04-05', '2025-04-05', '10:15:00', '10:30:00', 900, '-', 0, 0, '', 0);
+    VALUES (9791, '9a0e0000-0000-4000-8000-000000009791', 5, '9731', 'Synthetic follow-up', '2025-04-05', '2025-04-05', '10:15:00', '10:30:00', 900, '-', 0, 0, '', 0),
+           (9792, '9a0e0000-0000-4000-8000-000000009792', 5, '9731', 'Synthetic recall', '2025-06-07', '2025-06-07', '11:00:00', '11:15:00', 900, '-', 0, 0, '', 0);
     INSERT INTO lists (id, uuid, date, type, title, begdate, activity, pid, reaction, diagnosis)
     VALUES (9783, '9a0e0000-0000-4000-8000-000000009783', '2025-03-01 08:00:00', 'allergy', 'Synthetic pollen', '2019-01-01 00:00:00', 1, 9731, 'sneezing', 'SNOMED-CT:256259004');
     INSERT INTO lists (id, date, type, title, begdate, activity, pid)
@@ -179,7 +180,7 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(transactions.getByRole("cell", { name: "2025-02-01" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Appointments" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "2025-04-05 10:15" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Synthetic follow-up", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Encounters" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Synthetic checkup" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Encounters" }).getByRole("cell", { name: "2025-03-04" })).toBeVisible();
@@ -373,4 +374,30 @@ test("the day's calendar lists its appointments, and an encounter is opened (UI8
   await expect(opened.getByRole("cell", { name: "Office Visit" })).toBeVisible();
   await expect(opened.getByRole("cell", { name: "ambulatory" })).toBeVisible();
   await expect(opened.getByRole("link", { name: "2025-05-06" })).toBeVisible();
+});
+
+test("an appointment is deleted from the patient's screen, after a second press (UI8.29)", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+  await page.goto("/patient?id=9a0e0000-0000-4000-8000-000000009731");
+  const booked = page.getByRole("table", { name: "Appointments" });
+  await expect(booked.getByRole("cell", { name: "Synthetic recall", exact: true })).toBeVisible();
+  // The first press asks; keeping it leaves the row.
+  await booked.getByRole("button", { name: "Delete Synthetic recall" }).click();
+  const asking = page.getByRole("group", { name: "Delete Synthetic recall" });
+  await expect(asking.getByText("Delete this appointment?")).toBeVisible();
+  expect(await violations(page), "asking").toEqual([]);
+  await asking.getByRole("button", { name: "Keep" }).click();
+  await expect(booked.getByRole("cell", { name: "Synthetic recall", exact: true })).toBeVisible();
+  // Confirmed, the row goes (AP6.76) and the other appointment stays.
+  await booked.getByRole("button", { name: "Delete Synthetic recall" }).click();
+  await page.getByRole("group", { name: "Delete Synthetic recall" }).getByRole("button", { name: "Yes, delete" }).click();
+  await expect(booked.getByRole("cell", { name: "Synthetic recall", exact: true })).toHaveCount(0);
+  await expect(booked.getByRole("cell", { name: "Synthetic follow-up", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(booked.getByRole("cell", { name: "Synthetic follow-up", exact: true })).toBeVisible();
+  await expect(booked.getByRole("cell", { name: "Synthetic recall", exact: true })).toHaveCount(0);
 });

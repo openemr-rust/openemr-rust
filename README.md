@@ -55,7 +55,7 @@ factor if the user has one), find patients (`/patients`), open one
 immunizations, transactions, appointments and encounters, enter and edit a patient
 (`/new-patient`), keep the patient's medical problems, medications,
 surgeries, dental issues (add, change, delete) and allergies (add, delete),
-open a new encounter, see a day's appointments (`/calendar?date=…`), and
+open a new encounter, delete an appointment, see a day's appointments (`/calendar?date=…`), and
 open an encounter (`/encounter?…`) to read and write vitals and SOAP
 notes. It calls the standard API with the signed-in session (`AP6.124`), so
 the site's `rest_api` global must be `1`; allergies and immunizations are
@@ -72,7 +72,8 @@ synthetic users and patients) and the Chromium that
 
 Queries are checked at compile time against the committed `openemr-db/.sqlx/`
 cache. After changing a query, run
-`cd openemr-db && DATABASE_URL=$DB_URL cargo sqlx prepare`.
+`cd openemr-db && DATABASE_URL=$DB_URL cargo sqlx prepare -- --all-targets`
+(without `--all-targets` the tests' queries are dropped from the cache).
 
 ## Project
 

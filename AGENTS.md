@@ -52,6 +52,7 @@ Also: `spec/` (normative), `plan.md` (decisions), `tasks.md`
 - Errors are RFC 9457 problem documents (`W0.18`), except where `W-06`
   is pending.
 - After changing a query, in `openemr-db`:
-  `DATABASE_URL=… cargo sqlx prepare`.
+  `DATABASE_URL=… cargo sqlx prepare -- --all-targets` (without
+  `--all-targets` the tests' queries leave the cache).
 - Do not add `ring` or another cryptographic crate without updating
   `spec/crypto-inventory.md` (`W0.28`).
