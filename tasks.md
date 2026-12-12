@@ -731,4 +731,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       performance against PHP OpenEMR on the same hardware, published with
       the method.
 - [ ] **Fuzzing** (M). Every parser of outside input: X12, HL7 v2, C-CDA,
-      FHIR JSON, CSV imports, uploads.
+      FHIR JSON, CSV imports, uploads. Started 2026-12-12 with property
+      tests on stable Rust (`proptest`, `openemr-server/tests/inputs_never_panic.rs`):
+      request bodies, PHP's reading of values, the text checks, the
+      validator and the route table take any input without a panic. They
+      found that a body's number was read a bit off for some values;
+      `serde_json`'s `float_roundtrip` now reads it as PHP does. Next: the
+      FHIR search parameters, uploads, and `cargo fuzz` targets once a
+      nightly toolchain is allowed in CI.

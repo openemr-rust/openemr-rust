@@ -29,13 +29,16 @@ thiserror = "2"
 tower = { version = "0.5", features = ["util"] }
 uuid = { version = "1", features = ["v4"] }
 # preserve_order: answers keep OpenEMR's member order (AP6).
-serde_json = { version = "1", features = ["preserve_order"] }
+# float_roundtrip: a number in a body is read as the nearest double, as PHP's
+# json_decode reads it (found by openemr-server/tests/inputs_never_panic.rs).
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 time = "0.3"
 rust_decimal = "1"
 tracing = "0.1"
 # The version Axa uses; `fs` serves the openemr-web build (OS1.8).
 tower-http = { version = "0.7", features = ["fs"] }
 tempfile = "3"
+proptest = { version = "1", default-features = false, features = ["std"] }
 # Signed, encrypted sessions in PostgreSQL (AC4.42), from Axa's family.
 axa-web-session = { version = "0.3.2", features = ["postgres"] }
 serde = { version = "1", features = ["derive"] }
