@@ -1,0 +1,94 @@
+# OpenEMR Rust
+
+A rewrite of OpenEMR in Rust. This is research work in progress.
+
+**Not certified, not in production use, and not for real patient data**
+(`W0.13`). Passing a test tool is not ONC certification.
+
+**Independent.** This project is not affiliated with, endorsed by, or
+supported by the OpenEMR project or the OpenEMR Foundation. "OpenEMR" names
+the software it reimplements; the naming decision is open (`plan.md`,
+decision 2).
+
+- [`plan.md`](plan.md) — goal, decisions, architecture, phases, comparison
+  with openehr-rust
+- [`tasks.md`](tasks.md) — the work, triaged
+- [`spec/index.md`](spec/index.md) — the normative specification root
+- [`openemr-rust.github.io/`](openemr-rust.github.io/README.md) — the
+  website, which renders the specification and these documents
+
+## Develop
+
+```sh
+podman compose up -d                      # PostgreSQL 19 on 127.0.0.1:55419
+export DB_URL=postgres://openemr:openemr@127.0.0.1:55419/openemr
+export OPENEMR_TEST_DATABASE_URL=$DB_URL
+RUSTFLAGS="-D warnings" cargo clippy --workspace --all-targets
+cargo test --workspace -- --include-ignored   # the ignored tests need the database
+scripts/tls-postgres.sh   # optional: a TLS PostgreSQL for the TLS test; prints the env to export
+cargo run -p openemr-server               # then: curl http://localhost:1241/_health/ready
+cargo deny check
+```
+
+On a new database, make the first (administrator) user. The password is
+read only from the environment, never from the command line:
+
+```sh
+OPENEMR_FIRST_USER_PASSWORD='…' cargo run -p openemr-server --bin openemr-first-user -- --username admin
+```
+
+Add `--totp` to register an authenticator app for the user, as the
+installer's "enable 2FA" option does; the secret and its `otpauth://` URI
+are printed once.
+
+The web app (SvelteKit 3, Svelte 5, Lily Design System):
+
+```sh
+cd openemr-web && pnpm install
+pnpm run dev                              # proxies /_health and /apis to openemr-server
+pnpm run check && pnpm run test && pnpm run build
+OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # serves the build
+pnpm run test:e2e   # browser tests (needs OPENEMR_TEST_DATABASE_URL); starts the server itself
+```
+
+What the browser app does so far (`spec/ui/index.md`): sign in (with a second
+factor if the user has one), find patients (`/patients`), open one
+(`/patient?id=…`) to see demographics, employers, insurance, prescriptions,
+immunizations, laboratory results, transactions, appointments and encounters, enter and edit a patient
+(`/new-patient`), keep the patient's medical problems, medications,
+surgeries, dental issues (add, change, delete) and allergies (add, delete),
+open a new encounter, add a referral, delete an appointment, see a day's or a week's appointments (`/calendar?date=…`, `&view=week`), read the version (`/about`), and
+open an encounter (`/encounter?…`) to read and write vitals and SOAP
+notes. It calls the standard API with the signed-in session (`AP6.124`), so
+the site's `rest_api` global must be `1`; allergies, immunizations and laboratory
+results are read from FHIR, so `rest_fhir_api` must be `1` as well:
+
+```sql
+INSERT INTO globals (gl_name, gl_index, gl_value)
+VALUES ('rest_api', 0, '1'), ('rest_fhir_api', 0, '1');
+```
+
+The browser tests need `psql` on the `PATH` (they make and remove their own
+synthetic users and patients) and the Chromium that
+`pnpm exec playwright install chromium` fetches.
+
+[`examples/session-api.sh`](examples/session-api.sh) calls the APIs as the
+browser app does: it signs in for a session and form token, reads the
+version, the standard API and FHIR, and signs out (`curl` and `jq`; the
+password is read from `OPENEMR_PASSWORD`).
+
+Queries are checked at compile time against the committed `openemr-db/.sqlx/`
+cache. After changing a query, run
+`cd openemr-db && DATABASE_URL=$DB_URL cargo sqlx prepare -- --all-targets`
+(without `--all-targets` the tests' queries are dropped from the cache).
+
+## Project
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) ·
+[`GOVERNANCE.md`](GOVERNANCE.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) ·
+[`AI_STATEMENT.md`](AI_STATEMENT.md) · [`AGENTS.md`](AGENTS.md) ·
+[`CLAUDE.md`](CLAUDE.md)
+
+## License
+
+GPL-3.0-or-later, the same license as OpenEMR. See [`LICENSE`](LICENSE).

@@ -1,0 +1,77 @@
+<script>
+	import Card from '#lib/lily/components/Card.svelte';
+	import { REPOSITORY, SITE_NAME, SITE_URL } from '#lib/site.js';
+
+	let { data } = $props();
+
+	const description =
+		'A rewrite of the OpenEMR electronic medical record in Rust, written to a normative ' +
+		'specification and checked against PHP OpenEMR itself. Research work in progress.';
+</script>
+
+<svelte:head>
+	<title>{SITE_NAME} — a rewrite of OpenEMR in Rust</title>
+	<meta name="description" content={description} />
+	<link rel="canonical" href={`${SITE_URL}/`} />
+	<meta property="og:title" content={SITE_NAME} />
+	<meta property="og:description" content={description} />
+	<meta property="og:type" content="website" />
+	<meta property="og:url" content={`${SITE_URL}/`} />
+</svelte:head>
+
+<section class="hero">
+	<h1 class="hero-headline">OpenEMR, in Rust</h1>
+	<p class="hero-lede">{description}</p>
+	<p class="hero-body">
+		<a href="https://www.open-emr.org/">OpenEMR</a> is a widely used open-source electronic medical
+		record and practice management system, written in PHP. This project reimplements it in Rust over
+		PostgreSQL: the same data, the same APIs, the same rules for who may see what. Every requirement
+		names the PHP file it comes from, and a golden-response harness replays requests against PHP
+		OpenEMR to prove the answers match, or says where and why they differ.
+	</p>
+	<div class="hero-actions">
+		<a class="button-primary" href="/spec/">Read the specification</a>
+		<a class="button-secondary" href="/project/readme/">Build and run it</a>
+	</div>
+</section>
+
+<section class="section" aria-labelledby="warning-heading">
+	<h2 id="warning-heading">Not for real patients</h2>
+	<p class="section-lede">
+		This is research software. It is <strong>not certified</strong>, not in production use, and
+		<strong>not for real patient data</strong>. Passing a test tool is not ONC certification. The
+		project is independent: it is not affiliated with, endorsed by, or supported by the OpenEMR
+		project or the OpenEMR Foundation. "OpenEMR" names the software it reimplements.
+	</p>
+</section>
+
+<section class="section" aria-labelledby="areas-heading">
+	<h2 id="areas-heading">The specification, by area</h2>
+	<p class="section-lede">
+		The specification is the source of truth: code, tests and these pages follow it. Each area below
+		is one part of it, with numbered requirements that the tests cite. There are {data.specCount}
+		pages in all; <a href="/spec/">the specification's root</a> says how they fit together.
+	</p>
+	<div class="card-grid">
+		{#each data.areas as area (area.route)}
+			<Card class="doc-card" heading={area.title} headingLevel={3} href={area.route}>
+				<p>{area.summary}</p>
+			</Card>
+		{/each}
+	</div>
+</section>
+
+<section class="section" aria-labelledby="project-heading">
+	<h2 id="project-heading">The project</h2>
+	<p class="section-lede">
+		How the work is planned, what is left, and how to take part. The code is GPL-3.0, as OpenEMR's
+		is, at <a href={REPOSITORY}>openemr-rust on GitHub</a>.
+	</p>
+	<div class="card-grid">
+		{#each data.project as doc (doc.route)}
+			<Card class="doc-card" heading={doc.title} headingLevel={3} href={doc.route}>
+				<p>{doc.summary}</p>
+			</Card>
+		{/each}
+	</div>
+</section>

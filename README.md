@@ -14,6 +14,8 @@ decision 2).
   with openehr-rust
 - [`tasks.md`](tasks.md) — the work, triaged
 - [`spec/index.md`](spec/index.md) — the normative specification root
+- [`openemr-rust.github.io/`](openemr-rust.github.io/README.md) — the
+  website, which renders the specification and these documents
 
 ## Develop
 

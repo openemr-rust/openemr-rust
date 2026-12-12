@@ -1,0 +1,3 @@
+# No dependency overrides. The former `cookie` pin broke @sveltejs/kit 3, which
+# depends on cookie ^2 directly.
+overrides: {}

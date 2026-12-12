@@ -1,0 +1,31 @@
+{
+  "name": "openemr-rust.github.io",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "sync": "node bin/sync-content.mjs",
+    "sync:lily": "node bin/sync-lily.mjs",
+    "check": "svelte-kit sync"
+  },
+  "type": "module",
+  "private": true,
+  "packageManager": "pnpm@12.10.1",
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.4.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "svelte": "^5.59.2",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "github-slugger": "^2.0.0",
+    "marked": "^18.4.0"
+  },
+  "imports": {
+    "#lib": "./src/lib/index.js",
+    "#lib/*": "./src/lib/*"
+  },
+  "license": "GPL-3.0-or-later"
+}
