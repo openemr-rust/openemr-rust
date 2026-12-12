@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayAfter, listDay, listWeek, patientOf, today, weekDays, weekStart } from "./appointments.ts";
+import { listMonth, monthDays, monthStart } from "./appointments.ts";
 import { listAppointments, providerOf, removeAppointment, startOf } from "./appointments.ts";
 
 const row = (pc_eid: number, pc_eventDate: string, pc_startTime: string) => ({ pc_eid, pc_eventDate, pc_startTime });
@@ -98,5 +99,30 @@ describe("weekStart, weekDays and listWeek", () => {
     expect(reply.kind === "done" && reply.value.map((b) => b.pc_eid)).toEqual(["3", "1", "2"]);
     const denied = async () => new Response("{}", { status: 403 });
     expect((await listWeek("2025-03-31", denied)).kind).toBe("forbidden");
+  });
+});
+
+describe("monthStart, monthDays and listMonth (UI8.41)", () => {
+  it("finds the month's first day, and moves by months across years", () => {
+    expect(monthStart("2025-03-17")).toBe("2025-03-01");
+    expect(monthStart("2025-01-31", -1)).toBe("2024-12-01");
+    expect(monthStart("2025-12-05", 1)).toBe("2026-01-01");
+  });
+
+  it("lists every day of the month, leap years included", () => {
+    expect(monthDays("2024-02-01")).toHaveLength(29);
+    expect(monthDays("2025-02-01")).toHaveLength(28);
+    expect(monthDays("2025-04-01").at(-1)).toBe("2025-04-30");
+  });
+
+  it("reads each day of the month, and a refusal answers for the month", async () => {
+    const asked: string[] = [];
+    const fetcher = async (url: RequestInfo | URL) => {
+      asked.push(new URL(String(url), "http://x").searchParams.get("date") ?? "");
+      return new Response(JSON.stringify([]));
+    };
+    expect(await listMonth("2025-04-01", fetcher)).toEqual({ kind: "done", value: [] });
+    expect(asked.toSorted()).toEqual(monthDays("2025-04-01"));
+    expect((await listMonth("2025-04-01", async () => new Response("{}", { status: 403 }))).kind).toBe("forbidden");
   });
 });

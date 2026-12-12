@@ -401,6 +401,19 @@ test("the day's calendar lists its appointments, and an encounter is opened (UI8
   await expect(page.getByRole("heading", { name: "Appointments 2025-04-07 – 2025-04-13" })).toBeVisible();
   await expect(page.getByText("No appointments")).toBeVisible();
   await page.getByRole("link", { name: "Previous Week" }).click();
+  // The month holds it too, dated, and moves by months (UI8.41).
+  // That week's Monday is 2025-03-31, so its month is March.
+  await page.getByRole("link", { name: "Month View" }).click();
+  await expect(page).toHaveURL(/date=2025-03-31&view=month/);
+  await expect(page.getByRole("heading", { name: "Appointments 2025-03" })).toBeVisible();
+  await page.getByRole("link", { name: "Next Month" }).click();
+  await expect(page.getByRole("heading", { name: "Appointments 2025-04" })).toBeVisible();
+  await expect(week.getByRole("row").filter({ hasText: "Synthetic follow-up" }).getByRole("link", { name: "2025-04-05" })).toBeVisible();
+  expect(await violations(page), "month").toEqual([]);
+  await page.getByRole("link", { name: "Next Month" }).click();
+  await expect(page.getByRole("heading", { name: "Appointments 2025-05" })).toBeVisible();
+  await page.getByRole("link", { name: "Previous Month" }).click();
+  await expect(page.getByRole("heading", { name: "Appointments 2025-04" })).toBeVisible();
   await page.getByRole("link", { name: "2025-04-05" }).click();
   await expect(page.getByRole("heading", { name: "Appointments 2025-04-05" })).toBeVisible();
   // The patient's name opens the patient.

@@ -51,8 +51,30 @@ export function weekStart(date: string): string {
 export const weekDays = (start: string): string[] => Array.from({ length: 7 }, (_, step) => dayAfter(start, step));
 
 /** The appointments of the seven days from `start`, by day and then time; the first failure is the answer. */
-export async function listWeek(start: string, fetcher: typeof fetch = fetch): Promise<Reply<Booking[]>> {
-  const replies = await Promise.all(weekDays(start).map((date) => listDay(date, fetcher)));
+export const listWeek = (start: string, fetcher: typeof fetch = fetch): Promise<Reply<Booking[]>> => listDays(weekDays(start), fetcher);
+
+/** The first of the month `date` is in, moved by `step` months. */
+export function monthStart(date: string, step: number = 0): string {
+  const [year, month] = date.split("-").map(Number);
+  const moved = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1 + step, 1));
+  return moved.toISOString().slice(0, 10);
+}
+
+/** Every day of the month that starts on `start`. */
+export function monthDays(start: string): string[] {
+  const days: string[] = [];
+  for (let day = start; day.slice(0, 7) === start.slice(0, 7); day = dayAfter(day, 1)) {
+    days.push(day);
+  }
+  return days;
+}
+
+/** The appointments of the month that starts on `start` (UI8.41), as `listWeek` reads a week. */
+export const listMonth = (start: string, fetcher: typeof fetch = fetch): Promise<Reply<Booking[]>> => listDays(monthDays(start), fetcher);
+
+/** The appointments of `days`, read as day filters (AP6.130), by day and then time; the first failure is the answer. */
+async function listDays(days: string[], fetcher: typeof fetch): Promise<Reply<Booking[]>> {
+  const replies = await Promise.all(days.map((date) => listDay(date, fetcher)));
   const failed = replies.find((reply) => reply.kind !== "done");
   return failed ?? { kind: "done", value: replies.flatMap((reply) => (reply.kind === "done" ? reply.value : [])) };
 }

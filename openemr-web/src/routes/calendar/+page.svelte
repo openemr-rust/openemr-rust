@@ -1,5 +1,6 @@
 <!--
-  The day's appointments (UI8.27) and the week's (UI8.30): GET /api/appointment?date= (AP6.130).
+  The day's appointments (UI8.27), the week's (UI8.30) and the month's (UI8.41):
+  GET /api/appointment?date= (AP6.130).
 -->
 <script lang="ts">
   import { goto } from "$app/navigation";
@@ -8,7 +9,7 @@
   import { i18n } from "#lib/i18n.svelte.ts";
   import { shown, type Shown } from "#lib/api.ts";
   import Listing from "#lib/Listing.svelte";
-  import { dayAfter, listDay, listWeek, patientOf, providerOf, today, weekStart, type Booking } from "#lib/appointments.ts";
+  import { dayAfter, listDay, listMonth, listWeek, monthStart, patientOf, providerOf, today, weekStart, type Booking } from "#lib/appointments.ts";
   import { patientPage } from "#lib/patient.ts";
 
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -16,29 +17,35 @@
     const asked = page.url.searchParams.get("date") ?? "";
     return DAY.test(asked) ? asked : today();
   });
-  const week = $derived(page.url.searchParams.get("view") === "week");
-  // The first day shown, and the step the previous and next links take.
-  const first = $derived(week ? weekStart(day) : day);
-  const step = $derived(week ? 7 : 1);
+  type View = "day" | "week" | "month";
+  const view: View = $derived.by(() => {
+    const asked = page.url.searchParams.get("view");
+    return asked === "week" || asked === "month" ? asked : "day";
+  });
+  const week = $derived(view === "week");
+  const month = $derived(view === "month");
+  // The first day shown.
+  const first = $derived(month ? monthStart(day) : week ? weekStart(day) : day);
   let bookings: Shown<Booking> = $state(null);
   let chosen = $state("");
 
   $effect(() => {
-    const [date, start, weekly] = [day, first, week];
+    const [date, start, shownView] = [day, first, view];
     chosen = date;
     bookings = null;
-    void (weekly ? listWeek(start) : listDay(start)).then(async (reply) => {
+    const read = shownView === "month" ? listMonth : shownView === "week" ? listWeek : listDay;
+    void read(start).then(async (reply) => {
       if (reply.kind === "signed-out") {
         await goto("/login");
-      } else if (start === first && weekly === week) {
+      } else if (start === first && shownView === view) {
         bookings = shown(reply);
       }
     });
   });
 
-  const calendarPage = (date: string, weekly: boolean = week) =>
-    `/calendar?date=${encodeURIComponent(date)}${weekly ? "&view=week" : ""}`;
-  const heading = $derived(week ? `${first} – ${dayAfter(first, 6)}` : day);
+  const calendarPage = (date: string, shownView: View = view) =>
+    `/calendar?date=${encodeURIComponent(date)}${shownView === "day" ? "" : `&view=${shownView}`}`;
+  const heading = $derived(month ? first.slice(0, 7) : week ? `${first} – ${dayAfter(first, 6)}` : day);
 </script>
 
 <svelte:head>
@@ -47,16 +54,27 @@
 
 <h1>{i18n.xl("Calendar")}</h1>
 <p>
-  {#if week}
-    <a href={calendarPage(dayAfter(first, -step))}>{i18n.xl("Previous Week")}</a>
+  {#if month}
+    <a href={calendarPage(monthStart(first, -1))}>{i18n.xl("Previous Month")}</a>
+    <a href={calendarPage(today())}>{i18n.xl("This Month")}</a>
+    <a href={calendarPage(monthStart(first, 1))}>{i18n.xl("Next Month")}</a>
+  {:else if week}
+    <a href={calendarPage(dayAfter(first, -7))}>{i18n.xl("Previous Week")}</a>
     <a href={calendarPage(today())}>{i18n.xl("This Week")}</a>
-    <a href={calendarPage(dayAfter(first, step))}>{i18n.xl("Next Week")}</a>
-    <a href={calendarPage(day, false)}>{i18n.xl("Day View")}</a>
+    <a href={calendarPage(dayAfter(first, 7))}>{i18n.xl("Next Week")}</a>
   {:else}
-    <a href={calendarPage(dayAfter(day, -step))}>{i18n.xl("Previous Day")}</a>
+    <a href={calendarPage(dayAfter(day, -1))}>{i18n.xl("Previous Day")}</a>
     <a href={calendarPage(today())}>{i18n.xl("Today")}</a>
-    <a href={calendarPage(dayAfter(day, step))}>{i18n.xl("Next Day")}</a>
-    <a href={calendarPage(day, true)}>{i18n.xl("Week View")}</a>
+    <a href={calendarPage(dayAfter(day, 1))}>{i18n.xl("Next Day")}</a>
+  {/if}
+  {#if view !== "day"}
+    <a href={calendarPage(day, "day")}>{i18n.xl("Day View")}</a>
+  {/if}
+  {#if view !== "week"}
+    <a href={calendarPage(day, "week")}>{i18n.xl("Week View")}</a>
+  {/if}
+  {#if view !== "month"}
+    <a href={calendarPage(day, "month")}>{i18n.xl("Month View")}</a>
   {/if}
 </p>
 <Form label={i18n.xl("Choose a day")} onsubmit={() => goto(calendarPage(chosen))}>
@@ -70,7 +88,7 @@
     <Table label={i18n.xl("Appointments")}>
       <thead>
         <tr>
-          {#if week}
+          {#if view !== "day"}
             <th scope="col">{i18n.xl("Date")}</th>
           {/if}
           <th scope="col">{i18n.xl("Time")}</th>
@@ -84,8 +102,8 @@
       <tbody>
         {#each bookings as booking (booking.pc_eid)}
           <tr>
-            {#if week}
-              <td><a href={calendarPage(booking.pc_eventDate ?? day, false)}>{booking.pc_eventDate ?? ""}</a></td>
+            {#if view !== "day"}
+              <td><a href={calendarPage(booking.pc_eventDate ?? day, "day")}>{booking.pc_eventDate ?? ""}</a></td>
             {/if}
             <td>{(booking.pc_startTime ?? "").slice(0, 5)}</td>
             <td>

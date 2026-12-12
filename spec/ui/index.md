@@ -343,8 +343,8 @@ System, only the specified API, WCAG 2.2 AA.
   starts on Monday, OpenEMR's default for `first_day_week`
   (`library/globals.inc.php`); a site or user that changes it is not
   followed, since no route reads that setting. Repeating appointments show
-  on their first day only (`AP6.130`). **Not yet:** the month view, and
-  providers side by side. Evidence: `src/lib/appointments.test.ts`,
+  on their first day only (`AP6.130`). The month view is `UI8.41`. **Not
+  yet:** providers side by side. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.31** The demographics screen **adds a referral** under the
   transactions: the referral date (today to start), the reason, the
@@ -475,6 +475,19 @@ System, only the specified API, WCAG 2.2 AA.
   changed, as `UI8.36` does, and otherwise the form closes. A refusal is
   shown as `UI8.18`'s. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.41** The calendar's **month view**
+  (`/calendar?date=YYYY-MM-DD&view=month`) lists the appointments of the
+  month the date is in, read as one day filter of `AP6.130` for each of
+  its days, by day and then start time, with `UI8.30`'s columns, the date
+  opening that day's view. Links move a month back or on, to this month,
+  and to the day and week views of the date; each view links to the other
+  two. Any one day refused or unread answers for the month, as `UI8.30`
+  says. **Differs from OpenEMR:** OpenEMR's month
+  (`templates/calendar/default/views/month/ajax_template.html.twig`) is a
+  grid of weeks, one per provider, each day linking to its day view; this
+  is a list, as the week view is. **Not yet:** providers side by side, and
+  a route that reads a month at once rather than day by day. Evidence:
+  `src/lib/appointments.test.ts`, `e2e/patients.spec.ts`.
 
 ## Inventory
 
