@@ -1,5 +1,5 @@
 // A patient's prescriptions (UI8.23): `GET /api/prescription` (AP6.81).
-import { get, type Listed, type Reply } from "./api.ts";
+import { get, noneIfMissing, type Listed, type Reply } from "./api.ts";
 
 /** A prescription as the list shows one (AP6.81; the members it shows). */
 export type Prescription = {
@@ -27,7 +27,7 @@ export async function listPrescriptions(patientUuid: string, fetcher: typeof fet
   if (reply.kind === "done") {
     return { kind: "done", value: reply.value.data };
   }
-  return reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
+  return noneIfMissing(reply);
 }
 
 /** How much, and how: "1 tablet, by mouth, twice a day", whatever is there. */

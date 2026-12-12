@@ -1,5 +1,5 @@
 // A patient's appointments (UI8.13): `GET /api/patient/:pid/appointment` (AP6.73).
-import { BASE, get, send, type Reply, type Sent } from "./api.ts";
+import { get, getList, send, type Reply, type Sent } from "./api.ts";
 
 /** An appointment as the list shows one (AP6.73; the members it shows). */
 export type Appointment = {
@@ -48,30 +48,9 @@ export const patientOf = (b: Pick<Booking, "fname" | "lname">): string => [b.fna
 
 /** The patient's appointments, a bare list in the order of their numbers; none is `404`. */
 export async function listAppointments(pid: number | string, fetcher: typeof fetch = fetch): Promise<Reply<Appointment[]>> {
-  let response: Response;
-  try {
-    response = await fetcher(`${BASE}/patient/${encodeURIComponent(String(pid))}/appointment`, {
-      headers: { accept: "application/json" },
-      credentials: "same-origin",
-    });
-  } catch {
-    return { kind: "unreachable" };
-  }
-  if (response.status === 401) {
-    return { kind: "signed-out" };
-  }
-  if (response.status === 403) {
-    return { kind: "forbidden" };
-  }
-  if (response.status === 404) {
-    return { kind: "done", value: [] };
-  }
-  if (!response.ok) {
-    return { kind: "refused", status: response.status, message: "The request was refused." };
-  }
-  const rows = (await response.json()) as Appointment[];
+  const reply = await getList<Appointment>(`/patient/${encodeURIComponent(String(pid))}/appointment`, fetcher);
   // Soonest last: the newest date and time first reads as what is next.
-  return { kind: "done", value: [...rows].sort((a, b) => when(b).localeCompare(when(a))) };
+  return reply.kind === "done" ? { kind: "done", value: [...reply.value].sort((a, b) => when(b).localeCompare(when(a))) } : reply;
 }
 
 /** Delete one of the patient's appointments (AP6.76, UI8.29). */

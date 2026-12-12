@@ -1,5 +1,5 @@
 // A patient's employers (UI8.25): `GET /api/patient/:puuid/employer` (AP6.98).
-import { get, type Listed, type Reply } from "./api.ts";
+import { get, noneIfMissing, type Listed, type Reply } from "./api.ts";
 
 /** An employer record as the list shows one (AP6.98; the members it shows). */
 export type Employer = {
@@ -21,7 +21,7 @@ export async function listEmployers(patientUuid: string, fetcher: typeof fetch =
   if (reply.kind === "done") {
     return { kind: "done", value: reply.value.data };
   }
-  return reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
+  return noneIfMissing(reply);
 }
 
 /** The occupation in words: the coded title, else as typed. */

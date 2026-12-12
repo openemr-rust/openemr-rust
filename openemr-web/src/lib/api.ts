@@ -133,6 +133,14 @@ export function refusalOf(sent: Sent, denied: string): string[] {
   return sent.kind === "refused" ? sent.messages : ["The service cannot be reached. Try again shortly."];
 }
 
+/** A list route's reply, where `404` means none (AP6.56): an empty list. */
+export const noneIfMissing = <T>(reply: Reply<T[]>): Reply<T[]> =>
+  reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
+
+/** `GET` a route that answers a bare list, `404` when there is none. */
+export const getList = async <T>(path: string, fetcher: typeof fetch = fetch): Promise<Reply<T[]>> =>
+  noneIfMissing(await get<T[]>(path, {}, fetcher));
+
 /** `GET` one record of a single-record route: its `data` (AP6.4). */
 export async function getOne<T>(path: string, fetcher: typeof fetch = fetch): Promise<Reply<T>> {
   const reply = await get<{ data: T }>(path, {}, fetcher);

@@ -1,5 +1,5 @@
 // A patient's encounters (UI8.8): `GET /api/patient/:puuid/encounter` (AP6.51).
-import { get, send, type Listed, type Reply, type Sent } from "./api.ts";
+import { get, noneIfMissing, send, type Listed, type Reply, type Sent } from "./api.ts";
 
 /** An encounter as the list shows one (AP6.50; the members it shows). */
 export type Encounter = {
@@ -26,13 +26,7 @@ export async function listEncounters(
     {},
     fetcher,
   );
-  if (reply.kind === "done") {
-    return { kind: "done", value: reply.value.data };
-  }
-  if (reply.kind === "refused" && reply.status === 404) {
-    return { kind: "done", value: [] };
-  }
-  return reply;
+  return noneIfMissing(reply.kind === "done" ? { kind: "done", value: reply.value.data } : reply);
 }
 
 /** The date part of an encounter's date, `YYYY-MM-DD`. */
@@ -54,7 +48,7 @@ export async function listClasses(fetcher: typeof fetch = fetch): Promise<Reply<
   if (reply.kind === "done") {
     return { kind: "done", value: reply.value.filter((row) => row.activity === 1).map(({ option_id, title }) => ({ option_id, title })) };
   }
-  return reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
+  return noneIfMissing(reply);
 }
 
 /** A new encounter as its form holds it (UI8.28). */

@@ -1,5 +1,5 @@
 // A patient's medical problems and medications (UI8.12): AP6.62 and AP6.71.
-import { BASE, get, send, type Listed, type Reply, type Sent } from "./api.ts";
+import { BASE, get, getList, noneIfMissing, send, type Listed, type Reply, type Sent } from "./api.ts";
 
 /** A medical problem or a medication as the lists show one. */
 export type Issue = {
@@ -47,7 +47,7 @@ export async function listProblems(patientUuid: string, fetcher: typeof fetch = 
   if (reply.kind === "done") {
     return { kind: "done", value: reply.value.data };
   }
-  return reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
+  return noneIfMissing(reply);
 }
 
 /** What a person writes of a medical problem (AP6.66). */
@@ -135,33 +135,12 @@ export const listMedications = (pid: number | string, fetcher: typeof fetch = fe
   listIssues(pid, "medication", fetcher);
 
 /** The patient's entries of one kind (AP6.71). */
-export async function listIssues(
+export const listIssues = (
   pid: number | string,
   kind: Kind,
   fetcher: typeof fetch = fetch,
-): Promise<Reply<Issue[]>> {
-  let response: Response;
-  try {
-    response = await fetcher(`${BASE}/patient/${encodeURIComponent(String(pid))}/${kind}`, {
-      headers: { accept: "application/json" },
-      credentials: "same-origin",
-    });
-  } catch {
-    return { kind: "unreachable" };
-  }
-  if (response.status === 401) {
-    return { kind: "signed-out" };
-  }
-  if (response.status === 403) {
-    return { kind: "forbidden" };
-  }
-  if (response.status === 404) {
-    return { kind: "done", value: [] };
-  }
-  return response.ok
-    ? { kind: "done", value: (await response.json()) as Issue[] }
-    : { kind: "refused", status: response.status, message: "The request was refused." };
-}
+): Promise<Reply<Issue[]>> =>
+  getList<Issue>(`/patient/${encodeURIComponent(String(pid))}/${kind}`, fetcher);
 
 /** An entry's dates as "from" or "from – to", the day parts only. */
 export function period(issue: Pick<Issue, "begdate" | "enddate">): string {

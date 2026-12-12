@@ -1,6 +1,6 @@
 // What was recorded at an encounter (UI8.9): SOAP notes (AP6.56) and vitals
 // (AP6.59), each a bare list that is `404` when empty.
-import { BASE, send, type Reply, type Sent } from "./api.ts";
+import { getList, send, type Reply, type Sent } from "./api.ts";
 
 /** A SOAP note (AP6.56; the members it shows). */
 export type SoapNote = {
@@ -35,34 +35,12 @@ export const MEASUREMENTS = [
 
 export type Measurement = (typeof MEASUREMENTS)[number][0];
 
-async function bare<T>(path: string, fetcher: typeof fetch): Promise<Reply<T[]>> {
-  let response: Response;
-  try {
-    response = await fetcher(`${BASE}${path}`, { headers: { accept: "application/json" }, credentials: "same-origin" });
-  } catch {
-    return { kind: "unreachable" };
-  }
-  if (response.status === 401) {
-    return { kind: "signed-out" };
-  }
-  if (response.status === 403) {
-    return { kind: "forbidden" };
-  }
-  if (response.status === 404) {
-    return { kind: "done", value: [] };
-  }
-  if (!response.ok) {
-    return { kind: "refused", status: response.status, message: "The request was refused." };
-  }
-  return { kind: "done", value: (await response.json()) as T[] };
-}
-
 const encounterPath = (pid: number | string, eid: number | string, kind: string): string =>
   `/patient/${encodeURIComponent(String(pid))}/encounter/${encodeURIComponent(String(eid))}/${kind}`;
 
 /** The SOAP notes of an encounter. */
 export const soapNotes = (pid: number | string, eid: number | string, fetcher: typeof fetch = fetch) =>
-  bare<SoapNote>(encounterPath(pid, eid, "soap_note"), fetcher);
+  getList<SoapNote>(encounterPath(pid, eid, "soap_note"), fetcher);
 
 /** The parts of a SOAP note one writes (AP6.57). */
 export type SoapFields = Pick<SoapNote, "subjective" | "objective" | "assessment" | "plan">;
@@ -128,7 +106,7 @@ export const updateSoapNote = (
 
 /** The vitals taken at an encounter, newest first. */
 export const vitals = (pid: number | string, eid: number | string, fetcher: typeof fetch = fetch) =>
-  bare<Vitals>(encounterPath(pid, eid, "vital"), fetcher);
+  getList<Vitals>(encounterPath(pid, eid, "vital"), fetcher);
 
 /** The measurements a record has, as "label: value unit", leaving out empty ones. */
 export function shown(record: Vitals): [string, string][] {

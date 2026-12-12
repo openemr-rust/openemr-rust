@@ -1,6 +1,6 @@
 // A patient's transactions (UI8.26): `GET /api/patient/:pid/transaction`
 // (AP6.115), whose `data` holds one element, the array of the rows.
-import { get, type Reply } from "./api.ts";
+import { get, noneIfMissing, type Reply } from "./api.ts";
 
 /** A transaction as the list shows one (AP6.115; the members it shows). */
 export type Transaction = {
@@ -30,5 +30,5 @@ export async function listTransactions(pid: number | string, fetcher: typeof fet
   if (reply.kind === "done") {
     return { kind: "done", value: reply.value.data[0] ?? [] };
   }
-  return reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
+  return noneIfMissing(reply);
 }

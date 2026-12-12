@@ -1,6 +1,6 @@
 // A patient's insurance policies (UI8.22): AP6.102, and the insurer's name
 // from AP6.88.
-import { get, type Listed, type Reply } from "./api.ts";
+import { get, noneIfMissing, type Listed, type Reply } from "./api.ts";
 
 /** A policy as the list shows one (AP6.102; the members it shows). */
 export type Policy = {
@@ -20,7 +20,7 @@ export type Policy = {
 export async function listInsurance(patientUuid: string, fetcher: typeof fetch = fetch): Promise<Reply<Policy[]>> {
   const reply = await get<Listed<Policy>>(`/patient/${encodeURIComponent(patientUuid)}/insurance`, {}, fetcher);
   if (reply.kind !== "done") {
-    return reply.kind === "refused" && reply.status === 404 ? { kind: "done", value: [] } : reply;
+    return noneIfMissing(reply);
   }
   const policies = reply.value.data;
   // One read for each insurer, whatever the number of its policies.
