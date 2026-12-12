@@ -132,7 +132,7 @@ System, only the specified API, WCAG 2.2 AA.
   appointments"; `403` says the person may not view them, for that list
   only; any other failure says they could not be read. The day view is
   `UI8.27`, the week view `UI8.30`, and deleting `UI8.29`. **Not yet:** the month
-  views, and booking or changing an appointment. Evidence: `src/lib/appointments.test.ts`,
+  view, and booking or changing an appointment. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
 
 - **UI8.14** The demographics screen lists the patient's **allergies** from
