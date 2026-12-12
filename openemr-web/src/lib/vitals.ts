@@ -49,13 +49,51 @@ export function readingOf(r: Resource): string {
  * missing one with a data-absent reason). An empty list when none was.
  */
 export function latest(resources: Resource[]): Reading[] {
-  const readings = resources
-    .filter((r) => codeOf(r.code) !== PANEL)
-    .map((r) => ({ id: r.id, date: r.effectiveDateTime ?? "", name: words(r.code) || "Unknown", value: readingOf(r) }))
-    .filter((r) => r.value !== "" && r.date !== "");
+  const readings = recorded(resources);
   const newest = readings.reduce((best, r) => (r.date > best ? r.date : best), "");
   return readings.filter((r) => r.date === newest);
 }
+
+/** Every measurement recorded, without the panel, in the order given. */
+function recorded(resources: Resource[]): Reading[] {
+  return resources
+    .filter((r) => codeOf(r.code) !== PANEL)
+    .map((r) => ({ id: r.id, date: r.effectiveDateTime ?? "", name: words(r.code) || "Unknown", value: readingOf(r) }))
+    .filter((r) => r.value !== "" && r.date !== "");
+}
+
+/** Every time vitals were recorded, newest first, each with its values by measurement (UI8.42). */
+export type History = { names: string[]; times: { date: string; values: Record<string, string> }[] };
+
+/**
+ * The patient's vitals over time (UI8.42), as OpenEMR's
+ * `encounter/trend_form.php` tabulates every vitals form: a column for each
+ * measurement ever recorded, in the order first met, and a row for each
+ * time, newest first; a time with nothing recorded has no row.
+ */
+export function history(resources: Resource[]): History {
+  const names: string[] = [];
+  const byTime = new Map<string, Record<string, string>>();
+  for (const reading of recorded(resources)) {
+    if (!names.includes(reading.name)) {
+      names.push(reading.name);
+    }
+    const values = byTime.get(reading.date) ?? {};
+    values[reading.name] = reading.value;
+    byTime.set(reading.date, values);
+  }
+  const times = [...byTime.entries()].map(([date, values]) => ({ date, values })).sort((a, b) => b.date.localeCompare(a.date));
+  return { names, times };
+}
+
+/** The patient's vitals over time (UI8.42). */
+export async function vitalsHistory(patientUuid: string, fetcher: typeof fetch = fetch): Promise<Reply<History>> {
+  const reply = await get<Bundle>("/Observation", { patient: patientUuid, category: "vital-signs" }, fetcher, FHIR);
+  return reply.kind === "done" ? { kind: "done", value: history((reply.value.entry ?? []).map((e) => e.resource)) } : reply;
+}
+
+/** The page of a patient's vitals over time. */
+export const vitalsPage = (patientUuid: string): string => `/vitals?id=${encodeURIComponent(patientUuid)}`;
 
 /** The patient's most recent vitals (UI8.38). */
 export async function latestVitals(patientUuid: string, fetcher: typeof fetch = fetch): Promise<Reply<Reading[]>> {

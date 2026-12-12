@@ -522,6 +522,28 @@ test("a prescription is stopped from the patient's screen, after a second press 
   await expect(row.getByRole("cell", { name: "stopped", exact: true })).toBeVisible();
 });
 
+test("the vitals over time are tabulated, newest first (UI8.42)", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+  await page.goto("/patient?id=9a0e0000-0000-4000-8000-000000009731");
+  await page.getByRole("link", { name: "View all vitals" }).click();
+  await expect(page).toHaveURL(/\/vitals\?id=9a0e0000-0000-4000-8000-000000009731/);
+  await expect(page.getByRole("heading", { name: "Vitals", level: 1 })).toBeVisible();
+  const table = page.getByRole("table", { name: "Vitals" });
+  // The fixture's form, and the one an earlier test saved, each a row.
+  const fixture = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "2025-03-04 09:35" }) });
+  await expect(fixture.getByRole("cell", { name: "120/80 mm[Hg]" })).toBeVisible();
+  await expect(fixture.getByRole("cell", { name: "62 /min" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Heart rate" })).toBeVisible();
+  expect(await violations(page), "vitals").toEqual([]);
+  // A link back to the patient.
+  await page.getByRole("link", { name: "Demographics" }).click();
+  await expect(page.getByRole("heading", { name: "Zzfinder, Synthetic A" })).toBeVisible();
+});
+
 test("a legal note is added to the transactions, and changed (UI8.39, UI8.40)", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Username").fill(USERNAME);

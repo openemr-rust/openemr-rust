@@ -488,6 +488,20 @@ System, only the specified API, WCAG 2.2 AA.
   is a list, as the week view is. **Not yet:** providers side by side, and
   a route that reads a month at once rather than day by day. Evidence:
   `src/lib/appointments.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.42** The **vitals** page (`/vitals?id=<patient uuid>`, linked as
+  "View all vitals" under `UI8.38`'s summary) tabulates the patient's
+  vitals over time, as OpenEMR's
+  `interface/patient_file/encounter/trend_form.php` lists every vitals
+  form: a row for each time any measurement was recorded, newest first,
+  headed by its date and time, and a column for each measurement ever
+  recorded, in the order first met, each value written as `UI8.38` writes
+  it; a time with nothing recorded has no row. It is read from
+  `GET /fhir/Observation?patient=&category=vital-signs` (`FH7.60`). A link
+  returns to the demographics. "No vitals have been documented.", `403`
+  and a failure as `UI8.38`; an id that is not a uuid says no patient was
+  chosen. **Not yet:** the graph of one measurement that OpenEMR draws
+  (`library/ajax/graphs.php`). Evidence: `src/lib/vitals.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -528,7 +542,7 @@ means none is written.
 | Advance directives | `summary/advancedirectives.php` | `/fhir/Observation` |
 | Amendments, disclosures | `summary/list_amendments.php`, `record_disclosure.php` | no API yet |
 | Reminders | `summary/clinical_reminders_fragment.php`, `patient_reminders_fragment.php` | no API yet |
-| Vitals | `summary/vitals_fragment.php` | `/fhir/Observation?category=vital-signs`; the most recent **built** (`UI8.38`) |
+| Vitals | `summary/vitals_fragment.php` | `/fhir/Observation?category=vital-signs`; the most recent and the history **built** (`UI8.38`, `UI8.42`) |
 | Patient portal login | `summary/create_portallogin.php` | no API yet |
 | Letters, labels, education | `patient_file/letter.php`, `label.php`, `education.php` | no API yet |
 | Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction`; read **built** (`UI8.26`), adding a referral **built** (`UI8.31`) |

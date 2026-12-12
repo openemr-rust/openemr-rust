@@ -14,7 +14,7 @@
   import { directions, listPrescriptions, stopPrescription, stoppable, type Prescription } from "#lib/prescriptions.ts";
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { listLabResults, type LabResult } from "#lib/labs.ts";
-  import { latestVitals, whenOf, type Reading } from "#lib/vitals.ts";
+  import { latestVitals, vitalsPage, whenOf, type Reading } from "#lib/vitals.ts";
   import { isOther, listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import ChangeDetails from "#lib/ChangeDetails.svelte";
   import NewReferral from "#lib/NewReferral.svelte";
@@ -472,6 +472,7 @@
           {/each}
         </tbody>
       </Table>
+      <p><a href={vitalsPage(patient?.uuid ?? "")}>{i18n.xl("View all vitals")}</a></p>
     {/snippet}
   </Listing>
   <Listing heading={i18n.xl("Laboratory Results")} list={labs} denied="You do not have permission to view laboratory results." failed="The laboratory results could not be read.">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { latest, latestVitals, readingOf, whenOf } from "./vitals.ts";
+import { history, vitalsHistory, vitalsPage } from "./vitals.ts";
 
 const loinc = (code: string, text: string) => ({ text, coding: [{ system: "http://loinc.org", code }] });
 const at = "2025-03-04T09:35:00+00:00";
@@ -71,5 +72,34 @@ describe("latestVitals", () => {
 describe("whenOf", () => {
   it("is the day and the minute", () => {
     expect(whenOf(at)).toBe("2025-03-04 09:35");
+  });
+});
+
+describe("history (UI8.42)", () => {
+  const heart = (id: string, date: string, value: number) => ({ id, effectiveDateTime: date, code: loinc("8867-4", "Heart rate"), valueQuantity: { value, unit: "/min" } });
+
+  it("tabulates each time, newest first, a column for each measurement first met", () => {
+    const found = history([
+      { id: "panel", effectiveDateTime: earlier, code: loinc("85353-1", "Vital signs") },
+      heart("h1", earlier, 90),
+      pressure("p2", at, 120, 80),
+      heart("h2", at, 62),
+      { id: "t2", effectiveDateTime: at, code: loinc("8310-5", "Body temperature") },
+    ]);
+    expect(found.names).toEqual(["Heart rate", "Blood pressure panel"]);
+    expect(found.times).toEqual([
+      { date: at, values: { "Blood pressure panel": "120/80 mm[Hg]", "Heart rate": "62 /min" } },
+      { date: earlier, values: { "Heart rate": "90 /min" } },
+    ]);
+  });
+
+  it("has no rows when nothing was recorded", () => {
+    expect(history([{ id: "t", effectiveDateTime: at, code: loinc("8310-5", "Body temperature") }])).toEqual({ names: [], times: [] });
+  });
+
+  it("is read from FHIR, and has a page by the patient's uuid", async () => {
+    const fetcher = async () => new Response(JSON.stringify({ entry: [{ resource: heart("h", at, 70) }] }));
+    expect(await vitalsHistory("9a0e", fetcher)).toEqual({ kind: "done", value: { names: ["Heart rate"], times: [{ date: at, values: { "Heart rate": "70 /min" } }] } });
+    expect(vitalsPage("9a0e 1")).toBe("/vitals?id=9a0e%201");
   });
 });
