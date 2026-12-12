@@ -698,6 +698,23 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `layout_options`, documents, calendar (`svelte-calendar`), messages,
       patient flow board (`svelte-kanban-board`). Playwright and axe tests
       for each screen.
+      Remaining, as left on 2026-12-12 (`main` at the property tests):
+      - Waiting on the maintainer (options above): booking an appointment
+        (the facility and provider lists); writing a prescription (the
+        drug lists).
+      - Unblocked: the calendar's month view and providers side by side;
+        marking a prescription inactive (`AP6.84`); changing a
+        transaction (`AP6.117`) and the other transaction types; changing
+        an encounter's date, category and provider (`AP6.55`); a vitals
+        summary from FHIR (fifteen observations a form, most empty);
+        documents (after the path decision below); OpenEMR's manual and
+        support links on the About page.
+      - Not buildable as asked: notes to the patient, since the API has no
+        list of messages (`AP6.113`, `AP6.114`).
+      - To read first: a user's own language. OpenEMR sets the session's
+        language from the sign-in menu (`library/auth.inc.php`); a
+        user's `global:language_default` in `user_settings` only changes
+        the default (`interface/globals.php`).
 - [x] **Translations in the UI** (M). OpenEMR's `lang_*` tables served by
       the API, plus Lily's `svelte-locale-translations` for component
       labels. Done 2026-12-06 (`TR13.6`–`TR13.11`): the Lily components in
