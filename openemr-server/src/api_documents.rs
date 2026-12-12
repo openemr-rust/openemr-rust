@@ -575,7 +575,7 @@ mod properties {
         #[test]
         fn the_white_list_reads_any_type(kind in ".{0,20}", list in prop::collection::vec(".{0,12}", 0..4)) {
             let _ = admitted(&list, &kind);
-            prop_assert!(admitted(&[kind.clone()], &kind));
+            prop_assert!(admitted(std::slice::from_ref(&kind), &kind));
         }
     }
 }
