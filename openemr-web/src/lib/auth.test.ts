@@ -10,6 +10,7 @@ import {
   registrations,
   session,
   startTotp,
+  allowed,
 } from "./auth.ts";
 
 const signed = { username: "tess", group: "Default", csrf_token: "t0k" };
@@ -150,5 +151,21 @@ describe("managing second factors", () => {
       return new Response(null, { status: 204 });
     });
     expect(JSON.parse(body)).toEqual({ method: "TOTP", name: "App Based 2FA", password: "pw" });
+  });
+});
+
+describe("allowed (UI8.45)", () => {
+  it("asks the ACL route, and is no on a refusal, a failure, or an odd answer", async () => {
+    let asked = "";
+    const yes = async (url: RequestInfo | URL) => {
+      asked = String(url);
+      return new Response(JSON.stringify({ allowed: true }));
+    };
+    expect(await allowed("admin", "super", yes)).toBe(true);
+    expect(asked).toBe("/auth/acl/admin/super");
+    expect(await allowed("admin", "super", async () => new Response(JSON.stringify({ allowed: false })))).toBe(false);
+    expect(await allowed("admin", "super", async () => new Response("{}", { status: 401 }))).toBe(false);
+    expect(await allowed("admin", "super", async () => new Response(JSON.stringify({ allowed: "yes" })))).toBe(false);
+    expect(await allowed("admin", "super", async () => { throw new Error("down"); })).toBe(false);
   });
 });

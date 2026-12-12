@@ -81,6 +81,19 @@ export async function session(fetcher: typeof fetch = fetch): Promise<Signed | n
   }
 }
 
+/**
+ * Whether the signed-in user passes the ACL `section`/`value`
+ * (`GET /auth/acl/{section}/{value}`); no on any failure or when signed out.
+ */
+export async function allowed(section: string, value: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const response = await fetcher(`/auth/acl/${encodeURIComponent(section)}/${encodeURIComponent(value)}`, { credentials: "same-origin" });
+    return response.ok && ((await response.json()) as { allowed?: unknown }).allowed === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Sign out, carrying the session's token (AC4.45). */
 export async function logout(token: string, fetcher: typeof fetch = fetch): Promise<boolean> {
   try {

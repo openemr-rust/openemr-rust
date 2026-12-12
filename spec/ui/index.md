@@ -526,6 +526,14 @@ System, only the specified API, WCAG 2.2 AA.
   decision recorded in `tasks.md`); OpenEMR shows every chosen provider,
   with empty time slots. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.45** The main navigation links **Audit Log Tamper**
+  (`/reports/audit-tamper`, `AU5.15`) only for a user who passes
+  `admin`/`super`, as OpenEMR's menu offers it
+  (`interface/main/tabs/menu/menus/standard.json`, its `acl_req`), asked
+  of `GET /auth/acl/admin/super` on each page, since a sign-in or a
+  sign-out changes the answer; any failure hides it. The page still refuses
+  anyone else (`AU5.14`). Evidence: `src/lib/auth.test.ts`,
+  `e2e/audit.spec.ts`.
 
 ## Inventory
 

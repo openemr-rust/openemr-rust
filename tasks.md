@@ -462,8 +462,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       categories against OpenEMR's own class (`AU5.10`–`AU5.12`); each
       request logged (`AU5.13`); the report served to administrators
       (`AU5.14`) and shown on its page (`AU5.15`). The standard API
-      writes its events (`AU5.16`). Next: a link to the page for
-      administrators once there is a menu.
+      writes its events (`AU5.16`). The main navigation links the page
+      for administrators (`UI8.45`, 2026-12-12).
 - [~] **OAuth 2 authorization server** (L). Client registration, auth code
       with PKCE, refresh tokens, client credentials with JWT assertion,
       introspection, pinned algorithms per client. 2026-12-06: the spec's

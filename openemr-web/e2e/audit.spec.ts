@@ -47,6 +47,9 @@ async function violations(page: Page) {
 
 test("only an administrator sees the report", async ({ page }) => {
   await signIn(page);
+  // Not offered in the menu (UI8.45), and refused when asked for.
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Audit Log Tamper" })).toHaveCount(0);
   await page.goto("/reports/audit-tamper");
   await expect(page.getByRole("alert")).toHaveText("You do not have permission to view this report.");
   expect(await violations(page), "forbidden").toEqual([]);
@@ -55,7 +58,9 @@ test("only an administrator sees the report", async ({ page }) => {
 test("a tampered row is reported, with its checksums", async ({ page }) => {
   psql(`INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9701);`);
   await signIn(page);
-  await page.goto("/reports/audit-tamper");
+  // The menu offers the report to an administrator (UI8.45).
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Audit Log Tamper" }).click();
+  await expect(page).toHaveURL(/\/reports\/audit-tamper$/);
   // Today, by default, from midnight.
   await expect(page.getByLabel("Start Date")).toHaveValue(/T00:00(:00)?$/);
   expect(await violations(page), "today").toEqual([]);
