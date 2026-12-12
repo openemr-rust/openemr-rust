@@ -504,15 +504,15 @@ System, only the specified API, WCAG 2.2 AA.
   `src/lib/vitals.test.ts`,  `e2e/patients.spec.ts`.
 - **UI8.43** The vitals page (`UI8.42`) has a **Graph** button for each
   measurement that shows, and on a second press hides, a line chart of it
-  over time, oldest to newest left to right, each recorded time an equal
-  step apart, with its lowest and highest values marked; blood pressure
+  over time, oldest to newest left to right, each recorded time placed by
+  its date between the first and the last (equal steps when a time cannot
+  be read), with its lowest and highest values marked; blood pressure
   draws two lines, systolic solid and diastolic dashed. The chart is an
   image named by the measurement, how many readings it holds and its
   range, and a caption gives its first and last times; the table stays
   as the chart's text. OpenEMR draws its graph of one measurement with
   dygraphs from `library/ajax/graphs.php`; this one is drawn in the page,
-  with no library. **Not yet:** times spaced by their dates, and the
-  values of each point. Evidence: `src/lib/vitals.test.ts`,
+  with no library. **Not yet:** the values of each point. Evidence: `src/lib/vitals.test.ts`,
   `e2e/patients.spec.ts`.
 
 ## Inventory

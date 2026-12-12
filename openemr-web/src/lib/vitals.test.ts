@@ -137,4 +137,20 @@ describe("the graph of one measurement (UI8.43)", () => {
     expect(pressure.lines).toHaveLength(2);
     expect(chartLines({ name: "x", points: [] }, 200, 100, 10).lines).toEqual([]);
   });
+
+  it("spaces the points by their dates", () => {
+    const three = {
+      name: "Heart rate",
+      points: [
+        { date: "2025-01-01T00:00:00Z", numbers: [60] },
+        { date: "2025-01-02T00:00:00Z", numbers: [70] },
+        { date: "2025-01-11T00:00:00Z", numbers: [80] },
+      ],
+    };
+    // One day of ten across a 180-wide plot is 18 from the start.
+    expect(chartLines(three, 200, 100, 10).lines).toEqual(["10.0,90.0 28.0,50.0 190.0,10.0"]);
+    // Times that cannot be read fall back to equal steps.
+    const unread = { ...three, points: three.points.map((p) => ({ ...p, date: "?" })) };
+    expect(chartLines(unread, 200, 100, 10).lines).toEqual(["10.0,90.0 100.0,50.0 190.0,10.0"]);
+  });
 });

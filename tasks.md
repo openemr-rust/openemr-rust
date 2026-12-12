@@ -708,7 +708,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
         (the facility and provider lists); writing a prescription (the
         drug lists).
       - Unblocked: the calendar's providers side by side;
-        the vitals graph spaced by date;
+        the value of each point on the vitals graph;
         documents (after the path decision below).
       - Needs a route first: OpenEMR's manual and support links on the
         About page come from the globals `user_manual_link`,

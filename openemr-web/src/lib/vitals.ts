@@ -121,8 +121,18 @@ export function chartLines(series: Series, width: number, height: number, pad: n
   }
   const [low, high] = [Math.min(...all), Math.max(...all)];
   const span = high - low || 1;
+  // Across by time: each point where its date falls between the first and the last.
+  const times = series.points.map((p) => Date.parse(p.date));
+  const [first, last] = [times[0] ?? 0, times.at(-1) ?? 0];
+  const spanned = times.every(Number.isFinite) && last > first;
   const count = series.points.length;
-  const x = (i: number) => (count === 1 ? width / 2 : pad + (i * (width - 2 * pad)) / (count - 1));
+  const x = (i: number) => {
+    if (count === 1) {
+      return width / 2;
+    }
+    const share = spanned ? ((times[i] ?? first) - first) / (last - first) : i / (count - 1);
+    return pad + share * (width - 2 * pad);
+  };
   const y = (n: number) => height - pad - ((n - low) * (height - 2 * pad)) / span;
   const lineCount = Math.max(...series.points.map((p) => p.numbers.length));
   const lines = Array.from({ length: lineCount }, (_, k) =>
