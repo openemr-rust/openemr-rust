@@ -453,8 +453,8 @@ System, only the specified API, WCAG 2.2 AA.
   every field of a form, with a data-absent reason). "No vitals have been
   documented.", OpenEMR's words, when none was; `403` and a failure as
   `UI8.12`. **Differs from OpenEMR:** a newer form that recorded nothing
-  is passed over, where OpenEMR shows it, empty. **Not yet:** the trend
-  graph OpenEMR links to (`encounter/trend_form.php`). Evidence:
+  is passed over, where OpenEMR shows it, empty. The vitals over time
+  (OpenEMR's `encounter/trend_form.php`) are `UI8.42`. Evidence:
   `src/lib/vitals.test.ts`, `e2e/patients.spec.ts`.
 - **UI8.39** Under `UI8.31`'s form, the demographics screen **adds a
   transaction of another type**: Patient Request (`LBTptreq`), Physician
