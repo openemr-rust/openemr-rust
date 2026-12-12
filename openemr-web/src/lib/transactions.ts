@@ -118,6 +118,21 @@ export function notChanged(draft: ReferralDraft, saved: Transaction | undefined)
   }).map(([, , label]) => label);
 }
 
+/** The transaction types other than a referral, with OpenEMR's words; each layout has one field, its required "Details" (`sql/database.sql`). */
+export const OTHER_TYPES = [
+  ["LBTptreq", "Patient Request"],
+  ["LBTphreq", "Physician Request"],
+  ["LBTlegal", "Legal"],
+  ["LBTbill", "Billing"],
+] as const;
+
+/** The body of another transaction (AP6.116, UI8.39): its type, the user's group, and the details, trimmed. */
+export const otherBody = (type: string, details: string, group: string): Record<string, string> => ({ type, groupname: group, body: details.trim() });
+
+/** Add a transaction of another type to the patient's transactions (AP6.116, UI8.39). */
+export const addOther = (pid: number | string, type: string, details: string, group: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, otherBody(type, details, group), fetcher);
+
 /** Add a referral to the patient's transactions (AP6.116, UI8.31). */
 export const addReferral = (pid: number | string, draft: ReferralDraft, group: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
   send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, referralBody(draft, group), fetcher);

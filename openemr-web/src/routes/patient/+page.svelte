@@ -17,6 +17,7 @@
   import { latestVitals, whenOf, type Reading } from "#lib/vitals.ts";
   import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import NewReferral from "#lib/NewReferral.svelte";
+  import NewTransaction from "#lib/NewTransaction.svelte";
   import ChangeReferral from "#lib/ChangeReferral.svelte";
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
   import { refusalOf, shown, type Shown } from "#lib/api.ts";
@@ -610,6 +611,9 @@
     {/key}
   {/if}
   <NewReferral pid={patient.pid} onsaved={async () => {
+    transactions = shown(await listTransactions(patient?.pid ?? 0));
+  }} />
+  <NewTransaction pid={patient.pid} onsaved={async () => {
     transactions = shown(await listTransactions(patient?.pid ?? 0));
   }} />
   <Listing heading={i18n.xl("Appointments")} list={appointments} denied="You do not have permission to view appointments." failed="The appointments could not be read." empty="No appointments">

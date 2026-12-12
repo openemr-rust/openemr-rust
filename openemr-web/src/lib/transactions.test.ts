@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listTransactions, typeOf, addReferral, blankReferral, referralBody } from "./transactions.ts";
 import { changeBody, changeReferral, notChanged, referralDraftOf } from "./transactions.ts";
+import { addOther, otherBody, OTHER_TYPES } from "./transactions.ts";
 
 describe("listTransactions", () => {
   it("reads the rows from data's one element, none being empty", async () => {
@@ -52,6 +53,24 @@ describe("changeReferral", () => {
     expect(notChanged(draft, { ...row, refer_risk_level: "high" })).toEqual(["Diagnosis"]);
     expect(notChanged(referralDraftOf(row), row)).toEqual([]);
     expect(notChanged(referralDraftOf(row), undefined)).toEqual(["Referral Date", "Reason", "Risk Level"]);
+  });
+});
+
+describe("addOther (UI8.39)", () => {
+  it("offers OpenEMR's four other types, each named as the list names it", () => {
+    expect(OTHER_TYPES.map(([type]) => typeOf({ title: type }))).toEqual(OTHER_TYPES.map(([, words]) => words));
+  });
+
+  it("posts the type, the group and the details, trimmed", async () => {
+    expect(otherBody("LBTlegal", "  Synthetic subpoena ", "Default")).toEqual({ type: "LBTlegal", groupname: "Default", body: "Synthetic subpoena" });
+    const calls: [string, RequestInit | undefined][] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push([String(url), init]);
+      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response(JSON.stringify({ data: [{ id: 1 }] }), { status: 201 });
+    };
+    expect((await addOther(9731, "LBTbill", "Synthetic", "Default", fetcher)).kind).toBe("done");
+    const [url, init] = calls.at(-1) ?? ["", undefined];
+    expect([init?.method, url]).toEqual(["POST", "/apis/default/api/patient/9731/transaction"]);
   });
 });
 

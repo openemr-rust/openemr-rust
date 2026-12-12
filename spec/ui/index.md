@@ -358,9 +358,8 @@ System, only the specified API, WCAG 2.2 AA.
   (`interface/patient_file/transaction/add_transaction.php`) offers a
   list of users. `groupname` is the user's own group (`authProvider`,
   the session's `group`), as OpenEMR's form gives it. A refusal is shown as `UI8.18`'s; a saved referral
-  clears the form and reads the list again. **Not yet:** the other
-  transaction types and the referral's other fields; changing a referral
-  is `UI8.36`. Evidence: `src/lib/transactions.test.ts`,
+  clears the form and reads the list again. **Not yet:** the referral's other fields; the other transaction types
+  are `UI8.39`, changing a referral `UI8.36`. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.32** The demographics screen lists the patient's **laboratory
   results** from `GET /fhir/Observation?patient=&category=laboratory`
@@ -456,6 +455,18 @@ System, only the specified API, WCAG 2.2 AA.
   is passed over, where OpenEMR shows it, empty. **Not yet:** the trend
   graph OpenEMR links to (`encounter/trend_form.php`). Evidence:
   `src/lib/vitals.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.39** Under `UI8.31`'s form, the demographics screen **adds a
+  transaction of another type**: Patient Request (`LBTptreq`), Physician
+  Request (`LBTphreq`), Legal (`LBTlegal`) or Billing (`LBTbill`), each
+  with its one field, the required **Details** (`body`), as OpenEMR's
+  shipped layouts give them (`sql/database.sql`, `layout_options`). It
+  sends `POST /api/patient/:pid/transaction` (`AP6.116`) with the type,
+  the details trimmed and the user's own group, as `UI8.31` does. The
+  list shows the details in its reason column. A saved transaction clears
+  the details and reads the list again; a refusal is shown as `UI8.18`'s.
+  **Not yet:** changing one of these (`UI8.36` changes referrals only),
+  and a site's own layouts. Evidence: `src/lib/transactions.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 
