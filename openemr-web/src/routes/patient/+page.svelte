@@ -11,7 +11,7 @@
   import { listAppointments, providerOf, removeAppointment, startOf, type Appointment } from "#lib/appointments.ts";
   import { encounterPage } from "#lib/notes.ts";
   import { inForce, listInsurance, typeOf, type Policy } from "#lib/insurance.ts";
-  import { directions, listPrescriptions, type Prescription } from "#lib/prescriptions.ts";
+  import { directions, listPrescriptions, stopPrescription, stoppable, type Prescription } from "#lib/prescriptions.ts";
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { listLabResults, type LabResult } from "#lib/labs.ts";
   import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
@@ -165,6 +165,26 @@
       await goto("/login");
     } else {
       allergyRefusals = refusalOf(sent, "You do not have permission to change allergies.");
+    }
+  }
+
+  // The prescription a person asked to stop, until they confirm or keep it (UI8.35).
+  let stopping: string | null = $state(null);
+  let prescriptionRefusals: string[] = $state([]);
+
+  async function stop(uuid: string) {
+    if (!patient) {
+      return;
+    }
+    prescriptionRefusals = [];
+    const sent = await stopPrescription(patient.uuid, uuid);
+    stopping = null;
+    if (sent.kind === "done") {
+      prescriptions = shown(await listPrescriptions(patient.uuid));
+    } else if (sent.kind === "signed-out") {
+      await goto("/login");
+    } else {
+      prescriptionRefusals = refusalOf(sent, "You do not have permission to stop prescriptions.");
     }
   }
 
@@ -456,6 +476,7 @@
             <th scope="col">{i18n.xl("Quantity")}</th>
             <th scope="col">{i18n.xl("Status")}</th>
             <th scope="col">{i18n.xl("Date")}</th>
+            <th scope="col">{i18n.xl("Actions")}</th>
           </tr>
         </thead>
         <tbody>
@@ -466,12 +487,28 @@
               <td>{prescription.quantity ?? ""}</td>
               <td>{i18n.xl(prescription.status ?? "")}</td>
               <td>{(prescription.date_added ?? "").slice(0, 10)}</td>
+              <td>
+                {#if !stoppable(prescription)}
+                  <!-- Already stopped: nothing to do. -->
+                {:else if stopping === prescription.uuid}
+                  <span role="group" aria-label={`${i18n.xl("Stop")} ${prescription.drug ?? ""}`}>
+                    {i18n.xl("Stop this prescription?")}
+                    <Button type="button" onclick={() => stop(prescription.uuid)}>{i18n.xl("Yes, stop")}</Button>
+                    <Button type="button" onclick={() => (stopping = null)}>{i18n.xl("Keep")}</Button>
+                  </span>
+                {:else}
+                  <Button type="button" aria-label={`${i18n.xl("Stop")} ${prescription.drug ?? ""}`} onclick={() => (stopping = prescription.uuid)}>{i18n.xl("Stop")}</Button>
+                {/if}
+              </td>
             </tr>
           {/each}
         </tbody>
       </Table>
     {/snippet}
   </Listing>
+  {#each prescriptionRefusals as refusal (refusal)}
+    <ErrorMessage role="alert">{i18n.xl(refusal)}</ErrorMessage>
+  {/each}
   <Listing heading={i18n.xl("Insurance")} list={policies} denied="You do not have permission to view insurance." failed="The insurance could not be read." empty="No insurance recorded">
     {#snippet rows(policies)}
       <Table label={i18n.xl("Insurance")}>

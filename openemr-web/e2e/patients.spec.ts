@@ -11,7 +11,7 @@ DELETE FROM globals WHERE gl_name IN ('rest_api', 'rest_fhir_api');
 DELETE FROM openemr_postcalendar_events WHERE pc_eid IN (9791, 9792);
 DELETE FROM lists WHERE pid = 9731;
 DELETE FROM insurance_data WHERE pid = 9731;
-DELETE FROM prescriptions WHERE id = 9797;
+DELETE FROM prescriptions WHERE id IN (9797, 9798);
 DELETE FROM immunizations WHERE id = 9798;
 DELETE FROM procedure_result WHERE procedure_result_id = 9804; DELETE FROM procedure_report WHERE procedure_report_id = 9803; DELETE FROM procedure_order_code WHERE procedure_order_id = 9802; DELETE FROM procedure_order WHERE procedure_order_id = 9802;
 DELETE FROM employer_data WHERE id = 9799;
@@ -53,7 +53,8 @@ test.beforeAll(() => {
     INSERT INTO immunizations (id, uuid, patient_id, administered_date, cvx_code, lot_number, completion_status, added_erroneously, note, update_date)
     VALUES (9798, '9a0e0000-0000-4000-8000-000000009798', 9731, '2024-10-01 09:00:00', '140', 'SYN-LOT-1', 'Completed', 0, 'Synthetic dose', '2024-10-01 09:00:00');
     INSERT INTO prescriptions (id, uuid, patient_id, drug, dosage, quantity, active, date_added, start_date, txDate, usage_category_title, request_intent_title)
-    VALUES (9797, '9a0e0000-0000-4000-8000-000000009797', 9731, 'Synthetic amoxicillin', '1', '30', 1, '2025-03-04 09:45:00', '2025-03-04', '2025-03-04', '', '');
+    VALUES (9797, '9a0e0000-0000-4000-8000-000000009797', 9731, 'Synthetic amoxicillin', '1', '30', 1, '2025-03-04 09:45:00', '2025-03-04', '2025-03-04', '', ''),
+           (9798, '9a0e0000-0000-4000-8000-000000009798', 9731, 'Synthetic cetirizine', '1', '20', 1, '2025-03-05 09:45:00', '2025-03-05', '2025-03-05', '', '');
     INSERT INTO procedure_order (procedure_order_id, uuid, patient_id, activity, provider_id, encounter_id, date_ordered)
     VALUES (9802, '9a0e0000-0000-4000-8000-000000009802', 9731, 1, 0, 0, '2025-03-04');
     INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq, procedure_code, procedure_name)
@@ -180,7 +181,7 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(immunizations.getByRole("cell", { name: "2024-10-01" })).toBeVisible();
   await expect(immunizations.getByRole("cell", { name: "Completed" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Prescriptions" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Synthetic amoxicillin" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Synthetic amoxicillin", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Prescriptions" }).getByRole("cell", { name: "2025-03-04" })).toBeVisible();
   // The medication list entries the route also answers are not repeated here.
   await expect(page.getByRole("cell", { name: "Synthetic aspirin" })).toHaveCount(0);
@@ -468,4 +469,31 @@ test("the About page names the version, and says the app is not certified (UI8.3
   await expect(page.getByRole("definition").first()).toHaveText(/^\d+\.\d+\.\d+/);
   await expect(page.getByText("Registration")).toBeVisible();
   expect(await violations(page), "about").toEqual([]);
+});
+
+test("a prescription is stopped from the patient's screen, after a second press (UI8.35)", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+  await page.goto("/patient?id=9a0e0000-0000-4000-8000-000000009731");
+  const listed = page.getByRole("table", { name: "Prescriptions" });
+  const row = listed.getByRole("row").filter({ hasText: "Synthetic cetirizine" });
+  await expect(row.getByRole("cell", { name: "active", exact: true })).toBeVisible();
+  // The first press asks; keeping it leaves the prescription active.
+  await listed.getByRole("button", { name: "Stop Synthetic cetirizine" }).click();
+  const asking = page.getByRole("group", { name: "Stop Synthetic cetirizine" });
+  await expect(asking.getByText("Stop this prescription?")).toBeVisible();
+  expect(await violations(page), "asking").toEqual([]);
+  await asking.getByRole("button", { name: "Keep" }).click();
+  await expect(row.getByRole("cell", { name: "active", exact: true })).toBeVisible();
+  // Confirmed, it is stopped (AP6.84), stays listed, and offers no second stop.
+  await listed.getByRole("button", { name: "Stop Synthetic cetirizine" }).click();
+  await page.getByRole("group", { name: "Stop Synthetic cetirizine" }).getByRole("button", { name: "Yes, stop" }).click();
+  await expect(row.getByRole("cell", { name: "stopped", exact: true })).toBeVisible();
+  await expect(listed.getByRole("button", { name: "Stop Synthetic cetirizine" })).toHaveCount(0);
+  await expect(listed.getByRole("button", { name: "Stop Synthetic amoxicillin" })).toBeVisible();
+  await page.reload();
+  await expect(row.getByRole("cell", { name: "stopped", exact: true })).toBeVisible();
 });

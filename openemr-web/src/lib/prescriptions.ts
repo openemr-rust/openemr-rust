@@ -1,5 +1,5 @@
 // A patient's prescriptions (UI8.23): `GET /api/prescription` (AP6.81).
-import { get, noneIfMissing, type Listed, type Reply } from "./api.ts";
+import { get, noneIfMissing, send, type Listed, type Reply, type Sent } from "./api.ts";
 
 /** A prescription as the list shows one (AP6.81; the members it shows). */
 export type Prescription = {
@@ -29,6 +29,17 @@ export async function listPrescriptions(patientUuid: string, fetcher: typeof fet
   }
   return noneIfMissing(reply);
 }
+
+/**
+ * Stop one of the patient's prescriptions (AP6.84, UI8.35): the API marks
+ * it inactive. The patient's uuid goes with it, so a prescription of
+ * another patient is refused rather than stopped.
+ */
+export const stopPrescription = (patientUuid: string, uuid: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("DELETE", `/prescription/${encodeURIComponent(uuid)}?${new URLSearchParams({ patient_uuid: patientUuid })}`, {}, fetcher);
+
+/** Whether a prescription can still be stopped: `stopped` is AP6.81's word for an inactive one. */
+export const stoppable = (p: Pick<Prescription, "status">): boolean => p.status !== "stopped";
 
 /** How much, and how: "1 tablet, by mouth, twice a day", whatever is there. */
 export function directions(p: Pick<Prescription, "dosage" | "unit_title" | "route_title" | "interval_title">): string {

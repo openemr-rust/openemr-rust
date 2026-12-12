@@ -263,7 +263,7 @@ System, only the specified API, WCAG 2.2 AA.
   `UI8.12`'s medications. An empty answer says "No prescriptions"; `403`
   says the person may not view them, for that list only; any other
   failure says they could not be read. **Not yet:** writing a prescription
-  (`AP6.83`) and stopping one (`AP6.84`). Evidence:
+  (`AP6.83`); stopping one is `UI8.35`. Evidence:
   `src/lib/prescriptions.test.ts`, `e2e/patients.spec.ts` (a prescription
   shown, and a medication entry not repeated).
 - **UI8.24** The demographics screen lists the patient's **immunizations**
@@ -397,6 +397,19 @@ System, only the specified API, WCAG 2.2 AA.
   `UI8.18`'s. **Not yet:** changing the date, category, class, facility,
   provider and the other fields of OpenEMR's form (`forms/newpatient/`).
   Evidence: `src/lib/encounters.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.35** Each prescription of `UI8.23`'s list that is not `stopped`
+  has a **Stop** button that asks first, as `UI8.20` does, and then sends
+  `DELETE /api/prescription/:uuid?patient_uuid=<uuid>` (`AP6.84`), naming
+  the patient so that another patient's prescription is refused, and reads
+  the list again: the prescription stays, `stopped`. A refusal is shown
+  under the list as `UI8.18`'s. This differs from OpenEMR in two ways.
+  OpenEMR's list (`templates/prescription/general_list.html.twig`) has a
+  **Delete** that removes the row and the medication list entries of the
+  same name (`library/deletedrug.php`); and its form's "Currently Active"
+  box, unticked, stores `active` as `-1`
+  (`controllers/C_Prescription.class.php`), where `AP6.84` stores `0`.
+  Both read as inactive. Evidence: `src/lib/prescriptions.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -473,7 +486,7 @@ means none is written.
 | Trusted (Direct) messages | `main/messages/trusted-messages.php` | no API yet (`IO10`) |
 | Patient app submissions | `main/patient_app_submissions.php` | no API yet (held writes, `FH7`) |
 | Procedure orders and results | `orders/` | `/procedure`, `/fhir/ServiceRequest`, `/fhir/DiagnosticReport` |
-| Prescriptions, drugs | `drugs/`, `eRx*.php` | `/prescription`, `/drug`; a patient's prescriptions read **built** (`UI8.23`) |
+| Prescriptions, drugs | `drugs/`, `eRx*.php` | `/prescription`, `/drug`; a patient's prescriptions read and stopped **built** (`UI8.23`, `UI8.35`) |
 
 ### Billing
 
