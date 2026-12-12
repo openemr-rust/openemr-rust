@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listTransactions, typeOf, addReferral, blankReferral, referralBody } from "./transactions.ts";
+import { changeBody, changeReferral, notChanged, referralDraftOf } from "./transactions.ts";
 
 describe("listTransactions", () => {
   it("reads the rows from data's one element, none being empty", async () => {
@@ -13,6 +14,44 @@ describe("listTransactions", () => {
     expect(asked).toBe("/apis/default/api/patient/9731/transaction");
     expect(await listTransactions(1, async () => new Response(JSON.stringify({ data: [] })))).toEqual({ kind: "done", value: [] });
     expect((await listTransactions(1, async () => new Response("{}", { status: 403 }))).kind).toBe("forbidden");
+  });
+});
+
+describe("changeReferral", () => {
+  const row = { form_id: 7, title: "LBTref", body: "Synthetic reason", refer_date: "2025-01-02", refer_diag: null, refer_risk_level: "low" };
+
+  it("fills the form from the row, the NPIs empty", () => {
+    expect(referralDraftOf(row)).toEqual({
+      referralDate: "2025-01-02",
+      body: "Synthetic reason",
+      referByNpi: "",
+      referToNpi: "",
+      referDiagnosis: "",
+      riskLevel: "low",
+    });
+    expect(referralDraftOf({ ...row, refer_risk_level: null }).riskLevel).toBe("medium");
+  });
+
+  it("puts only the fields written, by the transaction's number, with the form token", async () => {
+    const draft = { ...referralDraftOf(row), body: " Synthetic new reason " };
+    expect(changeBody(draft)).toEqual({ referralDate: "2025-01-02", body: "Synthetic new reason", riskLevel: "low" });
+    const calls: [string, RequestInit | undefined][] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push([String(url), init]);
+      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response(JSON.stringify({ data: [] }));
+    };
+    expect((await changeReferral(7, draft, fetcher)).kind).toBe("done");
+    const [url, init] = calls.at(-1) ?? ["", undefined];
+    expect([init?.method, url]).toEqual(["PUT", "/apis/default/api/transaction/7"]);
+    expect(JSON.parse(String(init?.body))).toEqual({ referralDate: "2025-01-02", body: "Synthetic new reason", riskLevel: "low" });
+    expect(new Headers(init?.headers).get("x-csrf-token")).toBe("tok");
+  });
+
+  it("names the fields written that the saved row does not hold", () => {
+    const draft = { ...referralDraftOf(row), referDiagnosis: "Synthetic angina", riskLevel: "HIGH" };
+    expect(notChanged(draft, { ...row, refer_risk_level: "high" })).toEqual(["Diagnosis"]);
+    expect(notChanged(referralDraftOf(row), row)).toEqual([]);
+    expect(notChanged(referralDraftOf(row), undefined)).toEqual(["Referral Date", "Reason", "Risk Level"]);
   });
 });
 

@@ -193,7 +193,7 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByRole("cell", { name: "Primary" })).toBeVisible();
   const transactions = page.getByRole("table", { name: "Transactions" });
   await expect(transactions.getByRole("cell", { name: "Referral", exact: true })).toBeVisible();
-  await expect(transactions.getByRole("cell", { name: "Synthetic referral reason" })).toBeVisible();
+  await expect(transactions.getByRole("cell", { name: "Synthetic referral reason", exact: true })).toBeVisible();
   await expect(transactions.getByRole("cell", { name: "2025-02-01" })).toBeVisible();
   // A referral is added to the transactions; a short reason is refused (UI8.31).
   const referral = page.getByRole("form", { name: "New Referral" });
@@ -496,4 +496,35 @@ test("a prescription is stopped from the patient's screen, after a second press 
   await expect(listed.getByRole("button", { name: "Stop Synthetic amoxicillin" })).toBeVisible();
   await page.reload();
   await expect(row.getByRole("cell", { name: "stopped", exact: true })).toBeVisible();
+});
+
+test("a referral is changed, and a field it lacks is named as not changed (UI8.36)", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+  await page.goto("/patient?id=9a0e0000-0000-4000-8000-000000009731");
+  const transactions = page.getByRole("table", { name: "Transactions" });
+  await transactions.getByRole("button", { name: "Change Synthetic referral reason" }).click();
+  const form = page.getByRole("form", { name: "Change Referral" });
+  await expect(form.getByLabel("Reason")).toHaveValue("Synthetic referral reason");
+  await expect(form.getByLabel("Risk Level")).toHaveValue("low");
+  expect(await violations(page), "changing").toEqual([]);
+  // The referral has a reason and a risk level, so both change (AP6.117).
+  await form.getByLabel("Reason").fill("Synthetic changed reason");
+  await form.getByLabel("Risk Level").selectOption("high");
+  await form.getByRole("button", { name: "Save referral" }).click();
+  await expect(form).toHaveCount(0);
+  const row = transactions.getByRole("row").filter({ hasText: "Synthetic changed reason" });
+  await expect(row.getByRole("cell", { name: "high", exact: true })).toBeVisible();
+  // It has no diagnosis field, which AP6.117 does not add: the form says so.
+  await transactions.getByRole("button", { name: "Change Synthetic changed reason" }).click();
+  await form.getByLabel("Diagnosis").fill("Synthetic angina");
+  await form.getByRole("button", { name: "Save referral" }).click();
+  await expect(form.getByRole("alert")).toContainText("Diagnosis");
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await page.reload();
+  await expect(transactions.getByRole("cell", { name: "Synthetic changed reason", exact: true })).toBeVisible();
+  await expect(transactions.getByRole("cell", { name: "Synthetic angina", exact: true })).toHaveCount(0);
 });

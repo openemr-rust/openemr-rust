@@ -73,6 +73,51 @@ export function referralBody(draft: ReferralDraft, group: string): Record<string
   return body;
 }
 
+/** A referral's form, filled from the list's row (UI8.36); the NPIs start empty, as the list gives no NPI. */
+export const referralDraftOf = (t: Transaction): ReferralDraft => ({
+  referralDate: t.refer_date ?? "",
+  body: t.body ?? "",
+  referByNpi: "",
+  referToNpi: "",
+  referDiagnosis: t.refer_diag ?? "",
+  riskLevel: t.refer_risk_level || "medium",
+});
+
+/** The body of a change (AP6.117): each field written, trimmed; an empty one would be ignored, so it is left out. */
+export function changeBody(draft: ReferralDraft): Record<string, string> {
+  const body: Record<string, string> = {};
+  for (const [key, value] of Object.entries(draft)) {
+    if (value.trim() !== "") {
+      body[key] = value.trim();
+    }
+  }
+  return body;
+}
+
+/** Change one of the patient's referrals by its number (AP6.117, UI8.36). */
+export const changeReferral = (formId: number, draft: ReferralDraft, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("PUT", `/transaction/${encodeURIComponent(String(formId))}`, changeBody(draft), fetcher);
+
+/** The draft's fields the list can show, with the row's member and the label each has on the form. */
+const SHOWN: [keyof ReferralDraft, keyof Transaction, string][] = [
+  ["referralDate", "refer_date", "Referral Date"],
+  ["body", "body", "Reason"],
+  ["referDiagnosis", "refer_diag", "Diagnosis"],
+  ["riskLevel", "refer_risk_level", "Risk Level"],
+];
+
+/**
+ * The labels of the fields written that the saved row does not hold:
+ * AP6.117 changes only a field the transaction already has, so one it
+ * lacks is not added.
+ */
+export function notChanged(draft: ReferralDraft, saved: Transaction | undefined): string[] {
+  return SHOWN.filter(([field, member]) => {
+    const wanted = draft[field].trim();
+    return wanted !== "" && String(saved?.[member] ?? "").toLowerCase() !== wanted.toLowerCase();
+  }).map(([, , label]) => label);
+}
+
 /** Add a referral to the patient's transactions (AP6.116, UI8.31). */
 export const addReferral = (pid: number | string, draft: ReferralDraft, group: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
   send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, referralBody(draft, group), fetcher);

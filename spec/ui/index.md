@@ -294,8 +294,8 @@ System, only the specified API, WCAG 2.2 AA.
   reason (`body`), the diagnosis and the risk level, in the API's order.
   The list says "None recorded", the person may not view it (`403`), or it
   could not be read, as `UI8.12`. **Not yet:** the referring and referred
-  providers (the API answers their user ids), and changing a transaction
-  (`AP6.117`); adding a referral is `UI8.31`. Evidence: `src/lib/transactions.test.ts`,
+  providers (the API answers their user ids); adding a referral is
+  `UI8.31`, changing one `UI8.36`. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.27** The **calendar** (`/calendar?date=YYYY-MM-DD`, today in the
   browser's zone when the date is absent or not one) lists one day's
@@ -359,8 +359,8 @@ System, only the specified API, WCAG 2.2 AA.
   list of users. `groupname` is the user's own group (`authProvider`,
   the session's `group`), as OpenEMR's form gives it. A refusal is shown as `UI8.18`'s; a saved referral
   clears the form and reads the list again. **Not yet:** the other
-  transaction types, changing one (`AP6.117`), and the referral's other
-  fields. Evidence: `src/lib/transactions.test.ts`,
+  transaction types and the referral's other fields; changing a referral
+  is `UI8.36`. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.32** The demographics screen lists the patient's **laboratory
   results** from `GET /fhir/Observation?patient=&category=laboratory`
@@ -410,6 +410,20 @@ System, only the specified API, WCAG 2.2 AA.
   (`controllers/C_Prescription.class.php`), where `AP6.84` stores `0`.
   Both read as inactive. Evidence: `src/lib/prescriptions.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.36** Each referral (`LBTref`) of `UI8.26`'s list has a
+  **Change** button that opens `UI8.31`'s fields filled from the row (the
+  NPIs empty, as the list gives user ids, not NPIs) and sends
+  `PUT /api/transaction/:tid` (`AP6.117`) with the fields written,
+  trimmed. The form says that a field left empty keeps its value, as
+  `AP6.117` ignores an empty one. `AP6.117` also changes only a field the
+  transaction already has, so after saving the list is read again, and a
+  field written that the saved row does not hold (date, reason, diagnosis
+  or risk level) is named as not changed; with none, the form closes. A
+  refusal is shown as `UI8.18`'s. **Differs from OpenEMR:** OpenEMR's
+  form (`interface/patient_file/transaction/add_transaction.php`) writes
+  every field of the layout on a change, adding one the transaction lacks
+  (`REPLACE INTO lbt_data`) and deleting one left empty. Evidence:
+  `src/lib/transactions.test.ts`, `e2e/patients.spec.ts`.
 
 ## Inventory
 
