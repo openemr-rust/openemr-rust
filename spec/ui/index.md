@@ -294,8 +294,8 @@ System, only the specified API, WCAG 2.2 AA.
   reason (`body`), the diagnosis and the risk level, in the API's order.
   The list says "None recorded", the person may not view it (`403`), or it
   could not be read, as `UI8.12`. **Not yet:** the referring and referred
-  providers (the API answers their user ids), and writing a referral
-  (`AP6.116`, `AP6.117`). Evidence: `src/lib/transactions.test.ts`,
+  providers (the API answers their user ids), and changing a transaction
+  (`AP6.117`); adding a referral is `UI8.31`. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.27** The **calendar** (`/calendar?date=YYYY-MM-DD`, today in the
   browser's zone when the date is absent or not one) lists one day's
@@ -346,6 +346,23 @@ System, only the specified API, WCAG 2.2 AA.
   on their first day only (`AP6.130`). **Not yet:** the month view, and
   providers side by side. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.31** The demographics screen **adds a referral** under the
+  transactions: the referral date (today to start), the reason, the
+  referring and the receiving provider's NPI, the diagnosis and the risk
+  level (OpenEMR's shipped `risklevel` list, `sql/database.sql`, its
+  default `medium` first chosen), sent as
+  `POST /api/patient/:pid/transaction` (`AP6.116`) with `type`
+  `LBTref`; a field left empty is left out. The API asks the referrer by
+  NPI, and one that names no user is stored as no referrer (`AP6.116`),
+  so the form asks for the number where OpenEMR's own form
+  (`interface/patient_file/transaction/add_transaction.php`) offers a
+  list of users. `groupname` is `Default`, where OpenEMR's form gives
+  the user's own group (`authProvider`); they differ only for a user in
+  another group. A refusal is shown as `UI8.18`'s; a saved referral
+  clears the form and reads the list again. **Not yet:** the other
+  transaction types, changing one (`AP6.117`), and the referral's other
+  fields. Evidence: `src/lib/transactions.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -388,7 +405,7 @@ the screen would call; **no API yet** means none is written.
 | Vitals | `summary/vitals_fragment.php` | `/patient/:pid/encounter/:eid/vital` |
 | Patient portal login | `summary/create_portallogin.php` | no API yet |
 | Letters, labels, education | `patient_file/letter.php`, `label.php`, `education.php` | no API yet |
-| Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction`; read **built** (`UI8.26`) |
+| Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction`; read **built** (`UI8.26`), adding a referral **built** (`UI8.31`) |
 | Documents | `main/display_documents.php` | `/patient/:pid/document` |
 | Delete, void | `patient_file/deleter.php`, `void_dialog.php` | the matching `DELETE` routes |
 

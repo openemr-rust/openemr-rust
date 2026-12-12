@@ -14,6 +14,7 @@
   import { directions, listPrescriptions, type Prescription } from "#lib/prescriptions.ts";
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
+  import NewReferral from "#lib/NewReferral.svelte";
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
   import { refusalOf, shown, type Shown } from "#lib/api.ts";
   import Listing from "#lib/Listing.svelte";
@@ -494,6 +495,9 @@
       </Table>
     {/snippet}
   </Listing>
+  <NewReferral pid={patient.pid} onsaved={async () => {
+    transactions = shown(await listTransactions(patient?.pid ?? 0));
+  }} />
   <Listing heading={i18n.xl("Appointments")} list={appointments} denied="You do not have permission to view appointments." failed="The appointments could not be read." empty="No appointments">
     {#snippet rows(appointments)}
       <Table label={i18n.xl("Appointments")}>
