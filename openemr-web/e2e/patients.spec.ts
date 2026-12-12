@@ -13,6 +13,7 @@ DELETE FROM lists WHERE pid = 9731;
 DELETE FROM insurance_data WHERE pid = 9731;
 DELETE FROM prescriptions WHERE id = 9797;
 DELETE FROM immunizations WHERE id = 9798;
+DELETE FROM procedure_result WHERE procedure_result_id = 9804; DELETE FROM procedure_report WHERE procedure_report_id = 9803; DELETE FROM procedure_order_code WHERE procedure_order_id = 9802; DELETE FROM procedure_order WHERE procedure_order_id = 9802;
 DELETE FROM employer_data WHERE id = 9799;
 DELETE FROM lbt_data WHERE form_id IN (SELECT id FROM transactions WHERE pid = 9731);
 DELETE FROM transactions WHERE pid = 9731;
@@ -53,6 +54,14 @@ test.beforeAll(() => {
     VALUES (9798, '9a0e0000-0000-4000-8000-000000009798', 9731, '2024-10-01 09:00:00', '140', 'SYN-LOT-1', 'Completed', 0, 'Synthetic dose', '2024-10-01 09:00:00');
     INSERT INTO prescriptions (id, uuid, patient_id, drug, dosage, quantity, active, date_added, start_date, txDate, usage_category_title, request_intent_title)
     VALUES (9797, '9a0e0000-0000-4000-8000-000000009797', 9731, 'Synthetic amoxicillin', '1', '30', 1, '2025-03-04 09:45:00', '2025-03-04', '2025-03-04', '', '');
+    INSERT INTO procedure_order (procedure_order_id, uuid, patient_id, activity, provider_id, encounter_id, date_ordered)
+    VALUES (9802, '9a0e0000-0000-4000-8000-000000009802', 9731, 1, 0, 0, '2025-03-04');
+    INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq, procedure_code, procedure_name)
+    VALUES (9802, 1, '2345-7', 'Synthetic glucose panel');
+    INSERT INTO procedure_report (procedure_report_id, uuid, procedure_order_id, procedure_order_seq, date_report, report_status)
+    VALUES (9803, '9a0e0000-0000-4000-8000-000000009803', 9802, 1, '2025-03-05 08:00:00', 'final');
+    INSERT INTO procedure_result (procedure_result_id, uuid, procedure_report_id, result_code, result_text, units, result, "range", abnormal, result_status)
+    VALUES (9804, '9a0e0000-0000-4000-8000-000000009804', 9803, '2345-7', 'Synthetic glucose', 'mg/dL', '105', '70-99', 'high', 'final');
     INSERT INTO insurance_companies (id, uuid, name) VALUES (9795, '9a0e0000-0000-4000-8000-000000009795', 'Synthetic Mutual');
     INSERT INTO insurance_data (id, uuid, type, provider, plan_name, policy_number, group_number, date, pid)
     VALUES (9796, '9a0e0000-0000-4000-8000-000000009796', 'primary', '9795', 'Synthetic Gold', 'SYN-POL-1', 'SYN-GRP-1', '2024-01-01', 9731);
@@ -161,6 +170,13 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(employer.getByRole("cell", { name: "2019-06-01" })).toBeVisible();
   const immunizations = page.getByRole("table", { name: "Immunizations" });
   await expect(immunizations.getByRole("cell", { name: "SYN-LOT-1" })).toBeVisible();
+  // Laboratory results come from FHIR (UI8.32).
+  const labs = page.getByRole("table", { name: "Laboratory Results" });
+  const glucose = labs.getByRole("row").filter({ hasText: "Synthetic glucose" });
+  await expect(glucose.getByRole("cell", { name: "105 mg/dL" })).toBeVisible();
+  await expect(glucose.getByRole("cell", { name: "70 – 99" })).toBeVisible();
+  await expect(glucose.getByRole("cell", { name: "High" })).toBeVisible();
+  await expect(glucose.getByRole("cell", { name: "2025-03-05" })).toBeVisible();
   await expect(immunizations.getByRole("cell", { name: "2024-10-01" })).toBeVisible();
   await expect(immunizations.getByRole("cell", { name: "Completed" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Prescriptions" })).toBeVisible();

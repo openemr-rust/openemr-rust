@@ -13,6 +13,7 @@
   import { inForce, listInsurance, typeOf, type Policy } from "#lib/insurance.ts";
   import { directions, listPrescriptions, type Prescription } from "#lib/prescriptions.ts";
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
+  import { listLabResults, type LabResult } from "#lib/labs.ts";
   import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import NewReferral from "#lib/NewReferral.svelte";
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
@@ -45,6 +46,7 @@
   let transactions: Shown<Transaction> = $state(null);
   let employers: Shown<Employer> = $state(null);
   let doses: Shown<Dose> = $state(null);
+  let labs: Shown<LabResult> = $state(null);
   let prescriptions: Shown<Prescription> = $state(null);
   let policies: Shown<Policy> = $state(null);
   let appointments: Shown<Appointment> = $state(null);
@@ -67,6 +69,7 @@
         listTransactions(pid).then((r) => (transactions = shown(r))),
         listEmployers(id).then((r) => (employers = shown(r))),
         listImmunizations(id).then((r) => (doses = shown(r))),
+        listLabResults(id).then((r) => (labs = shown(r))),
         listPrescriptions(id).then((r) => (prescriptions = shown(r))),
         listInsurance(id).then((r) => (policies = shown(r))),
         listAppointments(pid).then((r) => (appointments = shown(r))),
@@ -409,6 +412,34 @@
               <td>{dose.date}</td>
               <td>{i18n.xl(dose.status)}</td>
               <td>{dose.lot}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {/snippet}
+  </Listing>
+  <Listing heading={i18n.xl("Laboratory Results")} list={labs} denied="You do not have permission to view laboratory results." failed="The laboratory results could not be read.">
+    {#snippet rows(labs)}
+      <Table label={i18n.xl("Laboratory Results")}>
+        <thead>
+          <tr>
+            <th scope="col">{i18n.xl("Date")}</th>
+            <th scope="col">{i18n.xl("Test")}</th>
+            <th scope="col">{i18n.xl("Result")}</th>
+            <th scope="col">{i18n.xl("Range")}</th>
+            <th scope="col">{i18n.xl("Abnormal")}</th>
+            <th scope="col">{i18n.xl("Status")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each labs as lab (lab.id)}
+            <tr>
+              <td>{lab.date}</td>
+              <td>{lab.test}</td>
+              <td>{lab.value}</td>
+              <td>{lab.range}</td>
+              <td>{i18n.xl(lab.flag)}</td>
+              <td>{i18n.xl(lab.status)}</td>
             </tr>
           {/each}
         </tbody>

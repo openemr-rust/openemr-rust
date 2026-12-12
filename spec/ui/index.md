@@ -363,6 +363,17 @@ System, only the specified API, WCAG 2.2 AA.
   transaction types, changing one (`AP6.117`), and the referral's other
   fields. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.32** The demographics screen lists the patient's **laboratory
+  results** from `GET /fhir/Observation?patient=&category=laboratory`
+  (`FH7.65`, `FH7.66`, through the session, `AP6.129`): date, test, the
+  value with its unit (or the coded answer's words, or the text), the
+  reference range, the abnormal flag and the status, newest first. The
+  standard API has no list of results. The list says "None recorded", the
+  person may not view it (`403`), or it could not be read, as `UI8.12`.
+  The statuses and ranges are those `FH7.67` gives, where OpenEMR's own
+  answer differs. **Not yet:** results grouped by order or report, and the
+  comments, specimens and trends of OpenEMR's `summary/labdata.php`.
+  Evidence: `src/lib/labs.test.ts`, `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -398,7 +409,7 @@ the screen would call; **no API yet** means none is written.
 | Insurance | `summary/insurance_edit.php`, `practice/ins_list.php`, `ins_search.php` | `/patient/:puuid/insurance`, `/insurance_company`; read **built** (`UI8.22`) |
 | Immunizations | `summary/immunizations.php`, `shot_record.php` | `/immunization`, `/fhir/Immunization`; read **built** from FHIR (`UI8.24`) |
 | Notes to the patient | `summary/pnotes.php`, `pnotes_full.php` | `/patient/:pid/message` |
-| Laboratory data | `summary/labdata.php` | `/fhir/Observation`, `/fhir/DiagnosticReport` |
+| Laboratory data | `summary/labdata.php` | `/fhir/Observation`, `/fhir/DiagnosticReport`; results listed **built** (`UI8.32`) |
 | Advance directives | `summary/advancedirectives.php` | `/fhir/Observation` |
 | Amendments, disclosures | `summary/list_amendments.php`, `record_disclosure.php` | no API yet |
 | Reminders | `summary/clinical_reminders_fragment.php`, `patient_reminders_fragment.php` | no API yet |
