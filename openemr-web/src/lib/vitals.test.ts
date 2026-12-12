@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { latest, latestVitals, readingOf, whenOf } from "./vitals.ts";
 import { history, vitalsHistory, vitalsPage } from "./vitals.ts";
+import { chartLines, numbersOf, seriesOf, type History } from "./vitals.ts";
 
 const loinc = (code: string, text: string) => ({ text, coding: [{ system: "http://loinc.org", code }] });
 const at = "2025-03-04T09:35:00+00:00";
@@ -20,6 +21,7 @@ describe("readingOf", () => {
   it("writes blood pressure as systolic over diastolic, and others as a quantity", () => {
     expect(readingOf(pressure("p", at, 120, 80))).toBe("120/80 mm[Hg]");
     expect(readingOf(pressure("p", at))).toBe("");
+    expect(readingOf(pressure("p", at, 118))).toBe("118/– mm[Hg]");
     expect(readingOf({ id: "h", code: loinc("8867-4", "Heart rate"), valueQuantity: { value: 62, unit: "/min" } })).toBe("62 /min");
     expect(readingOf({ id: "t", code: loinc("8310-5", "Body temperature") })).toBe("");
   });
@@ -101,5 +103,38 @@ describe("history (UI8.42)", () => {
     const fetcher = async () => new Response(JSON.stringify({ entry: [{ resource: heart("h", at, 70) }] }));
     expect(await vitalsHistory("9a0e", fetcher)).toEqual({ kind: "done", value: { names: ["Heart rate"], times: [{ date: at, values: { "Heart rate": "70 /min" } }] } });
     expect(vitalsPage("9a0e 1")).toBe("/vitals?id=9a0e%201");
+  });
+});
+
+describe("the graph of one measurement (UI8.43)", () => {
+  const table: History = {
+    names: ["Blood pressure panel", "Heart rate"],
+    times: [
+      { date: at, values: { "Blood pressure panel": "120/80 mm[Hg]", "Heart rate": "62 /min" } },
+      { date: earlier, values: { "Heart rate": "90 /min" } },
+    ],
+  };
+
+  it("reads the numbers a value is written with", () => {
+    expect(numbersOf("120/80 mm[Hg]")).toEqual([120, 80]);
+    expect(numbersOf("98.6 [degF]")).toEqual([98.6]);
+    expect(numbersOf("")).toEqual([]);
+    expect(numbersOf("118/– mm[Hg]")).toEqual([118]);
+  });
+
+  it("takes one measurement oldest first, without the times it was not taken", () => {
+    expect(seriesOf(table, "Heart rate").points).toEqual([
+      { date: earlier, numbers: [90] },
+      { date: at, numbers: [62] },
+    ]);
+    expect(seriesOf(table, "Blood pressure panel").points).toEqual([{ date: at, numbers: [120, 80] }]);
+  });
+
+  it("draws a line for each number, the lowest at the bottom and the highest at the top", () => {
+    const drawn = chartLines(seriesOf(table, "Heart rate"), 200, 100, 10);
+    expect(drawn).toEqual({ lines: ["10.0,10.0 190.0,90.0"], low: 62, high: 90 });
+    const pressure = chartLines(seriesOf(table, "Blood pressure panel"), 200, 100, 10);
+    expect(pressure.lines).toHaveLength(2);
+    expect(chartLines({ name: "x", points: [] }, 200, 100, 10).lines).toEqual([]);
   });
 });

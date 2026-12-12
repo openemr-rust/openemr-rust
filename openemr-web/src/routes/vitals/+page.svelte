@@ -5,11 +5,16 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { Table } from "@lilydesignsystem/svelte-headless";
+  import { Button, Table } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
   import { UUID } from "#lib/patient.ts";
   import { patientPage } from "#lib/patient.ts";
-  import { vitalsHistory, whenOf, type History } from "#lib/vitals.ts";
+  import { chartLines, seriesOf, vitalsHistory, whenOf, type History } from "#lib/vitals.ts";
+
+  // The chart's box, in the SVG's own units.
+  const [WIDTH, HEIGHT, PAD] = [480, 240, 24];
+  // The measurement whose graph is shown (UI8.43).
+  let graphed: string | null = $state(null);
 
   const id = $derived(page.url.searchParams.get("id") ?? "");
   // Not read yet (`null`), read, or why it cannot be shown.
@@ -49,6 +54,31 @@
     <p>{i18n.xl("No vitals have been documented.")}</p>
   {:else if found}
     {@const table = found}
+    <p>
+      {#each table.names as name (name)}
+        <Button type="button" aria-pressed={graphed === name} onclick={() => (graphed = graphed === name ? null : name)}>
+          {i18n.xl("Graph")} {name}
+        </Button>
+      {/each}
+    </p>
+    {#if graphed}
+      {@const series = seriesOf(table, graphed)}
+      {@const drawn = chartLines(series, WIDTH, HEIGHT, PAD)}
+      <figure>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%" style="max-width: 36rem" role="img" aria-label={`${graphed}: ${series.points.length} ${i18n.xl("readings")}, ${drawn.low} – ${drawn.high}`}>
+          <line x1={PAD} y1={HEIGHT - PAD} x2={WIDTH - PAD} y2={HEIGHT - PAD} stroke="currentColor" stroke-width="1" />
+          <line x1={PAD} y1={PAD} x2={PAD} y2={HEIGHT - PAD} stroke="currentColor" stroke-width="1" />
+          <text x="2" y={PAD} font-size="12" fill="currentColor">{drawn.high}</text>
+          <text x="2" y={HEIGHT - PAD} font-size="12" fill="currentColor">{drawn.low}</text>
+          {#each drawn.lines as points, k (k)}
+            <polyline {points} fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray={k === 0 ? "" : "6 4"} />
+          {/each}
+        </svg>
+        <figcaption>
+          {graphed}, {whenOf(series.points[0]?.date ?? "")} – {whenOf(series.points.at(-1)?.date ?? "")}
+        </figcaption>
+      </figure>
+    {/if}
     <Table label={i18n.xl("Vitals")}>
       <thead>
         <tr>

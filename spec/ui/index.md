@@ -446,7 +446,8 @@ System, only the specified API, WCAG 2.2 AA.
   read from `GET /fhir/Observation?patient=&category=vital-signs`
   (`FH7.60`, `FH7.61`, through the session, `AP6.129`): the measurements
   taken at the newest time any was, each named as FHIR names it, blood
-  pressure as systolic/diastolic with its unit, the others as a quantity
+  pressure as systolic/diastolic with its unit (a part not recorded written
+  "–"), the others as a quantity
   with its unit. The standard API has vitals only encounter by encounter
   (`AP6.59`). The vital signs panel, which has no value of its own, is
   left out, as is each measurement not recorded (`FH7.60` answers one for
@@ -499,8 +500,19 @@ System, only the specified API, WCAG 2.2 AA.
   `GET /fhir/Observation?patient=&category=vital-signs` (`FH7.60`). A link
   returns to the demographics. "No vitals have been documented.", `403`
   and a failure as `UI8.38`; an id that is not a uuid says no patient was
-  chosen. **Not yet:** the graph of one measurement that OpenEMR draws
-  (`library/ajax/graphs.php`). Evidence: `src/lib/vitals.test.ts`,
+  chosen. The graph of one measurement is `UI8.43`. Evidence:
+  `src/lib/vitals.test.ts`,  `e2e/patients.spec.ts`.
+- **UI8.43** The vitals page (`UI8.42`) has a **Graph** button for each
+  measurement that shows, and on a second press hides, a line chart of it
+  over time, oldest to newest left to right, each recorded time an equal
+  step apart, with its lowest and highest values marked; blood pressure
+  draws two lines, systolic solid and diastolic dashed. The chart is an
+  image named by the measurement, how many readings it holds and its
+  range, and a caption gives its first and last times; the table stays
+  as the chart's text. OpenEMR draws its graph of one measurement with
+  dygraphs from `library/ajax/graphs.php`; this one is drawn in the page,
+  with no library. **Not yet:** times spaced by their dates, and the
+  values of each point. Evidence: `src/lib/vitals.test.ts`,
   `e2e/patients.spec.ts`.
 
 ## Inventory

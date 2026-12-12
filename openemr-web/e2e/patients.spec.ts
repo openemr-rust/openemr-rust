@@ -539,6 +539,13 @@ test("the vitals over time are tabulated, newest first (UI8.42)", async ({ page 
   await expect(fixture.getByRole("cell", { name: "62 /min" })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Heart rate" })).toBeVisible();
   expect(await violations(page), "vitals").toEqual([]);
+  // One measurement's graph, shown and hidden by its button (UI8.43).
+  await page.getByRole("button", { name: "Graph Heart rate" }).click();
+  await expect(page.getByRole("img", { name: /^Heart rate: \d+ readings/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/vitals-graph.png", fullPage: true });
+  expect(await violations(page), "vitals graph").toEqual([]);
+  await page.getByRole("button", { name: "Graph Heart rate" }).click();
+  await expect(page.getByRole("img", { name: /^Heart rate:/ })).toHaveCount(0);
   // A link back to the patient.
   await page.getByRole("link", { name: "Demographics" }).click();
   await expect(page.getByRole("heading", { name: "Zzfinder, Synthetic A" })).toBeVisible();

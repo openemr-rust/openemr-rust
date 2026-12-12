@@ -38,7 +38,8 @@ export function readingOf(r: Resource): string {
     if (high?.value === undefined && low?.value === undefined) {
       return "";
     }
-    return `${high?.value ?? ""}/${low?.value ?? ""} ${high?.unit ?? low?.unit ?? ""}`.trim();
+    // A part not recorded is a dash, so that one number does not read as the other.
+    return `${high?.value ?? "–"}/${low?.value ?? "–"} ${high?.unit ?? low?.unit ?? ""}`.trim();
   }
   return amount(r.valueQuantity);
 }
@@ -90,6 +91,48 @@ export function history(resources: Resource[]): History {
 export async function vitalsHistory(patientUuid: string, fetcher: typeof fetch = fetch): Promise<Reply<History>> {
   const reply = await get<Bundle>("/Observation", { patient: patientUuid, category: "vital-signs" }, fetcher, FHIR);
   return reply.kind === "done" ? { kind: "done", value: history((reply.value.entry ?? []).map((e) => e.resource)) } : reply;
+}
+
+/** One measurement over time (UI8.43): its numbers at each time, oldest first; blood pressure has two. */
+export type Series = { name: string; points: { date: string; numbers: number[] }[] };
+
+/** The numbers written in a value, "120/80 mm[Hg]" being 120 and 80. */
+export const numbersOf = (value: string): number[] =>
+  (value.split(" ")[0] ?? "")
+    .split("/")
+    .filter((part) => part.trim() !== "")
+    .map(Number)
+    .filter((n) => Number.isFinite(n));
+
+/** The measurement `name` of `history` over time, oldest first, without the times it has no number. */
+export function seriesOf(history: History, name: string): Series {
+  const points = history.times
+    .map((time) => ({ date: time.date, numbers: numbersOf(time.values[name] ?? "") }))
+    .filter((point) => point.numbers.length > 0)
+    .reverse();
+  return { name, points };
+}
+
+/** A chart's lines, one for each number a point holds, in a `width` by `height` box with `pad` around it. */
+export function chartLines(series: Series, width: number, height: number, pad: number): { lines: string[]; low: number; high: number } {
+  const all = series.points.flatMap((p) => p.numbers);
+  if (all.length === 0) {
+    return { lines: [], low: 0, high: 0 };
+  }
+  const [low, high] = [Math.min(...all), Math.max(...all)];
+  const span = high - low || 1;
+  const count = series.points.length;
+  const x = (i: number) => (count === 1 ? width / 2 : pad + (i * (width - 2 * pad)) / (count - 1));
+  const y = (n: number) => height - pad - ((n - low) * (height - 2 * pad)) / span;
+  const lineCount = Math.max(...series.points.map((p) => p.numbers.length));
+  const lines = Array.from({ length: lineCount }, (_, k) =>
+    series.points
+      .map((p, i) => [i, p.numbers[k]] as const)
+      .filter(([, n]) => n !== undefined)
+      .map(([i, n]) => `${x(i).toFixed(1)},${y(n as number).toFixed(1)}`)
+      .join(" "),
+  );
+  return { lines, low, high };
 }
 
 /** The page of a patient's vitals over time. */
