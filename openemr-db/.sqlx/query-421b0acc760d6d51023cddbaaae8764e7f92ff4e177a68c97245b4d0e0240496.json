@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pc_catid AS \"pc_catid!\", pc_catname, pc_cattype AS \"pc_cattype!\", aco_spec\n           FROM openemr_postcalendar_categories\n           WHERE pc_active = 1 AND pc_cattype IN (0, 3) AND pc_constant_id <> 'no_show'\n           ORDER BY pc_seq, pc_catid",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pc_catid!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "openemr_postcalendar_categories",
+            "name": "pc_catid"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pc_catname",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "openemr_postcalendar_categories",
+            "name": "pc_catname"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "pc_cattype!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "openemr_postcalendar_categories",
+            "name": "pc_cattype"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "aco_spec",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "openemr_postcalendar_categories",
+            "name": "aco_spec"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "421b0acc760d6d51023cddbaaae8764e7f92ff4e177a68c97245b4d0e0240496"
+}

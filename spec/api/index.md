@@ -1393,9 +1393,44 @@ the maintainer, 2026-12-10.
   with the cookie, `401` without, `403` on `Group` for a user without
   `admin/users`).
 
+## Additions for the user interface
+
+Two things the clinical user interface (`UI8`) needs that OpenEMR's API
+does not give. Decided by the maintainer, 2026-12-12. OpenEMR's own screens
+read these from the database directly.
+
+- **AP6.130** **Differs from OpenEMR**, whose appointment lists take no
+  query. `GET /api/appointment` and `GET /api/patient/:pid/appointment`
+  (`AP6.73`) take a query parameter `date`, the last one given when there
+  are several. Absent or empty, the answer is `AP6.73`'s. Otherwise it
+  MUST be a real day written `YYYY-MM-DD`, or the answer is `400` with
+  `{"message": "date must be a day, written YYYY-MM-DD"}`; the rows are then
+  only those whose `pc_eventDate` is that day, in `AP6.73`'s fields and
+  order. A repeating appointment is a single row (`pc_recurrtype`): it is
+  answered on its first day only, where OpenEMR's calendar
+  (`interface/main/calendar/modules/PostCalendar/pnuserapi.php`) shows it
+  on each day it repeats.
+- **AP6.131** **Not in OpenEMR.** `GET /api/visit_category` (ACL
+  `encounters/auth_a`, `write` or `addonly`, as the encounter
+  `POST` of `AP6.53`) answers, in a bare JSON array, the visit
+  categories a new encounter may take, as
+  `C_EncounterVisitForm::getVisitCategoriesForTemplate`
+  (`interface/forms/newpatient/C_EncounterVisitForm.class.php`) offers
+  them: rows of `openemr_postcalendar_categories` with `pc_active` 1,
+  `pc_cattype` 0 (patients) or 3 (groups, only when the global
+  `enable_group_therapy` is true), and `pc_constant_id` not `no_show`,
+  each kept only when its `aco_spec` allows the caller `write`
+  (`AC4.11`; an empty spec allows), in `pc_seq` order, then
+  `pc_catid`. Each is `{"pc_catid": <number>, "pc_catname": <text>,
+  "pc_cattype": <number>}`; the name is not translated (the caller
+  translates it, as `xl_appt_category` would). The authorization server
+  offers no scope for this route, so only a signed-in session
+  (`AP6.127`) reaches it.
+
 ## Routes
 
-- **AP6.9** The standard API is these 100 routes, in OpenEMR's order. ACL is
+- **AP6.9** The standard API is these 101 routes: OpenEMR's 100, in its
+  order, then the one this rewrite adds (`AP6.131`). ACL is
   `section/value`, then `/` and the return value required, or the values
   any one of which suffices, joined by `,`. Controller is the
   OpenEMR method each delegates to, for the route's own requirements to
@@ -1503,6 +1538,7 @@ the maintainer, 2026-12-10.
 | 98 | `GET` | `/api/background_service/:name` | `admin/super` | `BackgroundService::getOne` |  |
 | 99 | `POST` | `/api/background_service/:name/$run` | `admin/super` | `BackgroundService::runService` |  |
 | 100 | `POST` | `/api/background_service/$run` | none (any signed-in caller) | `BackgroundService::runAllDue` |  |
+| 101 | `GET` | `/api/visit_category` | `encounters/auth_a/write,addonly` | `C_EncounterVisitForm::getVisitCategoriesForTemplate` | Not in OpenEMR (`AP6.131`) |
 
 ## Not yet specified
 
@@ -1545,6 +1581,7 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.98–AP6.101 | `api_employers::tests`; golden cases `api-employer*` (the rows, each search parameter and date prefix, each refusal, and the stated difference) |
 | AP6.102–AP6.108 | golden cases `api-insurance-policy-*` (the list, its order and each search; reads; each validation message; writes and what they leave; each swap outcome, with the stated differences) |
 | AP6.109–AP6.112 | `reopen::tests` (the policy in force); golden cases `api-reopen-*` (each level and each reason an encounter is not a candidate; each refusal; reopening and what it leaves); `openemr-db` live `reopening_unbills_the_charges_and_sets_the_levels_back` |
+| AP6.130, AP6.131 | `openemr-server` live `tests/appointments.rs` (`days`: one day with and without a patient, an empty date, five that are not days; `visit_categories_are_those_the_user_may_write`: inactive, group and `aco_spec` categories, and group therapy turned on) and `api::tests::the_route_table_is_the_specs` |
 | AP6.124–AP6.129 | `openemr-server` live `tests/auth.rs` `sign_in_session_and_sign_out` (`assert_session_api`: read with the cookie, none without, a change needs the form token, the route runs with it, the ACL still refuses a facility write, an `Authorization` header keeps the cookie out) |
 | AP6.119–AP6.123 | golden cases `api-service-*` (each status, forcing, leases, the run of all that are due); `openemr-db` live `tests/background.rs` (what a run leaves on the row) |
 | AP6.113–AP6.118 | golden cases `api-message-*` and `api-transaction-*` (each validation message, each write and refusal, what the writes leave in a list, with the stated differences); `openemr-db` live `tests/notes.rs` (what a message write stores) |

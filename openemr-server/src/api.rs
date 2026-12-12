@@ -41,7 +41,7 @@ use axum::extract::FromRequestParts as _;
 /// The standard API's 100 routes in OpenEMR's order: method, path, and
 /// ACL checks (`AP6.9`): `section/value` or `section/value/r1,r2`, several
 /// joined by `;`, none empty.
-pub const ROUTES: [(&str, &str, &str); 100] = [
+pub const ROUTES: [(&str, &str, &str); 101] = [
     ("GET", "/api/facility", "admin/users"),
     ("GET", "/api/facility/:fuuid", "admin/users"),
     ("POST", "/api/facility", "admin/super"),
@@ -306,6 +306,12 @@ pub const ROUTES: [(&str, &str, &str); 100] = [
     ("GET", "/api/background_service/:name", "admin/super"),
     ("POST", "/api/background_service/:name/$run", "admin/super"),
     ("POST", "/api/background_service/$run", ""),
+    // Not in OpenEMR (`AP6.131`).
+    (
+        "GET",
+        "/api/visit_category",
+        "encounters/auth_a/write,addonly",
+    ),
 ];
 
 /// league's `access_denied` message (`AP6.12`).
@@ -670,6 +676,9 @@ async fn answer(
     let db = |_| server_error();
     match pattern {
         "/api/list/:list_name" => list(conn, params[0]).await,
+        "/api/visit_category" => api_appointments::visit_categories(conn, call.username)
+            .await
+            .map_err(db),
         "/api/facility" if method == Method::POST => api_records::create_facility(conn, call.body)
             .await
             .map_err(db),
@@ -1092,10 +1101,10 @@ async fn appointment_answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     match (call.method.as_str(), pattern) {
-        ("GET", "/api/appointment") => api_appointments::list(conn, None).await,
+        ("GET", "/api/appointment") => api_appointments::list(conn, None, call.query).await,
         ("GET", "/api/appointment/:eid") => api_appointments::one(conn, params[0]).await,
         ("GET", "/api/patient/:pid/appointment") => {
-            api_appointments::list(conn, Some(params[0])).await
+            api_appointments::list(conn, Some(params[0]), call.query).await
         }
         ("POST", "/api/patient/:pid/appointment") => {
             api_appointments::create(conn, call.username, params[0], call.body).await
