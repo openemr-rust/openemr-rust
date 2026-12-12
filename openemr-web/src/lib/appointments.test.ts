@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayAfter, listDay, patientOf, today } from "./appointments.ts";
+import { dayAfter, listDay, listWeek, patientOf, today, weekDays, weekStart } from "./appointments.ts";
 import { listAppointments, providerOf, removeAppointment, startOf } from "./appointments.ts";
 
 const row = (pc_eid: number, pc_eventDate: string, pc_startTime: string) => ({ pc_eid, pc_eventDate, pc_startTime });
@@ -74,5 +74,29 @@ describe("patientOf", () => {
   it("joins the parts there are", () => {
     expect(patientOf({ fname: "Ada", lname: "Synthetic" })).toBe("Ada Synthetic");
     expect(patientOf({ fname: null, lname: "Synthetic" })).toBe("Synthetic");
+  });
+});
+
+describe("weekStart, weekDays and listWeek", () => {
+  it("start on the Monday, across a month and a year", () => {
+    expect(weekStart("2025-04-05")).toBe("2025-03-31");
+    expect(weekStart("2025-03-31")).toBe("2025-03-31");
+    expect(weekStart("2025-04-06")).toBe("2025-03-31");
+    expect(weekStart("2026-01-01")).toBe("2025-12-29");
+    expect(weekDays("2025-12-29")).toEqual(["2025-12-29", "2025-12-30", "2025-12-31", "2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]);
+  });
+  it("reads the seven days and puts them in order, or answers the first failure", async () => {
+    const asked: string[] = [];
+    const fetcher = async (url: RequestInfo | URL) => {
+      const date = new URL(String(url), "http://x").searchParams.get("date") ?? "";
+      asked.push(date);
+      const rows = date === "2025-04-01" ? [{ pc_eid: "2", pc_startTime: "11:00:00" }, { pc_eid: "1", pc_startTime: "09:00:00" }] : date === "2025-03-31" ? [{ pc_eid: "3", pc_startTime: "15:00:00" }] : [];
+      return new Response(JSON.stringify(rows));
+    };
+    const reply = await listWeek("2025-03-31", fetcher);
+    expect(asked.toSorted()).toEqual(weekDays("2025-03-31"));
+    expect(reply.kind === "done" && reply.value.map((b) => b.pc_eid)).toEqual(["3", "1", "2"]);
+    const denied = async () => new Response("{}", { status: 403 });
+    expect((await listWeek("2025-03-31", denied)).kind).toBe("forbidden");
   });
 });

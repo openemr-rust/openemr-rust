@@ -353,6 +353,19 @@ test("the day's calendar lists its appointments, and an encounter is opened (UI8
   await page.getByLabel("Date").fill("2025-04-05");
   await page.getByRole("button", { name: "Show" }).click();
   await expect(page.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
+  // The week from its Monday holds the day's appointment, dated (UI8.30).
+  await page.getByRole("link", { name: "Week View" }).click();
+  await expect(page).toHaveURL(/date=2025-04-05&view=week/);
+  await expect(page.getByRole("heading", { name: "Appointments 2025-03-31 – 2025-04-06" })).toBeVisible();
+  const week = page.getByRole("table", { name: "Appointments" });
+  await expect(week.getByRole("row").filter({ hasText: "Synthetic follow-up" }).getByRole("link", { name: "2025-04-05" })).toBeVisible();
+  expect(await violations(page), "week").toEqual([]);
+  await page.getByRole("link", { name: "Next Week" }).click();
+  await expect(page.getByRole("heading", { name: "Appointments 2025-04-07 – 2025-04-13" })).toBeVisible();
+  await expect(page.getByText("No appointments")).toBeVisible();
+  await page.getByRole("link", { name: "Previous Week" }).click();
+  await page.getByRole("link", { name: "2025-04-05" }).click();
+  await expect(page.getByRole("heading", { name: "Appointments 2025-04-05" })).toBeVisible();
   // The patient's name opens the patient.
   await page.getByRole("link", { name: "Synthetic Zzfinder" }).click();
   await expect(page.getByRole("heading", { name: "Zzfinder, Synthetic A" })).toBeVisible();

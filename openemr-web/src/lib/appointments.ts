@@ -37,6 +37,26 @@ export function dayAfter(date: string, step: number): string {
   return moved.toISOString().slice(0, 10);
 }
 
+/**
+ * The Monday on or before `date`: OpenEMR's default first day of the week
+ * (`first_day_week` 1, `library/globals.inc.php`), which the app cannot read.
+ */
+export function weekStart(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1)).getUTCDay();
+  return dayAfter(date, -((weekday + 6) % 7));
+}
+
+/** The seven days from `start`. */
+export const weekDays = (start: string): string[] => Array.from({ length: 7 }, (_, step) => dayAfter(start, step));
+
+/** The appointments of the seven days from `start`, by day and then time; the first failure is the answer. */
+export async function listWeek(start: string, fetcher: typeof fetch = fetch): Promise<Reply<Booking[]>> {
+  const replies = await Promise.all(weekDays(start).map((date) => listDay(date, fetcher)));
+  const failed = replies.find((reply) => reply.kind !== "done");
+  return failed ?? { kind: "done", value: replies.flatMap((reply) => (reply.kind === "done" ? reply.value : [])) };
+}
+
 /** Today in the browser's own zone, `YYYY-MM-DD`. */
 export function today(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");

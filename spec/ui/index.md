@@ -131,7 +131,7 @@ System, only the specified API, WCAG 2.2 AA.
   first (the API answers by number). `404` or an empty answer says "No
   appointments"; `403` says the person may not view them, for that list
   only; any other failure says they could not be read. The day view is
-  `UI8.27`, and deleting `UI8.29`. **Not yet:** the week and month
+  `UI8.27`, the week view `UI8.30`, and deleting `UI8.29`. **Not yet:** the month
   views, and booking or changing an appointment. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
 
@@ -305,9 +305,9 @@ System, only the specified API, WCAG 2.2 AA.
   today and the next day, and a date field to any day. The list says "No
   appointments", the person may not view it (`403`), or it could not be
   read, as `UI8.12`. The main navigation links to it. **Not yet:** a
-  repeating appointment shows on its first day only (`AP6.130`); weeks,
-  months, providers side by side, and making or moving an appointment
-  (OpenEMR's `main/calendar/index.php`). Evidence:
+  repeating appointment shows on its first day only (`AP6.130`); months
+  (the week is `UI8.30`), providers side by side, and making or moving
+  an appointment (OpenEMR's `main/calendar/index.php`). Evidence:
   `src/lib/appointments.test.ts`, `e2e/patients.spec.ts`.
 - **UI8.28** The demographics screen **opens an encounter** for the
   patient: a visit category, chosen from those the user may give
@@ -334,6 +334,18 @@ System, only the specified API, WCAG 2.2 AA.
   this occurrence, the future ones, or all, where this deletes the whole
   series, the one row `AP6.76` knows. Evidence:
   `src/lib/appointments.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.30** The calendar's **week view** (`/calendar?date=YYYY-MM-DD&view=week`)
+  shows the seven days from the Monday on or before the date, read as
+  seven day filters of `AP6.130`, by day and then start time, with
+  `UI8.27`'s columns after the date, which opens that day's view. Links
+  move a week back or on, to this week, and between the views; any one
+  day refused or unread answers for the week, as `UI8.27` says. The week
+  starts on Monday, OpenEMR's default for `first_day_week`
+  (`library/globals.inc.php`); a site or user that changes it is not
+  followed, since no route reads that setting. Repeating appointments show
+  on their first day only (`AP6.130`). **Not yet:** the month view, and
+  providers side by side. Evidence: `src/lib/appointments.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -397,7 +409,7 @@ the screen would call; **no API yet** means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment`; a patient's list **built** (`UI8.13`), one day **built** (`UI8.27`), deleting **built** (`UI8.29`) |
+| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment`; a patient's list **built** (`UI8.13`), one day **built** (`UI8.27`), deleting **built** (`UI8.29`), one week **built** (`UI8.30`) |
 | Patient tracker (flow board) | `patient_tracker/patient_tracker.php` | no API yet |
 | Therapy groups | `therapy_groups/` | no API yet |
 
