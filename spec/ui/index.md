@@ -400,9 +400,10 @@ System, only the specified API, WCAG 2.2 AA.
 
 ## Inventory
 
-Status is **planned** for every row: no screen is built. "API" names the
-routes under `/api` (standard REST, `AP6`) or `/fhir` (`FH7`) that
-the screen would call; **no API yet** means none is written.
+A row is **planned** unless it says what is **built**, and by which
+requirement. "API" names the routes under `/api` (standard REST, `AP6`)
+or `/fhir` (`FH7`) that the screen calls or would call; **no API yet**
+means none is written.
 
 ### Shell and sign-in
 
