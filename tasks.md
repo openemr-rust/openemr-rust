@@ -507,7 +507,12 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `jwks_fetch`; the fetch itself is untested offline); the refresh grant; the password grant (staff;
       patients wait for `PT12`); the client credentials grant; scope narrowing
       (`AC4.159`); the EHR launch context (`AC4.133`);
-      introspection; logout (OpenEMR has no revocation endpoint). Next:
+      introspection; logout (OpenEMR has no revocation endpoint). Missing
+      (found 2026-12-12 writing an OAuth example): an administrator's way to
+      enable a client, and to grant `password`, as OpenEMR's
+      `src/FHIR/SMART/ClientAdminController.php` does; until then a
+      confidential client with `user` scopes (`AC4.89`) is usable only
+      after an SQL update, so `examples/` has no OAuth example. Next:
       EHR launch without the screens (`AC4.170`, needs the EHR
       session). Done: patient selection (`AC4.171`–`AC4.173`), the SMART
       style (`AC4.174`).
@@ -705,8 +710,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       - Unblocked: the calendar's month view and providers side by side;
         the other transaction types; a vitals
         summary from FHIR (fifteen observations a form, most empty);
-        documents (after the path decision below); OpenEMR's manual and
-        support links on the About page.
+        documents (after the path decision below).
+      - Needs a route first: OpenEMR's manual and support links on the
+        About page come from the globals `user_manual_link`,
+        `online_support_link` and `support_phone_number`
+        (`interface/main/about_page.php`), which no route gives the app.
       - Not buildable as asked: notes to the patient, since the API has no
         list of messages (`AP6.113`, `AP6.114`).
       - To read first: a user's own language. OpenEMR sets the session's
@@ -751,6 +759,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       request bodies, PHP's reading of values, the text checks, the
       validator and the route table take any input without a panic. They
       found that a body's number was read a bit off for some values;
-      `serde_json`'s `float_roundtrip` now reads it as PHP does. Next: the
-      FHIR search parameters, uploads, and `cargo fuzz` targets once a
-      nightly toolchain is allowed in CI.
+      `serde_json`'s `float_roundtrip` now reads it as PHP does. The FHIR
+      patient search, the search by id and patient, and the standard API's
+      token and date values followed (`fhir_search::properties`,
+      `search_values::properties`); they found nothing. Next: uploads, and
+      `cargo fuzz` targets once a nightly toolchain is allowed in CI.

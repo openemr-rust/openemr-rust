@@ -444,3 +444,141 @@ mod tests {
         assert_eq!(both.criteria.len(), 2, "FH7.21");
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): the FHIR
+/// search parameters come from anyone, so no value may panic the parser,
+/// and what it accepts keeps its stated shape.
+#[cfg(test)]
+mod properties {
+    use super::{ByPatient, Refused, by_patient, dates, period, search};
+    use openemr_db::patients::Criterion;
+    use proptest::prelude::*;
+
+    /// A parameter name: one the search knows, one it does not build, or any.
+    fn name() -> impl Strategy<Value = String> {
+        prop_oneof![
+            prop::sample::select(vec![
+                "name",
+                "family",
+                "given",
+                "identifier",
+                "gender",
+                "_id",
+                "birthdate",
+                "_count",
+                "_offset",
+                "patient",
+                "_lastUpdated",
+                "address",
+                "foo",
+            ])
+            .prop_map(str::to_owned),
+            ".{0,12}",
+        ]
+    }
+
+    /// A name, perhaps with a modifier.
+    fn key() -> impl Strategy<Value = String> {
+        (name(), prop::option::of("[a-z]{0,8}|.{0,4}")).prop_map(
+            |(name, modifier)| match modifier {
+                Some(modifier) => format!("{name}:{modifier}"),
+                None => name,
+            },
+        )
+    }
+
+    /// A value: dates with prefixes, uuids, lists, or any text.
+    fn value() -> impl Strategy<Value = String> {
+        prop_oneof![
+            "(eq|ne|gt|lt|ge|le|sa|eb|ap|xx)?[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?",
+            "(Patient/)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "[0-9]{1,12}",
+            "[^,]{0,8}(,[^,]{0,8}){0,3}",
+            ".{0,24}",
+        ]
+    }
+
+    fn pairs() -> impl Strategy<Value = Vec<(String, String)>> {
+        prop::collection::vec((key(), value()), 0..6)
+    }
+
+    /// A real calendar day, `YYYY-MM-DD`, from year 1.
+    fn day() -> impl Strategy<Value = String> {
+        (1u32..=9999, 1u32..=12, 1u32..=31).prop_filter_map("a real day", |(y, m, d)| {
+            let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+            let last = match m {
+                2 if leap => 29,
+                2 => 28,
+                4 | 6 | 9 | 11 => 30,
+                _ => 31,
+            };
+            (d <= last).then(|| format!("{y:04}-{m:02}-{d:02}"))
+        })
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn any_patient_search_is_run_or_refused(pairs in pairs()) {
+            if let Ok(found) = search(&pairs) {
+                prop_assert!(found.limit >= 0 && found.offset >= 0);
+                for criterion in &found.criteria {
+                    if let Criterion::Born(periods) = criterion {
+                        for (_, first, last) in periods {
+                            prop_assert!(first.len() == 10 && last.len() == 10 && first <= last);
+                        }
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn an_unknown_parameter_finds_no_one(value in "[a-z0-9]{1,8}") {
+            let found = search(&[("zz-unknown".to_owned(), value)]).unwrap();
+            prop_assert_eq!(found.criteria, vec![Criterion::Uuid(Vec::new())]);
+        }
+
+        #[test]
+        fn a_real_day_is_that_day_alone(day in day()) {
+            prop_assert_eq!(period(&day), Ok(Some((day.clone(), day.clone()))));
+            let born = dates("birthdate", &[&format!("ge{day}")]).unwrap();
+            prop_assert_eq!(born.len(), 1);
+            prop_assert_eq!(&born[0].1, &day);
+        }
+
+        #[test]
+        fn any_date_text_is_a_period_none_or_refused(text in ".{0,16}") {
+            match period(&text) {
+                Ok(Some((first, last))) => prop_assert!(first <= last && first.len() == 10),
+                Ok(None) | Err(Refused::NotBuilt | Refused::BadDate(_)) => {}
+            }
+        }
+
+        #[test]
+        fn any_search_by_patient_is_run_or_refused(pairs in pairs()) {
+            if let Ok(found) = by_patient(&pairs) {
+                let rows: Vec<usize> = (0..50).collect();
+                prop_assert!(found.page(rows).len() <= 50);
+            }
+        }
+
+        #[test]
+        fn a_patient_reference_is_its_uuid(id in any::<u128>()) {
+            let uuid = uuid::Uuid::from_u128(id);
+            let found = by_patient(&[("patient".to_owned(), format!("Patient/{uuid}"))]).unwrap();
+            prop_assert_eq!(found.patients, vec![vec![uuid]]);
+        }
+
+        #[test]
+        fn a_page_is_at_most_its_limit(limit in 0usize..100, offset in any::<usize>(), rows in 0usize..200) {
+            let search = ByPatient { limit, offset, ..ByPatient::default() };
+            let page = search.page((0..rows).collect::<Vec<_>>());
+            if limit == 0 {
+                prop_assert_eq!(page.len(), rows);
+            } else {
+                prop_assert!(page.len() <= limit);
+            }
+        }
+    }
+}

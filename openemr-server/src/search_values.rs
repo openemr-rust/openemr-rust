@@ -229,3 +229,44 @@ mod tests {
         assert_eq!(codes("http://snomed.info/sct|5").len(), 3);
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a search
+/// parameter's value comes from anyone, so none may panic the reader.
+#[cfg(test)]
+mod properties {
+    use super::{codes, days_in, period};
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn any_token_is_searched_for_something(value in ".{0,24}|[A-Za-z0-9-]{0,8}\\|[A-Za-z0-9:|]{0,12}") {
+            prop_assert!(!codes(&value).is_empty());
+        }
+
+        #[test]
+        fn any_date_value_is_a_period_or_none(value in ".{0,32}") {
+            if let Some(found) = period(&value) {
+                prop_assert!(found.start.len() >= 9 && found.end.len() >= 9);
+            }
+        }
+
+        #[test]
+        fn a_written_moment_is_read_in_order(
+            prefix in "(eq|ne|lt|le|gt|ge|sa|eb)?",
+            (year, month) in (1u32..=9999, 1u32..=12),
+            day in 1u32..=31,
+            time in prop::option::of((0u32..24, 0u32..60, 0u32..60)),
+            zone in "(Z|[+-][01][0-9]:[0-5][0-9])?",
+        ) {
+            let day = day.min(days_in(year, month));
+            let clock = time.map_or_else(String::new, |(h, m, s)| format!("T{h:02}:{m:02}:{s:02}{zone}"));
+            let value = format!("{prefix}{year:04}-{month:02}-{day:02}{clock}");
+            let found = period(&value).expect("a written moment");
+            prop_assert!(found.start <= found.end, "{value}: {} > {}", found.start, found.end);
+            let written = format!("{year:04}-{month:02}-{day:02}");
+            prop_assert!(found.start.starts_with(&written));
+        }
+    }
+}
