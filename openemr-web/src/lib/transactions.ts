@@ -60,11 +60,11 @@ export const blankReferral = (referralDate: string): ReferralDraft => ({
 });
 
 /**
- * The body of a referral: the type, the group OpenEMR's own form gives
- * (`authProvider`, "Default" on a new site), and each field written, trimmed.
+ * The body of a referral: the type, the user's group as OpenEMR's own form
+ * gives it (`authProvider`, the session's `group`), and each field written, trimmed.
  */
-export function referralBody(draft: ReferralDraft): Record<string, string> {
-  const body: Record<string, string> = { type: "LBTref", groupname: "Default" };
+export function referralBody(draft: ReferralDraft, group: string): Record<string, string> {
+  const body: Record<string, string> = { type: "LBTref", groupname: group };
   for (const [key, value] of Object.entries(draft)) {
     if (value.trim() !== "") {
       body[key] = value.trim();
@@ -74,5 +74,5 @@ export function referralBody(draft: ReferralDraft): Record<string, string> {
 }
 
 /** Add a referral to the patient's transactions (AP6.116, UI8.31). */
-export const addReferral = (pid: number | string, draft: ReferralDraft, fetcher: typeof fetch = fetch): Promise<Sent> =>
-  send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, referralBody(draft), fetcher);
+export const addReferral = (pid: number | string, draft: ReferralDraft, group: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, referralBody(draft, group), fetcher);

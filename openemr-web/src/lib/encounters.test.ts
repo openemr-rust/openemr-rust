@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankEncounter, createdNumber, dayOf, encounterBody, listClasses, listEncounters, listVisitCategories } from "./encounters.ts";
+import { blankEncounter, createdNumber, dayOf, encounterBody, listClasses, listEncounters, listVisitCategories, findEncounter, updateReason } from "./encounters.ts";
 
 describe("listEncounters", () => {
   it("reads the list from data", async () => {
@@ -65,5 +65,22 @@ describe("createdNumber", () => {
     expect(createdNumber({ kind: "done", status: 201, body: { data: { encounter: 12 } } })).toBe(12);
     expect(createdNumber({ kind: "done", status: 201, body: null })).toBeNull();
     expect(createdNumber({ kind: "forbidden" })).toBeNull();
+  });
+});
+
+describe("findEncounter and updateReason", () => {
+  it("find the encounter by its number, and send the reason with who changes it", async () => {
+    const listed = async () => new Response(JSON.stringify({ data: [{ euuid: "e1", eid: 5, reason: "Old" }, { euuid: "e2", eid: 6, reason: "Other" }] }));
+    expect(await findEncounter("9a0e", "6", listed)).toEqual({ kind: "done", value: { euuid: "e2", eid: 6, reason: "Other" } });
+    expect(await findEncounter("9a0e", 7, listed)).toEqual({ kind: "done", value: null });
+    const calls: [string, RequestInit | undefined][] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push([String(url), init]);
+      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response(JSON.stringify({ data: {} }));
+    };
+    expect((await updateReason("9a0e", "e2", "  New reason ", { username: "pat", group: "Default" }, fetcher)).kind).toBe("done");
+    const [url, init] = calls.at(-1) ?? ["", undefined];
+    expect([init?.method, url]).toEqual(["PUT", "/apis/default/api/patient/9a0e/encounter/e2"]);
+    expect(JSON.parse(String(init?.body))).toEqual({ reason: "New reason", user: "pat", group: "Default" });
   });
 });

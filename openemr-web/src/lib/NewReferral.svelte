@@ -6,6 +6,7 @@
   import { Button, DateInput, ErrorMessage, Field, Form, Select, TextInput } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
   import { refusalOf } from "#lib/api.ts";
+  import { session } from "#lib/auth.ts";
   import { today } from "#lib/appointments.ts";
   import { addReferral, blankReferral, RISK_LEVELS } from "#lib/transactions.ts";
 
@@ -20,7 +21,14 @@
     busy = true;
     saved = false;
     refusals = [];
-    const sent = await addReferral(pid, draft);
+    // The user's own group, as OpenEMR's form files it (`authProvider`).
+    const signed = await session();
+    if (!signed) {
+      busy = false;
+      await goto("/login");
+      return;
+    }
+    const sent = await addReferral(pid, draft, signed.group);
     busy = false;
     if (sent.kind === "done") {
       draft = blankReferral(today());

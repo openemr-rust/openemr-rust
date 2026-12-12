@@ -8,6 +8,7 @@
   import { Button, ErrorMessage, Field, Form, TextAreaInput, TextInput } from "@lilydesignsystem/svelte-headless";
   import { addSoapNote, addVitals, ENTERED, shown, updateSoapNote, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
   import { UUID } from "#lib/patient.ts";
+  import EncounterDetails from "#lib/EncounterDetails.svelte";
 
   let patient = $state("");
   let notes: Shown<SoapNote> = $state(null);
@@ -19,7 +20,7 @@
   // The note being changed, when one is (UI8.17).
   let changing: number | null = $state(null);
   let saving = $state(false);
-  let identity = { pid: "", eid: "" };
+  let identity = $state({ pid: "", eid: "" });
   const blankVitals = () => ({ bps: "", bpd: "", pulse: "", respiration: "", temperature: "", oxygen_saturation: "", weight: "", height: "", note: "" });
   let reading = $state(blankVitals());
   let readingProblems: string[] = $state([]);
@@ -125,6 +126,9 @@
 {#if message}
   <p role="alert">{i18n.xl(message)}</p>
 {:else}
+  {#if identity.eid}
+    <EncounterDetails {patient} eid={identity.eid} />
+  {/if}
   <Listing heading={i18n.xl("Vitals")} list={taken} denied="You do not have permission to view vitals." failed="The vitals could not be read." empty="No vitals recorded">
     {#snippet rows(taken)}
       {#each taken as record (record.id)}

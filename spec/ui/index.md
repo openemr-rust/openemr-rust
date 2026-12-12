@@ -356,9 +356,8 @@ System, only the specified API, WCAG 2.2 AA.
   NPI, and one that names no user is stored as no referrer (`AP6.116`),
   so the form asks for the number where OpenEMR's own form
   (`interface/patient_file/transaction/add_transaction.php`) offers a
-  list of users. `groupname` is `Default`, where OpenEMR's form gives
-  the user's own group (`authProvider`); they differ only for a user in
-  another group. A refusal is shown as `UI8.18`'s; a saved referral
+  list of users. `groupname` is the user's own group (`authProvider`,
+  the session's `group`), as OpenEMR's form gives it. A refusal is shown as `UI8.18`'s; a saved referral
   clears the form and reads the list again. **Not yet:** the other
   transaction types, changing one (`AP6.117`), and the referral's other
   fields. Evidence: `src/lib/transactions.test.ts`,
@@ -386,6 +385,18 @@ System, only the specified API, WCAG 2.2 AA.
   yet:** the manual, support and donation links of OpenEMR's
   `main/about_page.php`. Evidence: `src/lib/about.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.34** The encounter screen (`UI8.9`) shows the encounter's
+  **details**, read from the patient's encounters (`AP6.51`) by its
+  number: date, reason, category, class, facility and provider, or says
+  there is no such encounter. **Change reason** opens a form that sends
+  `PUT /api/patient/:puuid/encounter/:euuid` (`AP6.55`) with the reason
+  (an empty one clears it) and, as `AP6.55` takes them from the body
+  alone, the signed-in user's name and group (`authProvider`, from
+  `/auth/session`), as OpenEMR's `interface/forms/newpatient/save.php`
+  gives its own. A saved reason is read again; a refusal is shown as
+  `UI8.18`'s. **Not yet:** changing the date, category, class, facility,
+  provider and the other fields of OpenEMR's form (`forms/newpatient/`).
+  Evidence: `src/lib/encounters.test.ts`, `e2e/patients.spec.ts`.
 
 ## Inventory
 

@@ -81,3 +81,27 @@ export function createdNumber(sent: Sent): number | null {
   const number = Number(data?.encounter);
   return Number.isInteger(number) && number > 0 ? number : null;
 }
+
+/** The patient's encounter numbered `eid`, `null` when there is none (AP6.51). */
+export async function findEncounter(patientUuid: string, eid: number | string, fetcher: typeof fetch = fetch): Promise<Reply<Encounter | null>> {
+  const reply = await listEncounters(patientUuid, fetcher);
+  return reply.kind === "done" ? { kind: "done", value: reply.value.find((e) => String(e.eid) === String(eid)) ?? null } : reply;
+}
+
+/** Who changes an encounter: AP6.55 takes them from the body alone, so the session's own are sent. */
+export type Editor = { username: string; group: string };
+
+/** Change an encounter's reason (AP6.55, UI8.34); an empty reason clears it. */
+export const updateReason = (
+  patientUuid: string,
+  euuid: string,
+  reason: string,
+  editor: Editor,
+  fetcher: typeof fetch = fetch,
+): Promise<Sent> =>
+  send(
+    "PUT",
+    `/patient/${encodeURIComponent(patientUuid)}/encounter/${encodeURIComponent(euuid)}`,
+    { reason: reason.trim(), user: editor.username, group: editor.group },
+    fetcher,
+  );
