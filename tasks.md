@@ -716,10 +716,6 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
         (`interface/main/about_page.php`), which no route gives the app.
       - Not buildable as asked: notes to the patient, since the API has no
         list of messages (`AP6.113`, `AP6.114`).
-      - To read first: a user's own language. OpenEMR sets the session's
-        language from the sign-in menu (`library/auth.inc.php`); a
-        user's `global:language_default` in `user_settings` only changes
-        the default (`interface/globals.php`).
 - [x] **Translations in the UI** (M). OpenEMR's `lang_*` tables served by
       the API, plus Lily's `svelte-locale-translations` for component
       labels. Done 2026-12-06 (`TR13.6`–`TR13.11`): the Lily components in
@@ -748,7 +744,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Served by `/auth/translations` with a web `translator` (`TR13.6`,
       `TR13.7`), the sign-in menu and the language kept in the session
       (`TR13.8`–`TR13.10`), and every page translated, with its direction
-      (`TR13.11`, browser test). Next: a user's own language setting.
+      (`TR13.11`, browser test). A user's own language setting changes
+      nothing once signed in, as in OpenEMR (`TR13.12`, 2026-12-12).
 - [ ] **Cut-over** (L). Backup and restore, upgrade path, rollback, and
       performance against PHP OpenEMR on the same hardware, published with
       the method.

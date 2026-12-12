@@ -55,7 +55,7 @@ Requirement prefix for this document: `W0`.
 | `IO10` | C-CDA, QRDA, HL7 v2, Direct | `interop/index.md` | planned |
 | `CQ11` | CDR, CQM, AMC | `quality/index.md` | planned |
 | `PT12` | patient portal | `portal/index.md` | planned |
-| `TR13` | translation: `xl()` and language direction | [`translation/index.md`](translation/index.md) | written: `TR13.1`–`TR13.11` |
+| `TR13` | translation: `xl()` and language direction | [`translation/index.md`](translation/index.md) | written: `TR13.1`–`TR13.12` |
 | `RV` | Rust toolchain and MSRV | `rust-msrv/index.md` | planned |
 | `W-` | repository audit findings | [`audit.md`](audit.md) | written |
 
@@ -382,3 +382,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-12 | `UI8.42` written: the vitals over time; `UI8.38` amended. |
 | 2026-12-12 | `UI8.43` written: a graph of one vital sign; `UI8.38`, `UI8.42` amended. |
 | 2026-12-12 | `UI8.44` written: a day's providers side by side; `UI8.30` amended. |
+| 2026-12-12 | `TR13.12` written: a user's own language setting does not change the session's. |
