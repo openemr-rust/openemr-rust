@@ -509,7 +509,7 @@ test("a prescription is stopped from the patient's screen, after a second press 
   await expect(row.getByRole("cell", { name: "stopped", exact: true })).toBeVisible();
 });
 
-test("a legal note is added to the transactions (UI8.39)", async ({ page }) => {
+test("a legal note is added to the transactions, and changed (UI8.39, UI8.40)", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Username").fill(USERNAME);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -524,8 +524,16 @@ test("a legal note is added to the transactions (UI8.39)", async ({ page }) => {
   await expect(form.getByText("The transaction was saved.")).toBeVisible();
   const row = page.getByRole("table", { name: "Transactions" }).getByRole("row").filter({ hasText: "Synthetic records request" });
   await expect(row.getByRole("cell", { name: "Legal", exact: true })).toBeVisible();
-  // Only a referral has the referral's form to change it.
-  await expect(row.getByRole("button")).toHaveCount(0);
+  // Its details are changed in their own form (UI8.40).
+  await row.getByRole("button", { name: "Change Synthetic records request" }).click();
+  const change = page.getByRole("form", { name: "Change Transaction" });
+  await expect(change.getByLabel("Details")).toHaveValue("Synthetic records request");
+  await change.getByLabel("Details").fill("Synthetic subpoena");
+  expect(await violations(page), "change transaction").toEqual([]);
+  await change.getByRole("button", { name: "Save transaction" }).click();
+  await expect(change).toHaveCount(0);
+  const changed = page.getByRole("table", { name: "Transactions" }).getByRole("row").filter({ hasText: "Synthetic subpoena" });
+  await expect(changed.getByRole("cell", { name: "Legal", exact: true })).toBeVisible();
 });
 
 test("a referral is changed, and a field it lacks is named as not changed (UI8.36)", async ({ page }) => {

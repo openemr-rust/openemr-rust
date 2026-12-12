@@ -133,6 +133,13 @@ export const otherBody = (type: string, details: string, group: string): Record<
 export const addOther = (pid: number | string, type: string, details: string, group: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
   send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, otherBody(type, details, group), fetcher);
 
+/** Change another type's details (AP6.117, UI8.40). */
+export const changeDetails = (formId: number, details: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  send("PUT", `/transaction/${encodeURIComponent(String(formId))}`, { body: details.trim() }, fetcher);
+
+/** Whether a transaction is one of the other types (UI8.39). */
+export const isOther = (t: Pick<Transaction, "title">): boolean => OTHER_TYPES.some(([type]) => type === t.title);
+
 /** Add a referral to the patient's transactions (AP6.116, UI8.31). */
 export const addReferral = (pid: number | string, draft: ReferralDraft, group: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
   send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, referralBody(draft, group), fetcher);

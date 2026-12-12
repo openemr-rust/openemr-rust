@@ -15,7 +15,8 @@
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { listLabResults, type LabResult } from "#lib/labs.ts";
   import { latestVitals, whenOf, type Reading } from "#lib/vitals.ts";
-  import { listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
+  import { isOther, listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
+  import ChangeDetails from "#lib/ChangeDetails.svelte";
   import NewReferral from "#lib/NewReferral.svelte";
   import NewTransaction from "#lib/NewTransaction.svelte";
   import ChangeReferral from "#lib/ChangeReferral.svelte";
@@ -47,8 +48,15 @@
   let lists: Record<Key, Listing> = $state(each(() => null));
   let allergies: Shown<Allergy> = $state(null);
   let transactions: Shown<Transaction> = $state(null);
-  // The referral whose change form is open (UI8.36).
+  // The transaction whose change form is open (UI8.36, UI8.40).
   let referralChanging: Transaction | null = $state(null);
+
+  /** Reads the transactions again, and answers the one being changed. */
+  async function rereadChanged(): Promise<Transaction | undefined> {
+    const changed = referralChanging?.form_id;
+    transactions = shown(await listTransactions(patient?.pid ?? 0));
+    return Array.isArray(transactions) ? transactions.find((t) => t.form_id === changed) : undefined;
+  }
   let employers: Shown<Employer> = $state(null);
   let doses: Shown<Dose> = $state(null);
   let labs: Shown<LabResult> = $state(null);
@@ -587,7 +595,7 @@
               <td>{transaction.refer_diag ?? ""}</td>
               <td>{transaction.refer_risk_level ?? ""}</td>
               <td>
-                {#if transaction.title === "LBTref" && transaction.form_id !== null}
+                {#if (transaction.title === "LBTref" || isOther(transaction)) && transaction.form_id !== null}
                   <Button type="button" aria-label={`${i18n.xl("Change")} ${transaction.body ?? ""}`} onclick={() => (referralChanging = transaction)}>{i18n.xl("Change")}</Button>
                 {/if}
               </td>
@@ -599,15 +607,11 @@
   </Listing>
   {#if referralChanging}
     {#key referralChanging.form_id}
-      <ChangeReferral
-        transaction={referralChanging}
-        onsaved={async () => {
-          const changed = referralChanging?.form_id;
-          transactions = shown(await listTransactions(patient?.pid ?? 0));
-          return Array.isArray(transactions) ? transactions.find((t) => t.form_id === changed) : undefined;
-        }}
-        oncancel={() => (referralChanging = null)}
-      />
+      {#if referralChanging.title === "LBTref"}
+        <ChangeReferral transaction={referralChanging} onsaved={rereadChanged} oncancel={() => (referralChanging = null)} />
+      {:else}
+        <ChangeDetails transaction={referralChanging} onsaved={rereadChanged} oncancel={() => (referralChanging = null)} />
+      {/if}
     {/key}
   {/if}
   <NewReferral pid={patient.pid} onsaved={async () => {

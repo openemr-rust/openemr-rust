@@ -465,8 +465,15 @@ System, only the specified API, WCAG 2.2 AA.
   the details trimmed and the user's own group, as `UI8.31` does. The
   list shows the details in its reason column. A saved transaction clears
   the details and reads the list again; a refusal is shown as `UI8.18`'s.
-  **Not yet:** changing one of these (`UI8.36` changes referrals only),
-  and a site's own layouts. Evidence: `src/lib/transactions.test.ts`,
+  Changing one is `UI8.40`. **Not yet:** a site's own layouts. Evidence: `src/lib/transactions.test.ts`,
+  `e2e/patients.spec.ts`.
+- **UI8.40** Each transaction of `UI8.39`'s types in `UI8.26`'s list has
+  a **Change** button that opens its **Details** filled from the row and
+  sends `PUT /api/transaction/:tid` (`AP6.117`) with `body`, trimmed;
+  the field is required, as `AP6.117` ignores an empty value. The list
+  is read again; details the saved row does not hold are named as not
+  changed, as `UI8.36` does, and otherwise the form closes. A refusal is
+  shown as `UI8.18`'s. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 
 ## Inventory
