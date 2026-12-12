@@ -445,3 +445,17 @@ test("an appointment is deleted from the patient's screen, after a second press 
   await expect(booked.getByRole("cell", { name: "Synthetic follow-up", exact: true })).toBeVisible();
   await expect(booked.getByRole("cell", { name: "Synthetic recall", exact: true })).toHaveCount(0);
 });
+
+test("the About page names the version, and says the app is not certified (UI8.33)", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+  await page.getByRole("link", { name: "About" }).click();
+  await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
+  await expect(page.getByText("Not certified, and not for real patient data.")).toBeVisible();
+  await expect(page.getByRole("definition").first()).toHaveText(/^\d+\.\d+\.\d+/);
+  await expect(page.getByText("Registration")).toBeVisible();
+  expect(await violations(page), "about").toEqual([]);
+});

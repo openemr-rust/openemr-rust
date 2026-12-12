@@ -374,6 +374,18 @@ System, only the specified API, WCAG 2.2 AA.
   answer differs. **Not yet:** results grouped by order or report, and the
   comments, specimens and trends of OpenEMR's `summary/labdata.php`.
   Evidence: `src/lib/labs.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.33** The **About** page (`/about`, linked from the main
+  navigation) says the app is a rewrite in progress, not certified and not
+  for real patient data (`W0.13`), and not affiliated with the OpenEMR
+  project, and lists the version from `GET /api/version` (`AP6.22`),
+  written as OpenEMR's `src/Services/SoftwareVersion.php` writes it
+  (major.minor.patch, the tag, then `.` and the real patch when there is
+  one), the database and access control versions, and the registration
+  from `GET /api/product` (`AP6.23`) in words. A signed-out person is
+  sent to sign in, since both routes need the session (`AP6.124`). **Not
+  yet:** the manual, support and donation links of OpenEMR's
+  `main/about_page.php`. Evidence: `src/lib/about.test.ts`,
+  `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -387,7 +399,7 @@ the screen would call; **no API yet** means none is written.
 | --- | --- | --- |
 | Sign-in, password change, MFA | `login/login.php`, `main/pwd_expires_alert.php`, `usergroup/mfa_*.php` | OAuth 2 (`AC4`); no API yet for MFA enrolment |
 | Main frame, tabs, menu | `main/tabs/main.php`, `main/tabs/menu_json.php`, `main/main_screen.php` | no API yet (the menu follows the user's ACL) |
-| About, product information | `main/about_page.php`, `main/main_info.php` | `GET /api/version`, `GET /api/product` |
+| About, product information | `main/about_page.php`, `main/main_info.php` | `GET /api/version`, `GET /api/product`; **built** (`UI8.33`) |
 | Dated reminders, own notes | `main/dated_reminders/`, `main/onotes/` | no API yet |
 
 ### Finding people
