@@ -70,6 +70,11 @@ The browser tests need `psql` on the `PATH` (they make and remove their own
 synthetic users and patients) and the Chromium that
 `pnpm exec playwright install chromium` fetches.
 
+[`examples/session-api.sh`](examples/session-api.sh) calls the APIs as the
+browser app does: it signs in for a session and form token, reads the
+version, the standard API and FHIR, and signs out (`curl` and `jq`; the
+password is read from `OPENEMR_PASSWORD`).
+
 Queries are checked at compile time against the committed `openemr-db/.sqlx/`
 cache. After changing a query, run
 `cd openemr-db && DATABASE_URL=$DB_URL cargo sqlx prepare -- --all-targets`
