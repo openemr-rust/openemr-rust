@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { blankEncounter, createdNumber, dayOf, encounterBody, listClasses, listEncounters, listVisitCategories, findEncounter, updateReason } from "./encounters.ts";
+import { changeOfEncounter, draftOfEncounter, encounterNotChanged, updateEncounter, type Encounter } from "./encounters.ts";
 
 describe("listEncounters", () => {
   it("reads the list from data", async () => {
@@ -82,5 +83,51 @@ describe("findEncounter and updateReason", () => {
     const [url, init] = calls.at(-1) ?? ["", undefined];
     expect([init?.method, url]).toEqual(["PUT", "/apis/default/api/patient/9a0e/encounter/e2"]);
     expect(JSON.parse(String(init?.body))).toEqual({ reason: "New reason", user: "pat", group: "Default" });
+  });
+});
+
+describe("changing an encounter (UI8.37)", () => {
+  const encounter: Encounter = {
+    euuid: "e1",
+    eid: 5,
+    date: "2025-05-06 00:00:00",
+    reason: "Old",
+    class_title: "ambulatory",
+    pc_catname: "Office Visit",
+    facility_name: null,
+    provider_username: null,
+    pc_catid: 5,
+    class_code: "AMB",
+  };
+
+  it("fills the form from the encounter", () => {
+    expect(draftOfEncounter(encounter)).toEqual({ pc_catid: "5", class_code: "AMB", date: "2025-05-06", reason: "Old" });
+    expect(draftOfEncounter({ ...encounter, pc_catid: null, class_code: null, date: null, reason: null })).toEqual({ pc_catid: "", class_code: "", date: "", reason: "" });
+  });
+
+  it("sends the reason always, and the rest only when changed", () => {
+    const before = draftOfEncounter(encounter);
+    expect(changeOfEncounter(before, before)).toEqual({ reason: "Old" });
+    expect(changeOfEncounter(before, { ...before, reason: " ", date: "2025-05-07", pc_catid: "9" })).toEqual({ reason: "", date: "2025-05-07", pc_catid: "9" });
+    expect(changeOfEncounter(before, { ...before, date: "" })).toEqual({ reason: "Old" });
+  });
+
+  it("names the fields sent that did not take", () => {
+    const body = { reason: "New", date: "2025-05-07", pc_catid: "9" };
+    expect(encounterNotChanged(body, { ...encounter, pc_catid: "9" })).toEqual(["Date of Service"]);
+    expect(encounterNotChanged(body, { ...encounter, pc_catid: 9, date: "2025-05-07 00:00:00" })).toEqual([]);
+    expect(encounterNotChanged(body, null)).toEqual(["Date of Service", "Visit Category"]);
+  });
+
+  it("puts the body with who changes it", async () => {
+    const calls: [string, RequestInit | undefined][] = [];
+    const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push([String(url), init]);
+      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response(JSON.stringify({ data: {} }));
+    };
+    await updateEncounter("9a0e", "e1", { reason: "New", pc_catid: "9" }, { username: "pat", group: "Default" }, fetcher);
+    const [url, init] = calls.at(-1) ?? ["", undefined];
+    expect([init?.method, url]).toEqual(["PUT", "/apis/default/api/patient/9a0e/encounter/e1"]);
+    expect(JSON.parse(String(init?.body))).toEqual({ reason: "New", pc_catid: "9", user: "pat", group: "Default" });
   });
 });

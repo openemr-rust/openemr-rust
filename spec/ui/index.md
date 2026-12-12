@@ -394,9 +394,9 @@ System, only the specified API, WCAG 2.2 AA.
   alone, the signed-in user's name and group (`authProvider`, from
   `/auth/session`), as OpenEMR's `interface/forms/newpatient/save.php`
   gives its own. A saved reason is read again; a refusal is shown as
-  `UI8.18`'s. **Not yet:** changing the date, category, class, facility,
-  provider and the other fields of OpenEMR's form (`forms/newpatient/`).
-  Evidence: `src/lib/encounters.test.ts`, `e2e/patients.spec.ts`.
+  `UI8.18`'s. Amended by `UI8.37`, which changes the reason with the
+  date, category and class. Evidence: `src/lib/encounters.test.ts`,
+  `e2e/patients.spec.ts`.
 - **UI8.35** Each prescription of `UI8.23`'s list that is not `stopped`
   has a **Stop** button that asks first, as `UI8.20` does, and then sends
   `DELETE /api/prescription/:uuid?patient_uuid=<uuid>` (`AP6.84`), naming
@@ -424,6 +424,22 @@ System, only the specified API, WCAG 2.2 AA.
   every field of the layout on a change, adding one the transaction lacks
   (`REPLACE INTO lbt_data`) and deleting one left empty. Evidence:
   `src/lib/transactions.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.37** The encounter screen's **Change encounter** (replacing
+  `UI8.34`'s change of reason) opens a form filled from the encounter:
+  the date of service, the visit category (`AP6.131`'s, with the
+  encounter's own kept first when that list leaves it out), the class
+  (`AP6.28`'s active `_ActEncounterCode` options) and the reason. A list
+  that cannot be read leaves its field out, as `UI8.28` does. It sends
+  `AP6.55` the reason (an empty one clears it), and the date, category
+  and class only when changed, so a field not touched is not written
+  again, with the user and group as `UI8.34` sends them. `AP6.55` drops
+  the date without `encounters/date_a` and says nothing, so the encounter
+  is read again, and a field sent that it does not hold is named as not
+  changed, with the date's reason. **Not yet:** the facility and provider,
+  whose lists wait on the decision recorded in `tasks.md`, and the other
+  fields of OpenEMR's form (`interface/forms/newpatient/common.php`).
+  Evidence: `src/lib/encounters.test.ts` (a date that did not take),
+  `e2e/patients.spec.ts` (date, category and reason changed).
 
 ## Inventory
 

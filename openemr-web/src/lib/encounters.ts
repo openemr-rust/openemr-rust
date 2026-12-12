@@ -11,6 +11,8 @@ export type Encounter = {
   pc_catname: string | null;
   facility_name: string | null;
   provider_username: string | null;
+  pc_catid?: number | string | null;
+  class_code?: string | null;
 };
 
 /**
@@ -91,17 +93,61 @@ export async function findEncounter(patientUuid: string, eid: number | string, f
 /** Who changes an encounter: AP6.55 takes them from the body alone, so the session's own are sent. */
 export type Editor = { username: string; group: string };
 
-/** Change an encounter's reason (AP6.55, UI8.34); an empty reason clears it. */
-export const updateReason = (
+/** Change an encounter with `body` (AP6.55), with who changes it. */
+export const updateEncounter = (
   patientUuid: string,
   euuid: string,
-  reason: string,
+  body: Record<string, string>,
   editor: Editor,
   fetcher: typeof fetch = fetch,
 ): Promise<Sent> =>
   send(
     "PUT",
     `/patient/${encodeURIComponent(patientUuid)}/encounter/${encodeURIComponent(euuid)}`,
-    { reason: reason.trim(), user: editor.username, group: editor.group },
+    { ...body, user: editor.username, group: editor.group },
     fetcher,
   );
+
+/** Change an encounter's reason (AP6.55, UI8.34); an empty reason clears it. */
+export const updateReason = (patientUuid: string, euuid: string, reason: string, editor: Editor, fetcher: typeof fetch = fetch): Promise<Sent> =>
+  updateEncounter(patientUuid, euuid, { reason: reason.trim() }, editor, fetcher);
+
+/** An encounter's details as the change form holds them (UI8.37). */
+export const draftOfEncounter = (e: Encounter): EncounterDraft => ({
+  pc_catid: e.pc_catid === null || e.pc_catid === undefined ? "" : String(e.pc_catid),
+  class_code: e.class_code ?? "",
+  date: dayOf(e.date),
+  reason: e.reason ?? "",
+});
+
+/**
+ * The body of a change (AP6.55, UI8.37): the reason always (an empty one
+ * clears it), and the date, category and class only when they differ from
+ * the encounter's, so that what was not touched is not written again.
+ */
+export function changeOfEncounter(before: EncounterDraft, after: EncounterDraft): Record<string, string> {
+  const body: Record<string, string> = { reason: after.reason.trim() };
+  for (const key of ["date", "pc_catid", "class_code"] as const) {
+    const value = after[key].trim();
+    if (value !== "" && value !== before[key]) {
+      body[key] = value;
+    }
+  }
+  return body;
+}
+
+const ENCOUNTER_LABELS: Record<string, string> = { date: "Date of Service", pc_catid: "Visit Category", class_code: "Class" };
+
+/**
+ * The labels of the fields sent that the encounter read again does not
+ * hold: AP6.55 drops the date without `encounters/date_a`, and says nothing.
+ */
+export function encounterNotChanged(body: Record<string, string>, saved: Encounter | null): string[] {
+  if (!saved) {
+    return Object.keys(body).filter((key) => key in ENCOUNTER_LABELS).map((key) => ENCOUNTER_LABELS[key] ?? key);
+  }
+  const now = draftOfEncounter(saved);
+  return Object.entries(body)
+    .filter(([key, value]) => key in ENCOUNTER_LABELS && now[key as keyof EncounterDraft] !== value)
+    .map(([key]) => ENCOUNTER_LABELS[key] ?? key);
+}

@@ -412,23 +412,29 @@ test("the day's calendar lists its appointments, and an encounter is opened (UI8
   await opening.getByRole("button", { name: "Open encounter" }).click();
   await expect(page).toHaveURL(/\/encounter\?/);
   await expect(page.getByRole("heading", { name: "Encounter", exact: true })).toBeVisible();
-  // Its details, and its reason changed (UI8.34).
+  // Its details, and its reason, date and category changed (UI8.34, UI8.37).
   await expect(page.getByRole("definition").filter({ hasText: "Synthetic new visit" })).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "2025-05-06" })).toBeVisible();
-  await page.getByRole("button", { name: "Change reason" }).click();
-  const reason = page.getByRole("form", { name: "Change Reason" });
-  await reason.getByLabel("Reason").fill("Synthetic changed visit");
-  expect(await violations(page), "change reason").toEqual([]);
-  await reason.getByRole("button", { name: "Save reason" }).click();
+  await page.getByRole("button", { name: "Change encounter" }).click();
+  const change = page.getByRole("form", { name: "Change Encounter" });
+  await expect(change.getByLabel("Date of Service")).toHaveValue("2025-05-06");
+  await expect(change.getByLabel("Visit Category")).toHaveValue(/\d+/);
+  await change.getByLabel("Reason").fill("Synthetic changed visit");
+  await change.getByLabel("Visit Category").selectOption({ label: "New Patient" });
+  await change.getByLabel("Date of Service").fill("2025-05-07");
+  expect(await violations(page), "change encounter").toEqual([]);
+  await change.getByRole("button", { name: "Save encounter" }).click();
   await expect(page.getByText("The encounter was saved.")).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "Synthetic changed visit" })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "New Patient" })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "2025-05-07" })).toBeVisible();
   await page.getByRole("link", { name: "Demographics" }).click();
   const encounters = page.getByRole("table", { name: "Encounters" });
   await expect(encounters.getByRole("cell", { name: "Synthetic changed visit" })).toBeVisible();
   const opened = encounters.getByRole("row").filter({ hasText: "Synthetic changed visit" });
-  await expect(opened.getByRole("cell", { name: "Office Visit" })).toBeVisible();
+  await expect(opened.getByRole("cell", { name: "New Patient" })).toBeVisible();
   await expect(opened.getByRole("cell", { name: "ambulatory" })).toBeVisible();
-  await expect(opened.getByRole("link", { name: "2025-05-06" })).toBeVisible();
+  await expect(opened.getByRole("link", { name: "2025-05-07" })).toBeVisible();
 });
 
 test("an appointment is deleted from the patient's screen, after a second press (UI8.29)", async ({ page }) => {
