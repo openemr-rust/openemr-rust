@@ -23,6 +23,7 @@
   <a href="/">{i18n.xl("Home")}</a>
   <a href="/patients">{i18n.xl("Patient Finder")}</a>
   <a href="/new-patient">{i18n.xl("New Patient")}</a>
+  <a href="/calendar">{i18n.xl("Calendar")}</a>
 </nav>
 <main id="main">
   {@render children()}

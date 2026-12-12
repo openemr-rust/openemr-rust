@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { dayAfter, listDay, patientOf, today } from "./appointments.ts";
 import { listAppointments, providerOf, startOf } from "./appointments.ts";
 
 const row = (pc_eid: number, pc_eventDate: string, pc_startTime: string) => ({ pc_eid, pc_eventDate, pc_startTime });
@@ -29,5 +30,33 @@ describe("startOf and providerOf", () => {
     expect(startOf({ pc_eventDate: null, pc_startTime: null })).toBe("");
     expect(providerOf({ pce_aid_fname: "Ann", pce_aid_lname: "Lee" })).toBe("Ann Lee");
     expect(providerOf({ pce_aid_fname: null, pce_aid_lname: "Lee" })).toBe("Lee");
+  });
+});
+
+describe("listDay", () => {
+  it("asks for the day and puts the earliest first", async () => {
+    let asked = "";
+    const fetcher = async (url: RequestInfo | URL) => {
+      asked = String(url);
+      return new Response(JSON.stringify([{ pc_eid: "2", pc_startTime: "10:00:00" }, { pc_eid: "1", pc_startTime: "09:00:00" }]));
+    };
+    const reply = await listDay("2026-12-12", fetcher);
+    expect(asked).toBe("/apis/default/api/appointment?date=2026-12-12");
+    expect(reply.kind === "done" && reply.value.map((b) => b.pc_eid)).toEqual(["1", "2"]);
+  });
+});
+
+describe("dayAfter and today", () => {
+  it("steps over months and years", () => {
+    expect(dayAfter("2026-12-31", 1)).toBe("2027-01-01");
+    expect(dayAfter("2024-03-01", -1)).toBe("2024-02-29");
+    expect(today(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
+  });
+});
+
+describe("patientOf", () => {
+  it("joins the parts there are", () => {
+    expect(patientOf({ fname: "Ada", lname: "Synthetic" })).toBe("Ada Synthetic");
+    expect(patientOf({ fname: null, lname: "Synthetic" })).toBe("Synthetic");
   });
 });

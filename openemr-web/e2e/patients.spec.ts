@@ -20,7 +20,7 @@ DELETE FROM insurance_companies WHERE id = 9795;
 DELETE FROM form_vitals WHERE pid = 9731;
 DELETE FROM form_soap WHERE pid = 9731;
 DELETE FROM forms WHERE pid = 9731;
-DELETE FROM form_encounter WHERE id = 9741;
+DELETE FROM form_encounter WHERE id = 9741 OR pid = 9731;
 DELETE FROM patient_data WHERE id BETWEEN 9731 AND 9733;
 DELETE FROM patient_data WHERE lname = 'Zznewpatient';
 `;
@@ -267,7 +267,7 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await expect(page.getByText("Synthetic pollen — sneezing (Active)")).toBeVisible();
   // An encounter shows what was recorded at it (UI8.9).
   await page.getByRole("link", { name: "2025-03-04" }).click();
-  await expect(page.getByRole("heading", { name: "Encounter" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Encounter", exact: true })).toBeVisible();
   await expect(page.getByText("Synthetic complaint")).toBeVisible();
   await expect(page.getByText("Synthetic plan")).toBeVisible();
   await expect(page.getByText("120 mm[Hg]", { exact: true })).toBeVisible();
@@ -330,4 +330,47 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("status")).toHaveText("No patients found");
   expect(await violations(page), "none found").toEqual([]);
+});
+
+test("the day's calendar lists its appointments, and an encounter is opened (UI8.27, UI8.28)", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+  // The day of the synthetic appointment (AP6.130).
+  await page.goto("/calendar?date=2025-04-05");
+  await expect(page.getByRole("heading", { name: "Appointments 2025-04-05" })).toBeVisible();
+  const day = page.getByRole("table", { name: "Appointments" });
+  await expect(day.getByRole("cell", { name: "10:15" })).toBeVisible();
+  await expect(day.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
+  expect(await violations(page), "calendar").toEqual([]);
+  // The day before has none; the date field moves to any day.
+  await page.getByRole("link", { name: "Previous Day" }).click();
+  await expect(page).toHaveURL(/date=2025-04-04/);
+  await expect(page.getByText("No appointments")).toBeVisible();
+  await page.getByLabel("Date").fill("2025-04-05");
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page.getByRole("cell", { name: "Synthetic follow-up" })).toBeVisible();
+  // The patient's name opens the patient.
+  await page.getByRole("link", { name: "Synthetic Zzfinder" }).click();
+  await expect(page.getByRole("heading", { name: "Zzfinder, Synthetic A" })).toBeVisible();
+  // A new encounter takes a visit category the user may write (AP6.131) and opens on its page.
+  const opening = page.getByRole("form", { name: "New Encounter" });
+  await opening.getByLabel("Visit Category").selectOption({ label: "Office Visit" });
+  // A physician may not read lists (lists/default), so the class is not asked: it is AMB.
+  await expect(opening.getByLabel("Class")).toHaveCount(0);
+  await opening.getByLabel("Date of Service").fill("2025-05-06");
+  await opening.getByLabel("Reason").fill("Synthetic new visit");
+  expect(await violations(page), "new encounter").toEqual([]);
+  await opening.getByRole("button", { name: "Open encounter" }).click();
+  await expect(page).toHaveURL(/\/encounter\?/);
+  await expect(page.getByRole("heading", { name: "Encounter", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Demographics" }).click();
+  const encounters = page.getByRole("table", { name: "Encounters" });
+  await expect(encounters.getByRole("cell", { name: "Synthetic new visit" })).toBeVisible();
+  const opened = encounters.getByRole("row").filter({ hasText: "Synthetic new visit" });
+  await expect(opened.getByRole("cell", { name: "Office Visit" })).toBeVisible();
+  await expect(opened.getByRole("cell", { name: "ambulatory" })).toBeVisible();
+  await expect(opened.getByRole("link", { name: "2025-05-06" })).toBeVisible();
 });

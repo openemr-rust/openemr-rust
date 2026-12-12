@@ -17,6 +17,7 @@
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
   import { refusalOf, shown, type Shown } from "#lib/api.ts";
   import Listing from "#lib/Listing.svelte";
+  import NewEncounter from "#lib/NewEncounter.svelte";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
@@ -527,4 +528,5 @@
       </Table>
     {/snippet}
   </Listing>
+  <NewEncounter {patient} />
 {/if}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayOf, listEncounters } from "./encounters.ts";
+import { blankEncounter, createdNumber, dayOf, encounterBody, listClasses, listEncounters, listVisitCategories } from "./encounters.ts";
 
 describe("listEncounters", () => {
   it("reads the list from data", async () => {
@@ -26,5 +26,44 @@ describe("dayOf", () => {
   it("is the date part", () => {
     expect(dayOf("2025-01-02 10:30:00")).toBe("2025-01-02");
     expect(dayOf(null)).toBe("");
+  });
+});
+
+describe("listVisitCategories", () => {
+  it("reads the bare list of AP6.131", async () => {
+    let asked = "";
+    const rows = [{ pc_catid: 5, pc_catname: "Office Visit", pc_cattype: 0 }];
+    const fetcher = async (url: RequestInfo | URL) => {
+      asked = String(url);
+      return new Response(JSON.stringify(rows));
+    };
+    expect(await listVisitCategories(fetcher)).toEqual({ kind: "done", value: rows });
+    expect(asked).toBe("/apis/default/api/visit_category");
+  });
+});
+
+describe("listClasses", () => {
+  it("keeps the active options, and reads an empty list (404) as none", async () => {
+    const rows = [
+      { option_id: "AMB", title: "Outpatient", activity: 1 },
+      { option_id: "OLD", title: "Retired", activity: 0 },
+    ];
+    expect(await listClasses(async () => new Response(JSON.stringify(rows)))).toEqual({ kind: "done", value: [{ option_id: "AMB", title: "Outpatient" }] });
+    expect(await listClasses(async () => new Response("", { status: 404 }))).toEqual({ kind: "done", value: [] });
+  });
+});
+
+describe("encounterBody", () => {
+  it("leaves out an empty date and reason", () => {
+    expect(encounterBody({ ...blankEncounter(), pc_catid: "5" })).toEqual({ pc_catid: "5", class_code: "AMB" });
+    expect(encounterBody({ pc_catid: "9", class_code: "VR", date: " 2026-12-12 ", reason: " Cough " })).toEqual({ pc_catid: "9", class_code: "VR", date: "2026-12-12", reason: "Cough" });
+  });
+});
+
+describe("createdNumber", () => {
+  it("is the encounter number of AP6.54's answer", () => {
+    expect(createdNumber({ kind: "done", status: 201, body: { data: { encounter: 12 } } })).toBe(12);
+    expect(createdNumber({ kind: "done", status: 201, body: null })).toBeNull();
+    expect(createdNumber({ kind: "forbidden" })).toBeNull();
   });
 });

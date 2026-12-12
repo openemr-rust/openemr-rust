@@ -298,6 +298,34 @@ System, only the specified API, WCAG 2.2 AA.
   providers (the API answers their user ids), and writing a referral
   (`AP6.116`, `AP6.117`). Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
+- **UI8.27** The **calendar** (`/calendar?date=YYYY-MM-DD`, today in the
+  browser's zone when the date is absent or not one) lists one day's
+  appointments from `GET /api/appointment?date=` (`AP6.130`), earliest
+  first: start time, patient (a link to the patient's demographics),
+  title, provider, facility and status. Links move to the previous day,
+  today and the next day, and a date field to any day. The list says "No
+  appointments", the person may not view it (`403`), or it could not be
+  read, as `UI8.12`. The main navigation links to it. **Not yet:** a
+  repeating appointment shows on its first day only (`AP6.130`); weeks,
+  months, providers side by side, and making or moving an appointment
+  (OpenEMR's `main/calendar/index.php`). Evidence:
+  `src/lib/appointments.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.28** The demographics screen **opens an encounter** for the
+  patient: a visit category, chosen from those the user may give
+  (`GET /api/visit_category`, `AP6.131`), the class, the date of service
+  (today when left empty) and the reason, sent as
+  `POST /api/patient/:puuid/encounter` (`AP6.53`); the new encounter's
+  screen (`UI8.9`) then opens. The class is chosen from the active
+  `_ActEncounterCode` options (`GET /api/list/_ActEncounterCode`,
+  `AP6.28`); a user who may not read lists (`lists/default`, which
+  physicians lack) is not asked, and the class sent is `AMB`, the first
+  of the list OpenEMR ships, as `interface/forms/newpatient/save.php`
+  takes the first option when none is chosen and none is the default. A
+  refusal is shown as `UI8.18`'s. A user who may not see the categories
+  (`403`) is told so and given no form. **Not yet:** the facility, billing
+  facility, provider, sensitivity, referral source and the other fields of
+  OpenEMR's form (`forms/newpatient/`). Evidence:
+  `src/lib/encounters.test.ts`, `e2e/patients.spec.ts`.
 
 ## Inventory
 
@@ -349,7 +377,7 @@ the screen would call; **no API yet** means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php` | `/patient/:puuid/encounter`; list **built** (`UI8.8`) |
-| New encounter | `forms/newpatient/` | `POST /patient/:puuid/encounter` |
+| New encounter | `forms/newpatient/` | `POST /patient/:puuid/encounter`, `GET /visit_category`; basic form **built** (`UI8.28`) |
 | SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note`; read **built** (`UI8.9`), write **built** (`UI8.10`) |
 | Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital`; read **built** (`UI8.9`), write **built** (`UI8.11`) |
 | Layout-based forms (LBF) | `forms/LBF/`, `super/edit_layout.php` | no API yet |
@@ -361,7 +389,7 @@ the screen would call; **no API yet** means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment`; a patient's list **built** (`UI8.13`) |
+| Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment`; a patient's list **built** (`UI8.13`), one day **built** (`UI8.27`) |
 | Patient tracker (flow board) | `patient_tracker/patient_tracker.php` | no API yet |
 | Therapy groups | `therapy_groups/` | no API yet |
 

@@ -1,5 +1,5 @@
 // A patient's appointments (UI8.13): `GET /api/patient/:pid/appointment` (AP6.73).
-import { BASE, type Reply } from "./api.ts";
+import { BASE, get, type Reply } from "./api.ts";
 
 /** An appointment as the list shows one (AP6.73; the members it shows). */
 export type Appointment = {
@@ -12,6 +12,39 @@ export type Appointment = {
   pce_aid_lname: string | null;
   facility_name: string | null;
 };
+
+/** An appointment as the day's calendar shows one (AP6.73: every value is text there). */
+export type Booking = Omit<Appointment, "pc_eid"> & {
+  pc_eid: string;
+  fname: string | null;
+  lname: string | null;
+  puuid: string | null;
+};
+
+/** The appointments of one day, `YYYY-MM-DD`, earliest first (AP6.130, UI8.27). */
+export async function listDay(date: string, fetcher: typeof fetch = fetch): Promise<Reply<Booking[]>> {
+  const reply = await get<Booking[]>("/appointment", { date }, fetcher);
+  if (reply.kind !== "done") {
+    return reply;
+  }
+  return { kind: "done", value: [...reply.value].sort((a, b) => (a.pc_startTime ?? "").localeCompare(b.pc_startTime ?? "")) };
+}
+
+/** The day before or after `date` (`YYYY-MM-DD`), by `step` days. */
+export function dayAfter(date: string, step: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  const moved = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, (day ?? 1) + step));
+  return moved.toISOString().slice(0, 10);
+}
+
+/** Today in the browser's own zone, `YYYY-MM-DD`. */
+export function today(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** The patient's name, "First Last", whichever parts there are. */
+export const patientOf = (b: Pick<Booking, "fname" | "lname">): string => [b.fname, b.lname].filter((part) => part).join(" ");
 
 /** The patient's appointments, a bare list in the order of their numbers; none is `404`. */
 export async function listAppointments(pid: number | string, fetcher: typeof fetch = fetch): Promise<Reply<Appointment[]>> {
