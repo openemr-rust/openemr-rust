@@ -343,8 +343,8 @@ System, only the specified API, WCAG 2.2 AA.
   starts on Monday, OpenEMR's default for `first_day_week`
   (`library/globals.inc.php`); a site or user that changes it is not
   followed, since no route reads that setting. Repeating appointments show
-  on their first day only (`AP6.130`). **Not yet:** the month view, and
-  providers side by side. Evidence: `src/lib/appointments.test.ts`,
+  on their first day only (`AP6.130`). The month view is `UI8.41`; providers
+  side by side, for a day, `UI8.44`. Evidence: `src/lib/appointments.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.31** The demographics screen **adds a referral** under the
   transactions: the referral date (today to start), the reason, the
@@ -358,9 +358,9 @@ System, only the specified API, WCAG 2.2 AA.
   (`interface/patient_file/transaction/add_transaction.php`) offers a
   list of users. `groupname` is the user's own group (`authProvider`,
   the session's `group`), as OpenEMR's form gives it. A refusal is shown as `UI8.18`'s; a saved referral
-  clears the form and reads the list again. **Not yet:** the other
-  transaction types and the referral's other fields; changing a referral
-  is `UI8.36`. Evidence: `src/lib/transactions.test.ts`,
+  clears the form and reads the list again. **Not yet:** the referral's
+  other fields; the other transaction types are `UI8.39`, changing a
+  referral `UI8.36`. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.32** The demographics screen lists the patient's **laboratory
   results** from `GET /fhir/Observation?patient=&category=laboratory`
@@ -440,6 +440,100 @@ System, only the specified API, WCAG 2.2 AA.
   fields of OpenEMR's form (`interface/forms/newpatient/common.php`).
   Evidence: `src/lib/encounters.test.ts` (a date that did not take),
   `e2e/patients.spec.ts` (date, category and reason changed).
+- **UI8.38** The demographics screen shows the patient's **most recent
+  vitals**, as OpenEMR's `interface/patient_file/summary/vitals_fragment.php`
+  shows its newest vitals form ("Most recent vitals from:" and the time),
+  read from `GET /fhir/Observation?patient=&category=vital-signs`
+  (`FH7.60`, `FH7.61`, through the session, `AP6.129`): the measurements
+  taken at the newest time any was, each named as FHIR names it, blood
+  pressure as systolic/diastolic with its unit (a part not recorded written
+  "–"), the others as a quantity
+  with its unit. The standard API has vitals only encounter by encounter
+  (`AP6.59`). The vital signs panel, which has no value of its own, is
+  left out, as is each measurement not recorded (`FH7.60` answers one for
+  every field of a form, with a data-absent reason). "No vitals have been
+  documented.", OpenEMR's words, when none was; `403` and a failure as
+  `UI8.12`. **Differs from OpenEMR:** a newer form that recorded nothing
+  is passed over, where OpenEMR shows it, empty. The vitals over time
+  (OpenEMR's `encounter/trend_form.php`) are `UI8.42`. Evidence:
+  `src/lib/vitals.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.39** Under `UI8.31`'s form, the demographics screen **adds a
+  transaction of another type**: Patient Request (`LBTptreq`), Physician
+  Request (`LBTphreq`), Legal (`LBTlegal`) or Billing (`LBTbill`), each
+  with its one field, the required **Details** (`body`), as OpenEMR's
+  shipped layouts give them (`sql/database.sql`, `layout_options`). It
+  sends `POST /api/patient/:pid/transaction` (`AP6.116`) with the type,
+  the details trimmed and the user's own group, as `UI8.31` does. The
+  list shows the details in its reason column. A saved transaction clears
+  the details and reads the list again; a refusal is shown as `UI8.18`'s.
+  Changing one is `UI8.40`. **Not yet:** a site's own layouts. Evidence: `src/lib/transactions.test.ts`,
+  `e2e/patients.spec.ts`.
+- **UI8.40** Each transaction of `UI8.39`'s types in `UI8.26`'s list has
+  a **Change** button that opens its **Details** filled from the row and
+  sends `PUT /api/transaction/:tid` (`AP6.117`) with `body`, trimmed;
+  the field is required, as `AP6.117` ignores an empty value. The list
+  is read again; details the saved row does not hold are named as not
+  changed, as `UI8.36` does, and otherwise the form closes. A refusal is
+  shown as `UI8.18`'s. Evidence: `src/lib/transactions.test.ts`,
+  `e2e/patients.spec.ts`.
+- **UI8.41** The calendar's **month view**
+  (`/calendar?date=YYYY-MM-DD&view=month`) lists the appointments of the
+  month the date is in, read as one day filter of `AP6.130` for each of
+  its days, by day and then start time, with `UI8.30`'s columns, the date
+  opening that day's view. Links move a month back or on, to this month,
+  and to the day and week views of the date; each view links to the other
+  two. Any one day refused or unread answers for the month, as `UI8.30`
+  says. **Differs from OpenEMR:** OpenEMR's month
+  (`templates/calendar/default/views/month/ajax_template.html.twig`) is a
+  grid of weeks, one per provider, each day linking to its day view; this
+  is a list, as the week view is. **Not yet:** providers side by side, and
+  a route that reads a month at once rather than day by day. Evidence:
+  `src/lib/appointments.test.ts`, `e2e/patients.spec.ts`.
+- **UI8.42** The **vitals** page (`/vitals?id=<patient uuid>`, linked as
+  "View all vitals" under `UI8.38`'s summary) tabulates the patient's
+  vitals over time, as OpenEMR's
+  `interface/patient_file/encounter/trend_form.php` lists every vitals
+  form: a row for each time any measurement was recorded, newest first,
+  headed by its date and time, and a column for each measurement ever
+  recorded, in the order first met, each value written as `UI8.38` writes
+  it; a time with nothing recorded has no row. It is read from
+  `GET /fhir/Observation?patient=&category=vital-signs` (`FH7.60`). A link
+  returns to the demographics. "No vitals have been documented.", `403`
+  and a failure as `UI8.38`; an id that is not a uuid says no patient was
+  chosen. The graph of one measurement is `UI8.43`. Evidence:
+  `src/lib/vitals.test.ts`,  `e2e/patients.spec.ts`.
+- **UI8.43** The vitals page (`UI8.42`) has a **Graph** button for each
+  measurement that shows, and on a second press hides, a line chart of it
+  over time, oldest to newest left to right, each recorded time placed by
+  its date between the first and the last (equal steps when a time cannot
+  be read), with its lowest and highest values marked; blood pressure
+  draws two lines, systolic solid and diastolic dashed. The chart is an
+  image named by the measurement, how many readings it holds and its
+  range, and a caption gives its first and last times; the table stays
+  as the chart's text. OpenEMR draws its graph of one measurement with
+  dygraphs from `library/ajax/graphs.php`; this one is drawn in the page,
+  with no library. **Not yet:** the values of each point. Evidence: `src/lib/vitals.test.ts`,
+  `e2e/patients.spec.ts`.
+- **UI8.44** The calendar's day view (`UI8.27`) has **By Provider**
+  (`&by=provider`), which shows the day's appointments as a table for
+  each provider, side by side, as OpenEMR's day view
+  (`templates/calendar/default/views/day/ajax_template.html.twig`) gives
+  each provider a column: providers by name, appointments with no provider
+  last under "No provider", each table with the time, patient, title and
+  status. Moving a day keeps it; **One List** returns to `UI8.27`'s single
+  table. **Differs from OpenEMR:** only the providers with an appointment
+  that day are shown, since the provider list needs `admin/users` (the
+  decision recorded in `tasks.md`); OpenEMR shows every chosen provider,
+  with empty time slots. Evidence: `src/lib/appointments.test.ts`,
+  `e2e/patients.spec.ts`.
+- **UI8.45** The main navigation links **Audit Log Tamper**
+  (`/reports/audit-tamper`, `AU5.15`) only for a user who passes
+  `admin`/`super`, as OpenEMR's menu offers it
+  (`interface/main/tabs/menu/menus/standard.json`, its `acl_req`), asked
+  of `GET /auth/acl/admin/super` on each page, since a sign-in or a
+  sign-out changes the answer; any failure hides it. The page still refuses
+  anyone else (`AU5.14`). Evidence: `src/lib/auth.test.ts`,
+  `e2e/audit.spec.ts`.
 
 ## Inventory
 
@@ -480,7 +574,7 @@ means none is written.
 | Advance directives | `summary/advancedirectives.php` | `/fhir/Observation` |
 | Amendments, disclosures | `summary/list_amendments.php`, `record_disclosure.php` | no API yet |
 | Reminders | `summary/clinical_reminders_fragment.php`, `patient_reminders_fragment.php` | no API yet |
-| Vitals | `summary/vitals_fragment.php` | `/patient/:pid/encounter/:eid/vital` |
+| Vitals | `summary/vitals_fragment.php` | `/fhir/Observation?category=vital-signs`; the most recent and the history **built** (`UI8.38`, `UI8.42`) |
 | Patient portal login | `summary/create_portallogin.php` | no API yet |
 | Letters, labels, education | `patient_file/letter.php`, `label.php`, `education.php` | no API yet |
 | Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction`; read **built** (`UI8.26`), adding a referral **built** (`UI8.31`) |

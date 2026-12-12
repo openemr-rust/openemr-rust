@@ -57,9 +57,10 @@ factor if the user has one), find patients (`/patients`), open one
 immunizations, laboratory results, transactions, appointments and encounters, enter and edit a patient
 (`/new-patient`), keep the patient's medical problems, medications,
 surgeries, dental issues (add, change, delete) and allergies (add, delete),
-open a new encounter, add a referral, delete an appointment, see a day's or a week's appointments (`/calendar?date=…`, `&view=week`), read the version (`/about`), and
-open an encounter (`/encounter?…`) to read and write vitals and SOAP
-notes. It calls the standard API with the signed-in session (`AP6.124`), so
+open a new encounter, add and change a referral, stop a prescription,
+delete an appointment, see the most recent vitals, see a day's or a week's appointments (`/calendar?date=…`, `&view=week`), read the version (`/about`), and
+open an encounter (`/encounter?…`) to change its date, category, class
+and reason, and to read and write vitals and SOAP notes. It calls the standard API with the signed-in session (`AP6.124`), so
 the site's `rest_api` global must be `1`; allergies, immunizations and laboratory
 results are read from FHIR, so `rest_fhir_api` must be `1` as well:
 

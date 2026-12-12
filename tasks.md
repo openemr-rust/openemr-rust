@@ -758,5 +758,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `serde_json`'s `float_roundtrip` now reads it as PHP does. The FHIR
       patient search, the search by id and patient, and the standard API's
       token and date values followed (`fhir_search::properties`,
-      `search_values::properties`); they found nothing. Next: uploads, and
-      `cargo fuzz` targets once a nightly toolchain is allowed in CI.
+      `search_values::properties`); they found nothing. Uploads followed
+      (`api_documents::properties`: a stored path stays in the documents,
+      any name is a valid `Content-Disposition`, an upload's name is bare);
+      nothing found. Next: `cargo fuzz` targets once a nightly toolchain
+      is allowed in CI.

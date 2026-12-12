@@ -462,8 +462,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       categories against OpenEMR's own class (`AU5.10`–`AU5.12`); each
       request logged (`AU5.13`); the report served to administrators
       (`AU5.14`) and shown on its page (`AU5.15`). The standard API
-      writes its events (`AU5.16`). Next: a link to the page for
-      administrators once there is a menu.
+      writes its events (`AU5.16`). The main navigation links the page
+      for administrators (`UI8.45`, 2026-12-12).
 - [~] **OAuth 2 authorization server** (L). Client registration, auth code
       with PKCE, refresh tokens, client credentials with JWT assertion,
       introspection, pinned algorithms per client. 2026-12-06: the spec's
@@ -697,7 +697,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       built from; accessibility target WCAG 2.2 AA at minimum.
       Inventory written (2026-12-10, `UI8.1`–`UI8.5`); per-screen behaviour,
       Lily components and the missing endpoints come with each screen.
-- [ ] **Clinical UI** (XL). Started 2026-12-10: the API takes the signed-in session (`AP6.124`–`AP6.129`); patient finder (`UI8.6`) read-only demographics (`UI8.7`) and the encounter list (`UI8.8`) built; the encounter screen with vitals and SOAP notes (`UI8.9`) built, read only; writing a SOAP note (`UI8.10`) built; writing vitals (`UI8.11`) built; problems and medications listed (`UI8.12`); allergies from FHIR (`UI8.14`, through the session, `AP6.129`); new patients (`UI8.15`); a patient's appointments listed (`UI8.13`); editing a patient (`UI8.16`) and a SOAP note (`UI8.17`); adding, changing and deleting problems, medications, surgeries and dental issues (`UI8.18`–`UI8.20`); adding and deleting allergies (`UI8.21`); insurance listed (`UI8.22`); prescriptions listed (`UI8.23`); immunizations listed from FHIR (`UI8.24`); employers listed (`UI8.25`); transactions listed (`UI8.26`); the day's calendar (`UI8.27`, on the date filter `AP6.130`) and opening an encounter (`UI8.28`, on the visit categories `AP6.131`), both API additions decided by the maintainer 2026-12-12; deleting an appointment (`UI8.29`, the whole series of a repeating one); the week view (`UI8.30`, from Monday); adding a referral (`UI8.31`); laboratory results listed from FHIR (`UI8.32`); the About page (`UI8.33`); an encounter's details and its reason changed (`UI8.34`); stopping a prescription (`UI8.35`); changing a referral (`UI8.36`, only the fields it already has, as `AP6.117` does); changing an encounter's date, category and class (`UI8.37`). Decide (maintainer): booking an appointment (`AP6.75`) needs a facility, and the facility and provider lists (`GET /api/facility`, `GET /api/practitioner`) need `admin/users`, which physicians and front-desk users lack. Options: (a) a route, not in OpenEMR, listing the facilities and providers a scheduler may pick, as `main/calendar/add_edit_event.php` reads them for any `patients/appt` user; (b) book at the user's own facility (`users.facility_id`) with the user as provider, and no choice; (c) leave booking to administrators until then. The insurer's name stays hidden from physicians, who lack `acct/bill` (`UI8.22`; confirmed by the maintainer 2026-12-12). Editing vitals is unbuilt because `AP6.61` clears what the body leaves out. Decide (maintainer): writing a prescription (`AP6.83`) needs its unit, route, form and interval as codes of the `drug_units`, `drug_route`, `drug_form` and `drug_interval` lists, which `GET /api/list` gives only with `lists/default`, which physicians lack; OpenEMR's own form reads them directly (`library/classes/Prescription.class.php`, `load_drug_attributes`). Options: (a) a route, not in OpenEMR, giving those four lists to a `patients/rx` user; (b) a form without them, the directions in the note alone, which a pharmacist could misread; (c) leave writing prescriptions to users with `lists/default`. Suggested: (a). Patient finder (Lily `svelte-data-grid`,
+- [ ] **Clinical UI** (XL). Started 2026-12-10: the API takes the signed-in session (`AP6.124`–`AP6.129`); patient finder (`UI8.6`) read-only demographics (`UI8.7`) and the encounter list (`UI8.8`) built; the encounter screen with vitals and SOAP notes (`UI8.9`) built, read only; writing a SOAP note (`UI8.10`) built; writing vitals (`UI8.11`) built; problems and medications listed (`UI8.12`); allergies from FHIR (`UI8.14`, through the session, `AP6.129`); new patients (`UI8.15`); a patient's appointments listed (`UI8.13`); editing a patient (`UI8.16`) and a SOAP note (`UI8.17`); adding, changing and deleting problems, medications, surgeries and dental issues (`UI8.18`–`UI8.20`); adding and deleting allergies (`UI8.21`); insurance listed (`UI8.22`); prescriptions listed (`UI8.23`); immunizations listed from FHIR (`UI8.24`); employers listed (`UI8.25`); transactions listed (`UI8.26`); the day's calendar (`UI8.27`, on the date filter `AP6.130`) and opening an encounter (`UI8.28`, on the visit categories `AP6.131`), both API additions decided by the maintainer 2026-12-12; deleting an appointment (`UI8.29`, the whole series of a repeating one); the week view (`UI8.30`, from Monday); adding a referral (`UI8.31`); laboratory results listed from FHIR (`UI8.32`); the About page (`UI8.33`); an encounter's details and its reason changed (`UI8.34`); stopping a prescription (`UI8.35`); changing a referral (`UI8.36`, only the fields it already has, as `AP6.117` does); changing an encounter's date, category and class (`UI8.37`); the most recent vitals from FHIR (`UI8.38`); adding and changing the other transaction types (`UI8.39`, `UI8.40`); the month view (`UI8.41`, as a list); the vitals over time (`UI8.42`, a table) and a graph of each (`UI8.43`); a day's providers side by side (`UI8.44`). Decide (maintainer): booking an appointment (`AP6.75`) needs a facility, and the facility and provider lists (`GET /api/facility`, `GET /api/practitioner`) need `admin/users`, which physicians and front-desk users lack. Options: (a) a route, not in OpenEMR, listing the facilities and providers a scheduler may pick, as `main/calendar/add_edit_event.php` reads them for any `patients/appt` user; (b) book at the user's own facility (`users.facility_id`) with the user as provider, and no choice; (c) leave booking to administrators until then. The insurer's name stays hidden from physicians, who lack `acct/bill` (`UI8.22`; confirmed by the maintainer 2026-12-12). Editing vitals is unbuilt because `AP6.61` clears what the body leaves out. Decide (maintainer): writing a prescription (`AP6.83`) needs its unit, route, form and interval as codes of the `drug_units`, `drug_route`, `drug_form` and `drug_interval` lists, which `GET /api/list` gives only with `lists/default`, which physicians lack; OpenEMR's own form reads them directly (`library/classes/Prescription.class.php`, `load_drug_attributes`). Options: (a) a route, not in OpenEMR, giving those four lists to a `patients/rx` user; (b) a form without them, the directions in the note alone, which a pharmacist could misread; (c) leave writing prescriptions to users with `lists/default`. Suggested: (a). Patient finder (Lily `svelte-data-grid`,
       `svelte-filter`), demographics (`svelte-headless-identifiers`),
       encounter, issues, vitals, SOAP, LBF renderer driven by
       `layout_options`, documents, calendar (`svelte-calendar`), messages,
@@ -707,9 +707,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       - Waiting on the maintainer (options above): booking an appointment
         (the facility and provider lists); writing a prescription (the
         drug lists).
-      - Unblocked: the calendar's month view and providers side by side;
-        the other transaction types; a vitals
-        summary from FHIR (fifteen observations a form, most empty);
+      - Unblocked: every provider's column on the calendar (needs the provider list);
+        the value of each point on the vitals graph;
         documents (after the path decision below).
       - Needs a route first: OpenEMR's manual and support links on the
         About page come from the globals `user_manual_link`,
@@ -717,10 +716,6 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
         (`interface/main/about_page.php`), which no route gives the app.
       - Not buildable as asked: notes to the patient, since the API has no
         list of messages (`AP6.113`, `AP6.114`).
-      - To read first: a user's own language. OpenEMR sets the session's
-        language from the sign-in menu (`library/auth.inc.php`); a
-        user's `global:language_default` in `user_settings` only changes
-        the default (`interface/globals.php`).
 - [x] **Translations in the UI** (M). OpenEMR's `lang_*` tables served by
       the API, plus Lily's `svelte-locale-translations` for component
       labels. Done 2026-12-06 (`TR13.6`–`TR13.11`): the Lily components in
@@ -749,7 +744,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Served by `/auth/translations` with a web `translator` (`TR13.6`,
       `TR13.7`), the sign-in menu and the language kept in the session
       (`TR13.8`–`TR13.10`), and every page translated, with its direction
-      (`TR13.11`, browser test). Next: a user's own language setting.
+      (`TR13.11`, browser test). A user's own language setting changes
+      nothing once signed in, as in OpenEMR (`TR13.12`, 2026-12-12).
 - [ ] **Cut-over** (L). Backup and restore, upgrade path, rollback, and
       performance against PHP OpenEMR on the same hardware, published with
       the method.

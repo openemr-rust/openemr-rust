@@ -95,6 +95,16 @@ How OpenEMR 8.6.0 turns an English constant into the user's language, from
   right. Every page is: sign-in (with the second-factor
   steps), home, password change, and second factors; messages from the
   service are passed through `xl` too, as OpenEMR passes them.
+- **TR13.12** A user's own `global:language_default` (`user_settings`)
+  does not change the session's language: the sign-in's choice decides
+  (`TR13.10`), 1 when none is named. In OpenEMR every sign-in sets the
+  session's `language_choice` (`library/auth.inc.php`, 1 when empty), and
+  `xlLanguageId` (`library/translation.inc.php`) reads only that; the
+  user's settings replace the globals only after sign-in
+  (`interface/globals.php`), where `language_default` is read for the
+  direction when the session has no choice, which a signed-in session
+  always has. The sign-in menu's default (`TR13.8`) is the site's, as no
+  user is known yet.
 
 The Lily components the pages use (`Button`, `ErrorMessage`, `Field`,
 `Form`, `PasswordInput`, `Select`, `TextInput`, `SuccessPanel`,
@@ -120,3 +130,4 @@ brings its own words needs checking again.
 | TR13.8, TR13.9 | `openemr-db` live `the_sign_in_menu_is_offered_as_openemr_offers_it` (fallback default, a matching default, the dummy language, translated labels and their order, the allowed list, one language and no menu); `openemr-server` live `tests/translation.rs` (`/auth/languages`) |
 | TR13.10 | `openemr-db` `translation::tests::a_sign_in_names_its_language_as_openemr_reads_it`; `openemr-server` live `tests/translation.rs` (a string and a number kept in the session and answered by `/auth/login`, `/auth/session`, and `/auth/translations`; absent, empty, `0`, non-digits, and null read as 1); `openemr-web` `auth.test.ts` ("names the language chosen"), `translation.test.ts` (`loadLoginLanguages`), `pnpm check` |
 | TR13.11 | `openemr-web` `i18n.test.ts` (English until loaded, the session's dictionary, direction, back to English on failure); `e2e/translation.spec.ts` against `openemr-server` and PostgreSQL 19: a right-to-left language made for the test, chosen from the menu, translates the home, password, and second-factor pages and sets `dir="rtl"`, and signing out returns to English, left to right (2026-12-06) |
+| TR13.12 | `openemr-server` live `tests/translation.rs` (a user whose `global:language_default` names another language signs in with none named and gets English) |

@@ -50,12 +50,12 @@ Requirement prefix for this document: `W0`.
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page, API request events written: `AU5.1`–`AU5.23` |
 | `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues, appointments, immunizations, drugs, prescriptions, procedures, insurance companies, documents, employers, insurance policies, charge reopening, messages, transactions, background services, session callers, additions for the user interface written: `AP6.1`–`AP6.131` |
 | `FH7` | FHIR R4, US Core, Bulk Data | [`fhir/index.md`](fhir/index.md) | route table, access the request checks, the patient read and search, and the two public documents, the patient context and encounters, conditions, allergies, immunizations, medication requests, vital signs, laboratory results, smoking, practitioners, organizations, locations, procedures, laboratory reports, goals, care plans, care teams, related persons, devices, specimens, service requests, referrals, clinical note reports, clinical note documents, filed documents, advance directives, observation form entries, stated preferences, occupations, sexual orientation, pregnancy, advance directive observations, average blood pressures, coverage, appointments, provenance, medications, dispenses, practitioner roles, persons, groups, tasks, media, questionnaires, responses, value sets and operation definitions written: `FH7.1`–`FH7.199` |
-| `UI8` | user interface | [`ui/index.md`](ui/index.md) | screen inventory and the patient finder, demographics, encounter list, and encounter notes and vitals, writing a note and vitals, problems, medications, appointments, allergies, new patients and editing, editing a note, adding problems, medications, surgeries and dental issues changing and deleting them, adding and deleting allergies, insurance, prescriptions, immunizations, employers and transactions read, the day's calendar, opening an encounter, deleting an appointment, the week's calendar, adding a referral, laboratory results, the About page, an encounter's details, stopping a prescription, changing a referral, changing an encounter written: `UI8.1`–`UI8.37` |
+| `UI8` | user interface | [`ui/index.md`](ui/index.md) | screen inventory and the patient finder, demographics, encounter list, and encounter notes and vitals, writing a note and vitals, problems, medications, appointments, allergies, new patients and editing, editing a note, adding problems, medications, surgeries and dental issues changing and deleting them, adding and deleting allergies, insurance, prescriptions, immunizations, employers and transactions read, the day's calendar, opening an encounter, deleting an appointment, the week's calendar, adding a referral, laboratory results, the About page, an encounter's details, stopping a prescription, changing a referral, changing an encounter, the most recent vitals, the other transaction types and changing them, the month's calendar, the vitals over time and their graph, a day's providers side by side, the audit report in the menu written: `UI8.1`–`UI8.45` |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
 | `IO10` | C-CDA, QRDA, HL7 v2, Direct | `interop/index.md` | planned |
 | `CQ11` | CDR, CQM, AMC | `quality/index.md` | planned |
 | `PT12` | patient portal | `portal/index.md` | planned |
-| `TR13` | translation: `xl()` and language direction | [`translation/index.md`](translation/index.md) | written: `TR13.1`–`TR13.11` |
+| `TR13` | translation: `xl()` and language direction | [`translation/index.md`](translation/index.md) | written: `TR13.1`–`TR13.12` |
 | `RV` | Rust toolchain and MSRV | `rust-msrv/index.md` | planned |
 | `W-` | repository audit findings | [`audit.md`](audit.md) | written |
 
@@ -375,3 +375,12 @@ Requirement prefix for this document: `W0`.
 | 2026-12-12 | `UI8.35` written: stopping a prescription; `UI8.23` amended. |
 | 2026-12-12 | `UI8.36` written: changing a referral; `UI8.26`, `UI8.31` amended. |
 | 2026-12-12 | `UI8.37` written: changing an encounter's date, category, class and reason; `UI8.34` amended. |
+| 2026-12-12 | `UI8.38` written: the most recent vitals on the demographics screen. |
+| 2026-12-12 | `UI8.39` written: adding the other transaction types; `UI8.31` amended. |
+| 2026-12-12 | `UI8.40` written: changing a transaction of another type; `UI8.39` amended. |
+| 2026-12-12 | `UI8.41` written: the calendar's month view; `UI8.30` amended. |
+| 2026-12-12 | `UI8.42` written: the vitals over time; `UI8.38` amended. |
+| 2026-12-12 | `UI8.43` written: a graph of one vital sign; `UI8.38`, `UI8.42` amended. |
+| 2026-12-12 | `UI8.44` written: a day's providers side by side; `UI8.30` amended. |
+| 2026-12-12 | `TR13.12` written: a user's own language setting does not change the session's. |
+| 2026-12-12 | `UI8.45` written: the audit log tamper report in the main navigation, for administrators. |

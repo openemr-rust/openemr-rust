@@ -484,3 +484,98 @@ mod tests {
         assert!(!admitted(&list, "text/plain"));
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item, uploads):
+/// a stored path, a file's name and an upload's body come from outside, so
+/// none may panic, leave the documents, or break a header.
+#[cfg(test)]
+mod properties {
+    use std::path::{Component, Path};
+
+    use axum::http::HeaderValue;
+    use proptest::prelude::*;
+
+    use super::{admitted, attachment, file_of, file_part};
+
+    /// A path-like text: separators, dots and names, or anything.
+    fn path_text() -> impl Strategy<Value = String> {
+        prop_oneof![
+            prop::collection::vec(
+                prop_oneof![
+                    Just("..".to_owned()),
+                    Just(".".to_owned()),
+                    Just(String::new()),
+                    "[a-z0-9]{1,6}",
+                    ".{1,4}",
+                ],
+                0..6
+            )
+            .prop_map(|parts| format!("file:///{}", parts.join("/"))),
+            ".{0,40}",
+        ]
+    }
+
+    /// A multipart body with one part, its name and file name chosen.
+    fn upload() -> impl Strategy<Value = (String, Vec<u8>)> {
+        (
+            prop_oneof![Just("document".to_owned()), "[a-z]{0,8}"],
+            prop_oneof!["[a-zA-Z0-9 ._/\\\\-]{0,16}", ".{0,16}"],
+            prop::collection::vec(any::<u8>(), 0..64),
+        )
+            .prop_map(|(field, name, content)| {
+                let mut body = format!(
+                    "--b\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{name}\"\r\n\r\n"
+                )
+                .into_bytes();
+                body.extend(content);
+                body.extend(b"\r\n--b--\r\n");
+                ("multipart/form-data; boundary=b".to_owned(), body)
+            })
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn a_stored_path_stays_in_the_documents(url in path_text(), depth in any::<i16>()) {
+            let site = Path::new("/site");
+            if let Some(path) = file_of(site, &url, depth) {
+                prop_assert!(path.starts_with("/site/documents"), "{}", path.display());
+                let below = path.strip_prefix("/site/documents").unwrap();
+                prop_assert!(below.components().all(|c| matches!(c, Component::Normal(_))));
+            }
+        }
+
+        #[test]
+        fn any_name_is_a_valid_disposition(name in ".{0,40}") {
+            let disposition = attachment(&name);
+            prop_assert!(disposition.starts_with("attachment; filename="));
+            prop_assert!(HeaderValue::from_str(&disposition).is_ok(), "{disposition:?}");
+            prop_assert!(disposition.is_ascii());
+        }
+
+        #[test]
+        fn any_upload_gives_a_bare_name_or_none((content_type, body) in upload()) {
+            let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+            if let Some((name, _)) = runtime.block_on(file_part(Some(&content_type), &body)) {
+                prop_assert!(!name.is_empty());
+                prop_assert!(!name.contains('/') && !name.contains('\\'), "{name:?}");
+            }
+        }
+
+        #[test]
+        fn any_body_or_type_is_read_without_a_panic(
+            content_type in prop::option::of(".{0,40}"),
+            body in prop::collection::vec(any::<u8>(), 0..128),
+        ) {
+            let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+            let _ = runtime.block_on(file_part(content_type.as_deref(), &body));
+        }
+
+        #[test]
+        fn the_white_list_reads_any_type(kind in ".{0,20}", list in prop::collection::vec(".{0,12}", 0..4)) {
+            let _ = admitted(&list, &kind);
+            prop_assert!(admitted(&[kind.clone()], &kind));
+        }
+    }
+}
