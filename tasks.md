@@ -761,5 +761,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `search_values::properties`); they found nothing. Uploads followed
       (`api_documents::properties`: a stored path stays in the documents,
       any name is a valid `Content-Disposition`, an upload's name is bare);
-      nothing found. Next: `cargo fuzz` targets once a nightly toolchain
+      nothing found. The SMART scope grammar and its constraint queries
+      followed (`scope::properties`, 2026-12-13: any scope parses or is
+      refused, a well-formed one reads as written, letters out of order
+      are refused, percent-encoding is undone); nothing found. Next:
+      `cargo fuzz` targets once a nightly toolchain
       is allowed in CI.

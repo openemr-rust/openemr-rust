@@ -609,3 +609,84 @@ mod tests {
         assert!(!list_has_context("openid patient/x.rs", "user"));
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a scope
+/// comes from any client's registration, authorization or token request.
+#[cfg(test)]
+mod properties {
+    use super::{ConstraintValue, Scope, parse_str, url_decode};
+    use proptest::prelude::*;
+    use std::fmt::Write as _;
+
+    /// A context, a resource, and an ordered, non-empty subset of `cruds`.
+    fn v2_scope() -> impl Strategy<Value = (String, String, String)> {
+        (
+            prop::sample::select(vec!["patient", "user", "system"]),
+            "[A-Z][A-Za-z]{0,15}",
+            prop::sample::subsequence(vec!['c', 'r', 'u', 'd', 's'], 1..=5),
+        )
+            .prop_map(|(context, resource, letters)| {
+                (context.to_owned(), resource, letters.into_iter().collect())
+            })
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn any_scope_parses_or_is_refused(scope in ".{0,40}|[a-z_]{1,8}[/:][A-Za-z*_-]{0,10}(\\.[a-z$]{0,8})?(\\?.{0,16})?") {
+            if let Ok(parsed) = Scope::parse(&scope) {
+                prop_assert_eq!(parsed.identifier(), scope.as_str());
+                prop_assert!(!parsed.context().is_empty());
+                prop_assert!(scope.starts_with(parsed.context()));
+                prop_assert!(parsed.contains(&parsed));
+                let _ = parsed.lookup_key();
+            }
+        }
+
+        #[test]
+        fn a_v2_scope_reads_as_written((context, resource, letters) in v2_scope()) {
+            let scope = format!("{context}/{resource}.{letters}");
+            let parsed = Scope::parse(&scope).expect("a well-formed scope");
+            prop_assert_eq!(parsed.context(), context.as_str());
+            prop_assert_eq!(parsed.resource(), Some(resource.as_str()));
+            prop_assert!(parsed.is_resource_permission());
+            prop_assert_eq!(parsed.lookup_key(), format!("{context}/{resource}"));
+            let p = parsed.permissions();
+            prop_assert_eq!(
+                [p.create, p.read, p.update, p.delete, p.search],
+                ['c', 'r', 'u', 'd', 's'].map(|c| letters.contains(c))
+            );
+            // Every permission granted is contained by all of them.
+            let all = Scope::parse(&format!("{context}/{resource}.cruds")).expect("cruds");
+            prop_assert!(all.contains(&parsed));
+        }
+
+        #[test]
+        fn letters_out_of_order_are_refused((context, resource, letters) in v2_scope()) {
+            prop_assume!(letters.len() > 1);
+            let reversed: String = letters.chars().rev().collect();
+            let scope = format!("{context}/{resource}.{reversed}");
+            prop_assert!(Scope::parse(&scope).is_err());
+        }
+
+        #[test]
+        fn any_query_is_read_without_a_panic(query in ".{0,48}|([a-z.\\[\\] %+0-9A-F]{0,6}=[a-z%+0-9A-F]{0,6}&?){0,4}") {
+            for name in parse_str(&query).keys() {
+                prop_assert!(!name.is_empty());
+                prop_assert!(!name.contains(['.', ' ']));
+            }
+        }
+
+        #[test]
+        fn percent_encoding_is_undone(text in ".{0,24}") {
+            let mut encoded = String::new();
+            for byte in text.bytes() {
+                write!(encoded, "%{byte:02X}").expect("a String takes any write");
+            }
+            prop_assert_eq!(url_decode(&encoded), text.clone());
+            let constraints = parse_str(&format!("name={encoded}"));
+            prop_assert_eq!(constraints.get("name"), Some(&ConstraintValue::One(text)));
+        }
+    }
+}
