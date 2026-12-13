@@ -155,7 +155,8 @@ test("a signed-in user finds patients by name and page through them", async ({ p
   // A row opens the patient's demographics (UI8.7).
   await page.getByRole("link", { name: "Zzfinder, Synthetic A" }).click();
   await expect(page.getByRole("heading", { name: "Zzfinder, Synthetic A" })).toBeVisible();
-  await expect(page.getByText("Lakeside")).toBeVisible();
+  // Exact: the employer's "Lakeside, CA" may have loaded by now too.
+  await expect(page.getByText("Lakeside", { exact: true })).toBeVisible();
   await expect(page.getByText("555-0101")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Medical Problems" })).toBeVisible();
   await expect(page.getByText("Synthetic asthma (2020-02-03)")).toBeVisible();
