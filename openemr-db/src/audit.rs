@@ -341,31 +341,32 @@ pub struct ReportRow {
     pub id: String,
     /// `log_comment_encrypt.log_id`.
     pub log_id_hash: i32,
-    /// The `log` columns, in `AU5.1` order, then `crt_user`.
+    /// `log.date`. This and the fields to `ccda_doc_id` are the `log`
+    /// columns in `AU5.1` order.
     pub date: String,
-    #[allow(missing_docs)]
+    /// `log.event`.
     pub event: String,
-    #[allow(missing_docs)]
+    /// `log.category`.
     pub category: String,
-    #[allow(missing_docs)]
+    /// `log.user`.
     pub user: String,
-    #[allow(missing_docs)]
+    /// `log.groupname`.
     pub groupname: String,
-    #[allow(missing_docs)]
+    /// `log.comments`, as stored (`AU5.2`).
     pub comments: String,
-    #[allow(missing_docs)]
+    /// `log.user_notes`.
     pub user_notes: String,
-    #[allow(missing_docs)]
+    /// `log.patient_id`.
     pub patient_id: String,
-    #[allow(missing_docs)]
+    /// `log.success`.
     pub success: String,
-    #[allow(missing_docs)]
+    /// `log.crt_user`.
     pub crt_user: String,
-    #[allow(missing_docs)]
+    /// `log.log_from`.
     pub log_from: String,
-    #[allow(missing_docs)]
+    /// `log.menu_item_id`.
     pub menu_item_id: String,
-    #[allow(missing_docs)]
+    /// `log.ccda_doc_id`.
     pub ccda_doc_id: String,
     /// `log_comment_encrypt.checksum`.
     pub checksum: String,
