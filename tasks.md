@@ -769,6 +769,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       idempotent and leaves no markup, any redirect URI is checked, an
       accepted `jwks_uri` host is never local, a private address is
       refused however written); nothing found (an empty `https://[]`
-      host passes to the DNS step, as in OpenEMR). Next:
+      host passes to the DNS step, as in OpenEMR). Bearer tokens followed
+      (`api::properties`: no made-up token passes, a signed one passes in
+      its time and not after, any one-character change is refused, only
+      `RS256` is accepted); nothing found. Next:
       `cargo fuzz` targets once a nightly toolchain
       is allowed in CI.

@@ -1715,3 +1715,87 @@ mod tests {
         assert_eq!(rows, ours);
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a bearer
+/// token comes from anyone, and only one this server signed, in its time,
+/// may pass (`AP6.12`, `AC4.139`).
+#[cfg(test)]
+mod properties {
+    use super::bearer_claims;
+    use crate::oauth_introspect::verified;
+    use base64::Engine as _;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use openemr_auth::oauth_keys::{Signer, Verifier, new_key_pair};
+    use openemr_db::oauth_keys::OauthKeys;
+    use proptest::prelude::*;
+    use serde_json::{Value, json};
+    use std::sync::LazyLock;
+
+    const NOW: u64 = 1_800_000_000;
+
+    static KEYS: LazyLock<OauthKeys> = LazyLock::new(|| {
+        let (private, public) = new_key_pair("synthetic passphrase").expect("pair");
+        OauthKeys {
+            signer: Signer::from_encrypted_pem(&private, "synthetic passphrase").expect("signer"),
+            verifier: Verifier::from_pem(&public).expect("verifier"),
+            encryption_key: String::new(),
+        }
+    });
+
+    fn signed(header: &str, claims: &Value) -> String {
+        let head = URL_SAFE_NO_PAD.encode(header);
+        let payload = URL_SAFE_NO_PAD.encode(serde_json::to_vec(claims).expect("json"));
+        let input = format!("{head}.{payload}");
+        let signature = URL_SAFE_NO_PAD.encode(KEYS.signer.sign_rs256(input.as_bytes()));
+        format!("{input}.{signature}")
+    }
+
+    fn now() -> f64 {
+        f64::from(u32::try_from(NOW).expect("fits"))
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        #[test]
+        fn no_made_up_token_passes(token in ".{0,64}|[A-Za-z0-9_-]{0,40}\\.[A-Za-z0-9_-]{0,40}\\.[A-Za-z0-9_-]{0,40}") {
+            prop_assert!(bearer_claims(&KEYS, &token, now()).is_none());
+            prop_assert!(verified(&KEYS, &token, NOW).is_none());
+        }
+
+        #[test]
+        fn a_signed_token_passes_in_its_time(jti in "[a-f0-9]{8,40}", ahead in 61u64..100_000) {
+            let claims = json!({"jti": jti, "sub": "u", "iat": NOW, "exp": NOW + ahead});
+            let token = signed(r#"{"typ":"JWT","alg":"RS256"}"#, &claims);
+            let read = bearer_claims(&KEYS, &token, now()).expect("signed and current");
+            prop_assert_eq!(Value::Object(read), claims.clone());
+            prop_assert!(verified(&KEYS, &token, NOW).is_some());
+        }
+
+        #[test]
+        fn an_expired_token_is_refused(ago in 61u64..100_000) {
+            let claims = json!({"jti": "j", "sub": "u", "exp": NOW - ago});
+            let token = signed(r#"{"alg":"RS256"}"#, &claims);
+            prop_assert!(bearer_claims(&KEYS, &token, now()).is_none());
+            prop_assert!(verified(&KEYS, &token, NOW).is_none());
+        }
+
+        #[test]
+        fn any_change_to_a_signed_token_is_refused(at in any::<prop::sample::Index>(), to in "[A-Za-z0-9_.-]") {
+            let token = signed(r#"{"alg":"RS256"}"#, &json!({"jti": "j", "sub": "u", "exp": NOW + 3600}));
+            let i = at.index(token.len());
+            prop_assume!(token[i..=i] != to);
+            let changed = format!("{}{to}{}", &token[..i], &token[i + 1..]);
+            prop_assert!(bearer_claims(&KEYS, &changed, now()).is_none());
+            prop_assert!(verified(&KEYS, &changed, NOW).is_none());
+        }
+
+        #[test]
+        fn only_rs256_is_accepted(alg in "none|HS256|RS384|RS512|ES256|rs256|") {
+            let header = json!({"alg": alg}).to_string();
+            let token = signed(&header, &json!({"jti": "j", "sub": "u", "exp": NOW + 3600}));
+            prop_assert!(bearer_claims(&KEYS, &token, now()).is_none());
+            prop_assert!(verified(&KEYS, &token, NOW).is_none());
+        }
+    }
+}
