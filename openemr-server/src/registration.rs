@@ -775,3 +775,75 @@ mod tests {
         );
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a
+/// registration comes from anyone, before any client exists.
+#[cfg(test)]
+mod properties {
+    use super::{Refusal, check_uris, html_escape, jwks_uri_host, unsafe_address};
+    use proptest::prelude::*;
+    use serde_json::json;
+    use std::net::{IpAddr, Ipv4Addr};
+
+    fn refuse(message: &str) -> Refusal {
+        Refusal::metadata(message)
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn escaping_leaves_no_markup_and_is_idempotent(text in ".{0,32}|[&#;a-zA-Z0-9<>\"']{0,16}") {
+            let escaped = html_escape(&text);
+            prop_assert!(!escaped.contains(['<', '>', '"', '\'']));
+            prop_assert_eq!(html_escape(&escaped), escaped);
+        }
+
+        #[test]
+        fn any_redirect_uri_is_checked_without_a_panic(uri in ".{0,40}|(https?|[a-z]{1,6}(\\.[a-z]{1,6})?):(//)?[^/?#]{0,16}[/?#]?.{0,8}") {
+            if check_uris(&json!([uri]), refuse).is_ok() {
+                let (scheme, rest) = uri.split_once(':').expect("an accepted uri has a scheme");
+                let scheme = scheme.to_ascii_lowercase();
+                prop_assert!(scheme == "http" || scheme == "https" || scheme.contains('.'));
+                if !scheme.contains('.') {
+                    prop_assert!(rest.starts_with("//"));
+                }
+            }
+        }
+
+        #[test]
+        fn an_accepted_jwks_host_is_lower_case_and_not_local(url in ".{0,40}|[hH][tT][tT][pP][sS]?://([^/?#]{0,16}|\\[[0-9a-f:.]{0,20}\\])(:[0-9]{1,5})?[/?#]?.{0,8}") {
+            // An empty host in brackets (`https://[]`) passes, as in OpenEMR,
+            // and is refused when it does not resolve.
+            if let Ok(host) = jwks_uri_host(&url) {
+                prop_assert!(!host.contains(['/', '?', '#', '@']));
+                prop_assert_eq!(host.to_ascii_lowercase(), host.clone());
+                prop_assert!(host != "localhost" && !host.ends_with(".localhost"));
+                if let Ok(ip) = host.parse::<IpAddr>() {
+                    prop_assert_eq!(unsafe_address(ip), None);
+                }
+            }
+        }
+
+        #[test]
+        fn a_private_address_is_refused_however_written(
+            first in prop::sample::select(vec![0u8, 10, 127, 169, 172, 192, 240, 255]),
+            rest in any::<[u8; 3]>(),
+        ) {
+            let o = match first {
+                169 => [169, 254, rest[1], rest[2]],
+                172 => [172, 16 | (rest[0] & 15), rest[1], rest[2]],
+                192 => [192, 168, rest[1], rest[2]],
+                _ => [first, rest[0], rest[1], rest[2]],
+            };
+            let v4 = Ipv4Addr::from(o);
+            prop_assert!(unsafe_address(IpAddr::V4(v4)).is_some());
+            let url = format!("https://{v4}/keys");
+            prop_assert!(jwks_uri_host(&url).is_err());
+            let mapped = IpAddr::V6(v4.to_ipv6_mapped());
+            prop_assert_eq!(unsafe_address(mapped), unsafe_address(IpAddr::V4(v4)));
+            let url = format!("https://[{mapped}]/keys");
+            prop_assert!(jwks_uri_host(&url).is_err());
+        }
+    }
+}

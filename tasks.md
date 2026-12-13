@@ -764,6 +764,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       nothing found. The SMART scope grammar and its constraint queries
       followed (`scope::properties`, 2026-12-13: any scope parses or is
       refused, a well-formed one reads as written, letters out of order
-      are refused, percent-encoding is undone); nothing found. Next:
+      are refused, percent-encoding is undone); nothing found. Client
+      registration followed (`registration::properties`: escaping is
+      idempotent and leaves no markup, any redirect URI is checked, an
+      accepted `jwks_uri` host is never local, a private address is
+      refused however written); nothing found (an empty `https://[]`
+      host passes to the DNS step, as in OpenEMR). Next:
       `cargo fuzz` targets once a nightly toolchain
       is allowed in CI.
