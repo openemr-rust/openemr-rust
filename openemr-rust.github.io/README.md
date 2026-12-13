@@ -54,6 +54,7 @@ are copies: change them upstream in Lily, then re-run `pnpm run sync:lily`.
 ```sh
 pnpm install
 pnpm run dev        # http://localhost:5173
+pnpm run test       # node --test: link rewriting and Markdown rendering
 pnpm run build      # prerender to build/
 pnpm run preview    # serve build/ as GitHub Pages will
 ```
