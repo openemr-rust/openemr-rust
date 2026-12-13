@@ -164,6 +164,13 @@ jobs:
           path: openemr-web/test-results/
           retention-days: 7
 
+  # The shell scripts: the examples and the helpers in scripts/.
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck --severity=warning examples/*.sh scripts/*.sh
+
   deny:
     runs-on: ubuntu-latest
     steps:
