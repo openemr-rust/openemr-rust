@@ -775,6 +775,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `RS256` is accepted); nothing found. Client assertions followed
       (`assertion::properties`); they found that a date of `"NaN"` or
       `"inf"`, and an empty claim name, passed the parse that lcobucci's
-      refuses, now malformed as there (`AC4.117`). Next:
+      refuses, now malformed as there (`AC4.117`). The migration's
+      MySQL values followed (`convert::properties`, `mysql::properties`:
+      text kept exactly or refused, integers kept or too large, a kept
+      decimal or float is a number, times and dates read back as
+      written); nothing found. Next:
       `cargo fuzz` targets once a nightly toolchain
       is allowed in CI.

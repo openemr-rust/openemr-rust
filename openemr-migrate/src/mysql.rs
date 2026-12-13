@@ -315,3 +315,38 @@ mod tests {
         );
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a date
+/// read as text from someone else's database.
+#[cfg(test)]
+mod properties {
+    use super::parse_date_time;
+    use crate::convert::Source;
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn any_date_text_is_read_without_a_panic(text in ".{0,32}|[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{0,7})?)?") {
+            let _ = parse_date_time(&text);
+        }
+
+        #[test]
+        fn a_date_reads_back_as_written(y in 0u16..10_000, m in 0u8..100, d in 0u8..100, clock in prop::option::of((0u8..100, 0u8..100, 0u8..100, 0u32..1_000_000))) {
+            let date = format!("{y:04}-{m:02}-{d:02}");
+            let text = match clock {
+                Some((h, mi, s, micro)) => format!("{date} {h:02}:{mi:02}:{s:02}.{micro:06}"),
+                None => date,
+            };
+            match (parse_date_time(&text).expect("the form MySQL writes"), clock) {
+                (Source::Date(date), None) => prop_assert_eq!((date.year, date.month, date.day), (y, m, d)),
+                (Source::DateTime(date, time), Some((h, mi, s, micro))) => {
+                    prop_assert_eq!((date.year, date.month, date.day), (y, m, d));
+                    prop_assert_eq!((time.hour, time.minute, time.second, time.micro), (h, mi, s, micro));
+                }
+                (other, _) => prop_assert!(false, "{other:?}"),
+            }
+        }
+    }
+}

@@ -591,3 +591,83 @@ mod tests {
         assert!(Refused::TooLarge(1).to_string().contains("MG3.7"));
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): the
+/// values come from someone else's database, so none may panic a run, and
+/// each is kept exactly or refused (`MG3.4`).
+#[cfg(test)]
+mod properties {
+    use super::{Column, Kind, Source, Target, convert, time_of_day};
+    use proptest::prelude::*;
+
+    fn column(kind: Kind) -> Column {
+        Column {
+            kind,
+            nullable: true,
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn text_is_kept_exactly_or_refused(bytes in prop::collection::vec(any::<u8>(), 0..48), max in prop::option::of(0u32..40)) {
+            let wanted = std::str::from_utf8(&bytes)
+                .ok()
+                .filter(|s| !s.contains('\0'))
+                .filter(|s| max.is_none_or(|m| s.chars().count() <= m as usize));
+            match convert(&column(Kind::Text(max)), Source::Bytes(bytes.clone())) {
+                Ok((Target::Text(s), None)) => prop_assert_eq!(Some(s.as_str()), wanted),
+                Ok(other) => prop_assert!(false, "{other:?}"),
+                Err(_) => prop_assert!(wanted.is_none()),
+            }
+        }
+
+        #[test]
+        fn an_unsigned_integer_is_kept_or_too_large(n in any::<u64>()) {
+            let converted = convert(&column(Kind::Integer), Source::Unsigned(n));
+            match i64::try_from(n) {
+                Ok(i) => prop_assert_eq!(converted, Ok((Target::Int(i), None))),
+                Err(_) => prop_assert!(converted.is_err()),
+            }
+        }
+
+        #[test]
+        fn a_kept_decimal_is_a_number(s in "-?[0-9]{0,20}(\\.[0-9]{0,8})?|.{0,12}") {
+            if let Ok((Target::Numeric(kept), None)) = convert(&column(Kind::Decimal), Source::Bytes(s.clone().into_bytes())) {
+                prop_assert_eq!(&kept, &s);
+                prop_assert!(kept.parse::<f64>().is_ok());
+            }
+        }
+
+        #[test]
+        fn a_kept_float_is_finite(s in "[-+]?[0-9]{0,20}(\\.[0-9]{0,8})?(e[-+]?[0-9]{1,3})?|inf|NaN|.{0,12}") {
+            if let Ok((Target::Float(kept), None)) = convert(&column(Kind::Float), Source::Bytes(s.clone().into_bytes())) {
+                prop_assert!(kept.parse::<f64>().is_ok_and(f64::is_finite));
+            }
+        }
+
+        #[test]
+        fn a_time_of_day_reads_back_as_written(h in 0u8..30, m in 0u8..70, s in 0u8..70, fraction in "[0-9]{0,7}") {
+            let text = if fraction.is_empty() {
+                format!("{h:02}:{m:02}:{s:02}")
+            } else {
+                format!("{h:02}:{m:02}:{s:02}.{fraction}")
+            };
+            match time_of_day(&text) {
+                Ok(t) => {
+                    prop_assert!(h < 24 && m < 60 && s < 60 && fraction.len() <= 6);
+                    prop_assert_eq!((t.hour, t.minute, t.second), (h, m, s));
+                    let padded = format!("{fraction:0<6}");
+                    prop_assert_eq!(t.micro, padded.parse::<u32>().expect("digits"));
+                }
+                Err(_) => prop_assert!(h >= 24 || m >= 60 || s >= 60 || fraction.len() > 6),
+            }
+        }
+
+        #[test]
+        fn any_time_text_is_read_without_a_panic(text in ".{0,20}") {
+            let _ = time_of_day(&text);
+        }
+    }
+}
