@@ -454,7 +454,11 @@ and `JWTClientAuthenticationService`.
   time", "Token issued too far in the past", "Missing jti claim"); a failed
   signature, audience, time or replay check is `invalid_client` (status 400,
   "Client authentication failed"); a malformed JWT or unusable key set is
-  `invalid_client`. Only a confidential client's assertion is checked, as
+  `invalid_client`. Malformed is as lcobucci/jwt 5.7's `Parser` reads it
+  (`src/Token/Parser.php`): not three parts, a header or claims that are
+  not a JSON object or have an empty name, a header with `enc`, or an
+  `iat`, `nbf` or `exp` that is neither a number nor a string PHP's
+  `is_numeric` takes (so `"NaN"` and `"inf"` are malformed). Only a confidential client's assertion is checked, as
   league checks only a confidential client's credentials. The key set is
   read before the claims are checked, and the key after; redirects are
   not followed, and a fetch has ten seconds. **Differs from OpenEMR:** a

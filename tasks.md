@@ -772,6 +772,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       host passes to the DNS step, as in OpenEMR). Bearer tokens followed
       (`api::properties`: no made-up token passes, a signed one passes in
       its time and not after, any one-character change is refused, only
-      `RS256` is accepted); nothing found. Next:
+      `RS256` is accepted); nothing found. Client assertions followed
+      (`assertion::properties`); they found that a date of `"NaN"` or
+      `"inf"`, and an empty claim name, passed the parse that lcobucci's
+      refuses, now malformed as there (`AC4.117`). Next:
       `cargo fuzz` targets once a nightly toolchain
       is allowed in CI.
