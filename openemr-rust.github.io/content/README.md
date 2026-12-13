@@ -57,10 +57,15 @@ factor if the user has one), find patients (`/patients`), open one
 immunizations, laboratory results, transactions, appointments and encounters, enter and edit a patient
 (`/new-patient`), keep the patient's medical problems, medications,
 surgeries, dental issues (add, change, delete) and allergies (add, delete),
-open a new encounter, add and change a referral, stop a prescription,
-delete an appointment, see the most recent vitals, see a day's or a week's appointments (`/calendar?date=…`, `&view=week`), read the version (`/about`), and
-open an encounter (`/encounter?…`) to change its date, category, class
-and reason, and to read and write vitals and SOAP notes. It calls the standard API with the signed-in session (`AP6.124`), so
+open a new encounter, add and change a referral and the other transaction
+types, stop a prescription, delete an appointment, see the most recent
+vitals and every reading over time, as a table or a graph of one
+measurement (`/vitals?id=…`), see a day's, a week's or a month's
+appointments (`/calendar?date=…`, `&view=week`, `&view=month`), a day's
+side by side by provider (`&by=provider`), read the version (`/about`), and open an
+encounter (`/encounter?…`) to change its date, category, class and
+reason, and to read and write vitals and SOAP notes. An administrator can
+also check the audit log for tampering. It calls the standard API with the signed-in session (`AP6.124`), so
 the site's `rest_api` global must be `1`; allergies, immunizations and laboratory
 results are read from FHIR, so `rest_fhir_api` must be `1` as well:
 
@@ -77,6 +82,12 @@ synthetic users and patients) and the Chromium that
 browser app does: it signs in for a session and form token, reads the
 version, the standard API and FHIR, and signs out (`curl` and `jq`; the
 password is read from `OPENEMR_PASSWORD`).
+
+[`examples/oauth-public-client.sh`](examples/oauth-public-client.sh) signs
+in as a SMART app does: it registers a public client, prints the address
+to sign in at (with PKCE), then exchanges the code for tokens, reads FHIR
+for the patient chosen, and refreshes the token (`curl`, `jq` and
+`openssl`).
 
 Queries are checked at compile time against the committed `openemr-db/.sqlx/`
 cache. After changing a query, run
