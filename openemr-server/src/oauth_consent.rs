@@ -530,3 +530,23 @@ mod tests {
         assert_eq!(grants["patient-Observation"].categories, ["lab"]);
     }
 }
+
+/// Properties of the date arithmetic behind "Offline access until".
+#[cfg(test)]
+mod properties {
+    use super::{civil, days_from_civil};
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn a_day_number_and_its_civil_date_agree(days in -1_000_000i64..1_000_000) {
+            let (y, m, d) = civil(days);
+            prop_assert!((1..=12).contains(&m) && (1..=31).contains(&d));
+            prop_assert_eq!(days_from_civil(y, m, d), days);
+            let (ny, nm, nd) = civil(days + 1);
+            prop_assert!(nd == d + 1 && (ny, nm) == (y, m) || nd == 1);
+        }
+    }
+}

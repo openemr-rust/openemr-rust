@@ -447,3 +447,28 @@ mod tests {
         assert!(!php_valid_url("https://a b"));
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a launch
+/// token and its context come from the EHR side, decrypted.
+#[cfg(test)]
+mod properties {
+    use super::{php_valid_url, read};
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn any_launch_json_is_read_without_a_panic(json in ".{0,64}|\\{(\"(p|e|i|apt|fc|ctx)\":(null|\"[a-z]{0,6}\"|\\[\\{\"type\":\"[A-Za-z]{0,6}\",\"reference\":\"[A-Za-z/0-9]{0,8}\"\\}\\]|\\{\\}|1),?){0,4}\\}") {
+            let _ = read(json.as_bytes());
+        }
+
+        #[test]
+        fn a_valid_url_has_a_scheme_and_no_space(text in ".{0,40}|[a-z]{1,6}://[a-z0-9.@:]{0,12}/?.{0,8}") {
+            if php_valid_url(&text) {
+                prop_assert!(text.contains(':'));
+                prop_assert!(!text.contains(' '));
+            }
+        }
+    }
+}

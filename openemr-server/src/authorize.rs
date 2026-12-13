@@ -729,3 +729,53 @@ mod tests {
         ));
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): an
+/// authorization request comes from anyone's browser.
+#[cfg(test)]
+mod properties {
+    use super::{form_encode, redirect_matches};
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn form_encoding_reads_back(value in ".{0,32}") {
+            let encoded = form_encode(&value);
+            prop_assert!(encoded.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.+%".contains(&b)));
+            let decoded: Vec<(String, String)> = form_urlencoded::parse(format!("k={encoded}").as_bytes())
+                .into_owned()
+                .collect();
+            prop_assert_eq!(decoded, vec![("k".to_owned(), value)]);
+        }
+
+        #[test]
+        fn a_registered_uri_matches_itself(uri in ".{0,40}|https?://[a-z0-9.:\\[\\]]{0,20}(/[a-z]{0,8})?") {
+            prop_assert!(redirect_matches(&uri, std::slice::from_ref(&uri)));
+            prop_assert!(!redirect_matches(&uri, &[]));
+        }
+
+        #[test]
+        fn a_loopback_uri_matches_on_any_port(
+            host in prop::sample::select(vec!["127.0.0.1", "[::1]"]),
+            sent in 1u16..,
+            registered in prop::option::of(1u16..),
+            path in "(/[a-z]{1,8}){0,2}",
+        ) {
+            let with = |port: Option<u16>| match port {
+                Some(port) => format!("http://{host}:{port}{path}"),
+                None => format!("http://{host}{path}"),
+            };
+            prop_assert!(redirect_matches(&with(Some(sent)), &[with(registered)]));
+            let other = format!("http://{host}{path}/other");
+            prop_assert!(!redirect_matches(&with(Some(sent)), &[other]));
+        }
+
+        #[test]
+        fn another_host_matches_only_exactly(sent in 1u16.., registered in 1u16.., path in "(/[a-z]{1,8}){0,2}") {
+            let uri = |port: u16| format!("http://app.example:{port}{path}");
+            prop_assert_eq!(redirect_matches(&uri(sent), &[uri(registered)]), sent == registered);
+        }
+    }
+}

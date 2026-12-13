@@ -779,6 +779,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       MySQL values followed (`convert::properties`, `mysql::properties`:
       text kept exactly or refused, integers kept or too large, a kept
       decimal or float is a number, times and dates read back as
-      written); nothing found. Next:
+      written); nothing found. The authorization request followed
+      (`authorize::properties`: form encoding reads back, a loopback
+      redirect URI matches on any port and any other only exactly;
+      `oauth_consent::properties`, `launch::properties`); nothing found.
+      Next:
       `cargo fuzz` targets once a nightly toolchain
       is allowed in CI.
