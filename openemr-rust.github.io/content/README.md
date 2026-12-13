@@ -88,6 +88,11 @@ capability statement and SMART configuration, then a patient search and
 that patient's problems, allergies, medications, immunizations, encounters,
 vitals and laboratory results, as counts (`curl` and `jq`).
 
+[`examples/standard-api-write.sh`](examples/standard-api-write.sh) writes
+through the standard API with the session's form token: a synthetic
+patient, a medical problem added and deleted, an encounter and its vitals.
+It changes the database; run it against a test site only.
+
 [`examples/oauth-public-client.sh`](examples/oauth-public-client.sh) signs
 in as a SMART app does: it registers a public client, prints the address
 to sign in at (with PKCE), then exchanges the code for tokens, reads FHIR
