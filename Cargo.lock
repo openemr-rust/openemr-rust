@@ -1881,6 +1881,7 @@ dependencies = [
  "hmac",
  "p256",
  "pbkdf2",
+ "proptest",
  "rsa",
  "serde",
  "serde_json",

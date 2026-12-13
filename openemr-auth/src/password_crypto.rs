@@ -134,3 +134,33 @@ pub fn decrypt(value: &str, password: &str) -> Result<Vec<u8>, CryptoError> {
         .decrypt_padded_vec::<Pkcs7>(&ciphertext)
         .map_err(|_| CryptoError::Malformed)
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item).
+#[cfg(test)]
+mod properties {
+    use super::{decrypt, encrypt};
+    use proptest::prelude::*;
+
+    proptest! {
+        // Each case runs PBKDF2, so few of them.
+        #![proptest_config(ProptestConfig::with_cases(8))]
+
+        #[test]
+        fn a_value_reads_back_with_its_password_only(plaintext in prop::collection::vec(any::<u8>(), 0..48), password in ".{1,16}") {
+            let value = encrypt(&plaintext, &password).expect("encrypts");
+            prop_assert_eq!(decrypt(&value, &password), Ok(plaintext));
+            let wrong = format!("{password}x");
+            prop_assert!(decrypt(&value, &wrong).is_err());
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        #[test]
+        fn any_value_is_read_without_a_panic(value in ".{0,40}|00[1-7][A-Za-z0-9+/=]{0,40}") {
+            // Too short for a salt, an HMAC and an IV: refused before PBKDF2.
+            prop_assert!(decrypt(&value, "p").is_err());
+        }
+    }
+}

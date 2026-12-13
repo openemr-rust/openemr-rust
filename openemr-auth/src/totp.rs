@@ -196,3 +196,57 @@ mod tests {
         );
     }
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a secret
+/// is read from the database and a code is typed by anyone.
+#[cfg(test)]
+mod properties {
+    use super::{BASE32, PERIOD, base32_decode, code, matched_step};
+    use proptest::prelude::*;
+
+    fn encode(bytes: &[u8]) -> String {
+        let (mut bits, mut count, mut out) = (0u64, 0u32, String::new());
+        for &b in bytes {
+            bits = (bits << 8) | u64::from(b);
+            count += 8;
+            while count >= 5 {
+                count -= 5;
+                out.push(char::from(
+                    BASE32[usize::try_from((bits >> count) & 31).expect("small")],
+                ));
+            }
+        }
+        if count > 0 {
+            out.push(char::from(
+                BASE32[usize::try_from((bits << (5 - count)) & 31).expect("small")],
+            ));
+        }
+        out
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn a_secret_decodes_to_its_bytes(bytes in prop::collection::vec(any::<u8>(), 0..40)) {
+            prop_assert_eq!(base32_decode(&encode(&bytes)), Some(bytes));
+        }
+
+        #[test]
+        fn the_current_code_matches_its_step(bytes in prop::collection::vec(any::<u8>(), 10..32), now in 60u64..4_000_000_000) {
+            let secret = encode(&bytes);
+            let step = now / PERIOD;
+            let given = code(&bytes, step);
+            prop_assert_eq!(given.len(), 6);
+            prop_assert!(given.bytes().all(|b| b.is_ascii_digit()));
+            let matched = matched_step(&secret, &given, now);
+            // The latest matching step wins; a neighbour can share the code.
+            prop_assert!(matched == step || matched == step + 1 && code(&bytes, step + 1) == given);
+        }
+
+        #[test]
+        fn any_secret_and_code_are_read_without_a_panic(secret in ".{0,40}|[A-Z2-7=]{0,40}", given in ".{0,8}|[0-9]{6}", now in any::<u64>()) {
+            let _ = matched_step(&secret, &given, now);
+        }
+    }
+}

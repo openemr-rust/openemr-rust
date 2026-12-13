@@ -783,6 +783,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`authorize::properties`: form encoding reads back, a loopback
       redirect URI matches on any port and any other only exactly;
       `oauth_consent::properties`, `launch::properties`); nothing found.
-      Next:
+      The sign-in secrets followed (`openemr-auth`: `CryptoGen` and
+      password-encrypted values read back and refuse any change, TOTP
+      secrets decode and the current code matches, a made-up U2F answer
+      is refused); nothing found. Next:
       `cargo fuzz` targets once a nightly toolchain
       is allowed in CI.
