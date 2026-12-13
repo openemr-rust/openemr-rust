@@ -15,7 +15,16 @@ url="${OPENEMR_URL:-http://localhost:1241}"
 : "${OPENEMR_PASSWORD:?set OPENEMR_PASSWORD}"
 
 jar=$(mktemp)
-trap 'rm -f "$jar"' EXIT
+token=''
+# Sign out however the script ends: a change, so it carries the form token.
+signout() {
+  if [ -n "$token" ]; then
+    curl -sS -b "$jar" -o /dev/null -w 'Signed out (%{http_code})\n' -X POST \
+      -H 'content-type: application/json' -H "x-csrf-token: $token" --data '{}' "$url/auth/logout" || true
+  fi
+  rm -f "$jar"
+}
+trap signout EXIT
 
 # Sign in (AC4): the answer names the user and carries the session's form token.
 signed=$(jq -n --arg u "$OPENEMR_USER" --arg p "$OPENEMR_PASSWORD" '{username: $u, password: $p}' |
@@ -37,6 +46,3 @@ echo "Patients (standard API): $(printf '%s' "$patients" | jq '.data | length')"
 bundle=$(curl -fsS -b "$jar" -H 'accept: application/fhir+json' "$url/apis/default/fhir/Patient")
 echo "Patients (FHIR, first page): $(printf '%s' "$bundle" | jq '.entry // [] | length')"
 
-# Sign out: a change, so it carries the form token.
-curl -fsS -b "$jar" -o /dev/null -w 'Signed out (%{http_code})\n' -X POST \
-  -H 'content-type: application/json' -H "x-csrf-token: $token" --data '{}' "$url/auth/logout"
