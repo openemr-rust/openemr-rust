@@ -83,6 +83,11 @@ browser app does: it signs in for a session and form token, reads the
 version, the standard API and FHIR, and signs out (`curl` and `jq`; the
 password is read from `OPENEMR_PASSWORD`).
 
+[`examples/fhir-patient.sh`](examples/fhir-patient.sh) reads FHIR: the
+capability statement and SMART configuration, then a patient search and
+that patient's problems, allergies, medications, immunizations, encounters,
+vitals and laboratory results, as counts (`curl` and `jq`).
+
 [`examples/oauth-public-client.sh`](examples/oauth-public-client.sh) signs
 in as a SMART app does: it registers a public client, prints the address
 to sign in at (with PKCE), then exchanges the code for tokens, reads FHIR
