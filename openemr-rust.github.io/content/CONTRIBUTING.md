@@ -37,11 +37,21 @@ the database):
 ```sh
 cargo fmt --all --check
 RUSTFLAGS="-D warnings" cargo clippy --workspace --all-targets
+cargo doc --workspace --no-deps
 cargo test --workspace
-OPENEMR_TEST_DATABASE_URL=… cargo test --workspace -- --ignored --test-threads=1
+OPENEMR_TEST_DATABASE_URL=… cargo test --workspace -- --ignored
+(cd openemr-db && DATABASE_URL=… cargo sqlx prepare --check)
 cargo deny check
-cd openemr-web && pnpm run check && pnpm run test
+shellcheck --severity=warning examples/*.sh scripts/*.sh
+(cd openemr-web && pnpm run check && pnpm run test && pnpm run build)
+(cd openemr-web && OPENEMR_TEST_DATABASE_URL=… pnpm run test:e2e)
+(cd openemr-rust.github.io && pnpm run sync && pnpm run build)
 ```
+
+CI runs the live tests in parallel, as above, so two that share rows
+fail there even when each passes alone; such a test takes a lock, as
+`openemr-server/tests/oauth.rs` does. Add `--test-threads=1` only to
+find which test it is.
 
 A live test MUST leave the database as it found it.
 
