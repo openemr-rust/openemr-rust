@@ -117,6 +117,7 @@ jobs:
           cache-dependency-path: openemr-rust.github.io/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm run sync
+      - run: pnpm run test
       - run: pnpm run build
 
   # The pages in a browser against the real server and PostgreSQL (AC4.66).

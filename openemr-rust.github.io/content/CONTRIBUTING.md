@@ -45,7 +45,7 @@ cargo deny check
 shellcheck --severity=warning examples/*.sh scripts/*.sh
 (cd openemr-web && pnpm run check && pnpm run test && pnpm run build)
 (cd openemr-web && OPENEMR_TEST_DATABASE_URL=… pnpm run test:e2e)
-(cd openemr-rust.github.io && pnpm run sync && pnpm run build)
+(cd openemr-rust.github.io && pnpm run sync && pnpm run test && pnpm run build)
 ```
 
 CI runs the live tests in parallel, as above, so two that share rows

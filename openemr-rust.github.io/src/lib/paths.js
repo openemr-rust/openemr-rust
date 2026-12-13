@@ -82,6 +82,9 @@ export function rewriteHref(href, fromFile, published = () => true) {
 	const exists = published(path) || published(`${path.replace(/\/+$/, '')}/index.md`);
 	if (route && exists) return route + hash;
 
-	const kind = /\.[\w]+$/.test(path) ? 'blob' : 'tree';
+	// A link ending in / is a directory; a file has an extension, or is
+	// named in capitals as LICENSE is.
+	const file = !target.endsWith('/') && /\.[\w]+$|(^|\/)[A-Z][A-Z0-9_]*$/.test(path);
+	const kind = file ? 'blob' : 'tree';
 	return `${REPOSITORY}/${kind}/main/${path}${hash}`;
 }
