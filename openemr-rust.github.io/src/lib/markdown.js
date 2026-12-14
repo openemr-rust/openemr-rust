@@ -56,6 +56,11 @@ export function renderMarkdown(markdown, { file, published }) {
 				].filter(Boolean);
 				return `<a ${attributes.join(' ')}>${html}</a>`;
 			},
+			checkbox({ checked }) {
+				// A task list's box, read only; it needs a name to be announced.
+				const state = checked ? 'Done' : 'Not done';
+				return `<input type="checkbox" disabled${checked ? ' checked' : ''} aria-label="${state}"> `;
+			},
 			code({ text, lang }) {
 				// No highlighter: shipping a tokenizer to colour the examples costs
 				// more than it returns. The language stays on the element so a
@@ -73,7 +78,8 @@ export function renderMarkdown(markdown, { file, published }) {
 		}
 	});
 
-	const html = marked.parse(markdown);
+	// A wide table scrolls; tabindex lets a keyboard user reach it (WCAG 2.1.1).
+	const html = marked.parse(markdown).replaceAll('<table>', '<table tabindex="0">');
 	return { html, title, headings, summary: summarize(markdown) };
 }
 

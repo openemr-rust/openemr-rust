@@ -41,6 +41,13 @@ test('code is escaped and keeps its language', () => {
 	assert.match(render('```\nx\n```').html, /<pre tabindex="0"><code>x<\/code><\/pre>/);
 });
 
+test('task boxes are named, and tables can take focus', () => {
+	const page = render('- [x] done\n- [ ] open\n\n| a | b |\n| - | - |\n| 1 | 2 |');
+	assert.match(page.html, /<input type="checkbox" disabled checked aria-label="Done">/);
+	assert.match(page.html, /<input type="checkbox" disabled aria-label="Not done">/);
+	assert.match(page.html, /<table tabindex="0">/);
+});
+
 test('the summary is the first real paragraph, joined and plain', () => {
 	const markdown = [
 		'# Title',
