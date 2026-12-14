@@ -18,6 +18,15 @@
 
 	// content/ mirrors the repository, so the file's path is its path there.
 	const source = $derived(`${REPOSITORY}/blob/main/${doc.file}`);
+
+	// The title first, then what is on the page, then the rest: an h2
+	// before the page's h1 would break the heading order.
+	const split = $derived.by(() => {
+		const end = doc.html.indexOf('</h1>');
+		return end === -1
+			? { title: '', body: doc.html }
+			: { title: doc.html.slice(0, end + 5), body: doc.html.slice(end + 5) };
+	});
 </script>
 
 <svelte:head>
@@ -38,25 +47,25 @@
 	</BreadcrumbList>
 </BreadcrumbNav>
 
-{#if doc.headings.length > 2}
-	<ContentsNav label="On this page" class="doc-contents">
-		<h2>On this page</h2>
-		<ContentsList>
-			{#each doc.headings as heading (heading.id)}
-				<ContentsListItem data-depth={heading.depth}>
-					<a href={`#${heading.id}`}>{heading.text}</a>
-				</ContentsListItem>
-			{/each}
-		</ContentsList>
-	</ContentsNav>
-{/if}
-
 <ArticleLayout label={doc.title} class="prose">
 	<!-- `{@html}` is safe here and only here: doc.html is produced at build time
 	     by src/lib/markdown.js from the Markdown vendored into content/, which
 	     comes from this organization's own repositories. Nothing user-supplied
 	     and nothing fetched at runtime reaches this expression. -->
-	{@html doc.html}
+	{@html split.title}
+	{#if doc.headings.length > 2}
+		<ContentsNav label="On this page" class="doc-contents">
+			<h2>On this page</h2>
+			<ContentsList>
+				{#each doc.headings as heading (heading.id)}
+					<ContentsListItem data-depth={heading.depth}>
+						<a href={`#${heading.id}`}>{heading.text}</a>
+					</ContentsListItem>
+				{/each}
+			</ContentsList>
+		</ContentsNav>
+	{/if}
+	{@html split.body}
 </ArticleLayout>
 
 {#if doc.previous || doc.next}

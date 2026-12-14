@@ -328,7 +328,10 @@ body {
 	background: var(--color-base-200);
 }
 
-.doc-contents > h2 {
+/* Inside the article (after its title), so the prose rules below would
+   otherwise size this heading and space these items as the page's own. */
+.doc-contents > h2,
+.prose .doc-contents > h2 {
 	margin: 0 0 0.5rem;
 	font-size: 0.8125rem;
 	font-weight: 700;
@@ -348,6 +351,10 @@ body {
 	.doc-contents .contents-list {
 		columns: 1;
 	}
+}
+
+.prose .doc-contents .contents-list-item + .contents-list-item {
+	margin-block-start: 0;
 }
 
 .doc-contents .contents-list-item {
