@@ -76,3 +76,36 @@ pub async fn options(conn: &mut PgConnection, list: &str) -> Result<Vec<ListOpti
     .fetch_all(&mut *conn)
     .await?)
 }
+
+/// Properties of `option_value` as written to JSON: as OpenEMR shows it,
+/// and read back as the same `f32`.
+#[cfg(test)]
+mod properties {
+    use proptest::prelude::*;
+    use serde::Serialize;
+
+    #[derive(Serialize)]
+    struct Number(#[serde(serialize_with = "super::whole_as_integer")] f32);
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(1024))]
+
+        #[test]
+        fn a_finite_value_reads_back_as_itself(value in any::<f32>().prop_filter("finite", |v| v.is_finite())) {
+            let json = serde_json::to_string(&Number(value)).expect("serializes");
+            #[allow(clippy::cast_possible_truncation, reason = "back to the f32 written")]
+            let read = json.parse::<f64>().expect("a JSON number") as f32;
+            prop_assert_eq!(read, value);
+            if value.fract() == 0.0 && value.abs() < 1e15 {
+                prop_assert!(!json.contains(['.', 'e', 'E']), "{json}");
+            }
+        }
+
+        #[test]
+        fn a_whole_number_is_an_integer(n in -1_000_000i32..1_000_000) {
+            #[allow(clippy::cast_precision_loss, reason = "exact below 2^24")]
+            let json = serde_json::to_string(&Number(n as f32)).expect("serializes");
+            prop_assert_eq!(json, n.to_string());
+        }
+    }
+}

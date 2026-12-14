@@ -1907,6 +1907,7 @@ dependencies = [
  "getrandom 0.3.4",
  "openemr-auth",
  "openemr-core",
+ "proptest",
  "rust_decimal",
  "serde",
  "serde_json",
