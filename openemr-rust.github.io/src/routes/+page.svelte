@@ -26,6 +26,19 @@
 		}
 	];
 
+	/** What CI runs on every push (.github/workflows/ci.yml). */
+	const checks = [
+		'Formatting, Clippy at pedantic, and the documentation build, with warnings as errors.',
+		'The unit and property tests, then the live tests against PostgreSQL 19 and MariaDB.',
+		'The committed query cache checked against the schema.',
+		'The browser app in Chromium against the real server, with axe-core for WCAG 2.2 AA.',
+		'This site: every link reaches a page or a file, and every page passes axe-core in both themes.',
+		'Fuzz targets for every parser of outside input, under libFuzzer.',
+		'Every example script against a server on a fresh database.',
+		'Shellcheck, and cargo-deny for licences and advisories.'
+	];
+	const CI_RUN = 'https://github.com/openemr-rust/openemr-rust/actions/runs/49418792495';
+
 	let { data } = $props();
 
 	const description =
@@ -89,7 +102,8 @@
 	<h2 id="examples-heading">Examples</h2>
 	<p class="section-lede">
 		Shell scripts that call a running server, using only curl and jq (and openssl for PKCE). Each
-		prints counts and identifiers, never patient data; the README says how to run them.
+		prints counts and identifiers, never patient data; the README says how to run them, and CI runs
+		every one against a server on a fresh database.
 	</p>
 	<div class="card-grid">
 		{#each examples as example (example.file)}
@@ -103,6 +117,20 @@
 			</Card>
 		{/each}
 	</div>
+</section>
+
+<section class="section" aria-labelledby="checks-heading">
+	<h2 id="checks-heading">How it is checked</h2>
+	<p class="section-lede">
+		Every push runs the same checks, which
+		<a href="/project/contributing/">the contributing guide</a> lists for running locally; for
+		example <a href={CI_RUN}>this run</a>.
+	</p>
+	<ul class="check-list">
+		{#each checks as check (check)}
+			<li>{check}</li>
+		{/each}
+	</ul>
 </section>
 
 <section class="section" aria-labelledby="project-heading">

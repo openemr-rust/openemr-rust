@@ -512,7 +512,7 @@ System, only the specified API, WCAG 2.2 AA.
   range, and a caption gives its first and last times; the table stays
   as the chart's text. OpenEMR draws its graph of one measurement with
   dygraphs from `library/ajax/graphs.php`; this one is drawn in the page,
-  with no library. **Not yet:** the values of each point. Evidence: `src/lib/vitals.test.ts`,
+  with no library. Each reading is a dot whose title, shown on pointing at it, gives its time and value ("2025-03-04 09:35: 120/80"), as dygraphs shows a point's value; the table gives the same to a keyboard or a screen reader. Evidence: `src/lib/vitals.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.44** The calendar's day view (`UI8.27`) has **By Provider**
   (`&by=provider`), which shows the day's appointments as a table for

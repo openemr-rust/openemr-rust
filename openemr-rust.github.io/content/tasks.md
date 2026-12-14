@@ -708,8 +708,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
         (the facility and provider lists); writing a prescription (the
         drug lists).
       - Unblocked: every provider's column on the calendar (needs the provider list);
-        the value of each point on the vitals graph;
-        documents (after the path decision below).
+        documents (after the path decision below). The value of each
+        point on the vitals graph was done 2026-12-14 (`UI8.43`).
       - Needs a route first: OpenEMR's manual and support links on the
         About page come from the globals `user_manual_link`,
         `online_support_link` and `support_phone_number`
@@ -786,6 +786,13 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       The sign-in secrets followed (`openemr-auth`: `CryptoGen` and
       password-encrypted values read back and refuse any change, TOTP
       secrets decode and the current code matches, a made-up U2F answer
-      is refused); nothing found. Next:
-      `cargo fuzz` targets once a nightly toolchain
-      is allowed in CI.
+      is refused); nothing found. `cargo fuzz` targets followed once the
+      maintainer installed nightly (2026-12-14, `W0.34`): `fuzz/`, its own
+      crate on `fuzz/rust-toolchain.toml`, with `scope`,
+      `client_assertion`, `jwks_uri`, `fhir_search`, `request_body`,
+      `api_route`, `bearer_token`, `totp`, `u2f`, `migrate_value`,
+      `authorize` and `launch`; a minute each found nothing, and CI's
+      `fuzz` job runs each for 30 seconds, from the well-formed inputs in
+      `fuzz/seeds/`; five minutes each (2026-12-14, 17 million runs) found
+      nothing. Still to come: targets for the
+      parsers not yet written (X12, HL7 v2, C-CDA, CSV imports).
