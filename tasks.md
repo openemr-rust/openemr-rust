@@ -786,6 +786,12 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       The sign-in secrets followed (`openemr-auth`: `CryptoGen` and
       password-encrypted values read back and refuse any change, TOTP
       secrets decode and the current code matches, a made-up U2F answer
-      is refused); nothing found. Next:
-      `cargo fuzz` targets once a nightly toolchain
-      is allowed in CI.
+      is refused); nothing found. `cargo fuzz` targets followed once the
+      maintainer installed nightly (2026-12-14, `W0.34`): `fuzz/`, its own
+      crate on `fuzz/rust-toolchain.toml`, with `scope`,
+      `client_assertion`, `jwks_uri`, `fhir_search`, `request_body`,
+      `api_route`, `bearer_token` and `totp`; a minute each found nothing,
+      and CI's `fuzz` job runs each for 30 seconds. Still without a
+      target: the migration's values, U2F answers and the authorization
+      request (property tests only), and the parsers not yet written (X12,
+      HL7 v2, C-CDA, CSV imports).

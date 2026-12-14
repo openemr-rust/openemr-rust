@@ -44,6 +44,7 @@ OPENEMR_TEST_DATABASE_URL=… cargo test --workspace -- --ignored
 cargo deny check
 shellcheck --severity=warning examples/*.sh scripts/*.sh
 OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p openemr-server
+(cd fuzz && for t in $(cargo fuzz list); do cargo fuzz run "$t" -- -max_total_time=30; done)
 (cd openemr-web && pnpm run check && pnpm run test && pnpm run build)
 (cd openemr-web && OPENEMR_TEST_DATABASE_URL=… pnpm run test:e2e)
 (cd openemr-rust.github.io && pnpm run sync && pnpm run test && pnpm run build && pnpm run test:a11y)
@@ -55,6 +56,12 @@ fail there even when each passes alone; such a test takes a lock, as
 find which test it is.
 
 A live test MUST leave the database as it found it.
+
+The fuzz targets in `fuzz/` (`W0.34`) need the nightly toolchain, which
+`fuzz/rust-toolchain.toml` selects, and `cargo install cargo-fuzz`. A
+parser of outside input gets a target there, as well as its property
+tests. A crash leaves its input in `fuzz/artifacts/`; turn it into a unit
+test before fixing it.
 
 ## AI-assisted contributions
 

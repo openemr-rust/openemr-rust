@@ -193,6 +193,26 @@ jobs:
         env:
           OPENEMR_TEST_DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
 
+  # Every parser of outside input under libFuzzer (W0.34), briefly; on the
+  # nightly toolchain of fuzz/rust-toolchain.toml.
+  fuzz:
+    runs-on: ubuntu-latest
+    # A lint new in nightly is not a fuzzing failure; clippy on stable checks.
+    env:
+      RUSTFLAGS: ""
+    defaults:
+      run:
+        working-directory: fuzz
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - run: cargo install cargo-fuzz --locked
+      - run: cargo fuzz build
+      - run: |
+          for target in $(cargo fuzz list); do
+            cargo fuzz run "$target" -- -max_total_time=30
+          done
+
   # The shell scripts: the examples and the helpers in scripts/.
   shell:
     runs-on: ubuntu-latest
