@@ -61,7 +61,10 @@ The fuzz targets in `fuzz/` (`W0.34`) need the nightly toolchain, which
 `fuzz/rust-toolchain.toml` selects, and `cargo install cargo-fuzz`. A
 parser of outside input gets a target there, as well as its property
 tests. A crash leaves its input in `fuzz/artifacts/`; turn it into a unit
-test before fixing it.
+test before fixing it. `fuzz/seeds/<target>/` holds a few well-formed
+inputs each target starts from (`cargo fuzz run <target> corpus/<target>
+seeds/<target>`); with them a FHIR search reaches in 30 seconds what it
+did not in five minutes without.
 
 ## AI-assisted contributions
 

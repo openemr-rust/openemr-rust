@@ -792,5 +792,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `client_assertion`, `jwks_uri`, `fhir_search`, `request_body`,
       `api_route`, `bearer_token`, `totp`, `u2f`, `migrate_value`,
       `authorize` and `launch`; a minute each found nothing, and CI's
-      `fuzz` job runs each for 30 seconds. Still to come: targets for the
+      `fuzz` job runs each for 30 seconds, from the well-formed inputs in
+      `fuzz/seeds/`; five minutes each (2026-12-14, 17 million runs) found
+      nothing. Still to come: targets for the
       parsers not yet written (X12, HL7 v2, C-CDA, CSV imports).

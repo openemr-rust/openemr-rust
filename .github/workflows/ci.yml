@@ -209,8 +209,12 @@ jobs:
       - run: cargo install cargo-fuzz --locked
       - run: cargo fuzz build
       - run: |
+          # Starting from the seeds in fuzz/seeds/, where a target has them.
           for target in $(cargo fuzz list); do
-            cargo fuzz run "$target" -- -max_total_time=30
+            mkdir -p "corpus/$target"
+            set -- "corpus/$target"
+            if [ -d "seeds/$target" ]; then set -- "$@" "seeds/$target"; fi
+            cargo fuzz run "$target" "$@" -- -max_total_time=30
           done
 
   # The shell scripts: the examples and the helpers in scripts/.

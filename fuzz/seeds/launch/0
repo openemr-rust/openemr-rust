@@ -1,0 +1,1 @@
+{"fhirContext":[{"reference":"Patient/1"},{"type":"DocumentReference","identifier":{"value":"x"}}],"patient":"p","encounter":"e","intent":"x","smart_style_url":"https://a.example/b","need_patient_banner":true}

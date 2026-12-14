@@ -1,0 +1,1 @@
+response_type=code&client_id=c&redirect_uri=https://app.example/cb&scope[]=a&nonce=n

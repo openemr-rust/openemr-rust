@@ -1,7 +1,7 @@
 # Fuzz targets for every parser of outside input (spec/index.md W0.34),
 # run with cargo-fuzz on nightly (fuzz/rust-toolchain.toml):
 #
-#   cd fuzz && SQLX_OFFLINE=true cargo fuzz run scope -- -max_total_time=60
+#   cd fuzz && SQLX_OFFLINE=true cargo fuzz run scope corpus/scope seeds/scope -- -max_total_time=60
 #
 # Not a member of the root workspace: libFuzzer needs nightly, and the
 # application builds on the pinned stable toolchain.
