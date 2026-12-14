@@ -109,6 +109,26 @@ body {
 	gap: var(--lily-space-sm, 0.75rem);
 }
 
+/* A phone: the brand and the tools on one row, the links on the next, so
+   the sticky header takes two rows rather than four. */
+@media (max-width: 40rem) {
+	.site-header-inner {
+		gap: var(--lily-space-xs, 0.5rem) var(--lily-space-md, 1rem);
+		padding: var(--lily-space-xs, 0.5rem) var(--lily-space-md, 1rem);
+	}
+
+	.site-tools {
+		margin-inline-start: auto;
+	}
+
+	.site-nav {
+		order: 1;
+		width: 100%;
+		margin-inline-start: 0;
+		gap: var(--lily-space-xs, 0.5rem) var(--lily-space-md, 1rem);
+	}
+}
+
 /* -------------------------------------------------------------- Layout ---- */
 
 /* One centred reading column: the header links and the document list carry
