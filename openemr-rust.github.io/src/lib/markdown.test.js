@@ -59,6 +59,11 @@ test('the summary is the first real paragraph, joined and plain', () => {
 	assert.equal(summarize(markdown), 'The first real paragraph, hard-wrapped across two lines.');
 });
 
+test('a paragraph wholly in bold or italics is a label, not the summary', () => {
+	const markdown = '# AI statement\n\n**Effective 2026-12-07.**\n\n_A note in italics only, long enough._\n\nThis covers the use of AI tools, and *this* counts.';
+	assert.equal(summarize(markdown), 'This covers the use of AI tools, and this counts.');
+});
+
 test('a long summary is cut at 300 characters with an ellipsis', () => {
 	const summary = summarize('word '.repeat(100));
 	assert.equal(summary.length, 298);

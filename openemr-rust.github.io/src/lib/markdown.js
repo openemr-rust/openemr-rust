@@ -104,8 +104,14 @@ export function summarize(markdown) {
 			if (!text || skip(text)) break;
 			paragraph.push(text);
 		}
-		const plain = paragraph
-			.join(' ')
+		// A paragraph wholly in bold or italics is a label, such as a date
+		// line ("**Effective 2026-12-07.**"), not what the document says.
+		const whole = paragraph.join(' ');
+		if (/^(\*\*|__)[^*_]+(\*\*|__)$|^[*_][^*_]+[*_]$/.test(whole)) {
+			i += paragraph.length;
+			continue;
+		}
+		const plain = whole
 			.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
 			.replace(/[*_`]/g, '')
 			.replace(/\s+/g, ' ')
