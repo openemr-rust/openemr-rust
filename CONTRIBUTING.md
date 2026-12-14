@@ -43,6 +43,7 @@ OPENEMR_TEST_DATABASE_URL=… cargo test --workspace -- --ignored
 (cd openemr-db && DATABASE_URL=… cargo sqlx prepare --check)
 cargo deny check
 shellcheck --severity=warning examples/*.sh scripts/*.sh
+OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p openemr-server
 (cd openemr-web && pnpm run check && pnpm run test && pnpm run build)
 (cd openemr-web && OPENEMR_TEST_DATABASE_URL=… pnpm run test:e2e)
 (cd openemr-rust.github.io && pnpm run sync && pnpm run test && pnpm run build && pnpm run test:a11y)

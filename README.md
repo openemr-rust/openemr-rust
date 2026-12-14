@@ -99,6 +99,10 @@ to sign in at (with PKCE), then exchanges the code for tokens, reads FHIR
 for the patient chosen, and refreshes the token (`curl`, `jq` and
 `openssl`).
 
+[`scripts/try-examples.sh`](scripts/try-examples.sh) runs all four (the
+OAuth one to its printed address) against a server it starts on a test
+database, with an administrator of its own; CI runs it on every push.
+
 Queries are checked at compile time against the committed `openemr-db/.sqlx/`
 cache. After changing a query, run
 `cd openemr-db && DATABASE_URL=$DB_URL cargo sqlx prepare -- --all-targets`
