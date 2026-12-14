@@ -95,7 +95,9 @@ mod properties {
             let json = serde_json::to_string(&Number(value)).expect("serializes");
             #[allow(clippy::cast_possible_truncation, reason = "back to the f32 written")]
             let read = json.parse::<f64>().expect("a JSON number") as f32;
-            prop_assert_eq!(read, value);
+            #[allow(clippy::float_cmp, reason = "the very same f32 is the property")]
+            let same = read == value;
+            prop_assert!(same, "{json} read as {read}, not {value}");
             if value.fract() == 0.0 && value.abs() < 1e15 {
                 prop_assert!(!json.contains(['.', 'e', 'E']), "{json}");
             }
