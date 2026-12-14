@@ -57,6 +57,8 @@ pnpm run dev        # http://localhost:5173
 pnpm run test       # node --test: link rewriting, Markdown rendering, and that
                     # every link in content/ reaches a page or a repository file
 pnpm run build      # prerender to build/
+pnpm run test:a11y  # axe-core over every built page, light and dark (needs
+                    # pnpm exec playwright install chromium)
 pnpm run preview    # serve build/ as GitHub Pages will
 ```
 

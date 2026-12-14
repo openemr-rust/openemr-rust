@@ -8,12 +8,15 @@
     "sync": "node bin/sync-content.mjs",
     "sync:lily": "node bin/sync-lily.mjs",
     "check": "svelte-kit sync",
-    "test": "node --test src/lib/"
+    "test": "node --test src/lib/",
+    "test:a11y": "node bin/axe.mjs"
   },
   "type": "module",
   "private": true,
   "packageManager": "pnpm@12.10.1",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "~1.65.2",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.4.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
