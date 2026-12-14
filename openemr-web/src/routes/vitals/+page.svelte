@@ -73,6 +73,9 @@
           {#each drawn.lines as points, k (k)}
             <polyline {points} fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray={k === 0 ? "" : "6 4"} />
           {/each}
+          {#each drawn.dots as dot, k (k)}
+            <circle cx={dot.x} cy={dot.y} r="4" fill="currentColor"><title>{dot.title}</title></circle>
+          {/each}
         </svg>
         <figcaption>
           {graphed}, {whenOf(series.points[0]?.date ?? "")} – {whenOf(series.points.at(-1)?.date ?? "")}

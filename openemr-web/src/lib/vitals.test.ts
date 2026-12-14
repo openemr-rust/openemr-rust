@@ -132,10 +132,23 @@ describe("the graph of one measurement (UI8.43)", () => {
 
   it("draws a line for each number, the lowest at the bottom and the highest at the top", () => {
     const drawn = chartLines(seriesOf(table, "Heart rate"), 200, 100, 10);
-    expect(drawn).toEqual({ lines: ["10.0,10.0 190.0,90.0"], low: 62, high: 90 });
+    expect(drawn.lines).toEqual(["10.0,10.0 190.0,90.0"]);
+    expect([drawn.low, drawn.high]).toEqual([62, 90]);
     const pressure = chartLines(seriesOf(table, "Blood pressure panel"), 200, 100, 10);
     expect(pressure.lines).toHaveLength(2);
     expect(chartLines({ name: "x", points: [] }, 200, 100, 10).lines).toEqual([]);
+    expect(chartLines({ name: "x", points: [] }, 200, 100, 10).dots).toEqual([]);
+  });
+
+  it("marks each number with a dot titled with its time and the point's value", () => {
+    expect(chartLines(seriesOf(table, "Heart rate"), 200, 100, 10).dots).toEqual([
+      { x: 10, y: 10, title: `${whenOf(earlier)}: 90` },
+      { x: 190, y: 90, title: `${whenOf(at)}: 62` },
+    ]);
+    // Blood pressure: two dots at one time, each titled with both numbers.
+    const pressure = chartLines(seriesOf(table, "Blood pressure panel"), 200, 100, 10).dots;
+    expect(pressure.map((d) => d.title)).toEqual([`${whenOf(at)}: 120/80`, `${whenOf(at)}: 120/80`]);
+    expect(pressure.map((d) => d.y)).toEqual([10, 90]);
   });
 
   it("spaces the points by their dates", () => {

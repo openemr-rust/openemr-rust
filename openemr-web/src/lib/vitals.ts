@@ -113,11 +113,23 @@ export function seriesOf(history: History, name: string): Series {
   return { name, points };
 }
 
-/** A chart's lines, one for each number a point holds, in a `width` by `height` box with `pad` around it. */
-export function chartLines(series: Series, width: number, height: number, pad: number): { lines: string[]; low: number; high: number } {
+/** A point drawn on a chart: where, and its time and value as its title says them. */
+export type Dot = { x: number; y: number; title: string };
+
+/**
+ * A chart's lines, one for each number a point holds, in a `width` by
+ * `height` box with `pad` around it, and a dot at each number, titled with
+ * its time and the point's value ("2025-03-04 09:35: 120/80").
+ */
+export function chartLines(
+  series: Series,
+  width: number,
+  height: number,
+  pad: number,
+): { lines: string[]; dots: Dot[]; low: number; high: number } {
   const all = series.points.flatMap((p) => p.numbers);
   if (all.length === 0) {
-    return { lines: [], low: 0, high: 0 };
+    return { lines: [], dots: [], low: 0, high: 0 };
   }
   const [low, high] = [Math.min(...all), Math.max(...all)];
   const span = high - low || 1;
@@ -142,7 +154,10 @@ export function chartLines(series: Series, width: number, height: number, pad: n
       .map(([i, n]) => `${x(i).toFixed(1)},${y(n as number).toFixed(1)}`)
       .join(" "),
   );
-  return { lines, low, high };
+  const dots = series.points.flatMap((p, i) =>
+    p.numbers.map((n) => ({ x: Number(x(i).toFixed(1)), y: Number(y(n).toFixed(1)), title: `${whenOf(p.date)}: ${p.numbers.join("/")}` })),
+  );
+  return { lines, dots, low, high };
 }
 
 /** The page of a patient's vitals over time. */

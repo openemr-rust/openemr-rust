@@ -556,6 +556,8 @@ test("the vitals over time are tabulated, newest first (UI8.42)", async ({ page 
   // One measurement's graph, shown and hidden by its button (UI8.43).
   await page.getByRole("button", { name: "Graph Heart rate" }).click();
   await expect(page.getByRole("img", { name: /^Heart rate: \d+ readings/ })).toBeVisible();
+  // Each reading a dot titled with its time and value.
+  await expect(page.locator("figure circle title").first()).toHaveText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}: \d/);
   await page.screenshot({ path: "test-results/vitals-graph.png", fullPage: true });
   expect(await violations(page), "vitals graph").toEqual([]);
   await page.getByRole("button", { name: "Graph Heart rate" }).click();
