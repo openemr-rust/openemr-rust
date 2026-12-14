@@ -790,8 +790,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       maintainer installed nightly (2026-12-14, `W0.34`): `fuzz/`, its own
       crate on `fuzz/rust-toolchain.toml`, with `scope`,
       `client_assertion`, `jwks_uri`, `fhir_search`, `request_body`,
-      `api_route`, `bearer_token` and `totp`; a minute each found nothing,
-      and CI's `fuzz` job runs each for 30 seconds. Still without a
-      target: the migration's values, U2F answers and the authorization
-      request (property tests only), and the parsers not yet written (X12,
-      HL7 v2, C-CDA, CSV imports).
+      `api_route`, `bearer_token`, `totp`, `u2f` and `migrate_value`; a
+      minute each found nothing, and CI's `fuzz` job runs each for 30
+      seconds. Still without a target: the authorization request
+      (property tests only), and the parsers not yet written (X12, HL7 v2,
+      C-CDA, CSV imports).

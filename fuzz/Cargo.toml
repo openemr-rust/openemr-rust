@@ -23,6 +23,7 @@ libfuzzer-sys = "0.4"
 openemr-auth = { path = "../openemr-auth" }
 openemr-core = { path = "../openemr-core" }
 openemr-db = { path = "../openemr-db" }
+openemr-migrate = { path = "../openemr-migrate" }
 openemr-server = { path = "../openemr-server" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 
@@ -81,6 +82,20 @@ bench = false
 [[bin]]
 name = "totp"
 path = "fuzz_targets/totp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "u2f"
+path = "fuzz_targets/u2f.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "migrate_value"
+path = "fuzz_targets/migrate_value.rs"
 test = false
 doc = false
 bench = false

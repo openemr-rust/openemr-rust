@@ -1974,9 +1974,30 @@ dependencies = [
  "openemr-auth",
  "openemr-core",
  "openemr-db",
+ "openemr-migrate",
  "openemr-server",
  "serde_json",
 ]
+
+[[package]]
+name = "openemr-migrate"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "openemr-db",
+ "openemr-schema",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "sha3",
+ "sqlx",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "openemr-schema"
+version = "0.1.0"
 
 [[package]]
 name = "openemr-server"
