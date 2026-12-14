@@ -37,8 +37,8 @@ test('links are rewritten; outside ones open without a referrer', () => {
 
 test('code is escaped and keeps its language', () => {
 	const page = render('```sh extra\necho "<a>" && true\n```');
-	assert.match(page.html, /<pre><code class="language-sh">echo "&lt;a&gt;" &amp;&amp; true<\/code><\/pre>/);
-	assert.match(render('```\nx\n```').html, /<pre><code>x<\/code><\/pre>/);
+	assert.match(page.html, /<pre tabindex="0"><code class="language-sh">echo "&lt;a&gt;" &amp;&amp; true<\/code><\/pre>/);
+	assert.match(render('```\nx\n```').html, /<pre tabindex="0"><code>x<\/code><\/pre>/);
 });
 
 test('the summary is the first real paragraph, joined and plain', () => {

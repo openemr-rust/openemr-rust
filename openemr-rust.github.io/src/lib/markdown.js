@@ -66,7 +66,9 @@ export function renderMarkdown(markdown, { file, published }) {
 					.replace(/&/g, '&amp;')
 					.replace(/</g, '&lt;')
 					.replace(/>/g, '&gt;');
-				return `<pre><code${className}>${escaped}</code></pre>\n`;
+				// tabindex: a block wider than the page scrolls, and a keyboard
+				// user must be able to reach it to scroll it (WCAG 2.1.1).
+				return `<pre tabindex="0"><code${className}>${escaped}</code></pre>\n`;
 			}
 		}
 	});
