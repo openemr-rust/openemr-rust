@@ -2,6 +2,30 @@
 	import Card from '#lib/lily/components/Card.svelte';
 	import { REPOSITORY, SITE_NAME, SITE_URL } from '#lib/site.js';
 
+	/** The scripts in examples/, each a client of the running server. */
+	const examples = [
+		{
+			file: 'session-api.sh',
+			title: 'Sign in and read',
+			summary: 'A session and its form token, then the standard API and FHIR, then sign out.'
+		},
+		{
+			file: 'fhir-patient.sh',
+			title: 'One patient through FHIR',
+			summary: 'The capability statement, a patient search, and that patient’s record, as counts.'
+		},
+		{
+			file: 'standard-api-write.sh',
+			title: 'Write through the API',
+			summary: 'A synthetic patient, a problem added and deleted, an encounter and its vitals.'
+		},
+		{
+			file: 'oauth-public-client.sh',
+			title: 'A SMART app’s sign-in',
+			summary: 'Register a public client, authorize with PKCE, exchange the code, refresh the token.'
+		}
+	];
+
 	let { data } = $props();
 
 	const description =
@@ -56,6 +80,26 @@
 		{#each data.areas as area (area.route)}
 			<Card class="doc-card" heading={area.title} headingLevel={3} href={area.route}>
 				<p>{area.summary}</p>
+			</Card>
+		{/each}
+	</div>
+</section>
+
+<section class="section" aria-labelledby="examples-heading">
+	<h2 id="examples-heading">Examples</h2>
+	<p class="section-lede">
+		Shell scripts that call a running server, using only curl and jq (and openssl for PKCE). Each
+		prints counts and identifiers, never patient data; the README says how to run them.
+	</p>
+	<div class="card-grid">
+		{#each examples as example (example.file)}
+			<Card
+				class="doc-card"
+				heading={example.title}
+				headingLevel={3}
+				href={`${REPOSITORY}/blob/main/examples/${example.file}`}
+			>
+				<p>{example.summary}</p>
 			</Card>
 		{/each}
 	</div>
