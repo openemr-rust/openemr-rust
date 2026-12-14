@@ -99,3 +99,17 @@ path = "fuzz_targets/migrate_value.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "authorize"
+path = "fuzz_targets/authorize.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "launch"
+path = "fuzz_targets/launch.rs"
+test = false
+doc = false
+bench = false
