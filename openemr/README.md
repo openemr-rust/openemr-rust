@@ -85,19 +85,18 @@ Only `openemr` is published to crates.io.
 
 ## Where things stand
 
-As of 7 December 2026. The newest work is on the
-[development branch](https://github.com/openemr-rust/openemr-rust/tree/oauth-and-foundations),
-which is ahead of `main`.
+As of 15 December 2026, on `main`.
 
 | Area | State |
 | --- | --- |
 | Sign-in, multi-factor authentication, access control | Working |
-| OAuth 2 server with SMART support | Working |
+| OAuth 2 server with SMART support | Working: client registration, PKCE, client assertions, tokens, and the standalone launch. The EHR launch is not done |
 | Standard REST API | All 100 routes answer, with the gaps below |
+| FHIR R4 API | Every resource OpenEMR serves answers read and search. Writes and Bulk Data export are not done |
 | Database importer and verifier | Working, tried on test data, not yet on a real clinic's database |
 | Audit logging and tamper report | Partly done |
-| Web interface | Early: sign-in, password, multi-factor, audit report, and application authorization pages. Not something a clinician could work in |
-| FHIR API, billing claims, interoperability formats, quality measures, patient portal | Not started |
+| Web interface | Patient finder and demographics; encounters with vitals and SOAP notes; problems, medications, allergies and prescriptions; the calendar's day, week and month views; referrals and lab results. Booking appointments, writing prescriptions and documents are not done. Not yet something a clinic could work in |
+| Billing claims, interoperability formats, quality measures, patient portal | Not started |
 
 Known gaps in the standard API:
 
@@ -105,26 +104,31 @@ Known gaps in the standard API:
   others answer `error` when asked to run.
 - Documents stored in CouchDB are not supported.
 
-The [task list](https://github.com/openemr-rust/openemr-rust/blob/oauth-and-foundations/tasks.md)
+The [task list](https://github.com/openemr-rust/openemr-rust/blob/main/tasks.md)
 records what has been verified and how.
 
 ## How it is checked against OpenEMR
 
 Requests are sent to a real PHP OpenEMR 8.6.0 in a container, and its
 answers are recorded. The tests send the same requests to the Rust server
-and fail on any difference that is not written down with its reason. The
-standard API has 670 recorded requests, at least one for each of its 100
-routes.
+and fail on any difference that is not written down with its reason.
+There are 1,068 recorded requests: 672 to the standard API, at least one
+for each of its 100 routes, and 396 to the FHIR API.
 
 This shows agreement only for the requests that were recorded, using
 synthetic data. It is not proof that the two behave alike everywhere.
+
+Every push also runs the unit and property tests, the tests against a
+live PostgreSQL, browser tests of the web interface with accessibility
+checks, fuzz targets for every parser of outside input, and the example
+scripts against a running server.
 
 ## Try it
 
 You need Rust, Git, and Podman or Docker.
 
 ```sh
-git clone --branch oauth-and-foundations https://github.com/openemr-rust/openemr-rust
+git clone https://github.com/openemr-rust/openemr-rust
 cd openemr-rust
 podman compose up -d          # PostgreSQL 19 on 127.0.0.1:55419
 export DB_URL=postgres://openemr:openemr@127.0.0.1:55419/openemr
