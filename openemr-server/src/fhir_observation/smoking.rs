@@ -26,7 +26,10 @@ fn value(record: &Map<String, Value>, code: &str) -> Option<(&'static str, Value
         if !count.is_finite() || count <= 0.0 {
             return None;
         }
-        #[allow(clippy::cast_possible_truncation)]
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "whole and below 1e15, so exact"
+        )]
         let whole = (count.fract() == 0.0 && count < 1e15).then(|| json!(count as i64));
         let count = whole.unwrap_or_else(|| json!(count));
         return Some(("valueQuantity", json!({ "value": count })));

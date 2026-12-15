@@ -73,7 +73,10 @@ pub fn php_intval(text: &str) -> i64 {
     } else if number <= -9.223_372_036_854_775e18 {
         i64::MIN
     } else {
-        #[allow(clippy::cast_possible_truncation)]
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "whole and within i64, as checked"
+        )]
         let whole = number as i64;
         whole
     }

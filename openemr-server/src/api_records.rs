@@ -594,7 +594,10 @@ async fn facility_named(
     if number.fract() != 0.0 || number < 1.0 || number > f64::from(i32::MAX) {
         return Ok(false);
     }
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "whole, and within i32 as checked above"
+    )]
     let id = number as i64;
     records::id_exists(conn, Table::Facility, id).await
 }

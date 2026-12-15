@@ -103,7 +103,10 @@ fn quantity(record: &Map<String, Value>, column: &str) -> Option<Value> {
         return None;
     }
     // A whole number is written without a decimal point.
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "whole and below 1e15, so exact"
+    )]
     let value = if number.fract() == 0.0 && number < 1e15 {
         json!(number as i64)
     } else {

@@ -48,7 +48,10 @@ pub struct ListOption {
 /// shortest decimal that reads back as the same `f32`.
 #[allow(clippy::trivially_copy_pass_by_ref, reason = "serde's signature")]
 fn whole_as_integer<S: Serializer>(value: &f32, serializer: S) -> Result<S::Ok, S::Error> {
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "whole and below 1e15, so exact"
+    )]
     if value.is_finite() && value.fract() == 0.0 && value.abs() < 1e15 {
         serializer.serialize_i64(*value as i64)
     } else {

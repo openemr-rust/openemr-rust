@@ -58,7 +58,10 @@ pub type Constraints = BTreeMap<String, ConstraintValue>;
 
 /// The permissions a scope holds (`AC4.152`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-#[allow(clippy::struct_excessive_bools)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "one flag per SMART permission letter"
+)]
 pub struct Permissions {
     /// `c`.
     pub create: bool,

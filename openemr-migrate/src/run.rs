@@ -47,14 +47,14 @@ pub enum Error {
     /// `MG3.4`: a value no rule converts.
     #[error("{table}.{column}, row {key}: {reason}")]
     Refused {
-        #[allow(missing_docs)]
+        /// The source table.
         table: String,
-        #[allow(missing_docs)]
+        /// The column whose value was refused.
         column: String,
         /// The row's primary key values, or its position in a table
         /// without one.
         key: String,
-        #[allow(missing_docs)]
+        /// Why the value was refused.
         reason: Refused,
     },
 }
@@ -79,7 +79,7 @@ pub struct Report {
     pub target: String,
     /// When the run started and finished, UTC, by the target's clock.
     pub started: String,
-    #[allow(missing_docs)]
+    /// When the run finished, as `started`.
     pub finished: String,
     /// `v_database` and `v_acl`.
     pub version: (i64, i64),

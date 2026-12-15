@@ -275,9 +275,11 @@ fn clock(seconds: i64) -> String {
 fn new_appointment(data: &Map<String, Value>) -> New {
     let text = |key: &str| data.get(key).and_then(php_string);
     let cut = |key: &str, max: usize| text(key).map(|t| t.chars().take(max).collect::<String>());
-    // MySQL rounds, and outside strict mode stops at the column's limit;
-    // a float cast to an integer in Rust saturates the same way.
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "MySQL rounds, and outside strict mode stops at the column's limit; \
+                  a float cast to an integer in Rust saturates the same way"
+    )]
     let number = |key: &str| mysql_number(&text(key).unwrap_or_default()).round() as i64;
     let small = |key: &str| {
         i16::try_from(number(key).clamp(i16::MIN.into(), i16::MAX.into())).unwrap_or_default()
@@ -286,8 +288,10 @@ fn new_appointment(data: &Map<String, Value>) -> New {
         i32::try_from(number(key).clamp(i32::MIN.into(), i32::MAX.into())).unwrap_or_default()
     };
     let start = seconds_of(&text("pc_startTime").unwrap_or_default());
-    // PHP's interval takes the whole seconds.
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "PHP's interval takes the whole seconds; the cast saturates as MySQL does"
+    )]
     let length = mysql_number(&text("pc_duration").unwrap_or_default()).trunc() as i64;
     New {
         pid: calendar_pid(&text("pid").unwrap_or_default()),

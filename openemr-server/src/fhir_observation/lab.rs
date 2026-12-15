@@ -29,7 +29,10 @@ fn text<'a>(record: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
 /// A number, whole ones written without a decimal point.
 pub(super) fn number(text: &str) -> Option<Value> {
     let number = text.trim().parse::<f64>().ok().filter(|n| n.is_finite())?;
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "whole and below 1e15, so exact"
+    )]
     let whole = (number.fract() == 0.0 && number.abs() < 1e15).then(|| json!(number as i64));
     Some(whole.unwrap_or_else(|| json!(number)))
 }

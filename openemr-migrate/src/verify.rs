@@ -32,17 +32,17 @@ type Canonical = Option<String>;
 /// One table's comparison.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TableCheck {
-    #[allow(missing_docs)]
+    /// Rows in the source table.
     pub source_rows: u64,
-    #[allow(missing_docs)]
+    /// Rows in the target table.
     pub target_rows: u64,
     /// Rows in the source with no equal row in the target.
     pub only_in_source: u64,
     /// Rows in the target with no equal row in the source.
     pub only_in_target: u64,
-    /// The first [`LISTED`] keys of each.
+    /// The first [`LISTED`] keys of the rows only in the source.
     pub source_keys: Vec<String>,
-    #[allow(missing_docs)]
+    /// The first [`LISTED`] keys of the rows only in the target.
     pub target_keys: Vec<String>,
 }
 
@@ -201,7 +201,7 @@ pub fn row_hash(row: &[Canonical]) -> [u8; 32] {
 /// beyond this.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Digest {
-    #[allow(missing_docs)]
+    /// How many rows were added.
     pub rows: u64,
     sum: [u64; 4],
 }

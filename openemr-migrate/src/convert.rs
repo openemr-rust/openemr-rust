@@ -55,11 +55,11 @@ pub struct Date {
 /// A time of day as MySQL returns it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Time {
-    #[allow(missing_docs)]
+    /// 0–23.
     pub hour: u8,
-    #[allow(missing_docs)]
+    /// 0–59.
     pub minute: u8,
-    #[allow(missing_docs)]
+    /// 0–59.
     pub second: u8,
     /// Fractional seconds, in microseconds.
     pub micro: u32,

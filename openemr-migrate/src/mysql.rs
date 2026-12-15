@@ -24,11 +24,11 @@ pub enum Error {
         "{table}.{column} is in character set {charset}; the importer reads utf8mb4 and utf8mb3 only (MG3.8)"
     )]
     Charset {
-        #[allow(missing_docs)]
+        /// The source table.
         table: String,
-        #[allow(missing_docs)]
+        /// The column in it.
         column: String,
-        #[allow(missing_docs)]
+        /// The column's MySQL character set.
         charset: String,
     },
     /// A date the server returned in a form not expected.

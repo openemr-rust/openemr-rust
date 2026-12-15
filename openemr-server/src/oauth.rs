@@ -753,7 +753,10 @@ pub(crate) fn refused(refusal: &Refused, params: &Params, headers: &HeaderMap) -
 
 /// `authorize` (`AC4.92`–`AC4.99`): check the request, hold it in the
 /// session, and send the user to sign in.
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "an axum handler takes one argument per extractor"
+)]
 async fn authorize(
     State(ctx): State<AppContext>,
     Path(site): Path<String>,

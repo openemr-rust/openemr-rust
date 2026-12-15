@@ -55,6 +55,8 @@ missing_panics_doc = "deny"
 # `axa::Error` is over 128 bytes, so every function returning `axa::Result`
 # trips this. The type is not ours to shrink; recorded once, here.
 result_large_err = "allow"
+# An exemption from a lint says why, where it is.
+allow_attributes_without_reason = "deny"
 
 # A backstop (W0.33): an arithmetic overflow the lints miss panics, which is
 # detectable, instead of wrapping, which is not.

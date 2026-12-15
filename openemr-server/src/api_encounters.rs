@@ -112,7 +112,10 @@ fn filter_int(value: &Value) -> Option<i64> {
                 return Some(i);
             }
             let f = n.as_f64()?;
-            #[allow(clippy::cast_possible_truncation)]
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "whole and within i64, as checked"
+            )]
             return (f.fract() == 0.0 && f.abs() < 9.2e18).then_some(f as i64);
         }
         Value::String(s) => s.clone(),

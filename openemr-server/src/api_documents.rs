@@ -62,7 +62,11 @@ fn refused(field: &str, message: &str) -> Response {
 }
 
 /// The patient `pid` begins with the number of, if there is one.
-#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "whole and within i64, as checked; i64::MAX as f64 is the bound PHP's float has"
+)]
 async fn patient(conn: &mut PgConnection, pid: &str) -> Result<Option<i64>, Failure> {
     let number = mysql_number(pid);
     if number.fract() != 0.0 || number < 1.0 || number > i64::MAX as f64 {
@@ -240,7 +244,10 @@ pub(crate) fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<
 /// # Errors
 ///
 /// A [`Failure`] when the database or a key fails.
-#[allow(clippy::cast_possible_truncation)]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "a whole `did`; one out of range saturates and names no document"
+)]
 pub async fn one(
     conn: &mut PgConnection,
     site: &SiteKeys,
@@ -338,7 +345,10 @@ struct Accepted<'a> {
 }
 
 /// Write the file and its row (`AP6.95`, `AP6.96`).
-#[allow(clippy::cast_possible_truncation)]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the encounter saturates at the column's limit, as MySQL stores it"
+)]
 async fn store(
     conn: &mut PgConnection,
     site: &SiteKeys,

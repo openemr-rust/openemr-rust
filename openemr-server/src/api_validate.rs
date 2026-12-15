@@ -34,7 +34,10 @@ pub fn php_string(value: &Value) -> Option<String> {
         Value::Bool(false) => Some(String::new()),
         Value::Number(n) => Some(match n.as_f64() {
             Some(f) if n.is_f64() && f.is_finite() && f.fract() == 0.0 && f.abs() < 1e15 => {
-                #[allow(clippy::cast_possible_truncation)]
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    reason = "whole and below 1e15, so exact"
+                )]
                 let whole = f as i64;
                 whole.to_string()
             }
