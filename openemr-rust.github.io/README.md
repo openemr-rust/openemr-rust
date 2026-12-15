@@ -64,11 +64,12 @@ pnpm run preview    # serve build/ as GitHub Pages will
 
 ## Deploy
 
-GitHub serves `https://openemr-rust.github.io` from a repository named
-`openemr-rust/openemr-rust.github.io`, which does not exist yet. Once it
-does, `.github/workflows/deploy.yml` here builds on every push to its
-`main` and publishes `build/` to GitHub Pages (**Pages → Source: GitHub
-Actions**). `paths.base` stays empty because such a repository is served
+GitHub serves `https://openemr-rust.github.io` from the repository
+[`openemr-rust/openemr-rust.github.io`](https://github.com/openemr-rust/openemr-rust.github.io),
+created 2026-12-15, which holds this directory as its own history.
+`scripts/publish-site.sh` pushes this directory of `main` there, and
+`.github/workflows/deploy.yml` builds on every push to its `main` and
+publishes `build/` to GitHub Pages (**Pages → Source: GitHub Actions**). `paths.base` stays empty because such a repository is served
 from the root, and `static/.nojekyll` stops Jekyll dropping `_app/`.
 
 ## Licence
