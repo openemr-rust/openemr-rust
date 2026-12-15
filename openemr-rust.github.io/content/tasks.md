@@ -179,7 +179,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       in `TRADEMARKS.md`. The crate name `openemr` is held on crates.io by a
       placeholder, `openemr` 0.0.1 (`openemr/`), published 2026-12-06 at the
       maintainer's request; 0.1.0, with a project description, was published
-      2026-12-07 at the maintainer's request.
+      2026-12-07 at the maintainer's request; 0.1.1, its state brought up to
+      date, 2026-12-15 at the maintainer's request.
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
