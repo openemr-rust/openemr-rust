@@ -26,10 +26,20 @@
 		}
 	];
 
+	/** The crates on crates.io, each at the same version (CHANGELOG.md). */
+	const crates = [
+		{ name: 'openemr-core', summary: 'Domain rules with no input or output: access decisions, SMART scopes, consent.' },
+		{ name: 'openemr-auth', summary: 'Passwords, second factors, encrypted values and signing keys, as OpenEMR makes them.' },
+		{ name: 'openemr-schema', summary: 'PostgreSQL DDL generated from OpenEMR’s MySQL database.sql.' },
+		{ name: 'openemr-db', summary: 'The migrations, the queries behind both APIs, and the audit log.' },
+		{ name: 'openemr-migrate', summary: 'Copies an OpenEMR 8.6.0 database into PostgreSQL, then verifies the copy.' },
+		{ name: 'openemr-server', summary: 'The HTTP service: sign-in, OAuth 2 and SMART, the REST and FHIR APIs.' }
+	];
+
 	/** What CI runs on every push (.github/workflows/ci.yml). */
 	const checks = [
 		'Formatting, Clippy at pedantic, and the documentation build, with warnings as errors.',
-		'The unit and property tests, then the live tests against PostgreSQL 19 and MariaDB.',
+		'The unit, documentation and property tests, then the live tests against PostgreSQL 19 and MariaDB.',
 		'The committed query cache checked against the schema.',
 		'The browser app in Chromium against the real server, with axe-core for WCAG 2.2 AA.',
 		'This site: every link reaches a page or a file, and every page passes axe-core in both themes.',
@@ -114,6 +124,27 @@
 				href={`${REPOSITORY}/blob/main/examples/${example.file}`}
 			>
 				<p>{example.summary}</p>
+			</Card>
+		{/each}
+	</div>
+</section>
+
+<section class="section" aria-labelledby="crates-heading">
+	<h2 id="crates-heading">Crates</h2>
+	<p class="section-lede">
+		Each part is a crate on crates.io, released together at one version
+		(<a href="/project/changelog/">the changelog</a>). The interfaces change with the application,
+		so depend on them only at an exact version. Each card opens the crate's API documentation.
+	</p>
+	<div class="card-grid">
+		{#each crates as crate (crate.name)}
+			<Card
+				class="doc-card"
+				heading={crate.name}
+				headingLevel={3}
+				href={`https://docs.rs/${crate.name}`}
+			>
+				<p>{crate.summary}</p>
 			</Card>
 		{/each}
 	</div>
