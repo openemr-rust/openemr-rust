@@ -12,6 +12,7 @@ export const PROJECT_DOCUMENTS = [
 	'README.md',
 	'plan.md',
 	'tasks.md',
+	'CHANGELOG.md',
 	'AGENTS.md',
 	'CONTRIBUTING.md',
 	'GOVERNANCE.md',

@@ -22,6 +22,7 @@ test('the spec and the project documents have routes', () => {
 	assert.equal(routeFor('spec/access/oauth2.md'), '/spec/access/oauth2/');
 	assert.equal(routeFor('README.md'), '/project/readme/');
 	assert.equal(routeFor('CODE_OF_CONDUCT.md'), '/project/code_of_conduct/');
+	assert.equal(routeFor('CHANGELOG.md'), '/project/changelog/');
 });
 
 test('anything else has no route', () => {

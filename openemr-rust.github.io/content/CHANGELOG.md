@@ -1,0 +1,37 @@
+# Changelog
+
+Releases of the Rust crates on [crates.io](https://crates.io/search?q=openemr).
+Every crate in the workspace is released together, at one version. The
+project is research work in progress (`W0.13`): a release marks a point in
+the history, not a supported version, and the libraries' interfaces change
+with the application.
+
+## Unreleased
+
+## 0.1.1 — 2026-12-16
+
+The first release of the libraries and the service, published at the
+maintainer's request:
+[`openemr-core`](https://docs.rs/openemr-core),
+[`openemr-auth`](https://docs.rs/openemr-auth),
+[`openemr-schema`](https://docs.rs/openemr-schema),
+[`openemr-db`](https://docs.rs/openemr-db),
+[`openemr-migrate`](https://docs.rs/openemr-migrate) and
+[`openemr-server`](https://docs.rs/openemr-server).
+
+- `openemr` 0.1.1 (2026-12-15) brings the crate's README up to date: FHIR
+  read and search, the SMART launches, the clinical screens, and 1,068
+  requests recorded from PHP OpenEMR (672 standard API, 396 FHIR) that the
+  tests answer the same way.
+- `openemr-schema` exports `DATABASE_SQL`, OpenEMR 8.6.0's
+  `sql/database.sql`, so `openemr-migrate` no longer reads a file outside its
+  own package.
+- The fuzz crate (`fuzz/`) is not published.
+
+## 0.1.0 — 2026-12-07
+
+`openemr` only: the crate's README describes the project.
+
+## 0.0.1 — 2026-12-06
+
+`openemr` only: a placeholder holding the crate name.

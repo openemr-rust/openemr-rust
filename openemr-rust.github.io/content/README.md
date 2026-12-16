@@ -110,7 +110,7 @@ cache. After changing a query, run
 
 ## Project
 
-[`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) ·
+[`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) ·
 [`GOVERNANCE.md`](GOVERNANCE.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) ·
 [`AI_STATEMENT.md`](AI_STATEMENT.md) · [`AGENTS.md`](AGENTS.md) ·
 [`CLAUDE.md`](CLAUDE.md)
