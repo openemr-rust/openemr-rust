@@ -9,6 +9,9 @@ with the application.
 ## Unreleased
 
 - Each crate has its own README, shown on its crates.io page.
+- The API documentation has examples, run as tests: passwords and their
+  rules, TOTP codes, access decisions, scopes, schema generation, and
+  preparing a database.
 
 ## 0.1.1 — 2026-12-16
 

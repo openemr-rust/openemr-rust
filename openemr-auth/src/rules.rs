@@ -1,6 +1,16 @@
 //! OpenEMR's rules for a new password (`AC4.51`): `testMinimumPasswordLength`,
 //! `testMaximumPasswordLength`, `testPasswordStrength`, and the reuse check
 //! of `AuthUtils::updatePassword`.
+//!
+//! ```
+//! use openemr_auth::rules::{Rejection, Rules, check_form};
+//!
+//! let rules = Rules::default(); // 9 to 72 bytes, all four kinds of character
+//! assert_eq!(check_form(&rules, "Short1!"), Err(Rejection::TooShort));
+//! assert_eq!(check_form(&rules, "longbutweak"), Err(Rejection::Weak));
+//! assert_eq!(check_form(&rules, "Long-enough-1"), Ok(()));
+//! assert_eq!(Rejection::Weak.message(), "Password not strong enough");
+//! ```
 
 use crate::verify;
 
