@@ -183,7 +183,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       date, 2026-12-15 at the maintainer's request. The other six crates
       (`openemr-auth`, `-core`, `-db`, `-migrate`, `-schema`, `-server`) were
       first published at 0.1.1 on 2026-12-16 at the maintainer's request; the
-      fuzz crate stays unpublished.
+      fuzz crate stays unpublished. All seven at 0.1.2 the same day, at the
+      maintainer's request (crate READMEs, examples in the API docs).
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
