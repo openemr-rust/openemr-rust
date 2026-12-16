@@ -3,6 +3,17 @@
 //! The rules are `spec/schema/index.md` (`SC2`). The translator is strict:
 //! a type, attribute, key form, or table option it does not map is an error
 //! naming the table and column, never a silent skip (`SC2.2`).
+//!
+//! ```
+//! use openemr_schema::{DATABASE_SQL, generate};
+//!
+//! let ddl = generate(DATABASE_SQL, &["globals"]).unwrap();
+//! assert!(ddl.contains("CREATE TABLE"));
+//! assert!(ddl.contains("globals"));
+//!
+//! // A table that is not in the source is an error, not an empty answer.
+//! assert!(generate(DATABASE_SQL, &["no_such_table"]).is_err());
+//! ```
 
 mod gacl;
 mod lex;

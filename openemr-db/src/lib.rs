@@ -2,6 +2,18 @@
 //!
 //! The runtime database is PostgreSQL 19 or later (`W0.20`, `OS1.1`), reached
 //! through sqlx at the version Axa depends on (`W0.19`, `OS1.6`).
+//!
+//! Prepare a new database: refuse a server older than PostgreSQL 19, then
+//! create OpenEMR's tables and the rows its installer seeds.
+//!
+//! ```no_run
+//! # async fn prepare() -> Result<(), Box<dyn std::error::Error>> {
+//! let pool = sqlx::PgPool::connect("postgres://openemr@localhost/openemr").await?;
+//! openemr_db::check_server(&pool).await?;
+//! openemr_db::MIGRATOR.run(&pool).await?;
+//! # Ok(())
+//! # }
+//! ```
 
 pub mod access;
 pub mod api_access;

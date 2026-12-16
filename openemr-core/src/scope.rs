@@ -1,6 +1,21 @@
 //! The SMART scope grammar (`AC4.150`–`AC4.156`), as OpenEMR 8.6.0's
 //! `ScopeEntity`, `ScopePermissionObject` and `ResourceScopeEntityList`
 //! read scopes.
+//!
+//! ```
+//! use openemr_core::scope::Scope;
+//!
+//! let granted = Scope::parse("patient/Observation.rs").unwrap();
+//! assert_eq!(granted.context(), "patient");
+//! assert_eq!(granted.resource(), Some("Observation"));
+//! assert!(granted.permissions().read && granted.permissions().search);
+//!
+//! // Read and search cover read alone, but not a write.
+//! assert!(granted.contains(&Scope::parse("patient/Observation.r").unwrap()));
+//! assert!(!granted.contains(&Scope::parse("patient/Observation.c").unwrap()));
+//!
+//! assert!(Scope::parse("not a scope").is_err());
+//! ```
 
 use std::collections::BTreeMap;
 use std::fmt;

@@ -1,6 +1,20 @@
 //! TOTP codes as OpenEMR checks them (AC4.58): RFC 6238 with HMAC-SHA-1,
 //! six digits, 30-second steps, through `RobThree\TwoFactorAuth::verifyCode`
 //! with a discrepancy of one step.
+//!
+//! ```
+//! use openemr_auth::totp;
+//!
+//! // RFC 6238's SHA-1 test key, "12345678901234567890", in base32.
+//! let secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+//! let key = totp::base32_decode(secret).unwrap();
+//! assert_eq!(totp::code(&key, 1), "287082"); // 59 s after the epoch
+//!
+//! // A code is accepted one step either side; 0 means no match.
+//! assert_eq!(totp::matched_step(secret, "287082", 59), 1);
+//! assert_eq!(totp::matched_step(secret, "287082", 59 + 60), 0);
+//! assert_eq!(totp::matched_step(secret, "000000", 59), 0);
+//! ```
 
 use hmac::{Hmac, KeyInit, Mac};
 use sha1::Sha1;

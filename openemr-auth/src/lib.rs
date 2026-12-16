@@ -2,6 +2,31 @@
 //! verify a stored hash, decide whether to rehash it, and hash a new
 //! password, so that hashes move between PHP OpenEMR and this crate in both
 //! directions.
+//!
+//! ```
+//! use openemr_auth::{Policy, hash, needs_rehash, verify};
+//!
+//! // OpenEMR's globals, as `AuthHash` reads them; a low cost keeps the
+//! // example quick (OpenEMR's default is 12).
+//! let policy = Policy::from_globals(|name| match name {
+//!     "gbl_auth_hash_algo" => Some("BCRYPT"),
+//!     "gbl_auth_bcrypt_hash_cost" => Some("4"),
+//!     _ => None,
+//! });
+//! let stored = hash(&policy, "correct horse").unwrap();
+//! assert!(stored.starts_with("$2y$04$"));
+//! assert!(verify("correct horse", &stored));
+//! assert!(!verify("wrong horse", &stored));
+//! assert!(!needs_rehash(&policy, &stored));
+//!
+//! // A stronger policy asks for the hash to be replaced at the next sign-in.
+//! let stronger = Policy::from_globals(|name| match name {
+//!     "gbl_auth_hash_algo" => Some("BCRYPT"),
+//!     "gbl_auth_bcrypt_hash_cost" => Some("13"),
+//!     _ => None,
+//! });
+//! assert!(needs_rehash(&stronger, &stored));
+//! ```
 
 pub mod cryptogen;
 pub mod login;
