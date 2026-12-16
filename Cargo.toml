@@ -12,7 +12,6 @@ rust-version = "1.98"
 # The same license as OpenEMR (W0.36).
 license = "GPL-3.0-or-later"
 repository = "https://github.com/openemr-rust/openemr-rust"
-readme = "openemr/README.md"
 
 [workspace.dependencies]
 # Path for the build, version for crates.io.

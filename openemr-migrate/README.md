@@ -1,0 +1,34 @@
+# openemr-migrate
+
+Copies one OpenEMR 8.6.0 MySQL database into a newly migrated PostgreSQL
+database, and verifies the copy. Every value is judged by a written rule,
+and a value the rules refuse stops the import with the table and column
+named; the values a rule changes (such as MySQL's zero dates) are counted
+in the report. The rules are [`spec/migration`](https://github.com/openemr-rust/openemr-rust/blob/main/spec/migration/index.md).
+
+```sh
+export OPENEMR_MIGRATE_SOURCE_URL='mysql://…'      # the OpenEMR database
+export OPENEMR_MIGRATE_TARGET_URL='postgres://…'   # migrated, still empty
+openemr-migrate            # import; the report goes to standard output
+openemr-migrate verify     # compare the two, row by row
+```
+
+The connection strings come only from the environment, so passwords stay out
+of the process list.
+
+[API documentation](https://docs.rs/openemr-migrate).
+
+## Status
+
+Part of [openemr-rust](https://github.com/openemr-rust/openemr-rust), a
+rewrite of OpenEMR in Rust. Research work in progress: **not certified, not
+in production use, and not for real patient data**. Not affiliated with or
+endorsed by the OpenEMR project.
+
+The workspace's crates are released together, at one version
+([`CHANGELOG.md`](https://github.com/openemr-rust/openemr-rust/blob/main/CHANGELOG.md)). Their interfaces change with the
+application, so depend on `openemr-migrate` only at an exact version.
+
+## License
+
+GPL-3.0-or-later, the same license as OpenEMR.
