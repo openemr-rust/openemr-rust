@@ -321,7 +321,7 @@ mod tests {
 
     #[test]
     fn the_seeded_tables_are_found_in_database_sql() {
-        let seeded = seeded_tables(include_str!("../../openemr-schema/upstream/database.sql"))
+        let seeded = seeded_tables(openemr_schema::DATABASE_SQL)
             .expect("seeded");
         for name in [
             "list_options",

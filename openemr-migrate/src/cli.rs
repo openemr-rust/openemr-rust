@@ -14,7 +14,7 @@ pub const SITE_DIR_VAR: &str = "OPENEMR_MIGRATE_SITE_DIR";
 /// The target's connection string (`postgres://`).
 pub const TARGET_VAR: &str = "OPENEMR_MIGRATE_TARGET_URL";
 
-const DATABASE_SQL: &str = include_str!("../../openemr-schema/upstream/database.sql");
+use openemr_schema::DATABASE_SQL;
 
 /// `scheme://user:password@host…` with the password replaced, for the
 /// report.

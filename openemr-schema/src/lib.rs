@@ -10,6 +10,10 @@ mod parse;
 mod pg;
 
 pub use gacl::default_acl;
+
+/// OpenEMR 8.6.0's `sql/database.sql`, the source the translator reads
+/// (`upstream/README.md` says where it came from).
+pub const DATABASE_SQL: &str = include_str!("../upstream/database.sql");
 pub use parse::{
     Column, DefaultValue, Insert, Key, KeyKind, KeyPart, SqlType, Table, TypeArg, Value,
     parse_inserts, parse_tables,

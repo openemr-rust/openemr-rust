@@ -81,7 +81,9 @@ One repository holds a Cargo workspace and one web package.
 | [`openemr-web`](https://github.com/openemr-rust/openemr-rust/tree/main/openemr-web) | The web interface (a pnpm package, not a Rust crate) |
 | `openemr` | This crate: the project's name and description |
 
-Only `openemr` is published to crates.io.
+Every crate is published to crates.io, all at the same version; `openemr`
+holds only the description. The libraries serve the application: their
+interfaces change with it, so depend on them only at an exact version.
 
 ## Where things stand
 

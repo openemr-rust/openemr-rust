@@ -5,7 +5,8 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+readme.workspace = true
 # `cargo run -p openemr-server` runs the server, not openemr-first-user.
 default-run = "openemr-server"
 

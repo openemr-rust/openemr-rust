@@ -5,10 +5,11 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
-openemr-schema = { path = "../openemr-schema" }
+openemr-schema.workspace = true
 # The workspace's sqlx with its MySQL driver, without `mysql-rsa`: the
 # source connection uses TLS (tasks.md, openemr-migrate).
 sqlx = { workspace = true, features = ["mysql"] }
