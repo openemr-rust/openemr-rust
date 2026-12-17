@@ -8,6 +8,10 @@ with the application.
 
 ## Unreleased
 
+- Examples in the API docs for the migration's value rules and for the
+  paths the server keeps from the web build.
+- `CONTRIBUTING.md` says how a release is made.
+
 ## 0.1.2 — 2026-12-16
 
 - Each crate has its own README, shown on its crates.io page.

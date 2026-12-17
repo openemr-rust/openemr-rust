@@ -4,6 +4,19 @@
 //! `/_health/live`, `/_health/ready`, and `/_health/startup` probes
 //! (`OS1.2`), and RFC 9457 problem documents for every error. With a web
 //! directory, it also serves the `openemr-web` build (`OS1.8`).
+//!
+//! `src/main.rs` assembles the service: configuration from the
+//! environment, the database checked and migrated, sessions, then
+//! [`router`]. The web build never answers under a path the service owns:
+//!
+//! ```
+//! use openemr_server::is_reserved;
+//!
+//! assert!(is_reserved("/apis/default/api/patient"));
+//! assert!(is_reserved("/_health"));
+//! assert!(!is_reserved("/patients"));
+//! assert!(!is_reserved("/apiserver")); // a prefix counts only as a whole segment
+//! ```
 
 pub mod api;
 pub mod api_appointments;

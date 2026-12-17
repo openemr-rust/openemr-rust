@@ -66,6 +66,25 @@ inputs each target starts from (`cargo fuzz run <target> corpus/<target>
 seeds/<target>`); with them a FHIR search reaches in 30 seconds what it
 did not in five minutes without.
 
+## Releasing
+
+Only at the maintainer's request. Every crate is released together, at one
+version ([`CHANGELOG.md`](CHANGELOG.md)):
+
+1. Set the new version in `[workspace.package]` and on the `openemr-*`
+   entries of `[workspace.dependencies]` in the root `Cargo.toml`, and in
+   `openemr/Cargo.toml`, which does not inherit it. Move the changelog's
+   Unreleased entries under the new version.
+2. `SQLX_OFFLINE=true cargo publish --workspace --dry-run --allow-dirty`
+   packages and builds each crate as crates.io will, in dependency order.
+3. Merge to `main` once CI passes, then
+   `SQLX_OFFLINE=true cargo publish --workspace` from `main`. crates.io
+   accepts only a few new crates at once; a crate refused with
+   `429 Too Many Requests` is published alone with `-p` once the time it
+   names has passed. The fuzz crate is never published.
+4. Re-sync and publish the website: `cd openemr-rust.github.io && pnpm run
+   sync`, merge the change, then `scripts/publish-site.sh`.
+
 ## AI-assisted contributions
 
 Welcome, under the same rules, with the same human accountable for the

@@ -2,6 +2,40 @@
 //!
 //! A value either converts, perhaps to `NULL` with a count for the report
 //! (`MG3.15`), or is refused with a reason, which stops the run (`MG3.4`).
+//!
+//! ```
+//! use openemr_migrate::convert::{
+//!     Column, Counted, Date, Kind, Refused, Source, Target, convert,
+//! };
+//!
+//! let column = |kind, nullable| Column { kind, nullable };
+//!
+//! // An unsigned value that fits PostgreSQL's bigint is kept.
+//! assert_eq!(
+//!     convert(&column(Kind::Integer, false), Source::Unsigned(7)),
+//!     Ok((Target::Int(7), None))
+//! );
+//! // One above i64::MAX is refused, and the run stops.
+//! assert_eq!(
+//!     convert(&column(Kind::Integer, false), Source::Unsigned(u64::MAX)),
+//!     Err(Refused::TooLarge(u64::MAX))
+//! );
+//! // MySQL's zero date becomes NULL where NULL is allowed, and is counted.
+//! let zero = Source::Date(Date { year: 0, month: 0, day: 0 });
+//! assert_eq!(
+//!     convert(&column(Kind::Date, true), zero.clone()),
+//!     Ok((Target::Null, Some(Counted::ZeroDate)))
+//! );
+//! assert_eq!(
+//!     convert(&column(Kind::Date, false), zero),
+//!     Err(Refused::ZeroDateNotNull)
+//! );
+//! // Text longer than its varchar is refused, counted in characters.
+//! assert_eq!(
+//!     convert(&column(Kind::Text(Some(3)), false), Source::Bytes("café".into())),
+//!     Err(Refused::TooLong(4, 3))
+//! );
+//! ```
 
 use std::fmt;
 
