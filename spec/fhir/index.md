@@ -214,6 +214,102 @@ and OpenEMR's answers.
   and a time of day. A search that uses one answers `501`, rather than a
   result that ignores it.
 
+## Patient writes
+
+From the routes `POST /fhir/Patient` and `PUT /fhir/Patient/:uuid`,
+`RestControllerHelper::parseJsonRequestBody`, `FhirValidationService`,
+`FhirPatientRestController`, `FhirPatientSerializer` and
+`FhirPatientService` (`parseFhirResource`, `insert`, `update`). The
+caller needs the route's scope and ACL first (`FH7.2`, rows 77 and 78); the
+body is read only then.
+
+- **FH7.200** The body: one larger than 2 MiB (2,097,152 bytes, by its
+  `Content-Length` or as read) is `413` with an `OperationOutcome` of
+  severity `error`, code `too-costly` and the text "Request body too
+  large"; an empty one is `400`, code `invalid`, "Request body is empty or
+  could not be read"; one that is not JSON is `400`, code `invalid`,
+  "Invalid JSON: " and PHP's reason ("Syntax error", "Malformed UTF-8
+  characters, possibly incorrectly encoded", "Control character error,
+  possibly incorrectly encoded", "Single unpaired UTF-16 surrogate in unicode
+  escape", or "Maximum stack depth exceeded" from 512 levels of nesting);
+  and JSON that is neither an object nor an array is `400`, code
+  `invalid`, "Request body must be a JSON object".
+- **FH7.201** Then the resource, each refusal a `400` `OperationOutcome`
+  of code `invalid`: no `resourceType`, or one that is not text or is
+  empty, is "resourceType Not Found" (an array has none); one that is not a
+  capital letter and letters and digits is "Invalid resourceType"; one that
+  names no FHIR R4 domain resource is "Unsupported resourceType". A member
+  `identifier`, `name`, `telecom`, `address`, `photo`, `contact`,
+  `communication`, `generalPractitioner`, `link`, `contained`,
+  `extension` or `modifierExtension` that is set and not a list (or
+  object) is "Invalid FHIR resource", severity `fatal`; and a member
+  `Patient` does not have is "Invalid content <member> Found", the first
+  such member. The members it has are `id`, `meta`, `implicitRules`,
+  `language`, `text`, `contained`, `extension`, `modifierExtension`,
+  `identifier`, `active`, `name`, `telecom`, `gender`, `birthDate`,
+  `deceasedBoolean`, `deceasedDateTime`, `address`, `maritalStatus`,
+  `multipleBirthBoolean`, `multipleBirthInteger`, `photo`, `contact`,
+  `communication`, `generalPractitioner`, `managingOrganization` and
+  `link`.
+- **FH7.202** **Differs from OpenEMR:** a `resourceType` naming another
+  resource is "Unsupported resourceType"; OpenEMR checks the body's members
+  against that resource and then makes a patient of it.
+- **FH7.203** The patient's fields, from the resource:
+  - the name marked `use` `official`, the first such, gives `lname` (its
+    `family`), `fname` and `mname` (its first two `given`) and
+    `title` (its first `prefix`); with no official name they are empty,
+    so the patient is refused for want of a name; with no `name` at all
+    they are not set;
+  - `active` true or false gives `active` 1 or 0, any other value
+    nothing;
+  - `deceasedDateTime`, a date or a date and time with seconds and an
+    offset (`Z` or `±hh:mm`, a fraction cut to microseconds), gives
+    `deceased_date` in the server's time zone, a date at midnight; a year,
+    or a year and month, gives nothing; any other text is `400`
+    `{"validationErrors": {"deceasedDateTime": "deceasedDateTime is not a
+    valid date"}}`; with none, `deceasedBoolean` false clears
+    `deceased_date`;
+  - of the addresses, the last with a `period` and no end, else the one
+    with the latest end, else the first, gives `street` (its lines joined
+    by a line feed), `postal_code`, `city` and `state`;
+  - each `telecom`: an email gives `email`, or `email_direct` when its
+    `use` is `mobile`; a phone gives `phone_home`, `phone_cell` or
+    `phone_biz` by its `use` (`home`, `mobile`, `work`), any other
+    `use` nothing; a later one wins;
+  - each identifier coded `SS` gives `ss`, and `PT` gives `pubpid`;
+  - `birthDate` gives `DOB` and `gender` gives `sex`, as text, always
+    (empty when absent).
+
+  Values that are not text are taken as PHP makes them text.
+- **FH7.204** `POST /fhir/Patient` creates the patient as the standard API
+  does (`AP6.47`, `AP6.48`, the same checks and messages) and answers
+  `201` with `{"pid": …, "uuid": …}`; a refusal is `400`
+  `{"validationErrors": …}`. `PUT /fhir/Patient/:uuid` updates it as
+  `AP6.49` does, the uuid checked the same way, and answers `200` with the
+  patient as `GET /fhir/Patient/:uuid` reads it (`FH7.12`).
+- **FH7.205** What OpenEMR fails on is `500` with `{"error": "An error
+  occurred", "message": …, "code": 0}`, the message PHP's:
+  - any `extension` in the list: "Call to a member function getUrl() on"
+    and the item's PHP type (`array`, `string`, `int`, `float`,
+    `bool`, `null`);
+  - a `generalPractitioner` item that is not `null`, or an address whose
+    `period` is set but empty: the `TypeError` of
+    `UtilsService::parseReference` or `getPeriodTimestamps`;
+  - an identifier coding whose identifier's `value` is not text: "Call to a
+    member function getValue() on" and its type; a `type` that is text:
+    "Cannot unset string offsets"; any other non-list `type`: "Cannot unset
+    offset in a non-array variable";
+  - a `name`, `telecom`, `address` or identifier item, or a coding, that
+    is not a list: "$data expected to be array of values, saw "…""; a name's
+    `given`, `prefix` or `suffix`, or an address's `line`, that is set
+    and not a list: ""given" must be array of objects or null, string
+    seen." (its member and PHP's `gettype`).
+- **FH7.206** **Differs from OpenEMR:** the `TypeError` messages end before
+  ", called in", where OpenEMR's go on to name the file and line on the
+  server. So a `generalPractitioner` reference never reaches a patient
+  here, as it never does in OpenEMR.
+- **FH7.207** **Not yet:** the other FHIR writes answer `501`.
+
 ## Encounter
 
 From `FhirEncounterService`, `EncounterService::search` and OpenEMR's
@@ -1504,14 +1600,15 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
-SMART configuration; `$docref` and Bulk Data export; the patient app write
-review; and the Task writes' `If-Match`.
+SMART configuration; `$docref` and Bulk Data export; the writes other than
+`Patient`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.200–FH7.207 | golden cases `api-fhir-patient-post-*` and `api-fhir-patient-put-*`; `fhir_patient_write::tests` |
 | FH7.30–FH7.35 | golden cases `api-fhir-encounter-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_encounters_are_limited`; `fhir_encounter::tests` |
 | FH7.36–FH7.43 | golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
 | FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |

@@ -329,27 +329,32 @@ async fn user_id(
     )
 }
 
-/// `POST /api/patient` (`AP6.47`, `AP6.48`), by the user `username`.
+/// What a patient write came to.
+pub(crate) enum Written {
+    /// Refused by `PatientValidator`, with its messages.
+    Invalid(Map<String, Value>),
+    /// A value no column takes (an array or object).
+    Unstorable,
+    /// Stored: the patient's `pid` and uuid.
+    Stored(i64, uuid::Uuid),
+}
+
+/// `PatientService::insert` of `data` (`AP6.47`, `AP6.48`), by the user
+/// `username`.
 ///
 /// # Errors
 ///
 /// [`openemr_db::Error`] when the database fails.
-pub async fn create(
+pub(crate) async fn insert_fields(
     conn: &mut PgConnection,
     username: &str,
-    body: &[u8],
-) -> Result<Response, openemr_db::Error> {
-    let mut data = body_fields(body);
+    mut data: Map<String, Value>,
+) -> Result<Option<Written>, openemr_db::Error> {
     let Ok(messages) = validate(&patient_chains(&data), &data) else {
-        return Ok(server_error());
+        return Ok(None);
     };
     if !messages.is_empty() {
-        return Ok(processing(
-            StatusCode::BAD_REQUEST,
-            Value::Object(messages),
-            json!([]),
-            json!([]),
-        ));
+        return Ok(Some(Written::Invalid(messages)));
     }
     let pid = patients::fresh_pid(conn).await?;
     let (now, today) = patients::now(conn).await?;
@@ -371,31 +376,57 @@ pub async fn create(
     patients::settle_status(&mut data, &Map::new(), &today);
     let columns = patients::column_names(conn).await?;
     let Some(values) = column_values(&data, &columns, false) else {
-        return Ok(server_error());
+        return Ok(Some(Written::Unstorable));
     };
     let uuid = patients::insert(conn, &values).await?;
-    Ok(processing(
-        StatusCode::CREATED,
-        json!([]),
-        json!({ "pid": pid, "uuid": uuid.to_string() }),
-        json!([]),
-    ))
+    Ok(Some(Written::Stored(pid, uuid)))
 }
 
-/// `PUT /api/patient/:puuid` (`AP6.47`, `AP6.49`), by the user `username`.
+/// `POST /api/patient` (`AP6.47`, `AP6.48`), by the user `username`.
 ///
 /// # Errors
 ///
 /// [`openemr_db::Error`] when the database fails.
-pub async fn update(
+pub async fn create(
+    conn: &mut PgConnection,
+    username: &str,
+    body: &[u8],
+) -> Result<Response, openemr_db::Error> {
+    Ok(
+        match insert_fields(conn, username, body_fields(body)).await? {
+            Some(Written::Invalid(messages)) => processing(
+                StatusCode::BAD_REQUEST,
+                Value::Object(messages),
+                json!([]),
+                json!([]),
+            ),
+            Some(Written::Stored(pid, uuid)) => processing(
+                StatusCode::CREATED,
+                json!([]),
+                json!({ "pid": pid, "uuid": uuid.to_string() }),
+                json!([]),
+            ),
+            Some(Written::Unstorable) | None => server_error(),
+        },
+    )
+}
+
+/// `PatientService::update` of the patient `puuid` with `data`
+/// (`AP6.47`, `AP6.49`), by the user `username`.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn update_fields(
     conn: &mut PgConnection,
     username: &str,
     puuid: &str,
-    body: &[u8],
-) -> Result<Response, openemr_db::Error> {
-    let mut data = body_fields(body);
-    let pid = match uuid::Uuid::parse_str(puuid) {
-        Ok(uuid) => patients::pid_by_uuid(conn, uuid).await?,
+    mut data: Map<String, Value>,
+) -> Result<Option<Written>, openemr_db::Error> {
+    let found = match uuid::Uuid::parse_str(puuid) {
+        Ok(uuid) => patients::pid_by_uuid(conn, uuid)
+            .await?
+            .map(|pid| (pid, uuid)),
         Err(_) => None,
     };
     data.insert("uuid".to_owned(), json!(puuid));
@@ -413,7 +444,7 @@ pub async fn update(
         allow_empty: false,
         rules: vec![
             Rule::Thrown(
-                pid.is_some(),
+                found.is_some(),
                 puuid.to_owned(),
                 format!("UUID {puuid} does not exist"),
             ),
@@ -421,15 +452,10 @@ pub async fn update(
         ],
     });
     let Ok(messages) = validate(&chains, &data) else {
-        return Ok(server_error());
+        return Ok(None);
     };
-    let Some(pid) = pid.filter(|_| messages.is_empty()) else {
-        return Ok(processing(
-            StatusCode::BAD_REQUEST,
-            Value::Object(messages),
-            json!([]),
-            json!([]),
-        ));
+    let Some((pid, uuid)) = found.filter(|_| messages.is_empty()) else {
+        return Ok(Some(Written::Invalid(messages)));
     };
     let (now, today) = patients::now(conn).await?;
     let user = user_id(conn, username).await?;
@@ -441,11 +467,34 @@ pub async fn update(
     patients::settle_status(&mut data, &current, &today);
     let columns = patients::column_names(conn).await?;
     let Some(values) = column_values(&data, &columns, true) else {
-        return Ok(server_error());
+        return Ok(Some(Written::Unstorable));
     };
     let portal = data.get("allow_patient_portal").and_then(Value::as_str) == Some("YES");
     patients::update(conn, &values, pid, portal).await?;
-    one(conn, puuid).await
+    Ok(Some(Written::Stored(pid, uuid)))
+}
+
+/// `PUT /api/patient/:puuid` (`AP6.47`, `AP6.49`), by the user `username`.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub async fn update(
+    conn: &mut PgConnection,
+    username: &str,
+    puuid: &str,
+    body: &[u8],
+) -> Result<Response, openemr_db::Error> {
+    match update_fields(conn, username, puuid, body_fields(body)).await? {
+        Some(Written::Invalid(messages)) => Ok(processing(
+            StatusCode::BAD_REQUEST,
+            Value::Object(messages),
+            json!([]),
+            json!([]),
+        )),
+        Some(Written::Stored(..)) => one(conn, puuid).await,
+        Some(Written::Unstorable) | None => Ok(server_error()),
+    }
 }
 
 #[cfg(test)]

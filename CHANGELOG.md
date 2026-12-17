@@ -8,6 +8,10 @@ with the application.
 
 ## Unreleased
 
+- FHIR `Patient` create and update (`POST /fhir/Patient`,
+  `PUT /fhir/Patient/:uuid`), with OpenEMR's checks, recorded against
+  PHP OpenEMR in 28 golden cases.
+
 - Examples in the API docs for the migration's value rules and for the
   paths the server keeps from the web build.
 - `CONTRIBUTING.md` says how a release is made.

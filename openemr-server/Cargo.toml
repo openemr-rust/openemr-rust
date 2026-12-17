@@ -12,7 +12,8 @@ default-run = "openemr-server"
 
 [dependencies]
 # The sign-in's language may come as a number or a string (TR13.10).
-serde_json.workspace = true
+# `unbounded_depth`: a FHIR body is read to PHP's depth, 511 (FH7.200).
+serde_json = { workspace = true, features = ["unbounded_depth"] }
 openemr-auth.workspace = true
 axa-web-session.workspace = true
 base64.workspace = true

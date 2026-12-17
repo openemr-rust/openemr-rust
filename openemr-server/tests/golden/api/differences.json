@@ -336,5 +336,12 @@
       "spec": "FH7.91",
       "reason": "OpenEMR reports a surgery with no end date as in-progress, whatever its date; this server reports one that began before today as completed."
     }
+  ],
+  "api-fhir-patient-post-practitioner": [
+    {
+      "part": "body",
+      "spec": "FH7.206",
+      "reason": "OpenEMR's TypeError message goes on to name the file and line on its server (\", called in /var/www/…\"); this server's ends before it."
+    }
   ]
 }

@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/Patient",
+    "path": "/apis/default/fhir/Condition",
     "auth": "staff",
     "json": {
-      "resourceType": "Patient"
+      "resourceType": "Condition"
     }
   },
   {
@@ -11530,5 +11530,626 @@
     "name": "api-fhir-operation-nested",
     "method": "GET",
     "path": "/apis/default/fhir/OperationDefinition/$bulkdata-status/extra"
+  },
+  {
+    "name": "api-fhir-patient-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03"
+    },
+    "varies": [
+      "/pid",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03",
+      "active": false,
+      "deceasedDateTime": "2020-05-06T07:08:09+02:00",
+      "address": [
+        {
+          "line": [
+            "1 Main St",
+            "Apt 2"
+          ],
+          "city": "Springfield",
+          "state": "IL",
+          "postalCode": "62701",
+          "period": {
+            "start": "2000-01-01"
+          }
+        },
+        {
+          "line": [
+            "Old"
+          ],
+          "city": "Old",
+          "period": {
+            "start": "1990-01-01",
+            "end": "1999-01-01"
+          }
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0101",
+          "use": "home"
+        },
+        {
+          "system": "phone",
+          "value": "555-0102",
+          "use": "mobile"
+        },
+        {
+          "system": "phone",
+          "value": "555-0103",
+          "use": "work"
+        },
+        {
+          "system": "email",
+          "value": "a@example.com",
+          "use": "home"
+        },
+        {
+          "system": "email",
+          "value": "d@direct.example",
+          "use": "mobile"
+        }
+      ],
+      "identifier": [
+        {
+          "type": {
+            "coding": [
+              {
+                "code": "SS"
+              }
+            ]
+          },
+          "value": "123-45-6789"
+        },
+        {
+          "type": {
+            "coding": [
+              {
+                "code": "PT"
+              }
+            ]
+          },
+          "value": "EXT-77"
+        }
+      ],
+      "generalPractitioner": [
+        null
+      ],
+      "extension": []
+    },
+    "varies": [
+      "/pid",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-post-unofficial-name",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "family": "Fhirpost",
+          "given": [
+            "Golden"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-missing",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03",
+      "bogus": 1
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-no-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "name": []
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-bad-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "patient"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Bundle"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-list-not-list",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03",
+      "telecom": "x"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-not-json",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "raw_json": "not json",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-empty",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "raw_json": "",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-scalar",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "raw_json": "5",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-array",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "raw_json": "[]",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-deep",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "raw_json": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-control",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "raw_json": "{\"a\":\"x\u0001\"}",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-surrogate",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "raw_json": "{\"a\":\"\\ud800\"}",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-extension",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03",
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/us/core/StructureDefinition/us-core-birthsex",
+          "valueCode": "M"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-gender-short",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "x",
+      "birthDate": "1980-02-03"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-bad-birth-date",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-13-45"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-bad-deceased",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03",
+      "deceasedDateTime": "2020-02-30"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-given-text",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": "Golden"
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-identifier-type-text",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03",
+      "identifier": [
+        {
+          "type": "x",
+          "value": "1"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-identifier-no-value",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03",
+      "identifier": [
+        {
+          "type": {
+            "coding": [
+              {
+                "code": "ZZ"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-post-practitioner",
+    "method": "POST",
+    "path": "/apis/default/fhir/Patient",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03",
+      "generalPractitioner": [
+        {
+          "reference": "Practitioner/abc"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-patient-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Goldpat",
+          "given": [
+            "Alice",
+            "Q"
+          ],
+          "prefix": [
+            "Ms."
+          ]
+        }
+      ],
+      "gender": "Female",
+      "birthDate": "1980-02-03",
+      "active": true
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/address/0/period/start"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-put-bare",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-put-unknown-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Patient/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03"
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Patient/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirpost",
+          "given": [
+            "Golden",
+            "Middle"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1980-02-03"
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
   }
 ]

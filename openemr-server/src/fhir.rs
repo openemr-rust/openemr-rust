@@ -6,8 +6,9 @@ use axa::AppContext;
 use axa::middleware::body_limit;
 use axa::routes::Routes;
 use axum::Json;
+use axum::body::{Body, Bytes};
 use axum::extract::{Extension, Path, State};
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::any;
 use openemr_core::scope::{ConstraintValue, Groups, Scope};
@@ -29,6 +30,7 @@ use crate::{
     fhir_questionnaire_response, fhir_related_person, fhir_report, fhir_role, fhir_search,
     fhir_service_request, fhir_specimen, fhir_task, fhir_value_set,
 };
+use crate::{fhir_patient_write, fhir_write};
 use openemr_db::site_keys::SiteKeys;
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
@@ -475,13 +477,12 @@ fn not_implemented() -> Response {
 async fn answer(
     ctx: &AppContext,
     (caller, keys): (&Caller, &SiteKeys),
-    method: &str,
-    path: &str,
-    query: Option<&str>,
-) -> (String, Response) {
+    (method, path, query): (&str, &str, Option<&str>),
+    (headers, body): (&HeaderMap, Body),
+) -> (String, Response, Bytes) {
     let Some((index, params)) = resolve(method, path) else {
         let missing = failure(StatusCode::NOT_FOUND, "Route not found", 0);
-        return (String::new(), missing);
+        return (String::new(), missing, Bytes::new());
     };
     let (_, pattern, acl) = ROUTES[index];
     let resource = pattern.split('/').nth(2).unwrap_or_default();
@@ -495,10 +496,18 @@ async fn answer(
         || (only.is_some() && !["Condition", "Observation"].contains(&resource.as_str()))
     {
         let refused = failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0);
-        return (String::new(), refused);
+        return (String::new(), refused, Bytes::new());
+    }
+    if context != "patient"
+        && matches!(pattern, "/fhir/Patient" | "/fhir/Patient/:uuid")
+        && method != "GET"
+    {
+        let (answered, read) =
+            patient_write(ctx, caller, (method, acl, &params), (headers, body)).await;
+        return (resource, answered, read);
     }
     let Ok(mut conn) = ctx.db.acquire().await else {
-        return (resource, server_error());
+        return (resource, server_error(), Bytes::new());
     };
     let wanted = Wanted {
         route: (method, pattern),
@@ -513,7 +522,47 @@ async fn answer(
     } else {
         for_staff(&mut conn, caller, (index, acl), wanted).await
     };
-    (resource, answered)
+    (resource, answered, Bytes::new())
+}
+
+/// `POST /fhir/Patient` and `PUT /fhir/Patient/:uuid` (`FH7.200`–`FH7.207`):
+/// the ACL, then the body, read with no connection held, then the write.
+/// The answer, and the body as read, for the audit.
+async fn patient_write(
+    ctx: &AppContext,
+    caller: &Caller,
+    (method, acl, params): (&str, &str, &[&str]),
+    (headers, body): (&HeaderMap, Body),
+) -> (Response, Bytes) {
+    let checked = async {
+        let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
+        api::allowed(&mut conn, &caller.username, acl).await
+    };
+    if let Err(refused) = checked.await {
+        return (refused, Bytes::new());
+    }
+    let read = match fhir_write::read(headers, body).await {
+        Ok(read) => read,
+        Err(refused) => return (refused, Bytes::new()),
+    };
+    let members = match fhir_write::decode(&read) {
+        Ok(members) => members,
+        Err(refused) => return (refused, read),
+    };
+    let written = async {
+        let mut conn = ctx.db.acquire().await?;
+        match (method, params) {
+            ("POST", []) => fhir_patient_write::create(&mut conn, &caller.username, &members).await,
+            (_, [uuid]) => {
+                fhir_patient_write::update(&mut conn, &caller.username, uuid, &members).await
+            }
+            _ => Ok(not_implemented()),
+        }
+    };
+    let answered = written
+        .await
+        .unwrap_or_else(|_: openemr_db::Error| server_error());
+    (answered, read)
 }
 
 /// What a request asks for: its method and the route's path, the path's
@@ -787,6 +836,7 @@ async fn dispatch(
     keys: Option<Extension<Keys>>,
     Peer(peer): Peer,
     mut parts: axum::http::request::Parts,
+    body: Body,
 ) -> Response {
     if site != SITE {
         return failure(StatusCode::BAD_REQUEST, api::SITE_ERROR, 0);
@@ -822,26 +872,30 @@ async fn dispatch(
         };
         Ok(Some((keys, caller)))
     };
-    let (who, answered) = match accepted.await {
-        Ok(Some((keys, caller))) => {
-            let (resource, answered) = answer(
-                &ctx,
-                (&caller, keys.site()),
-                parts.method.as_str(),
-                &path,
-                parts.uri.query(),
-            )
-            .await;
-            (caller.who(resource), answered)
+    let (keys, caller) = match accepted.await {
+        Ok(Some(accepted)) => accepted,
+        Ok(None) => {
+            let answered = described(&ctx, parts.method.as_str(), &path).await;
+            return api_log::record(&ctx.db, &Who::default(), &asked, &[], answered).await;
         }
-        Ok(None) => (
-            Who::default(),
-            described(&ctx, parts.method.as_str(), &path).await,
-        ),
-        Err(refused) => (Who::default(), refused),
+        Err(refused) => {
+            // A refused request's body is not read (`AU5.20`).
+            return api_log::record(&ctx.db, &Who::default(), &asked, &[], refused).await;
+        }
     };
-    // No route built here changes anything, and no body is read (`AU5.20`).
-    api_log::record(&ctx.db, &who, &asked, &[], answered).await
+    // A task of its own, so that a write is audited even when the caller has
+    // gone (`AU5.19`).
+    let work = tokio::spawn(async move {
+        let (resource, answered, read) = answer(
+            &ctx,
+            (&caller, keys.site()),
+            (parts.method.as_str(), &path, parts.uri.query()),
+            (&parts.headers, body),
+        )
+        .await;
+        api_log::record(&ctx.db, &caller.who(resource), &asked, &read, answered).await
+    });
+    work.await.unwrap_or_else(|_| server_error())
 }
 
 #[cfg(test)]
