@@ -12083,7 +12083,7 @@
     },
     "varies": [
       "/meta/lastUpdated",
-      "/address/0/period/start"
+      "/address"
     ]
   },
   {
