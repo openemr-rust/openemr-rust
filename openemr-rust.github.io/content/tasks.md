@@ -699,7 +699,17 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `user/Practitioner.crus`.
       `Organization` create and update of facilities (`FH7.213`–`FH7.217`),
       2026-12-18: 10 golden cases; insurers and the other kinds wait
-      (`FH7.217`). The other writes remain.
+      (`FH7.217`). The other writes remain. They go through
+      `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
+      check, `resourceType must be …`, `id in URL must match id in resource
+      body`, the generated class built from the raw body, and
+      `respondWithSafeError` 400/500 with an incident number; each service's
+      `parseFhirResource` reads the JSON through `FhirPayloadReader`,
+      `CodeTypesService::getOpenEMRCodeForSystemAndCode`,
+      `FhirDateTimeParser` and `PractitionerAttributionPolicy`. Probed
+      2026-12-18: `POST /fhir/AllergyIntolerance` creates through
+      `AllergyIntoleranceService::insert`; its update meets the allergy PUT
+      question still waiting on the maintainer.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
