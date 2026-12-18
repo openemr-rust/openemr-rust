@@ -8,6 +8,8 @@ with the application.
 
 ## Unreleased
 
+## 0.1.3 — 2026-12-18
+
 - FHIR `Patient` create and update (`POST /fhir/Patient`,
   `PUT /fhir/Patient/:uuid`), with OpenEMR's checks, recorded against
   PHP OpenEMR in 28 golden cases.
