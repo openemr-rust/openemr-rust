@@ -626,6 +626,13 @@ async fn assert_session_api(app: &axum::Router, pool: &sqlx::PgPool, jar: &str, 
     )
     .await;
     assert_eq!(admin.status(), StatusCode::FORBIDDEN);
+    // It holds no FHIR write scope (AP6.129).
+    let write = send(
+        app,
+        call("POST", "/apis/default/fhir/Patient", jar, Some(csrf), None),
+    )
+    .await;
+    assert_eq!(write.status(), StatusCode::UNAUTHORIZED);
     // An Authorization header is the bearer check's alone (AP6.128).
     let bad = send(
         app,

@@ -1385,9 +1385,11 @@ the maintainer, 2026-12-10.
   event (`AP6.17`). Its `api` event (`AU5.17`) names the user and an empty
   client.
 - **AP6.129** The FHIR API (`FH7`) takes the session as `AP6.124`–`AP6.128`
-  do, for the reads it has (no FHIR route changes anything, so no form
-  token is asked). The session holds `api:fhir` and every `user/` read and
-  search scope a FHIR route needs; the route's ACL alone decides, as in
+  do, for reads only: the session holds `api:fhir` and every `user/` read
+  and search scope a FHIR route needs, and no write scope, so a FHIR write
+  (`FH7.200`–`FH7.217`) by session is `401`, as for a token without the
+  scope, and no form token is asked. Amended 2026-12-18, when the first FHIR
+  writes were built. For a read the route's ACL alone decides, as in
   `AP6.127`. A route that `W0.42` or `FH7` marks "refused" is refused as
   before. Evidence: the same live test, `assert_session_api` (a Bundle
   with the cookie, `401` without, `403` on `Group` for a user without
