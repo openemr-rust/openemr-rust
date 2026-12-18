@@ -696,7 +696,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `user/Patient.crus`.
       `Practitioner` create and update (`FH7.208`–`FH7.212`), 2026-12-18: 14
       golden cases, unit and live tests; the token gained
-      `user/Practitioner.crus`. The other writes remain.
+      `user/Practitioner.crus`.
+      `Organization` create and update of facilities (`FH7.213`–`FH7.217`),
+      2026-12-18: 10 golden cases; insurers and the other kinds wait
+      (`FH7.217`). The other writes remain.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

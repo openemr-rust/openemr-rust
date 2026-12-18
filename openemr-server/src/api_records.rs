@@ -592,6 +592,62 @@ pub async fn create_facility(
     .await
 }
 
+/// `FacilityService::insert` of `fields` (`AP6.38`, `AP6.39`), for FHIR.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn insert_facility(
+    conn: &mut PgConnection,
+    fields: &Map<String, Value>,
+) -> Result<Recorded, openemr_db::Error> {
+    records::fill_missing_uuids(conn, Table::Facility).await?;
+    let fields = filter(fields, &FACILITY_FIELDS);
+    create_rows(
+        conn,
+        Table::Facility,
+        &FACILITY_FIELDS,
+        &facility_chains(),
+        &fields,
+    )
+    .await
+}
+
+/// `FacilityService::update` of `fields` (`AP6.38`, `AP6.40`), for FHIR.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn change_facility(
+    conn: &mut PgConnection,
+    fuuid: &str,
+    fields: &Map<String, Value>,
+) -> Result<Recorded, openemr_db::Error> {
+    records::fill_missing_uuids(conn, Table::Facility).await?;
+    let fields = filter(fields, &FACILITY_FIELDS);
+    let chains = (&FACILITY_FIELDS[..], facility_chains());
+    update_rows(
+        conn,
+        Table::Facility,
+        chains,
+        ("Facility UUID", fuuid),
+        fields,
+    )
+    .await
+}
+
+/// Whether `uuid` names a facility.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn is_facility(
+    conn: &mut PgConnection,
+    uuid: uuid::Uuid,
+) -> Result<bool, openemr_db::Error> {
+    records::uuid_exists(conn, Table::Facility, uuid).await
+}
+
 /// `PUT /api/facility/:fuuid` (`AP6.38`, `AP6.40`).
 ///
 /// # Errors

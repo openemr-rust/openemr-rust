@@ -12520,5 +12520,364 @@
     "varies": [
       "/meta/lastUpdated"
     ]
+  },
+  {
+    "name": "api-fhir-organization-post",
+    "method": "POST",
+    "path": "/apis/default/fhir/Organization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization",
+      "name": "Fhir Clinic",
+      "address": [
+        {
+          "line": [
+            "1 A"
+          ],
+          "city": "Cy",
+          "state": "ST",
+          "postalCode": "12345"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1"
+        },
+        {
+          "system": "fax",
+          "value": "555-2"
+        },
+        {
+          "system": "email",
+          "value": "c@x.example"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-post-missing",
+    "method": "POST",
+    "path": "/apis/default/fhir/Organization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-organization-post-short-city",
+    "method": "POST",
+    "path": "/apis/default/fhir/Organization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization",
+      "name": "Fhir Clinic",
+      "address": [
+        {
+          "line": [
+            "1 A"
+          ],
+          "city": "C",
+          "state": "S",
+          "postalCode": "Z"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1"
+        },
+        {
+          "system": "fax",
+          "value": "555-2"
+        },
+        {
+          "system": "email",
+          "value": "c@x.example"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-organization-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Organization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization",
+      "name": "Fhir Clinic",
+      "address": [
+        {
+          "line": [
+            "1 A"
+          ],
+          "city": "Cy",
+          "state": "ST",
+          "postalCode": "12345"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1"
+        },
+        {
+          "system": "fax",
+          "value": "555-2"
+        },
+        {
+          "system": "email",
+          "value": "c@x.example"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "bogus": 1
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-organization-post-type-text",
+    "method": "POST",
+    "path": "/apis/default/fhir/Organization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization",
+      "name": "Fhir Clinic",
+      "address": [
+        {
+          "line": [
+            "1 A"
+          ],
+          "city": "Cy",
+          "state": "ST",
+          "postalCode": "12345"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1"
+        },
+        {
+          "system": "fax",
+          "value": "555-2"
+        },
+        {
+          "system": "email",
+          "value": "c@x.example"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "type": [
+        "x"
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-organization-post-period-empty",
+    "method": "POST",
+    "path": "/apis/default/fhir/Organization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization",
+      "name": "Fhir Clinic",
+      "address": [
+        {
+          "line": [
+            "x"
+          ],
+          "period": []
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1"
+        },
+        {
+          "system": "fax",
+          "value": "555-2"
+        },
+        {
+          "system": "email",
+          "value": "c@x.example"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-organization-put",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Organization/{uuid:facility:9701}",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization",
+      "name": "Fhir Clinic Renamed",
+      "address": [
+        {
+          "line": [
+            "1 A"
+          ],
+          "city": "Cy",
+          "state": "ST",
+          "postalCode": "12345"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1"
+        },
+        {
+          "system": "fax",
+          "value": "555-2"
+        },
+        {
+          "system": "email",
+          "value": "c@x.example"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/address/0/period"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-put-bare",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Organization/{uuid:facility:9701}",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-organization-put-unknown-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Organization/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization",
+      "name": "Fhir Clinic",
+      "address": [
+        {
+          "line": [
+            "1 A"
+          ],
+          "city": "Cy",
+          "state": "ST",
+          "postalCode": "12345"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1"
+        },
+        {
+          "system": "fax",
+          "value": "555-2"
+        },
+        {
+          "system": "email",
+          "value": "c@x.example"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-organization-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Organization/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Organization",
+      "name": "Fhir Clinic",
+      "address": [
+        {
+          "line": [
+            "1 A"
+          ],
+          "city": "Cy",
+          "state": "ST",
+          "postalCode": "12345"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1"
+        },
+        {
+          "system": "fax",
+          "value": "555-2"
+        },
+        {
+          "system": "email",
+          "value": "c@x.example"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": []
   }
 ]

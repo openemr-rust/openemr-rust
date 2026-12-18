@@ -30,7 +30,7 @@ use crate::{
     fhir_questionnaire_response, fhir_related_person, fhir_report, fhir_role, fhir_search,
     fhir_service_request, fhir_specimen, fhir_task, fhir_value_set,
 };
-use crate::{fhir_patient_write, fhir_practitioner_write, fhir_write};
+use crate::{fhir_organization_write, fhir_patient_write, fhir_practitioner_write, fhir_write};
 use openemr_db::site_keys::SiteKeys;
 
 /// The routes of `FH7.1`: method, path, and the access checks of `FH7.2`,
@@ -505,6 +505,8 @@ async fn answer(
                 | "/fhir/Patient/:uuid"
                 | "/fhir/Practitioner"
                 | "/fhir/Practitioner/:uuid"
+                | "/fhir/Organization"
+                | "/fhir/Organization/:uuid"
         )
         && method != "GET"
     {
@@ -568,6 +570,12 @@ async fn built_write(
             }
             ("/fhir/Practitioner/:uuid", [uuid]) => {
                 fhir_practitioner_write::update(&mut conn, user, uuid, &members).await
+            }
+            ("/fhir/Organization", []) => {
+                fhir_organization_write::create(&mut conn, &members).await
+            }
+            ("/fhir/Organization/:uuid", [uuid]) => {
+                fhir_organization_write::update(&mut conn, uuid, &members).await
             }
             _ => Ok(not_implemented()),
         }

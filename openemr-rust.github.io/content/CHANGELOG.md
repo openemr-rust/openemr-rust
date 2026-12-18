@@ -12,6 +12,7 @@ with the application.
   `PUT /fhir/Patient/:uuid`), with OpenEMR's checks, recorded against
   PHP OpenEMR in 28 golden cases.
 - FHIR `Practitioner` create and update, in 14 golden cases.
+- FHIR `Organization` create and update for facilities, in 10 golden cases.
 
 - Examples in the API docs for the migration's value rules and for the
   paths the server keeps from the web build.

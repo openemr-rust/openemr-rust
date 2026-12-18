@@ -350,5 +350,12 @@
       "spec": "FH7.202",
       "reason": "A Patient body sent to the Practitioner route is refused here as an unsupported resourceType; OpenEMR checks its members against Patient and then tries to make a practitioner of it."
     }
+  ],
+  "api-fhir-organization-post-period-empty": [
+    {
+      "part": "body",
+      "spec": "FH7.206",
+      "reason": "OpenEMR's TypeError message goes on to name the file and line on its server; this server's ends before it."
+    }
   ]
 }
