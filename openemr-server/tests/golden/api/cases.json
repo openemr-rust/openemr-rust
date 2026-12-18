@@ -12151,5 +12151,374 @@
     "varies": [
       "/meta/lastUpdated"
     ]
+  },
+  {
+    "name": "api-fhir-practitioner-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirdoc",
+          "given": [
+            "Golden",
+            "M"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirdoc",
+          "given": [
+            "Golden",
+            "M"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-1",
+          "use": "home"
+        },
+        {
+          "system": "phone",
+          "value": "555-2",
+          "use": "mobile"
+        },
+        {
+          "system": "phone",
+          "value": "555-3",
+          "use": "work"
+        },
+        {
+          "system": "email",
+          "value": "d@x.example",
+          "use": "mobile"
+        }
+      ],
+      "address": [
+        {
+          "line": [
+            "1 A",
+            "B"
+          ],
+          "city": "C",
+          "state": "S",
+          "postalCode": "Z"
+        },
+        {
+          "line": [
+            "2"
+          ],
+          "city": "D"
+        }
+      ],
+      "extension": [
+        {
+          "url": "x"
+        }
+      ],
+      "gender": "male",
+      "active": true
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-post-missing",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-practitioner-post-unofficial-name",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "family": "Fhirdoc",
+          "given": [
+            "Golden"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-practitioner-post-short-npi",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirdoc",
+          "given": [
+            "Golden",
+            "M"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "12"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-practitioner-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirdoc",
+          "given": [
+            "Golden",
+            "M"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "bogus": 1
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-practitioner-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-practitioner-post-list-not-list",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirdoc",
+          "given": [
+            "Golden",
+            "M"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "address": "x"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-practitioner-post-given-text",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirdoc",
+          "given": "Golden"
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-practitioner-post-empty",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "raw_json": "",
+    "varies": []
+  },
+  {
+    "name": "api-fhir-practitioner-put-unknown-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Practitioner/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirdoc",
+          "given": [
+            "Golden",
+            "M"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Practitioner/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Fhirdoc",
+          "given": [
+            "Golden",
+            "M"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-put-invalid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Practitioner/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "F",
+          "given": [
+            "G"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-put-name",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Practitioner/00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Prac",
+          "given": [
+            "Gold"
+          ]
+        }
+      ],
+      "telecom": [
+        {
+          "system": "email",
+          "value": "gold@example.org"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
   }
 ]

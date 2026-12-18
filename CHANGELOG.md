@@ -11,6 +11,7 @@ with the application.
 - FHIR `Patient` create and update (`POST /fhir/Patient`,
   `PUT /fhir/Patient/:uuid`), with OpenEMR's checks, recorded against
   PHP OpenEMR in 28 golden cases.
+- FHIR `Practitioner` create and update, in 14 golden cases.
 
 - Examples in the API docs for the migration's value rules and for the
   paths the server keeps from the web build.

@@ -693,7 +693,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `Patient` create and update (`FH7.200`–`FH7.207`), 2026-12-17: the body
       read as PHP reads it, OpenEMR's checks and its failures, 28 golden
       cases, unit, property and live tests. The staff golden token gained
-      `user/Patient.crus`. The other writes remain.
+      `user/Patient.crus`.
+      `Practitioner` create and update (`FH7.208`–`FH7.212`), 2026-12-18: 14
+      golden cases, unit and live tests; the token gained
+      `user/Practitioner.crus`. The other writes remain.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

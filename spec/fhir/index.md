@@ -308,7 +308,48 @@ body is read only then.
   ", called in", where OpenEMR's go on to name the file and line on the
   server. So a `generalPractitioner` reference never reaches a patient
   here, as it never does in OpenEMR.
-- **FH7.207** **Not yet:** the other FHIR writes answer `501`.
+- **FH7.207** **Not yet:** the FHIR writes other than `Patient`'s and
+  `Practitioner`'s (`FH7.208`–`FH7.212`) answer `501`.
+
+## Practitioner writes
+
+From the routes `POST /fhir/Practitioner` and `PUT /fhir/Practitioner/:uuid`
+(the latter calls `FhirPractitionerRestController::patch`),
+`FhirPractitionerSerializer` and `FhirPractitionerService`. The body is read
+and refused as `FH7.200` says, after the scope and the `admin/users` ACL.
+
+- **FH7.208** The resource is checked as `FH7.201` says, its type
+  `Practitioner` (`FH7.202` applies), its members `id`, `meta`,
+  `implicitRules`, `language`, `text`, `contained`, `extension`,
+  `modifierExtension`, `identifier`, `active`, `name`, `telecom`,
+  `address`, `gender`, `birthDate`, `photo`, `qualification` and
+  `communication`, the lists among them `identifier`, `name`, `telecom`,
+  `address`, `photo`, `qualification`, `communication`, `contained`,
+  `extension` and `modifierExtension`.
+- **FH7.209** The practitioner's fields: the official name as `FH7.203`
+  says, without a title; of the addresses, the last with no end to its
+  period (an address with no period has none), else, when the first has an
+  end, the one ending last, giving `street`, `zip`, `city` and `state`;
+  an email gives `email` whatever its `use`, and a phone `phone`,
+  `phonecell` or `phonew1` by its `use` (`home`, `mobile`, `work`);
+  and an identifier of the system `http://hl7.org/fhir/sid/us-npi` gives
+  `npi`. Nothing else is taken: not `active`, `gender`, `birthDate` nor
+  any extension.
+- **FH7.210** What OpenEMR fails on is a `500` as `FH7.205` says: a
+  `telecom`, `address`, `identifier` or `name` item that is not a list,
+  a name's `given`, `prefix` or `suffix` or an address's `line` that is
+  not a list, and an address `period` set but empty, its message ending as
+  `FH7.206` says.
+- **FH7.211** `POST` creates the practitioner as `AP6.41` and `AP6.42`
+  do, with the user name OpenEMR makes, the last and first names followed by
+  PHP's `uniqid`, and answers `201` with `{"id": …, "uuid": …}`; `PUT`
+  updates it as `AP6.43` does and answers `200` with the practitioner as
+  `GET /fhir/Practitioner/:uuid` reads it (`FH7.73`). A refusal is `400`
+  `{"validationErrors": …}`.
+- **FH7.212** **Differs from OpenEMR:** a `PUT` that gives nothing to change
+  is `400` `{"validationErrors": "Invalid Data"}`, as `AP6.43` answers;
+  OpenEMR builds an `UPDATE` with no columns and answers `200` with the
+  database's error, its query and the server's file paths.
 
 ## Encounter
 
@@ -1601,14 +1642,15 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s and `Practitioner`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
-| FH7.200–FH7.207 | golden cases `api-fhir-patient-post-*` and `api-fhir-patient-put-*`; `fhir_patient_write::tests` |
+| FH7.208–FH7.212 | golden cases `api-fhir-practitioner-post-*` and `api-fhir-practitioner-put-*`; `fhir_practitioner_write::tests`; live `tests/oauth.rs` `fhir_practitioners_are_written` |
+| FH7.200–FH7.207 | golden cases `api-fhir-patient-post-*` and `api-fhir-patient-put-*`; `fhir_patient_write::tests`, `fhir_write::tests`; live `tests/oauth.rs` `fhir_patients_are_written` |
 | FH7.30–FH7.35 | golden cases `api-fhir-encounter-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_encounters_are_limited`; `fhir_encounter::tests` |
 | FH7.36–FH7.43 | golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
 | FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |

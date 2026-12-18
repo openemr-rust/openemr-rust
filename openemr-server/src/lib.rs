@@ -72,6 +72,7 @@ pub mod fhir_patient;
 mod fhir_patient_write;
 mod fhir_person;
 mod fhir_practitioner;
+mod fhir_practitioner_write;
 mod fhir_procedure;
 mod fhir_provenance;
 mod fhir_questionnaire;

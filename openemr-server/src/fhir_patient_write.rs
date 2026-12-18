@@ -63,12 +63,12 @@ const LISTS: [&str; 12] = [
 ];
 
 /// PHP's `is_array` of a decoded value.
-fn is_array(value: &Value) -> bool {
+pub(crate) fn is_array(value: &Value) -> bool {
     matches!(value, Value::Array(_) | Value::Object(_))
 }
 
 /// A set member: present and not `null` (`isset`).
-fn set<'a>(value: Option<&'a Value>, key: &str) -> Option<&'a Value> {
+pub(crate) fn set<'a>(value: Option<&'a Value>, key: &str) -> Option<&'a Value> {
     match value? {
         Value::Object(members) => members.get(key).filter(|v| !v.is_null()),
         _ => None,
@@ -76,7 +76,7 @@ fn set<'a>(value: Option<&'a Value>, key: &str) -> Option<&'a Value> {
 }
 
 /// The items of a PHP array, in order.
-fn items(value: Option<&Value>) -> Vec<&Value> {
+pub(crate) fn items(value: Option<&Value>) -> Vec<&Value> {
     match value {
         Some(Value::Array(list)) => list.iter().collect(),
         Some(Value::Object(members)) => members.values().collect(),
@@ -85,7 +85,7 @@ fn items(value: Option<&Value>) -> Vec<&Value> {
 }
 
 /// PHP's `empty`.
-fn empty(value: Option<&Value>) -> bool {
+pub(crate) fn empty(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null | Value::Bool(false)) => true,
         Some(Value::Number(n)) => n.as_f64() == Some(0.0),
@@ -97,7 +97,7 @@ fn empty(value: Option<&Value>) -> bool {
 }
 
 /// The type PHP's `gettype` names.
-fn gettype(value: &Value) -> &'static str {
+pub(crate) fn gettype(value: &Value) -> &'static str {
     match value {
         Value::Null => "NULL",
         Value::Bool(_) => "boolean",
@@ -109,7 +109,7 @@ fn gettype(value: &Value) -> &'static str {
 }
 
 /// The value as PHP 8.5's errors name it (`zend_zval_value_name`).
-fn value_name(value: &Value) -> &'static str {
+pub(crate) fn value_name(value: &Value) -> &'static str {
     match value {
         Value::Null => "null",
         Value::Bool(true) => "true",
@@ -122,7 +122,7 @@ fn value_name(value: &Value) -> &'static str {
 }
 
 /// PHP's `(string)` of a value.
-fn text(value: Option<&Value>) -> String {
+pub(crate) fn text(value: Option<&Value>) -> String {
     match value {
         Some(Value::Array(_) | Value::Object(_)) => "Array".to_owned(),
         Some(value) => php_string(value).unwrap_or_default(),
@@ -131,14 +131,14 @@ fn text(value: Option<&Value>) -> String {
 }
 
 /// The 500 OpenEMR's error handler answers to what PHP throws (`FH7.205`).
-fn thrown(message: &str) -> Response {
+pub(crate) fn thrown(message: &str) -> Response {
     failure(StatusCode::INTERNAL_SERVER_ERROR, message, 0)
 }
 
 /// A generated element's constructor (`FHIRElement` and its subclasses):
 /// `$data` an array or `null`, each of `lists` set only to a list, then
 /// `extension` (`FH7.205`).
-fn construct(data: Option<&Value>, lists: &[&str]) -> Result<(), String> {
+pub(crate) fn construct(data: Option<&Value>, lists: &[&str]) -> Result<(), String> {
     let Some(data) = data.filter(|v| !v.is_null()) else {
         return Ok(());
     };
@@ -163,7 +163,10 @@ fn construct(data: Option<&Value>, lists: &[&str]) -> Result<(), String> {
 
 /// `FhirValidationService::validate` for a `Patient` route (`FH7.201`,
 /// `FH7.202`).
-fn validated(body: &Map<String, Value>) -> Result<(), Response> {
+pub(crate) fn validated(
+    body: &Map<String, Value>,
+    (wanted, members, lists): (&str, &[&str], &[&str]),
+) -> Result<(), Response> {
     let invalid = |severity: &str, text: &str| {
         Err(outcome(StatusCode::BAD_REQUEST, severity, "invalid", text))
     };
@@ -177,11 +180,11 @@ fn validated(body: &Map<String, Value>) -> Result<(), Response> {
     if !well_formed {
         return invalid("error", "Invalid resourceType");
     }
-    if kind != "Patient" {
+    if kind != wanted {
         return invalid("error", "Unsupported resourceType");
     }
     let wrapped = Value::Object(body.clone());
-    if LISTS
+    if lists
         .iter()
         .any(|member| set(Some(&wrapped), member).is_some_and(|v| !is_array(v)))
     {
@@ -189,7 +192,7 @@ fn validated(body: &Map<String, Value>) -> Result<(), Response> {
     }
     if let Some(unknown) = body
         .keys()
-        .find(|key| *key != "resourceType" && !MEMBERS.contains(&key.as_str()))
+        .find(|key| *key != "resourceType" && !members.contains(&key.as_str()))
     {
         return invalid("error", &format!("Invalid content {unknown} Found"));
     }
@@ -198,7 +201,7 @@ fn validated(body: &Map<String, Value>) -> Result<(), Response> {
 
 /// The period an element is given: `FHIRPeriod`'s constructor when it is
 /// not empty (`FhirPatientSerializer`).
-fn period(item: Option<&Value>) -> Result<(), String> {
+pub(crate) fn period(item: Option<&Value>) -> Result<(), String> {
     let period = set(item, "period");
     if empty(period) {
         return Ok(());
@@ -335,7 +338,7 @@ fn deceased_invalid(body: &Value) -> bool {
 
 /// `UtilsService::getPeriodTimestamps`: the end and start as `strtotime`
 /// reads them (`FH7.203`, `FH7.205`).
-fn ends(period: &Value) -> Result<(Option<i64>, Option<i64>), String> {
+pub(crate) fn ends(period: &Value) -> Result<(Option<i64>, Option<i64>), String> {
     // A period set but empty is kept as it came, not made a `FHIRPeriod`.
     if empty(Some(period)) || !is_array(period) {
         return Err(format!(
@@ -528,7 +531,7 @@ async fn prepared(
     conn: &mut PgConnection,
     body: &Map<String, Value>,
 ) -> Result<Result<Map<String, Value>, Response>, openemr_db::Error> {
-    if let Err(refused) = validated(body) {
+    if let Err(refused) = validated(body, ("Patient", &MEMBERS, &LISTS)) {
         return Ok(Err(refused));
     }
     let body = Value::Object(body.clone());
@@ -559,7 +562,7 @@ async fn prepared(
     Ok(Ok(data))
 }
 
-fn invalid(messages: &Value) -> Response {
+pub(crate) fn invalid(messages: &Value) -> Response {
     (
         StatusCode::BAD_REQUEST,
         Json(json!({ "validationErrors": messages })),
@@ -626,7 +629,12 @@ mod tests {
 
     #[test]
     fn a_resource_is_checked_as_openemr_checks_it() {
-        let text = |value: Value| validated(&object(&value)).err().map(|_| ()).is_some();
+        let text = |value: Value| {
+            validated(&object(&value), ("Patient", &super::MEMBERS, &super::LISTS))
+                .err()
+                .map(|_| ())
+                .is_some()
+        };
         assert!(!text(json!({"resourceType": "Patient", "name": []})));
         assert!(text(json!({"resourceType": "Patient", "bogus": 1})));
         assert!(text(json!({"resourceType": "Patient", "telecom": "x"})));
