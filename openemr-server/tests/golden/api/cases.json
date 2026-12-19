@@ -15776,5 +15776,420 @@
       "/author/reference",
       "/activity/*/detail/performer/*/reference"
     ]
+  },
+  {
+    "name": "api-fhir-care-team-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "active",
+      "name": "Zz team",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid",
+      "/date"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-post-no-members",
+    "method": "POST",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid",
+      "/date"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-post-bad-status",
+    "method": "POST",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "bogus",
+      "name": 5,
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid",
+      "/date"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-post-member-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "active",
+      "name": "Zz team",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-post-member-unknown",
+    "method": "POST",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "active",
+      "name": "Zz team",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/90000000-0000-4000-8000-000000000000"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-post-no-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "active",
+      "name": "Zz team",
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "active",
+      "name": "Zz team",
+      "subject": {
+        "reference": "Patient/90000000-0000-4000-8000-000000000000"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/CareTeam",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "unordered": [
+      "/entry"
+    ],
+    "newer": [
+      "/entry/*/resource/participant/*/role/*/text"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CareTeam/00000000-0000-4600-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "inactive",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/participant/0/role/0/text"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CareTeam/00000000-0000-4600-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "inactive",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CareTeam/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "inactive",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CareTeam/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "inactive",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CareTeam/00000000-0000-4600-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "inactive",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "participant": [
+        {
+          "member": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "role": [
+            {
+              "coding": [
+                {
+                  "code": "physician"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "id": "00000000-0000-4600-8000-000000009801"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-team-put-drop-member",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CareTeam/00000000-0000-4600-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CareTeam",
+      "status": "inactive",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      }
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/participant"
+    ],
+    "later": [
+      "/participant"
+    ]
+  },
+  {
+    "name": "api-fhir-care-team-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam/00000000-0000-4600-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/participant"
+    ],
+    "later": [
+      "/participant"
+    ]
   }
 ]

@@ -312,7 +312,8 @@ body is read only then.
   `Practitioner`'s (`FH7.208`–`FH7.212`), `Organization`'s (`FH7.213`–`FH7.217`),
   `Condition`'s (`FH7.218`–`FH7.224`), the `AllergyIntolerance` create
   (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`), `Goal`'s
-  (`FH7.235`–`FH7.239`) and `CarePlan`'s (`FH7.240`–`FH7.244`) answer `501`.
+  (`FH7.235`–`FH7.239`), `CarePlan`'s (`FH7.240`–`FH7.244`) and `CareTeam`'s
+  (`FH7.245`–`FH7.249`) answer `501`.
 
 ## Practitioner writes
 
@@ -644,6 +645,51 @@ goals. The body is read and refused as `FH7.200` says.
   **Differs from OpenEMR:** a `scheduledString` that is neither a date nor a
   date and time is not kept; OpenEMR puts the text in a date column, which
   holds the zero date, and then reads that back.
+
+## CareTeam writes
+
+From the routes `POST /fhir/CareTeam` (ACL `patients/demo` `write` or
+`addonly`) and `PUT /fhir/CareTeam/:uuid` (`write`), each then
+`patients/demo`; `FhirGenericRestController`, `FhirCareTeamService` and
+`CareTeamService::saveCareTeam`. The body is read and refused as `FH7.200`
+says.
+
+- **FH7.245** The resource is checked as `FH7.218` says, its type `CareTeam`,
+  its members those of `FH7.218` up to `modifierExtension`, then
+  `identifier`, `status`, `category`, `name`, `subject`, `encounter`,
+  `period`, `participant`, `reasonCode`, `reasonReference`,
+  `managingOrganization`, `telecom` and `note`, the lists among them
+  `identifier`, `category`, `participant`, `reasonCode`, `reasonReference`,
+  `managingOrganization`, `telecom`, `note`, `contained`, `extension` and
+  `modifierExtension`.
+- **FH7.246** The team: the patient `subject` names; `status` when it is one
+  of `active`, `inactive`, `proposed`, `suspended` and `entered-in-error`,
+  else `active`; `name` when it is text, else empty; and for each
+  participant with a member reference, the practitioner and the code of its
+  first role's first coding. A member that is not a `Practitioner` by uuid is
+  `400` as `FH7.220` says.
+- **FH7.247** `POST` refuses, with `400` `{"validationErrors": …}`: no
+  patient (`{"subject": "FHIR CareTeam requires a Patient subject
+  reference"}`) or an unknown one, and a practitioner that names no user
+  (`{"participant": "Practitioner reference could not be resolved: …"}`).
+  Else it adds the team and a member for each practitioner (active, the
+  role trimmed), made by the caller, and answers `201` with the team as
+  `CareTeamService` reads it: `id`, `uuid`, `team_name`,
+  `care_team_status`, `date` (when last changed), `pid`, `puuid`,
+  `care_team_status_title`, `cate_team_status_title` (empty, as OpenEMR
+  spells it), `providers` (each with its uuid, name, role and its title,
+  physician type, its code and title, facility, the date they joined,
+  status and note), and empty `facilities` and `contacts`.
+- **FH7.248** `PUT` refuses, with `400`: an id that is not a uuid
+  (`{"uuid": "invalid uuid format"}`); no team (`{"uuid": "CareTeam not
+  found"}`); a `subject` of another patient (`{"subject": "CareTeam.subject
+  does not match the stored care team's patient"}`); and an unknown
+  practitioner. Else it sets the name and status, changes the member of each
+  practitioner (the last of theirs), clearing its facility, start date and
+  note, adds those who are not members, and makes the other members
+  inactive.
+- **FH7.249** `PUT` answers `200` with the team as `GET /fhir/CareTeam/:uuid`
+  reads it (`FH7.105`, so `FH7.107` applies).
 
 ## Encounter
 
@@ -1937,13 +1983,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s and `CarePlan`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s and `CareTeam`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.245–FH7.249 | golden cases `api-fhir-care-team-post-*` and `api-fhir-care-team-put-*`; `fhir_care_team_write::tests`; live test `fhir_care_teams_are_written` |
 | FH7.240–FH7.244 | golden cases `api-fhir-care-plan-post-*` and `api-fhir-care-plan-put-*`; `fhir_care_plan_write::tests`, `care_plan_forms::tests`; live test `fhir_care_plans_are_written` |
 | FH7.235–FH7.239 | golden cases `api-fhir-goal-post-*` and `api-fhir-goal-put-*`; `fhir_goal_write::tests`; live test `fhir_goals_are_written` |
 | FH7.229–FH7.234 | golden cases `api-fhir-immunization-post-*` and `api-fhir-immunization-put-*`; `fhir_immunization_write::tests`; live test `fhir_immunizations_are_written` |

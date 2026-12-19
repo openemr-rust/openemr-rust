@@ -55,6 +55,7 @@ pub mod fhir_capability;
 mod fhir_care_plan;
 mod fhir_care_plan_write;
 mod fhir_care_team;
+mod fhir_care_team_write;
 mod fhir_condition;
 mod fhir_condition_write;
 mod fhir_context;
