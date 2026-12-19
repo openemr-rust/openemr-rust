@@ -334,6 +334,8 @@ pub(crate) enum Day {
     Date(String),
     /// A date and time with its offset, whose local date PostgreSQL finds.
     Zoned(String),
+    /// A local date and time, stored as it is.
+    Local(String),
 }
 
 /// The parts `FhirDateTimeParser::REGEX` matches: year, month, day, and
@@ -507,6 +509,7 @@ pub(crate) async fn stored(
     Ok(match (day, with_time) {
         (Day::Date(date), false) => date,
         (Day::Date(date), true) => format!("{date} 00:00:00"),
+        (Day::Local(local), _) => local,
         (Day::Zoned(zoned), _) => {
             let format = if with_time {
                 "YYYY-MM-DD HH24:MI:SS"

@@ -1,0 +1,80 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-a000-000000009801-SK-9873",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan"
+      ]
+    },
+    "resourceType": "CarePlan",
+    "text": {
+      "status": "generated",
+      "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Take aspirin with food</p></div>"
+    },
+    "status": "active",
+    "intent": "plan",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/us/core/CodeSystem/careplan-category",
+            "code": "assess-plan"
+          }
+        ]
+      }
+    ],
+    "description": "Take aspirin with food",
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "period": {
+      "start": "2025-07-01T00:00:00+00:00"
+    },
+    "author": {
+      "reference": "<varies>",
+      "type": "Practitioner"
+    },
+    "goal": [
+      {
+        "reference": "Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+        "type": "Goal"
+      }
+    ],
+    "activity": [
+      {
+        "detail": {
+          "kind": "MedicationRequest",
+          "code": {
+            "coding": [
+              {
+                "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                "code": "1191",
+                "display": "Aspirin"
+              }
+            ],
+            "text": "Aspirin"
+          },
+          "status": "in-progress",
+          "scheduledPeriod": {
+            "start": "2025-07-01T00:00:00+00:00"
+          },
+          "performer": [
+            {
+              "reference": "<varies>",
+              "type": "Practitioner"
+            }
+          ],
+          "description": "Take aspirin with food"
+        }
+      }
+    ]
+  }
+}

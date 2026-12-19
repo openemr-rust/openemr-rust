@@ -311,8 +311,8 @@ body is read only then.
 - **FH7.207** **Not yet:** the FHIR writes other than `Patient`'s,
   `Practitioner`'s (`FH7.208`–`FH7.212`), `Organization`'s (`FH7.213`–`FH7.217`),
   `Condition`'s (`FH7.218`–`FH7.224`), the `AllergyIntolerance` create
-  (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`) and `Goal`'s
-  (`FH7.235`–`FH7.239`) answer `501`.
+  (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`), `Goal`'s
+  (`FH7.235`–`FH7.239`) and `CarePlan`'s (`FH7.240`–`FH7.244`) answer `501`.
 
 ## Practitioner writes
 
@@ -596,6 +596,54 @@ read and refused as `FH7.200` says.
   form's id alone: `lifecycleStatus` `active`, the category
   `physiological`, and a subject missing as `unknown`; `GET` reads the
   goal as changed.
+
+## CarePlan writes
+
+From the routes `POST /fhir/CarePlan` (ACL `patients/med` `write` or
+`addonly`) and `PUT /fhir/CarePlan/:uuid` (`write`), each then
+`patients/med`; `FhirGenericRestController`, `FhirCarePlanService` and
+`CarePlanService` of type `plan_of_care`. A care plan is a care plan form's
+lines (`FH7.101`), filed and replaced as `FH7.237` and `FH7.238` say for
+goals. The body is read and refused as `FH7.200` says.
+
+- **FH7.240** The resource is checked as `FH7.218` says, its type
+  `CarePlan`, its members those of `FH7.218` up to `modifierExtension`,
+  then `identifier`, `instantiatesCanonical`, `instantiatesUri`, `basedOn`,
+  `replaces`, `partOf`, `status`, `intent`, `category`, `title`,
+  `description`, `subject`, `encounter`, `period`, `created`, `author`,
+  `contributor`, `careTeam`, `addresses`, `supportingInfo`, `goal`,
+  `activity`, `note` and `reasonCode`, the lists among them `identifier`,
+  `instantiatesCanonical`, `instantiatesUri`, `basedOn`, `replaces`,
+  `partOf`, `category`, `contributor`, `careTeam`, `addresses`,
+  `supportingInfo`, `goal`, `activity`, `note`, `reasonCode`, `contained`,
+  `extension` and `modifierExtension`.
+- **FH7.241** The lines: one for each `activity` with a `detail`, each with
+  the plan's `status` and `period` (dates as `FH7.236` reads them), then
+  the detail's: the first coding's code in its OpenEMR form (`FH7.236`), its
+  display (else the code's text) as code text, else the code's text;
+  `description`; `status`; `scheduledPeriod`'s start and end; and
+  `scheduledString` as the proposed date. The patient is `subject`'s and
+  the encounter `encounter`'s. Refused with `400` `{"validationErrors":
+  …}`, the last noted winning: an `intent` other than `plan` ("Only
+  CarePlan.intent \"plan\" is supported; \"…\" cannot be stored"); an
+  activity of only a `reference` ("CarePlan.activity.reference is not
+  supported; supply activity.detail"); and a code of no known system, whose
+  line is dropped.
+- **FH7.242** `POST` refuses, with `400`: no patient (`{"subject": "Patient
+  reference is required for CarePlan"}`) or an unknown one; no encounter
+  (`{"encounter": "Encounter reference is required for CarePlan"}`) or one
+  unknown or deleted; no lines (`{"activity": "At least one care plan item is
+  required"}`); and an encounter of another patient. Else it files the form
+  as `FH7.237` does and answers `201` as there.
+- **FH7.243** `PUT` refuses as `FH7.238` does, the messages naming
+  `CarePlan`, a form of no care plan lines among them, and no lines; else
+  the form's lines are replaced.
+- **FH7.244** `PUT` answers `200` with the care plan OpenEMR makes of the
+  form's id alone: `status` `active`, `intent` `plan`, the category
+  `assess-plan`, and a narrative and subject missing as `unknown`.
+  **Differs from OpenEMR:** a `scheduledString` that is neither a date nor a
+  date and time is not kept; OpenEMR puts the text in a date column, which
+  holds the zero date, and then reads that back.
 
 ## Encounter
 
@@ -1568,7 +1616,8 @@ From `FhirCarePlanService`, `CarePlanService::search` and OpenEMR's answers.
   /fhir/CarePlan` takes `_id`, `patient` and `category` (only `assess-plan` finds
   any), paged by `_count` and `_offset`. `FH7.32` and `FH7.33` apply.
 - **FH7.102** The resource: `id`; `meta` with the US Core profile; a narrative
-  and description of the lines' text; `status` (`active` when none is stored,
+  and description of the lines' text (each line's description, even an empty
+  one, else its code text); `status` (`active` when none is stored,
   `unknown` when blank); `intent` `plan`; category `assess-plan`; `subject`;
   `period` from the first line's date to the end date; the entering user as
   `author`; the goals of the same encounter; each reason once; and an activity
@@ -1888,13 +1937,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s and `Goal`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s and `CarePlan`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.240–FH7.244 | golden cases `api-fhir-care-plan-post-*` and `api-fhir-care-plan-put-*`; `fhir_care_plan_write::tests`, `care_plan_forms::tests`; live test `fhir_care_plans_are_written` |
 | FH7.235–FH7.239 | golden cases `api-fhir-goal-post-*` and `api-fhir-goal-put-*`; `fhir_goal_write::tests`; live test `fhir_goals_are_written` |
 | FH7.229–FH7.234 | golden cases `api-fhir-immunization-post-*` and `api-fhir-immunization-put-*`; `fhir_immunization_write::tests`; live test `fhir_immunizations_are_written` |
 | FH7.225–FH7.228 | golden cases `api-fhir-allergy-post-*`; `fhir_allergy_write::tests`, `fhir_generic_write::tests`; live test `fhir_allergies_are_written` |

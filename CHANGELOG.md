@@ -14,6 +14,8 @@ with the application.
 - FHIR `AllergyIntolerance` create, in 16 golden cases.
 - FHIR `Immunization` create and update, in 27 golden cases.
 - FHIR `Goal` create and update, in 22 golden cases.
+- FHIR `CarePlan` create and update, in 24 golden cases. A care plan line
+  with an empty description is read as OpenEMR reads it.
 - The browser session holds no FHIR write scope (`AP6.129`).
 
 ## 0.1.3 — 2026-12-18

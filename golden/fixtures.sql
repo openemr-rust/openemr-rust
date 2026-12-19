@@ -141,7 +141,7 @@ INSERT INTO lists (id, date, type, title, begdate, enddate, diagnosis, activity,
 VALUES
   (9808, '2025-03-01 09:00:00', 'health_concern', 'Synthetic concern', '2020-01-01 00:00:00', NULL, 'ICD10:Z59.0', 1, 'Synthetic note', 9801, 'sdoh', 2, '2025-03-01 09:05:00'),
   (9809, '2025-03-02 09:00:00', 'health_concern', 'Ended concern', NULL, '2021-01-01 00:00:00', '', 1, NULL, 9803, '', 0, '2025-03-02 09:05:00');
-DELETE FROM immunizations WHERE id BETWEEN 9801 AND 9899;
+DELETE FROM immunizations WHERE id BETWEEN 9801 AND 9899 OR patient_id BETWEEN 9801 AND 9809;
 DELETE FROM codes WHERE id BETWEEN 9801 AND 9809;
 INSERT INTO codes (id, code_text, code, code_type) VALUES (9801, 'Synthetic vaccine', '9801', 100);
 INSERT INTO immunizations (id, patient_id, administered_date, cvx_code, manufacturer, lot_number, administered_by_id, administered_by, education_date, note, create_date, update_date, amount_administered, amount_administered_unit, expiration_date, route, administration_site, added_erroneously, completion_status, information_source, refusal_reason, reason_code, encounter_id)
@@ -367,6 +367,7 @@ VALUES
   (9803, 9803, '2025-04-01 09:00:00', '|quittobacco|2020-01-01|3|', 9601),
   (9805, 9805, '2025-05-01 09:00:00', 'smokes a pipe|currenttobacco|||', NULL);
 DELETE FROM forms WHERE id IN (9790, 9791);
+DELETE FROM form_care_plan WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM form_care_plan WHERE id IN (9871, 9872);
 INSERT INTO form_care_plan (id, date, pid, encounter, activity, code, codetext, description, care_plan_type, plan_status, date_end)
 VALUES

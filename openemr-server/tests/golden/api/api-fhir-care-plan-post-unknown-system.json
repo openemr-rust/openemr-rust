@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "activity": "CarePlan.activity.detail.code.coding carries no system OpenEMR recognises, so the code cannot be stored without misattributing it"
+    }
+  }
+}

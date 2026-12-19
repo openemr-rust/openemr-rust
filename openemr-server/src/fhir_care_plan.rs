@@ -130,9 +130,13 @@ fn texts(lines: &Lines) -> Vec<String> {
     lines
         .iter()
         .filter_map(|line| {
-            let text = given(line, "description").or_else(|| given(line, "codetext"))?;
+            // `description ?? codetext`: an empty description is kept.
+            let text = match line.get("description") {
+                Some(Value::String(description)) => description.as_str(),
+                _ => line.get("codetext").and_then(Value::as_str)?,
+            };
             let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-            (!text.is_empty()).then_some(text)
+            (!text.is_empty() && text != "0").then_some(text)
         })
         .collect()
 }

@@ -8,9 +8,10 @@ use axum::response::{IntoResponse as _, Response};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
+use crate::care_plan_forms::{self as forms, Item, active_encounter, key_parts};
 use crate::fhir_generic_write::{
-    Day, checked, codings, fhir_address, member, openemr_code, partial_date, patient_uuid,
-    reference_uuid, safe_error, stored, string, uuid_text,
+    checked, codings, fhir_address, member, openemr_code, partial_date, patient_uuid,
+    reference_uuid, safe_error, string, uuid_text,
 };
 use crate::fhir_patient_write::{invalid, is_array, items, set};
 use crate::fhir_write::outcome;
@@ -62,18 +63,6 @@ const LISTS: [&str; 10] = [
 /// The extension that names a goal's encounter.
 const ENCOUNTER: &str = "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter";
 
-/// One `form_care_plan` row `parseFhirResource` makes, its dates still to
-/// store.
-#[derive(Default)]
-struct Item {
-    plan_status: String,
-    code: Option<String>,
-    codetext: Option<String>,
-    description: Option<String>,
-    date: Option<Day>,
-    proposed_date: Option<Day>,
-}
-
 /// What `parseFhirResource` makes: the patient, the encounter and the row;
 /// or the field and message it refuses with.
 struct Parsed {
@@ -112,7 +101,7 @@ fn parsed(body: &Value, fhir: &str) -> Result<Parsed, String> {
         );
     };
     let mut item = Item {
-        plan_status: status.clone(),
+        plan_status: Some(status.clone()),
         ..Item::default()
     };
     let description = at("description");
@@ -181,70 +170,6 @@ async fn patient_of(
     }))
 }
 
-/// `EncounterService::getActiveEncounterByUuid`: the number of an
-/// encounter whose visit form is not deleted, and its patient.
-async fn active_encounter(
-    conn: &mut PgConnection,
-    euuid: &str,
-) -> Result<Option<(i64, i64)>, openemr_db::Error> {
-    Ok(sqlx::query_as(
-        "SELECT fe.encounter::bigint, fe.pid::bigint FROM form_encounter fe \
-         WHERE fe.uuid = $1::uuid AND NOT EXISTS (SELECT 1 FROM forms f \
-           WHERE f.encounter = fe.encounter AND f.pid = fe.pid \
-             AND f.formdir = 'newpatient' AND f.deleted <> 0) \
-         LIMIT 1",
-    )
-    .bind(euuid)
-    .fetch_optional(&mut *conn)
-    .await?)
-}
-
-/// `insertFormCarePlanRow` of `item` in the form `form` (`FH7.237`).
-async fn insert_row(
-    conn: &mut PgConnection,
-    (form, pid, encounter): (i64, i64, i64),
-    (user, group): (&str, &str),
-    item: Item,
-) -> Result<(), openemr_db::Error> {
-    let date = match item.date {
-        Some(day) => Some(stored(conn, day, true).await?),
-        None => None,
-    };
-    let proposed = match item.proposed_date {
-        Some(day) => Some(stored(conn, day, true).await?),
-        None => None,
-    };
-    sqlx::query(
-        "INSERT INTO form_care_plan (id, pid, groupname, \"user\", encounter, authorized, activity, \
-           code, codetext, description, date, date_end, proposed_date, plan_status, care_plan_type, \
-           note_related_to, reason_code, reason_status, reason_description, reason_date_low, \
-           reason_date_high) \
-         VALUES ($1, $2, $3, $4, $5::text, 0, 1, $6, $7, $8, $9::timestamp, NULL, $10::timestamp, \
-           $11, 'goal', '', '', '', '', NULL, NULL)",
-    )
-    .bind(form)
-    .bind(pid)
-    .bind(group)
-    .bind(user)
-    .bind(encounter)
-    .bind(item.code.unwrap_or_default())
-    .bind(item.codetext.unwrap_or_default())
-    .bind(item.description.unwrap_or_default())
-    .bind(date)
-    .bind(proposed)
-    .bind(item.plan_status)
-    .execute(&mut *conn)
-    .await?;
-    Ok(())
-}
-
-/// The caller's `authProvider`, the group their forms are filed under.
-async fn group_of(conn: &mut PgConnection, user: &str) -> Result<String, openemr_db::Error> {
-    Ok(openemr_db::encounters::group_of(conn, user)
-        .await?
-        .unwrap_or_default())
-}
-
 /// `POST /fhir/Goal` (`FH7.237`): a care plan form of the goal, answered
 /// with its patient, encounter, form and id.
 ///
@@ -284,25 +209,11 @@ pub(crate) async fn create(
         let text = format!("Encounter reference could not be resolved: {euuid}");
         return Ok(invalid(&json!({ "encounter": text })));
     };
-    if owner != pid {
-        let text = "Encounter reference does not belong to this patient";
-        return Ok(invalid(&json!({ "encounter": text })));
-    }
-    let group = group_of(conn, user).await?;
-    let form = openemr_db::encounters::next_number(conn).await?;
-    sqlx::query(
-        "INSERT INTO forms (date, encounter, form_name, form_id, pid, \"user\", groupname, \
-           authorized, formdir, therapy_group_id) \
-         VALUES (LOCALTIMESTAMP(0), $1, 'Care Plan Form', $2, $3, $4, $5, 0, 'care_plan', NULL)",
-    )
-    .bind(encounter)
-    .bind(form)
-    .bind(pid)
-    .bind(user)
-    .bind(&group)
-    .execute(&mut *conn)
-    .await?;
-    insert_row(conn, (form, pid, encounter), (user, &group), item).await?;
+    let form =
+        match forms::create(conn, ("goal", user), (pid, encounter, owner), vec![item]).await? {
+            Ok(form) => form,
+            Err(refused) => return Ok(refused),
+        };
     let made = json!({
         "pid": pid,
         "encounter": encounter,
@@ -310,17 +221,6 @@ pub(crate) async fn create(
         "uuid": format!("{euuid}-SK-{form}"),
     });
     Ok((StatusCode::CREATED, Json(made)).into_response())
-}
-
-/// The encounter's uuid and the form's id a goal's id names (`FH7.238`):
-/// `<uuid>-SK-<form>`, or the older `<uuid>_<form>`.
-fn key_parts(id: &str) -> Option<(&str, i64)> {
-    let separator = if id.contains('_') { "_" } else { "-SK-" };
-    let mut parts = id.split(separator);
-    let euuid = parts.next().unwrap_or_default();
-    let form = parts.next().unwrap_or_default();
-    let form: i64 = form.trim().parse().ok().filter(|f| *f > 0)?;
-    uuid_text(euuid).then_some((euuid, form))
 }
 
 /// `PUT /fhir/Goal/:uuid` (`FH7.238`, `FH7.239`): the goal's rows
@@ -372,37 +272,11 @@ pub(crate) async fn update(
         Ok(pid) => pid,
         Err(refused) => return Ok(refused),
     };
-    let existing: Option<i64> = sqlx::query_scalar(
-        "SELECT f.pid::bigint FROM forms f \
-         JOIN form_care_plan fcp ON fcp.id = f.form_id AND fcp.encounter = f.encounter::text \
-           AND fcp.pid = f.pid \
-         WHERE f.encounter = $1 AND f.form_id = $2 AND f.formdir = 'care_plan' AND f.deleted = 0 \
-           AND fcp.care_plan_type = 'goal' LIMIT 1",
-    )
-    .bind(encounter)
-    .bind(form)
-    .fetch_optional(&mut *conn)
-    .await?
-    .flatten();
-    let Some(owner) = existing else {
-        let text = "Care plan form not found for given encounter and form id";
-        return Ok(invalid(&json!({ "uuid": text })));
-    };
-    if owner != pid {
-        let text = "Care plan does not belong to the referenced patient";
-        return Ok(invalid(&json!({ "subject": text })));
+    if let Err(refused) =
+        forms::replace(conn, ("goal", user), (pid, encounter, form), vec![item]).await?
+    {
+        return Ok(refused);
     }
-    sqlx::query(
-        "DELETE FROM form_care_plan WHERE id = $1 AND pid = $2 AND encounter = $3::text \
-           AND care_plan_type = 'goal'",
-    )
-    .bind(form)
-    .bind(pid)
-    .bind(encounter)
-    .execute(&mut *conn)
-    .await?;
-    let group = group_of(conn, user).await?;
-    insert_row(conn, (form, pid, encounter), (user, &group), item).await?;
     Ok(Json(changed(&format!("{euuid}-SK-{form}"))).into_response())
 }
 
@@ -432,7 +306,7 @@ fn changed(id: &str) -> Value {
 }
 
 /// The time now in UTC, as `UtilsService::getDateFormattedAsUTC` writes it.
-fn chrono_now() -> String {
+pub(crate) fn chrono_now() -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
@@ -456,19 +330,10 @@ fn chrono_now() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{key_parts, parsed};
+    use super::parsed;
     use serde_json::json;
 
     const FHIR: &str = "https://emr.example/apis/default/fhir";
-
-    #[test]
-    fn ids_name_an_encounter_and_a_form() {
-        let euuid = "00000000-0000-4000-a000-000000009801";
-        assert_eq!(key_parts(&format!("{euuid}-SK-9871")), Some((euuid, 9871)));
-        assert_eq!(key_parts(&format!("{euuid}_9871")), Some((euuid, 9871)));
-        assert_eq!(key_parts(&format!("{euuid}-SK-0")), None);
-        assert_eq!(key_parts("nope-SK-1"), None);
-    }
 
     #[test]
     fn a_goal_needs_a_status_and_a_description() {
@@ -496,7 +361,7 @@ mod tests {
         );
         let year = parsed(&json!({"lifecycleStatus": "active", "description": {"text": "Walk"}, "startDate": "2025"}), FHIR).expect("parsed");
         assert!(
-            matches!(year.item.expect("item").date, Some(super::Day::Date(d)) if d == "2025-01-01")
+            matches!(year.item.expect("item").date, Some(crate::fhir_generic_write::Day::Date(d)) if d == "2025-01-01")
         );
     }
 }

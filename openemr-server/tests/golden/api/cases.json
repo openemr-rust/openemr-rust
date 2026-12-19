@@ -15081,5 +15081,700 @@
     "later": [
       "/target/0/measure/coding/0/display"
     ]
+  },
+  {
+    "name": "api-fhir-care-plan-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "text": "Walk daily"
+            },
+            "description": "Walk 30 minutes",
+            "status": "scheduled"
+          }
+        }
+      ]
+    },
+    "varies": [
+      "/form_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "2345-7",
+                  "display": "Glucose check"
+                }
+              ]
+            },
+            "scheduledPeriod": {
+              "start": "2025-08-01"
+            },
+            "scheduledString": "2025-08-15"
+          }
+        },
+        {
+          "detail": {
+            "code": {
+              "text": "Rest"
+            }
+          }
+        }
+      ],
+      "period": {
+        "start": "2025-07",
+        "end": "2025-12-31"
+      }
+    },
+    "varies": [
+      "/form_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-post-intent-order",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "text": "Walk daily"
+            },
+            "description": "Walk 30 minutes",
+            "status": "scheduled"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-activity-reference",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      },
+      "activity": [
+        {
+          "reference": {
+            "reference": "ServiceRequest/1"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-unknown-system",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "code": "x"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-no-activity",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-no-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "text": "Walk daily"
+            },
+            "description": "Walk 30 minutes",
+            "status": "scheduled"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/90000000-0000-4000-8000-000000000000"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "text": "Walk daily"
+            },
+            "description": "Walk 30 minutes",
+            "status": "scheduled"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-no-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "text": "Walk daily"
+            },
+            "description": "Walk 30 minutes",
+            "status": "scheduled"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-unknown-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/90000000-0000-4000-8000-000000000000"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "text": "Walk daily"
+            },
+            "description": "Walk 30 minutes",
+            "status": "scheduled"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-foreign-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "text": "Walk daily"
+            },
+            "description": "Walk 30 minutes",
+            "status": "scheduled"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-bad-date",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "text": "Walk daily"
+            },
+            "description": "Walk 30 minutes",
+            "status": "scheduled"
+          }
+        }
+      ],
+      "period": {
+        "start": "x"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/CarePlan",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated",
+      "/entry/*/resource/author/reference",
+      "/entry/*/resource/activity/*/detail/performer/*/reference",
+      "/entry/*/resource/goal/*/reference"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9873",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1191",
+                  "display": "Aspirin"
+                }
+              ]
+            },
+            "description": "Take aspirin with food",
+            "status": "active",
+            "scheduledPeriod": {
+              "start": "2025-07-01"
+            }
+          }
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-care-plan-put-bad-id",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1191",
+                  "display": "Aspirin"
+                }
+              ]
+            },
+            "description": "Take aspirin with food",
+            "status": "active",
+            "scheduledPeriod": {
+              "start": "2025-07-01"
+            }
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-put-unknown-encounter",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/90000000-0000-4000-8000-000000000000-SK-9873",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1191",
+                  "display": "Aspirin"
+                }
+              ]
+            },
+            "description": "Take aspirin with food",
+            "status": "active",
+            "scheduledPeriod": {
+              "start": "2025-07-01"
+            }
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-put-wrong-form",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9999",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1191",
+                  "display": "Aspirin"
+                }
+              ]
+            },
+            "description": "Take aspirin with food",
+            "status": "active",
+            "scheduledPeriod": {
+              "start": "2025-07-01"
+            }
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-put-goal-form",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1191",
+                  "display": "Aspirin"
+                }
+              ]
+            },
+            "description": "Take aspirin with food",
+            "status": "active",
+            "scheduledPeriod": {
+              "start": "2025-07-01"
+            }
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9873",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1191",
+                  "display": "Aspirin"
+                }
+              ]
+            },
+            "description": "Take aspirin with food",
+            "status": "active",
+            "scheduledPeriod": {
+              "start": "2025-07-01"
+            }
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-put-no-activity",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9873",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-put-no-subject",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9873",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1191",
+                  "display": "Aspirin"
+                }
+              ]
+            },
+            "description": "Take aspirin with food",
+            "status": "active",
+            "scheduledPeriod": {
+              "start": "2025-07-01"
+            }
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9873",
+    "auth": "staff",
+    "json": {
+      "resourceType": "CarePlan",
+      "status": "active",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "activity": [
+        {
+          "detail": {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                  "code": "1191",
+                  "display": "Aspirin"
+                }
+              ]
+            },
+            "description": "Take aspirin with food",
+            "status": "active",
+            "scheduledPeriod": {
+              "start": "2025-07-01"
+            }
+          }
+        }
+      ],
+      "id": "00000000-0000-4000-a000-000000009802-SK-9874"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-care-plan-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan/00000000-0000-4000-a000-000000009801-SK-9873",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/author/reference",
+      "/activity/*/detail/performer/*/reference"
+    ]
   }
 ]
