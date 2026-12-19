@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/Immunization",
+    "path": "/apis/default/fhir/Goal",
     "auth": "staff",
     "json": {
-      "resourceType": "Immunization"
+      "resourceType": "Goal"
     }
   },
   {
@@ -13929,6 +13929,642 @@
     ],
     "newer": [
       "/entry/*/resource/reaction"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01"
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "lotNumber": "L-1",
+      "expirationDate": "2027-01-31",
+      "site": {
+        "coding": [
+          {
+            "code": "left_arm"
+          }
+        ]
+      },
+      "doseQuantity": {
+        "value": 0.5,
+        "unit": "mL",
+        "system": "http://unitsofmeasure.org",
+        "code": "mL"
+      },
+      "note": [
+        {
+          "text": "Given"
+        },
+        {
+          "text": "Second"
+        }
+      ],
+      "performer": [
+        {
+          "actor": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          }
+        }
+      ],
+      "primarySource": true
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-post-not-done",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "not-done",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "statusReason": {
+        "coding": [
+          {
+            "code": "patient_decision"
+          }
+        ]
+      },
+      "primarySource": false
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-post-dose-by-name",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "doseQuantity": {
+        "value": "2",
+        "unit": "Grams"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-post-dose-unit-unknown",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "doseQuantity": {
+        "value": 1,
+        "unit": "drops"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-dose-unit-elsewhere",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "doseQuantity": {
+        "value": 1,
+        "system": "http://snomed.info/sct",
+        "code": "258773002"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-dose-too-big",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "doseQuantity": {
+        "value": 60,
+        "code": "mL"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-no-cvx",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "occurrenceDateTime": "2025-05-01"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-cvx-long",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "code": "12345"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-no-date",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-no-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-recorded",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "recorded": "2025-05-01T10:00:00Z"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-bad-lot",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "lotNumber": "L#1"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-performer-unknown",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "performer": [
+        {
+          "actor": {
+            "reference": "Practitioner/90000000-0000-4000-8000-000000000000"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-foreign-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "status": "completed",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "vaccineCode": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/cvx",
+            "code": "207"
+          }
+        ]
+      },
+      "occurrenceDateTime": "2025-05-01",
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-empty",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Immunization",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Condition",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?patient=00000000-0000-4000-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated",
+      "/entry/*/resource/recorded"
+    ],
+    "unordered": [
+      "/entry"
+    ],
+    "newer": [
+      "/entry/*/resource/expirationDate",
+      "/entry/*/resource/primarySource"
+    ],
+    "later": [
+      "/entry/*/resource/expirationDate",
+      "/entry/*/resource/primarySource",
+      "/entry/*/resource/vaccineCode/coding/0/display"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "note": [
+        {
+          "text": "First dose"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/expirationDate",
+      "/primarySource",
+      "/encounter",
+      "/location"
+    ],
+    "later": [
+      "/expirationDate",
+      "/location",
+      "/primarySource",
+      "/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-immunization-put-no-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "note": [
+        {
+          "text": "First dose"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "note": [
+        {
+          "text": "First dose"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Immunization/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "note": [
+        {
+          "text": "First dose"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Immunization/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "note": [
+        {
+          "text": "First dose"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-put-nothing",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-put-foreign-encounter",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "note": [
+        {
+          "text": "First dose"
+        }
+      ],
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009803"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Immunization",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "note": [
+        {
+          "text": "First dose"
+        }
+      ],
+      "id": "00000000-0000-4000-e000-000000009802"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-immunization-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/expirationDate",
+      "/primarySource",
+      "/encounter",
+      "/location"
+    ],
+    "later": [
+      "/expirationDate",
+      "/location",
+      "/primarySource",
+      "/encounter"
     ]
   }
 ]

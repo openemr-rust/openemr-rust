@@ -357,5 +357,12 @@
       "spec": "FH7.206",
       "reason": "OpenEMR's TypeError message goes on to name the file and line on its server; this server's ends before it."
     }
+  ],
+  "api-fhir-immunization-post-recorded": [
+    {
+      "part": "body",
+      "spec": "FH7.232",
+      "reason": "OpenEMR's insert names create_date twice, so MySQL refuses it; PHP prints the SQL error text before the OperationOutcome. This server answers the same 500 OperationOutcome without the SQL text."
+    }
   ]
 }

@@ -12,12 +12,12 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::api::{self, server_error};
+use crate::api::server_error;
 use crate::api_conditions::{chains, patient_of};
 use crate::api_validate::validate;
 use crate::fhir_generic_write::{
-    Day, checked, codings, db_date, fhir_address, first_code, member, openemr_code, patient_uuid,
-    reference_uuid, safe_error, stored, string, uuid_text,
+    Day, attributed, checked, codings, db_date, fhir_address, first_code, member, openemr_code,
+    patient_uuid, reference_uuid, safe_error, stored, string,
 };
 use crate::fhir_patient_write::{invalid, is_array, items, set};
 
@@ -221,30 +221,16 @@ fn parsed(body: &Value, fhir: &str) -> Result<Parsed, String> {
     })
 }
 
-/// `PractitionerAttributionPolicy::resolveAndAssert` (`FH7.227`): the
-/// recorder's username, when the caller may name them; `None` when not.
+/// The recorder's username, when the caller may name them (`FH7.227`);
+/// `None` when not.
 async fn recorder_of(
     conn: &mut PgConnection,
     caller: &str,
     uuid: &str,
 ) -> Result<Option<Option<String>>, openemr_db::Error> {
-    if !uuid_text(uuid) {
-        return Ok(None);
-    }
-    let id: Option<i64> = sqlx::query_scalar("SELECT id::bigint FROM users WHERE uuid = $1::uuid")
-        .bind(uuid)
-        .fetch_optional(&mut *conn)
-        .await?;
-    let Some(id) = id else {
+    let Some(id) = attributed(conn, caller, uuid).await? else {
         return Ok(None);
     };
-    let own: Option<i64> = sqlx::query_scalar("SELECT id::bigint FROM users WHERE username = $1")
-        .bind(caller)
-        .fetch_optional(&mut *conn)
-        .await?;
-    if own != Some(id) && api::allowed(conn, caller, "admin/users").await.is_err() {
-        return Ok(None);
-    }
     let username: Option<String> = sqlx::query_scalar("SELECT username FROM users WHERE id = $1")
         .bind(id)
         .fetch_one(&mut *conn)

@@ -508,6 +508,53 @@ pub(crate) async fn stored(
     })
 }
 
+/// `PractitionerAttributionPolicy::resolveAndAssert` (`FH7.227`): the id
+/// of the user `uuid` names, when `caller` may attribute to them (they
+/// are `caller`, or `caller` holds `admin/users`); `None` when not.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn attributed(
+    conn: &mut PgConnection,
+    caller: &str,
+    uuid: &str,
+) -> Result<Option<i64>, openemr_db::Error> {
+    if !uuid_text(uuid) {
+        return Ok(None);
+    }
+    let id: Option<i64> = sqlx::query_scalar("SELECT id::bigint FROM users WHERE uuid = $1::uuid")
+        .bind(uuid)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let Some(id) = id else {
+        return Ok(None);
+    };
+    let own: Option<i64> = sqlx::query_scalar("SELECT id::bigint FROM users WHERE username = $1")
+        .bind(caller)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if own != Some(id)
+        && crate::api::allowed(conn, caller, "admin/users")
+            .await
+            .is_err()
+    {
+        return Ok(None);
+    }
+    Ok(Some(id))
+}
+
+/// `handleFhirProcessingResult`'s `500` for an internal error (`FH7.232`).
+pub(crate) fn outcome_internal() -> Response {
+    let text = format!("An internal error occurred (incident {})", incident());
+    outcome(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "error",
+        "exception",
+        &text,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Day, db_date, openemr_code, patient_uuid, reference_uuid};

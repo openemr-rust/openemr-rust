@@ -709,6 +709,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `AllergyIntolerance` create (`FH7.225`–`FH7.228`), 2026-12-19: 16 golden
       cases, unit and live tests; the token gained `user/AllergyIntolerance.crs`.
       Its update waits on the allergy update question (`AP6.70`).
+      `Immunization` create and update (`FH7.229`–`FH7.234`), 2026-12-19: 27
+      golden cases, unit and live tests; the token gained
+      `user/Immunization.crus`. Dose units match by the UCUM codes `FH7.68`
+      knows, so they follow the UCUM decision.
       The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource

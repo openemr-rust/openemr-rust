@@ -215,6 +215,46 @@ pub enum Rule {
     Date,
     /// `datetime('Y-m-d H:i:s')`: `YYYY-MM-DD HH:MM:SS`, a real date and time.
     DateTime,
+    /// `regex(...)` of one of the patterns the validators use.
+    Regex(Pattern),
+    /// `between(min, max)`: the number, both ends included.
+    Between(i64, i64),
+}
+
+/// A pattern a `regex` rule tests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pattern {
+    /// `/^[1-9][0-9]*$/`.
+    PositiveInteger,
+    /// `/^[0-9]{1,4}$/`.
+    UpToFourDigits,
+    /// `/^[A-Za-z0-9 .\-_\/]{1,255}$/`.
+    LotNumber,
+}
+
+impl Pattern {
+    /// Whether `text` matches, as `preg_match` does (a `$` also before a
+    /// final newline).
+    #[must_use]
+    pub fn matches(self, text: &str) -> bool {
+        let text = text.strip_suffix('\n').unwrap_or(text);
+        let bytes = text.as_bytes();
+        match self {
+            Self::PositiveInteger => {
+                bytes.first().is_some_and(|b| (b'1'..=b'9').contains(b))
+                    && bytes.iter().all(u8::is_ascii_digit)
+            }
+            Self::UpToFourDigits => {
+                (1..=4).contains(&bytes.len()) && bytes.iter().all(u8::is_ascii_digit)
+            }
+            Self::LotNumber => {
+                (1..=255).contains(&bytes.len())
+                    && bytes
+                        .iter()
+                        .all(|b| b.is_ascii_alphanumeric() || b" .-_/".contains(b))
+            }
+        }
+    }
 }
 
 /// A field held an array or object, which PHP cannot read as text.
@@ -386,6 +426,24 @@ fn check_text(
         Rule::DateTime => unless(is_ymd_his(&text), "DateTime::INVALID_VALUE", || {
             format!("{name} must be a valid date")
         }),
+        Rule::Regex(pattern) => unless(pattern.matches(&text), "Regex::NO_MATCH", || {
+            format!("{name} is invalid")
+        }),
+        Rule::Between(min, max) => {
+            let number: f64 = text.trim().parse().unwrap_or(0.0);
+            #[expect(clippy::cast_precision_loss, reason = "the bounds are small")]
+            let (floor, ceiling) = (*min as f64, *max as f64);
+            if number > ceiling {
+                Some((
+                    "Between::TOO_BIG".to_owned(),
+                    format!("{name} must be less than or equal to {max}"),
+                ))
+            } else {
+                unless(number >= floor, "Between::TOO_SMALL", || {
+                    format!("{name} must be greater than or equal to {min}")
+                })
+            }
+        }
         Rule::Callback(_) | Rule::Thrown(..) | Rule::IsString => None,
     })
 }
@@ -476,6 +534,52 @@ pub fn validate(
         }
     }
     Ok(messages)
+}
+
+#[cfg(test)]
+mod pattern_tests {
+    use super::{Chain, Pattern, Rule, validate};
+    use serde_json::json;
+
+    #[test]
+    fn patterns_match_as_preg_match_does() {
+        assert!(Pattern::PositiveInteger.matches("9801"));
+        assert!(Pattern::PositiveInteger.matches("12\n"));
+        assert!(!Pattern::PositiveInteger.matches("0"));
+        assert!(!Pattern::PositiveInteger.matches(""));
+        assert!(Pattern::UpToFourDigits.matches("0207"));
+        assert!(!Pattern::UpToFourDigits.matches("12345"));
+        assert!(Pattern::LotNumber.matches("L-1 a/b_c.d"));
+        assert!(!Pattern::LotNumber.matches("L#1"));
+    }
+
+    #[test]
+    fn between_names_the_end_passed() {
+        let chains = vec![Chain::optional(
+            "amount_administered",
+            vec![Rule::Numeric, Rule::Between(0, 50)],
+        )];
+        let big = validate(
+            &chains,
+            json!({"amount_administered": 60})
+                .as_object()
+                .expect("object"),
+        );
+        assert_eq!(
+            serde_json::Value::Object(big.expect("readable")),
+            json!({"amount_administered": {"Between::TOO_BIG": "amount administered must be less than or equal to 50"}})
+        );
+        let small = validate(
+            &chains,
+            json!({"amount_administered": "-1"})
+                .as_object()
+                .expect("object"),
+        );
+        assert_eq!(
+            serde_json::Value::Object(small.expect("readable")),
+            json!({"amount_administered": {"Between::TOO_SMALL": "amount administered must be greater than or equal to 0"}})
+        );
+    }
 }
 
 #[cfg(test)]
