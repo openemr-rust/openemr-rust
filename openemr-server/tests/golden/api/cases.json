@@ -16191,5 +16191,458 @@
     "later": [
       "/participant"
     ]
+  },
+  {
+    "name": "api-fhir-role-post-unknown-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9602}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "code": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "nope"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-post-unknown-specialty",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9602}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "specialty": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "nope"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9602}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      }
+    },
+    "varies": [
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-role-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9603}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "code": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "225800000X"
+            }
+          ]
+        }
+      ],
+      "specialty": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "163WE0003X"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-role-post-duplicate",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9604}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-post-no-practitioner",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-post-unknown-practitioner",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/90000000-0000-4000-8000-000000000000"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-post-no-organization",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9602}"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-post-unknown-organization",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9602}"
+      },
+      "organization": {
+        "reference": "Organization/90000000-0000-4000-8000-000000000000"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/PractitionerRole",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole?practitioner={uuid:users:9603}",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated",
+      "/entry/*/resource/practitioner/reference",
+      "/entry/*/resource/organization/reference",
+      "/entry/*/resource/location/0/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-role-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/PractitionerRole/00000000-0000-4000-f200-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "code": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ],
+      "specialty": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/organization/reference",
+      "/location/0/reference"
+    ],
+    "newer": [
+      "/telecom"
+    ]
+  },
+  {
+    "name": "api-fhir-role-put-changed",
+    "method": "PUT",
+    "path": "/apis/default/fhir/PractitionerRole/00000000-0000-4000-f200-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "code": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "225800000X"
+            }
+          ]
+        }
+      ],
+      "specialty": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/organization/reference",
+      "/location/0/reference"
+    ],
+    "newer": [
+      "/telecom"
+    ]
+  },
+  {
+    "name": "api-fhir-role-put-unknown-code",
+    "method": "PUT",
+    "path": "/apis/default/fhir/PractitionerRole/00000000-0000-4000-f200-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "code": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "nope"
+            }
+          ]
+        }
+      ],
+      "specialty": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/PractitionerRole/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "code": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ],
+      "specialty": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/PractitionerRole/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "code": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ],
+      "specialty": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/PractitionerRole/00000000-0000-4000-f200-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "PractitionerRole",
+      "practitioner": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "organization": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "code": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ],
+      "specialty": [
+        {
+          "coding": [
+            {
+              "system": "http://nucc.org/provider-taxonomy",
+              "code": "102L00000X"
+            }
+          ]
+        }
+      ],
+      "id": "00000000-0000-4000-f200-000000009804"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-role-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole/00000000-0000-4000-f200-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/organization/reference",
+      "/location/0/reference"
+    ],
+    "newer": [
+      "/telecom"
+    ]
   }
 ]

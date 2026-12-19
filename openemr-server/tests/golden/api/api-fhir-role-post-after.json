@@ -1,0 +1,72 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 1,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/PractitionerRole"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "PractitionerRole",
+          "practitioner": {
+            "reference": "<varies>",
+            "display": "Ven Dor"
+          },
+          "organization": {
+            "reference": "<varies>",
+            "display": "Fhir Clinic Renamed"
+          },
+          "code": [
+            {
+              "coding": [
+                {
+                  "system": "http://nucc.org/provider-taxonomy",
+                  "code": "225800000X",
+                  "display": "Recreation Therapist"
+                }
+              ],
+              "text": "Recreation Therapist"
+            }
+          ],
+          "specialty": [
+            {
+              "coding": [
+                {
+                  "system": "http://nucc.org/provider-taxonomy",
+                  "code": "163WE0003X",
+                  "display": "Emergency"
+                }
+              ],
+              "text": "Emergency"
+            }
+          ],
+          "location": [
+            {
+              "reference": "<varies>",
+              "type": "Location"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

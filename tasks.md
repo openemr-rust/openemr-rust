@@ -721,6 +721,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       fixture patients, so write cases recorded again start alike.
       `CareTeam` create and update (`FH7.245`–`FH7.249`), 2026-12-19: 16 golden
       cases, unit and live tests; the token gained `user/CareTeam.crus`.
+      `PractitionerRole` create and update (`FH7.250`–`FH7.253`), 2026-12-19:
+      18 golden cases, unit and live tests; the token gained
+      `user/PractitionerRole.crus`.
       The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
