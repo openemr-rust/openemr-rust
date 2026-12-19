@@ -18,6 +18,7 @@ with the application.
   with an empty description is read as OpenEMR reads it.
 - FHIR `CareTeam` create and update, in 16 golden cases.
 - FHIR `PractitionerRole` create and update, in 18 golden cases.
+- FHIR `Person` create and update, in 12 golden cases.
 - The browser session holds no FHIR write scope (`AP6.129`).
 
 ## 0.1.3 — 2026-12-18
