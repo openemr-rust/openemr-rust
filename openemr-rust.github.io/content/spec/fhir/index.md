@@ -312,8 +312,9 @@ body is read only then.
   `Practitioner`'s (`FH7.208`–`FH7.212`), `Organization`'s (`FH7.213`–`FH7.217`),
   `Condition`'s (`FH7.218`–`FH7.224`), the `AllergyIntolerance` create
   (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`), `Goal`'s
-  (`FH7.235`–`FH7.239`), `CarePlan`'s (`FH7.240`–`FH7.244`) and `CareTeam`'s
-  (`FH7.245`–`FH7.249`) answer `501`.
+  (`FH7.235`–`FH7.239`), `CarePlan`'s (`FH7.240`–`FH7.244`), `CareTeam`'s
+  (`FH7.245`–`FH7.249`) and `PractitionerRole`'s (`FH7.250`–`FH7.253`) answer
+  `501`.
 
 ## Practitioner writes
 
@@ -690,6 +691,42 @@ says.
   inactive.
 - **FH7.249** `PUT` answers `200` with the team as `GET /fhir/CareTeam/:uuid`
   reads it (`FH7.105`, so `FH7.107` applies).
+
+## PractitionerRole writes
+
+From the routes `POST /fhir/PractitionerRole` (ACL `admin/users` `write` or
+`addonly`) and `PUT /fhir/PractitionerRole/:uuid` (`write`), each then
+`admin/users`; `FhirGenericRestController`, `FhirPractitionerRoleService`
+and `PractitionerRoleService`. A role is the rows of `FH7.175`. The body is
+read and refused as `FH7.200` says.
+
+- **FH7.250** The resource is checked as `FH7.218` says, its type
+  `PractitionerRole`, its members those of `FH7.218` up to
+  `modifierExtension`, then `identifier`, `active`, `period`,
+  `practitioner`, `organization`, `code`, `specialty`, `location`,
+  `healthcareService`, `telecom`, `availableTime`, `notAvailable`,
+  `availabilityExceptions` and `endpoint`, the lists among them
+  `identifier`, `code`, `specialty`, `location`, `healthcareService`,
+  `telecom`, `availableTime`, `notAvailable`, `endpoint`, `contained`,
+  `extension` and `modifierExtension`.
+- **FH7.251** The role: the user `practitioner` and the facility
+  `organization` name by uuid, and the first coding's code of the first
+  `code` and of the first `specialty`.
+- **FH7.252** Each code given must be an option of `us-core-provider-role` or
+  `us-core-provider-specialty`, without regard to case (`{"code":
+  "PractitionerRole.code is not an option of the us-core-provider-role
+  list"}`). `POST` refuses, with `400` `{"validationErrors": …}`: no
+  practitioner (`{"practitioner": "FHIR PractitionerRole requires a
+  Practitioner reference"}`) or an unknown one; no organization or an
+  unknown one (`organization`); a code its list lacks; and a user who
+  already has a role at the facility (`{"role": "A PractitionerRole already
+  exists for this practitioner/facility pair"}`). Else it adds the role and
+  its codes and answers `201` `{"uuid": …}`.
+- **FH7.253** `PUT` refuses an id that is not a uuid (`{"uuid": "invalid uuid
+  format"}`), one that names no role (`{"uuid": "PractitionerRole not
+  found"}`) and a code its list lacks; else it sets each code given (the
+  user and facility are not changed) and answers `200` with the role as
+  `GET /fhir/PractitionerRole/:uuid` reads it (`FH7.176`).
 
 ## Encounter
 
@@ -1475,7 +1512,8 @@ OpenEMR's answers.
   - a user who is no longer active is said to be;
   - `meta.lastUpdated` is when the role or its codes changed, never the time of
     asking.
-  **Not yet:** `_lastUpdated`, `_sort`, `_revinclude`, and creating and updating.
+  **Not yet:** `_lastUpdated`, `_sort` and `_revinclude`. Creating and
+  updating: `FH7.250`–`FH7.253`.
 
 ## Person
 
@@ -1983,13 +2021,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s and `CareTeam`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s and `PractitionerRole`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.250–FH7.253 | golden cases `api-fhir-role-post-*` and `api-fhir-role-put-*`; `fhir_role_write::tests`; live test `fhir_practitioner_roles_are_written` |
 | FH7.245–FH7.249 | golden cases `api-fhir-care-team-post-*` and `api-fhir-care-team-put-*`; `fhir_care_team_write::tests`; live test `fhir_care_teams_are_written` |
 | FH7.240–FH7.244 | golden cases `api-fhir-care-plan-post-*` and `api-fhir-care-plan-put-*`; `fhir_care_plan_write::tests`, `care_plan_forms::tests`; live test `fhir_care_plans_are_written` |
 | FH7.235–FH7.239 | golden cases `api-fhir-goal-post-*` and `api-fhir-goal-put-*`; `fhir_goal_write::tests`; live test `fhir_goals_are_written` |
