@@ -63,6 +63,7 @@ mod fhir_document;
 mod fhir_encounter;
 mod fhir_generic_write;
 mod fhir_goal;
+mod fhir_goal_write;
 mod fhir_group;
 mod fhir_immunization;
 mod fhir_immunization_write;

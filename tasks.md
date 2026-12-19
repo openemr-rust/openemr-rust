@@ -713,6 +713,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       golden cases, unit and live tests; the token gained
       `user/Immunization.crus`. Dose units match by the UCUM codes `FH7.68`
       knows, so they follow the UCUM decision.
+      `Goal` create and update (`FH7.235`–`FH7.239`), 2026-12-19: 22 golden
+      cases, unit and live tests; the token gained `user/Goal.crus`.
       The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource

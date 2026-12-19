@@ -13,6 +13,7 @@ with the application.
   FHIR controller, in 29 golden cases.
 - FHIR `AllergyIntolerance` create, in 16 golden cases.
 - FHIR `Immunization` create and update, in 27 golden cases.
+- FHIR `Goal` create and update, in 22 golden cases.
 - The browser session holds no FHIR write scope (`AP6.129`).
 
 ## 0.1.3 — 2026-12-18

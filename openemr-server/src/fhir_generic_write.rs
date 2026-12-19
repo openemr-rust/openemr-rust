@@ -426,6 +426,16 @@ pub(crate) fn debug_type(value: &Value) -> &'static str {
 /// dates, as `toDbDate` and `toDbDateTime` read it; what it
 /// throws (`FH7.220`).
 pub(crate) fn db_date(value: Option<&Value>, path: &str) -> Result<Option<Day>, String> {
+    to_date(value, path, false)
+}
+
+/// `FhirDateTimeParser::toDbDate($value, $path, true)`: a year or a year
+/// and month too, as its first day.
+pub(crate) fn partial_date(value: Option<&Value>, path: &str) -> Result<Option<Day>, String> {
+    to_date(value, path, true)
+}
+
+fn to_date(value: Option<&Value>, path: &str, partial: bool) -> Result<Option<Day>, String> {
     let value = match value {
         None | Some(Value::Null) => return Ok(None),
         Some(Value::String(value)) => value.trim_matches([' ', '\t', '\n', '\r', '\0', '\x0b']),
@@ -455,6 +465,10 @@ pub(crate) fn db_date(value: Option<&Value>, path: &str) -> Result<Option<Day>, 
         ));
     }
     let (Some(month), Some(day)) = (month, day) else {
+        if partial {
+            let first = format!("{year:04}-{:02}-01", month.unwrap_or(1));
+            return Ok(Some(Day::Date(first)));
+        }
         return Err(format!(
             "{path}: partial-precision value \"{value}\" cannot be stored for this element -- supply at least a full date (YYYY-MM-DD)"
         ));

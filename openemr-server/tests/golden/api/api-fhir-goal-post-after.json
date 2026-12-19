@@ -1,0 +1,122 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 2,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Goal"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal"
+            ]
+          },
+          "resourceType": "Goal",
+          "lifecycleStatus": "active",
+          "achievementStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/goal-achievement",
+                "code": "in-progress",
+                "display": "In Progress"
+              }
+            ]
+          },
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/goal-category",
+                  "code": "physiological",
+                  "display": "Physiological"
+                }
+              ]
+            }
+          ],
+          "description": {
+            "text": "Walk daily"
+          },
+          "subject": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805",
+            "type": "Patient"
+          },
+          "target": [
+            {
+              "measure": {
+                "extension": [
+                  {
+                    "valueCode": "unknown",
+                    "url": "http://hl7.org/fhir/StructureDefinition/data-absent-reason"
+                  }
+                ]
+              },
+              "detailString": "Walk daily"
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal"
+            ]
+          },
+          "resourceType": "Goal",
+          "lifecycleStatus": "active",
+          "category": [
+            {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/goal-category",
+                  "code": "physiological",
+                  "display": "Physiological"
+                }
+              ]
+            }
+          ],
+          "description": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "229065009"
+              }
+            ],
+            "text": ""
+          },
+          "subject": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805",
+            "type": "Patient"
+          },
+          "target": [
+            {
+              "dueDate": "2025-01-01"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

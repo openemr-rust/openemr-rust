@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/Goal",
+    "path": "/apis/default/fhir/Location",
     "auth": "staff",
     "json": {
-      "resourceType": "Goal"
+      "resourceType": "Location"
     }
   },
   {
@@ -14565,6 +14565,521 @@
       "/location",
       "/primarySource",
       "/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk daily"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+          }
+        }
+      ]
+    },
+    "varies": [
+      "/form_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "proposed",
+      "description": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "229065009",
+            "display": "Exercise"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+          }
+        }
+      ],
+      "startDate": "2025",
+      "target": [
+        {
+          "dueDate": "2025-12"
+        }
+      ]
+    },
+    "varies": [
+      "/form_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-post-no-status",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "description": {
+        "text": "Walk daily"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-no-description",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-unknown-system",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "coding": [
+          {
+            "code": "x"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-no-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk daily"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk daily"
+      },
+      "subject": {
+        "reference": "Patient/90000000-0000-4000-8000-000000000000"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-no-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk daily"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-unknown-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk daily"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/90000000-0000-4000-8000-000000000000"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-foreign-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk daily"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+          }
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-bad-date",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk daily"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+          "valueReference": {
+            "reference": "Encounter/00000000-0000-4000-a000-000000009791"
+          }
+        }
+      ],
+      "startDate": "x"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Goal",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Condition",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk 30 minutes",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "1",
+            "display": "Walk daily"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-put-bad-id",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Goal/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk 30 minutes",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "1",
+            "display": "Walk daily"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-put-unknown-encounter",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Goal/90000000-0000-4000-8000-000000000000-SK-9871",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk 30 minutes",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "1",
+            "display": "Walk daily"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-put-wrong-form",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9999",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk 30 minutes",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "1",
+            "display": "Walk daily"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk 30 minutes",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "1",
+            "display": "Walk daily"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-put-no-subject",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk 30 minutes",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "1",
+            "display": "Walk daily"
+          }
+        ]
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-put-no-status",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "description": {
+        "text": "Walk 30 minutes",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "1",
+            "display": "Walk daily"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal",
+      "lifecycleStatus": "active",
+      "description": {
+        "text": "Walk 30 minutes",
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "1",
+            "display": "Walk daily"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "id": "00000000-0000-4000-a000-000000009802-SK-9872"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-goal-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/target/0/measure/coding/0/display"
     ]
   }
 ]
