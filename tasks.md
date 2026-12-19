@@ -724,6 +724,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `PractitionerRole` create and update (`FH7.250`–`FH7.253`), 2026-12-19:
       18 golden cases, unit and live tests; the token gained
       `user/PractitionerRole.crus`.
+      `Person` create and update (`FH7.254`–`FH7.257`), 2026-12-19: 12 golden
+      cases, unit and live tests; the token gained `user/Person.crus`.
       The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource

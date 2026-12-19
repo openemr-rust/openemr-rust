@@ -313,8 +313,8 @@ body is read only then.
   `Condition`'s (`FH7.218`–`FH7.224`), the `AllergyIntolerance` create
   (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`), `Goal`'s
   (`FH7.235`–`FH7.239`), `CarePlan`'s (`FH7.240`–`FH7.244`), `CareTeam`'s
-  (`FH7.245`–`FH7.249`) and `PractitionerRole`'s (`FH7.250`–`FH7.253`) answer
-  `501`.
+  (`FH7.245`–`FH7.249`), `PractitionerRole`'s (`FH7.250`–`FH7.253`) and
+  `Person`'s (`FH7.254`–`FH7.257`) answer `501`.
 
 ## Practitioner writes
 
@@ -727,6 +727,38 @@ read and refused as `FH7.200` says.
   found"}`) and a code its list lacks; else it sets each code given (the
   user and facility are not changed) and answers `200` with the role as
   `GET /fhir/PractitionerRole/:uuid` reads it (`FH7.176`).
+
+## Person writes
+
+From the routes `POST /fhir/Person` (ACL `admin/users` `write` or
+`addonly`) and `PUT /fhir/Person/:uuid` (`write`), each then
+`admin/users`; `FhirGenericRestController`, `FhirPersonService` and
+`PractitionerService`. A person is a user (`FH7.178`), written as the
+standard API writes a practitioner. The body is read and refused as
+`FH7.200` says.
+
+- **FH7.254** The resource is checked as `FH7.218` says, its type `Person`,
+  its members those of `FH7.218` up to `modifierExtension`, then
+  `identifier`, `name`, `telecom`, `gender`, `birthDate`, `address`,
+  `photo`, `managingOrganization`, `active` and `link`, the lists among
+  them `identifier`, `name`, `telecom`, `address`, `link`, `contained`,
+  `extension` and `modifierExtension`.
+- **FH7.255** The fields: the first identifier of the NPI system as `npi`;
+  the `official` name, else the first, as `lname`, `fname` and `mname`
+  (its first two given names) and `title` (its first prefix); the first
+  address's first line as `street`, with `city`, `state` and `zip`; and
+  each telecom with a value, a phone as `phone`, `phonecell` (`mobile`) or
+  `phonew1` (`work`) and an email as `email`, a later one winning. As PHP
+  indexes text, a prefix or line given as text gives its first character.
+- **FH7.256** `POST` refuses a person without an NPI (`400`
+  `{"validationErrors": {"identifier": "FHIR Person writes require an
+  identifier with system http://hl7.org/fhir/sid/us-npi"}}`); else it adds the
+  user as `AP6.41` does, refusing as there, and answers `201` `{"id": …,
+  "uuid": …}`.
+- **FH7.257** `PUT` changes the user as `AP6.43` does, refusing as there,
+  and answers `200` with the person as `GET /fhir/Person/:uuid` reads it
+  (`FH7.179`). A `PUT` that gives nothing to change is refused as
+  `FH7.212` says.
 
 ## Encounter
 
@@ -2021,13 +2053,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s and `PractitionerRole`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s and `Person`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.254–FH7.257 | golden cases `api-fhir-person-post-*` and `api-fhir-person-put-*`; `fhir_person_write::tests`; live test `fhir_persons_are_written` |
 | FH7.250–FH7.253 | golden cases `api-fhir-role-post-*` and `api-fhir-role-put-*`; `fhir_role_write::tests`; live test `fhir_practitioner_roles_are_written` |
 | FH7.245–FH7.249 | golden cases `api-fhir-care-team-post-*` and `api-fhir-care-team-put-*`; `fhir_care_team_write::tests`; live test `fhir_care_teams_are_written` |
 | FH7.240–FH7.244 | golden cases `api-fhir-care-plan-post-*` and `api-fhir-care-plan-put-*`; `fhir_care_plan_write::tests`, `care_plan_forms::tests`; live test `fhir_care_plans_are_written` |

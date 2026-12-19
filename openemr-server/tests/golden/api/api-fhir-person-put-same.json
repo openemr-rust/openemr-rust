@@ -1,0 +1,32 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "<varies>",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Person",
+    "text": {
+      "status": "generated",
+      "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"> <p>No Npi</p></div>"
+    },
+    "name": [
+      {
+        "use": "official",
+        "family": "Npi",
+        "given": [
+          "No"
+        ]
+      }
+    ],
+    "address": [
+      null
+    ],
+    "active": true
+  }
+}

@@ -16644,5 +16644,291 @@
     "newer": [
       "/telecom"
     ]
+  },
+  {
+    "name": "api-fhir-person-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Person",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "name": [
+        {
+          "use": "official",
+          "family": "Zzperson",
+          "given": [
+            "Golden"
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-person-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Person",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzperson",
+          "given": [
+            "Second",
+            "M"
+          ],
+          "prefix": [
+            "Dr."
+          ]
+        }
+      ],
+      "address": [
+        {
+          "line": [
+            "1 A",
+            "2 B"
+          ],
+          "city": "Lakeside",
+          "state": "CA",
+          "postalCode": "90210"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0110",
+          "use": "mobile"
+        },
+        {
+          "system": "email",
+          "value": "zz@example.org"
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-person-post-no-npi",
+    "method": "POST",
+    "path": "/apis/default/fhir/Person",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "name": [
+        {
+          "use": "official",
+          "family": "Zzperson",
+          "given": [
+            "Golden"
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-person-post-no-name",
+    "method": "POST",
+    "path": "/apis/default/fhir/Person",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-person-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Person",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-person-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Person",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "name": [
+        {
+          "use": "official",
+          "family": "Zzperson",
+          "given": [
+            "Golden"
+          ]
+        }
+      ],
+      "qualification": []
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-person-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Person/{uuid:users:9604}",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "name": [
+        {
+          "use": "official",
+          "family": "Npi",
+          "given": [
+            "No"
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/id"
+    ],
+    "later": [
+      "/address"
+    ]
+  },
+  {
+    "name": "api-fhir-person-put-changed",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Person/{uuid:users:9604}",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "name": [
+        {
+          "use": "official",
+          "family": "Npi",
+          "given": [
+            "No"
+          ]
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0199",
+          "use": "work"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/id"
+    ],
+    "later": [
+      "/address"
+    ]
+  },
+  {
+    "name": "api-fhir-person-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Person/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "name": [
+        {
+          "use": "official",
+          "family": "Npi",
+          "given": [
+            "No"
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-person-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Person/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "name": [
+        {
+          "use": "official",
+          "family": "Npi",
+          "given": [
+            "No"
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-person-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Person/{uuid:users:9604}",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Person",
+      "name": [
+        {
+          "use": "official",
+          "family": "Npi",
+          "given": [
+            "No"
+          ]
+        }
+      ],
+      "id": "00000000-0000-4001-8900-000000009601"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-person-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person/{uuid:users:9604}",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/id"
+    ],
+    "later": [
+      "/address"
+    ]
   }
 ]

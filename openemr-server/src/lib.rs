@@ -80,6 +80,7 @@ mod fhir_organization_write;
 pub mod fhir_patient;
 mod fhir_patient_write;
 mod fhir_person;
+mod fhir_person_write;
 mod fhir_practitioner;
 mod fhir_practitioner_write;
 mod fhir_procedure;
