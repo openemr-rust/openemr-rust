@@ -700,7 +700,12 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `user/Practitioner.crus`.
       `Organization` create and update of facilities (`FH7.213`–`FH7.217`),
       2026-12-18: 10 golden cases; insurers and the other kinds wait
-      (`FH7.217`). The other writes remain. They go through
+      (`FH7.217`).
+      `Condition` create and update (`FH7.218`–`FH7.224`), 2026-12-19: the
+      first write through `FhirGenericRestController`; 29 golden cases, unit
+      and live tests; the token gained `user/Condition.crus`. A change that
+      sets nothing answers `500` rather than OpenEMR's error page
+      (`FH7.224`). The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
       body`, the generated class built from the raw body, and
