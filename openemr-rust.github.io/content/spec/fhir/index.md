@@ -310,8 +310,9 @@ body is read only then.
   here, as it never does in OpenEMR.
 - **FH7.207** **Not yet:** the FHIR writes other than `Patient`'s,
   `Practitioner`'s (`FH7.208`–`FH7.212`), `Organization`'s (`FH7.213`–`FH7.217`),
-  `Condition`'s (`FH7.218`–`FH7.224`) and the `AllergyIntolerance` create
-  (`FH7.225`–`FH7.228`) answer `501`.
+  `Condition`'s (`FH7.218`–`FH7.224`), the `AllergyIntolerance` create
+  (`FH7.225`–`FH7.228`) and `Immunization`'s (`FH7.229`–`FH7.234`) answer
+  `501`.
 
 ## Practitioner writes
 
@@ -484,6 +485,69 @@ The body is read and refused as `FH7.200` says.
   is added, active and dated now, and answered `201` `{"id": …, "uuid": …}`.
   **Not yet:** `PUT /fhir/AllergyIntolerance/:uuid`, which meets the
   allergy update `AP6.70` answers with `500`: `501`.
+
+## Immunization writes
+
+From the routes `POST /fhir/Immunization` (ACL `patients/med` `write` or
+`addonly`) and `PUT /fhir/Immunization/:uuid` (`write`), each then
+`patients/med`; `FhirGenericRestController`,
+`FhirImmunizationService::parseFhirResource`, `DoseUnit`,
+`ImmunizationValidator` and `ImmunizationService`. The body is read and
+refused as `FH7.200` says.
+
+- **FH7.229** The resource is checked as `FH7.218` says, its type
+  `Immunization`, its members those of `FH7.218` up to `modifierExtension`,
+  then `identifier`, `status`, `statusReason`, `vaccineCode`, `patient`,
+  `encounter`, `occurrenceDateTime`, `occurrenceString`, `recorded`,
+  `primarySource`, `reportOrigin`, `location`, `manufacturer`,
+  `lotNumber`, `expirationDate`, `site`, `route`, `doseQuantity`,
+  `performer`, `note`, `reasonCode`, `reasonReference`, `isSubpotent`,
+  `subpotentReason`, `education`, `programEligibility`, `fundingSource`,
+  `reaction` and `protocolApplied`, the lists among them `identifier`,
+  `performer`, `note`, `reasonCode`, `reasonReference`, `subpotentReason`,
+  `education`, `programEligibility`, `reaction`, `protocolApplied`,
+  `contained`, `extension` and `modifierExtension`.
+- **FH7.230** The record: the patient's `pid` as `patient_id` (a patient
+  that does not exist gives none); the first `vaccineCode` coding's code as
+  `cvx_code`; `occurrenceDateTime` and `expirationDate` as dates
+  (`FH7.220`); `status` `completed` (`Completed`, not in error),
+  `entered-in-error` (in error) or `not-done` (`Refused`, not in error);
+  `statusReason`'s and `site`'s first codes as `refusal_reason` and
+  `administration_site`; `lotNumber`; a `doseQuantity.value` that is a
+  number and not 0; the first note's text; the first `performer` whose actor
+  names a `Practitioner` by uuid, as `FH7.227` allows it, as
+  `administered_by_id`; the encounter's number; `recorded` with its time as
+  `create_date`; and `primarySource`, true as `new_immunization_record` and
+  false as `other_provider`.
+- **FH7.231** A dose unit (the code, else the unit's text) is the first active
+  `drug_units` entry whose title is the code or whose UCUM code (as `FH7.68`
+  knows them) is; a code of a system other than UCUM matches none; a unit
+  by name matches a title in any case. A unit that matches none is `400`
+  `{"validationErrors": {"doseQuantity": "Immunization.doseQuantity unit
+  \"…\" names no unit in the Drug Units list; send one of its units as a
+  UCUM code (mL, ug, g) or by name with no code"}}`, the system named after
+  a code of another.
+- **FH7.232** `POST` refuses an empty record (`{"data": "Invalid Data"}`),
+  then checks it as `ImmunizationValidator` does (`patient_id` and
+  `cvx_code`, of 1 to 4 digits, and `administered_date` required; a lot
+  number of letters, digits, spaces and `.-_/`; a dose from 0 to 50), then
+  refuses an encounter of another patient (`{"encounter": "Encounter
+  reference does not belong to this patient"}`), each `400`; else it adds
+  the immunization and answers `201` `{"id": …, "uuid": …}`. A `recorded`
+  time names `create_date` twice in OpenEMR's insert, which fails: `500`
+  `OperationOutcome` "An internal error occurred (incident …)". **Differs
+  from OpenEMR:** OpenEMR prints the SQL error before that outcome; and
+  where OpenEMR stores a zero `update_date`, this server stores when the
+  row was made.
+- **FH7.233** `PUT` refuses, with `400`: a body `id` that is not the
+  path's (`FH7.222`); no known patient (`{"patient": "Immunization.patient
+  is required and must reference a known patient"}`); the record checked as
+  `FH7.232` with each field optional and the uuid named `Immunization
+  UUID`; an immunization of another patient (`{"uuid": "Immunization not
+  found"}`); an encounter of another patient; and nothing to change
+  (`{"data": "No updatable Immunization fields were supplied"}`).
+- **FH7.234** `PUT` then sets what the record holds and answers `200` with
+  the immunization as `GET /fhir/Immunization/:uuid` reads it (`FH7.50`).
 
 ## Encounter
 
@@ -1776,13 +1840,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s and the `AllergyIntolerance` create; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create and `Immunization`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.229–FH7.234 | golden cases `api-fhir-immunization-post-*` and `api-fhir-immunization-put-*`; `fhir_immunization_write::tests`; live test `fhir_immunizations_are_written` |
 | FH7.225–FH7.228 | golden cases `api-fhir-allergy-post-*`; `fhir_allergy_write::tests`, `fhir_generic_write::tests`; live test `fhir_allergies_are_written` |
 | FH7.218–FH7.224 | golden cases `api-fhir-condition-post-*` and `api-fhir-condition-put-*`; `fhir_condition_write::tests`; live test `fhir_conditions_are_written` |
 | FH7.213–FH7.217 | golden cases `api-fhir-organization-post*` and `api-fhir-organization-put*`; `fhir_organization_write::tests` |
