@@ -16930,5 +16930,281 @@
     "later": [
       "/address"
     ]
+  },
+  {
+    "name": "api-fhir-medication-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Medication",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "active",
+      "code": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "197361",
+            "display": "Zz amlodipine"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/drug_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-post-text-name",
+    "method": "POST",
+    "path": "/apis/default/fhir/Medication",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "inactive",
+      "code": {
+        "text": "Zz salve"
+      },
+      "form": {
+        "coding": [
+          {
+            "code": "C28944"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/drug_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-post-ndc-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/Medication",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "code": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/ndc",
+            "code": "0000-1",
+            "display": "Zz ndc"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/drug_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-post-unknown-system",
+    "method": "POST",
+    "path": "/apis/default/fhir/Medication",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "code": {
+        "coding": [
+          {
+            "system": "http://x",
+            "code": "1",
+            "display": "Zz"
+          }
+        ]
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-medication-post-no-name",
+    "method": "POST",
+    "path": "/apis/default/fhir/Medication",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "active"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-medication-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Medication",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-medication-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Medication",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "active",
+      "code": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "197361",
+            "display": "Zz amlodipine"
+          }
+        ]
+      },
+      "bogus": 1
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-medication-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "active",
+      "code": {
+        "text": "Synthetic Inhaler"
+      }
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/code",
+      "/form"
+    ],
+    "later": [
+      "/code"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-put-changed",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "active",
+      "code": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "745679",
+            "display": "Synthetic Inhaler"
+          }
+        ]
+      },
+      "form": {
+        "coding": [
+          {
+            "code": "C42944"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/code",
+      "/form"
+    ],
+    "later": [
+      "/code"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-put-nothing",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-medication-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Medication/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "active",
+      "code": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "197361",
+            "display": "Zz amlodipine"
+          }
+        ]
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-medication-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Medication/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "active",
+      "code": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "197361",
+            "display": "Zz amlodipine"
+          }
+        ]
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-medication-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Medication",
+      "status": "active",
+      "code": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "197361",
+            "display": "Zz amlodipine"
+          }
+        ]
+      },
+      "id": "00000000-0000-4000-f000-000000009801"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-medication-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/code",
+      "/form"
+    ],
+    "later": [
+      "/code"
+    ]
   }
 ]

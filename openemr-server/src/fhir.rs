@@ -32,8 +32,8 @@ use crate::{
 };
 use crate::{
     fhir_allergy_write, fhir_care_plan_write, fhir_care_team_write, fhir_condition_write,
-    fhir_goal_write, fhir_immunization_write, fhir_organization_write, fhir_patient_write,
-    fhir_person_write, fhir_practitioner_write, fhir_role_write, fhir_write,
+    fhir_goal_write, fhir_immunization_write, fhir_medication_write, fhir_organization_write,
+    fhir_patient_write, fhir_person_write, fhir_practitioner_write, fhir_role_write, fhir_write,
 };
 use openemr_db::site_keys::SiteKeys;
 
@@ -508,6 +508,8 @@ async fn answer(
             "/fhir/Patient"
                 | "/fhir/Patient/:uuid"
                 | "/fhir/AllergyIntolerance"
+                | "/fhir/Medication"
+                | "/fhir/Medication/:uuid"
                 | "/fhir/Person"
                 | "/fhir/Person/:uuid"
                 | "/fhir/PractitionerRole"
@@ -588,6 +590,10 @@ async fn built_write(
                 fhir_allergy_write::create(&mut conn, user, &members).await
             }
             ("/fhir/Condition", []) => fhir_condition_write::create(&mut conn, &members).await,
+            ("/fhir/Medication", []) => fhir_medication_write::create(&mut conn, &members).await,
+            ("/fhir/Medication/:uuid", [uuid]) => {
+                fhir_medication_write::update(&mut conn, user, uuid, &members).await
+            }
             ("/fhir/Person", []) => fhir_person_write::create(&mut conn, &members).await,
             ("/fhir/Person/:uuid", [uuid]) => {
                 fhir_person_write::update(&mut conn, user, uuid, &members).await

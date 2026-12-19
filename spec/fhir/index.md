@@ -313,8 +313,9 @@ body is read only then.
   `Condition`'s (`FH7.218`–`FH7.224`), the `AllergyIntolerance` create
   (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`), `Goal`'s
   (`FH7.235`–`FH7.239`), `CarePlan`'s (`FH7.240`–`FH7.244`), `CareTeam`'s
-  (`FH7.245`–`FH7.249`), `PractitionerRole`'s (`FH7.250`–`FH7.253`) and
-  `Person`'s (`FH7.254`–`FH7.257`) answer `501`.
+  (`FH7.245`–`FH7.249`), `PractitionerRole`'s (`FH7.250`–`FH7.253`),
+  `Person`'s (`FH7.254`–`FH7.257`) and `Medication`'s (`FH7.258`–`FH7.261`)
+  answer `501`.
 
 ## Practitioner writes
 
@@ -759,6 +760,37 @@ standard API writes a practitioner. The body is read and refused as
   and answers `200` with the person as `GET /fhir/Person/:uuid` reads it
   (`FH7.179`). A `PUT` that gives nothing to change is refused as
   `FH7.212` says.
+
+## Medication writes
+
+From the routes `POST /fhir/Medication` (ACL `admin/drugs` `write` or
+`addonly`) and `PUT /fhir/Medication/:uuid` (`write`), each then
+`admin/drugs`, as the screens that edit the drug list ask;
+`FhirGenericRestController`, `FhirMedicationService` and `DrugService`. A
+medication is a `drugs` row (`FH7.169`). The body is read and refused as
+`FH7.200` says.
+
+- **FH7.258** The resource is checked as `FH7.218` says, its type
+  `Medication`, its members those of `FH7.218` up to `modifierExtension`,
+  then `identifier`, `code`, `status`, `manufacturer`, `form`, `amount`,
+  `ingredient` and `batch`, the lists among them `identifier`,
+  `ingredient`, `contained`, `extension` and `modifierExtension`.
+- **FH7.259** The drug: `status` `active` as active, any other as not; the
+  first RxNorm coding's code as `drug_code` (`RXCUI:` and the code), else
+  the first coding whose system OpenEMR knows, in its OpenEMR form; a code of
+  no known system refused (`400` `{"validationErrors": {"code":
+  "Medication.code.coding carries no system OpenEMR recognises, so the code
+  cannot be stored without misattributing it"}}`); the first display, else
+  `code.text`, as `name`; and the NCI code of `form` as its option of
+  `drug_form` (eleven forms).
+- **FH7.260** `POST` refuses a drug without a name (`{"name": "A medication
+  name is required"}`); else it adds the drug and answers `201` `{"drug_id":
+  …, "uuid": …}`.
+- **FH7.261** `PUT` refuses a uuid that names no drug (`{"uuid": {"invalid or
+  nonexisting value": "value …"}}`) and a body with nothing to set
+  (`{"data": "No recognized fields to update"}`); else it sets what the body
+  gives and answers `200` with the drug as `GET /fhir/Medication/:uuid`
+  reads it (`FH7.170`).
 
 ## Encounter
 
@@ -1494,7 +1526,7 @@ From `FhirMedicationService`, `DrugService::search` and OpenEMR's answers.
     with no code guessed from its number;
   - a drug with several lots names none, where OpenEMR picks one and may list
     the drug once for each.
-  **Not yet:** other parameters, and creating and updating.
+  **Not yet:** other parameters. Creating and updating: `FH7.258`–`FH7.261`.
 
 ## MedicationDispense
 
@@ -2053,13 +2085,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s and `Person`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s, `Person`'s and `Medication`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.258–FH7.261 | golden cases `api-fhir-medication-post-*` and `api-fhir-medication-put-*`; `fhir_medication_write::tests`; live test `fhir_medications_are_written` |
 | FH7.254–FH7.257 | golden cases `api-fhir-person-post-*` and `api-fhir-person-put-*`; `fhir_person_write::tests`; live test `fhir_persons_are_written` |
 | FH7.250–FH7.253 | golden cases `api-fhir-role-post-*` and `api-fhir-role-put-*`; `fhir_role_write::tests`; live test `fhir_practitioner_roles_are_written` |
 | FH7.245–FH7.249 | golden cases `api-fhir-care-team-post-*` and `api-fhir-care-team-put-*`; `fhir_care_team_write::tests`; live test `fhir_care_teams_are_written` |
