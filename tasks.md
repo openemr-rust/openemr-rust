@@ -705,7 +705,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       first write through `FhirGenericRestController`; 29 golden cases, unit
       and live tests; the token gained `user/Condition.crus`. A change that
       sets nothing answers `500` rather than OpenEMR's error page
-      (`FH7.224`). The other writes remain. They go through
+      (`FH7.224`).
+      `AllergyIntolerance` create (`FH7.225`–`FH7.228`), 2026-12-19: 16 golden
+      cases, unit and live tests; the token gained `user/AllergyIntolerance.crs`.
+      Its update waits on the allergy update question (`AP6.70`).
+      The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
       body`, the generated class built from the raw body, and

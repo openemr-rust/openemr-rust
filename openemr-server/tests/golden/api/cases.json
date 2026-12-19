@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/AllergyIntolerance",
+    "path": "/apis/default/fhir/Immunization",
     "auth": "staff",
     "json": {
-      "resourceType": "AllergyIntolerance"
+      "resourceType": "Immunization"
     }
   },
   {
@@ -13536,6 +13536,399 @@
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005"
+          }
+        ],
+        "text": "Penicillin allergy"
+      },
+      "clinicalStatus": {
+        "coding": [
+          {
+            "code": "active"
+          }
+        ]
+      },
+      "verificationStatus": {
+        "coding": [
+          {
+            "code": "confirmed"
+          }
+        ]
+      },
+      "criticality": "high",
+      "note": [
+        {
+          "text": "Hives"
+        },
+        {
+          "text": "Second"
+        }
+      ],
+      "reaction": [
+        {
+          "manifestation": [
+            {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "247472004"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "recorder": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-post-resolved",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "text": "Shellfish"
+      },
+      "clinicalStatus": {
+        "coding": [
+          {
+            "code": "resolved"
+          }
+        ]
+      },
+      "criticality": "low"
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-post-narrative",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "text": {
+        "status": "generated",
+        "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Bee <b>stings</b></div>"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-post-onset",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      },
+      "onsetDateTime": "2020-01-02"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-onset-partial",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      },
+      "onsetDateTime": "2020"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-no-title",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-no-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/90000000-0000-4000-8000-000000000000"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-recorder-not-uuid",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      },
+      "recorder": {
+        "reference": "Practitioner/nope"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-recorder-unknown",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      },
+      "recorder": {
+        "reference": "Practitioner/90000000-0000-4000-8000-000000000000"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-recorder-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      },
+      "recorder": {
+        "reference": "Patient/90000000-0000-4000-8000-000000000000"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-allergy-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Condition",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      },
+      "bogus": 1
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-reaction-not-list",
+    "method": "POST",
+    "path": "/apis/default/fhir/AllergyIntolerance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "AllergyIntolerance",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009804"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "91936005",
+            "display": "Penicillin"
+          }
+        ]
+      },
+      "reaction": "x"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-allergy-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?patient=00000000-0000-4000-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "unordered": [
+      "/entry"
+    ],
+    "newer": [
+      "/entry/*/resource/reaction"
     ]
   }
 ]

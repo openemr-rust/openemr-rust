@@ -2654,10 +2654,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.crus user/Coverage.rs user/Appointment.rs user/Provenance.rs user/Medication.rs user/MedicationDispense.rs user/PractitionerRole.rs user/Person.rs user/Group.rs user/Task.rs user/Media.rs user/Questionnaire.rs user/QuestionnaireResponse.rs user/ValueSet.rs user/Encounter.rs user/Condition.crus user/AllergyIntolerance.rs user/Immunization.rs user/MedicationRequest.rs user/Practitioner.crus user/Organization.crus user/Location.rs user/Procedure.rs user/DiagnosticReport.rs user/Goal.rs user/CarePlan.rs user/CareTeam.rs user/RelatedPerson.rs user/Device.rs user/Specimen.rs user/ServiceRequest.rs user/DocumentReference.rs user/Binary.read";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.crus user/Coverage.rs user/Appointment.rs user/Provenance.rs user/Medication.rs user/MedicationDispense.rs user/PractitionerRole.rs user/Person.rs user/Group.rs user/Task.rs user/Media.rs user/Questionnaire.rs user/QuestionnaireResponse.rs user/ValueSet.rs user/Encounter.rs user/Condition.crus user/AllergyIntolerance.crs user/Immunization.rs user/MedicationRequest.rs user/Practitioner.crus user/Organization.crus user/Location.rs user/Procedure.rs user/DiagnosticReport.rs user/Goal.rs user/CarePlan.rs user/CareTeam.rs user/RelatedPerson.rs user/Device.rs user/Specimen.rs user/ServiceRequest.rs user/DocumentReference.rs user/Binary.read";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.crus%20user%2FEncounter.rs%20user%2FCondition.crus%20user%2FAllergyIntolerance.rs%20user%2FImmunization.rs%20user%2FMedicationRequest.rs%20user%2FPractitioner.crus%20user%2FOrganization.crus%20user%2FLocation.rs%20user%2FProcedure.rs%20user%2FDiagnosticReport.rs%20user%2FGoal.rs%20user%2FCarePlan.rs%20user%2FCareTeam.rs%20user%2FRelatedPerson.rs%20user%2FDevice.rs%20user%2FSpecimen.rs%20user%2FServiceRequest.rs%20user%2FDocumentReference.rs%20user%2FBinary.read%20user%2FCoverage.rs%20user%2FAppointment.rs%20user%2FProvenance.rs%20user%2FMedication.rs%20user%2FMedicationDispense.rs%20user%2FPractitionerRole.rs%20user%2FPerson.rs%20user%2FGroup.rs%20user%2FTask.rs%20user%2FMedia.rs%20user%2FQuestionnaire.rs%20user%2FQuestionnaireResponse.rs%20user%2FValueSet.rs";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.crus%20user%2FEncounter.rs%20user%2FCondition.crus%20user%2FAllergyIntolerance.crs%20user%2FImmunization.rs%20user%2FMedicationRequest.rs%20user%2FPractitioner.crus%20user%2FOrganization.crus%20user%2FLocation.rs%20user%2FProcedure.rs%20user%2FDiagnosticReport.rs%20user%2FGoal.rs%20user%2FCarePlan.rs%20user%2FCareTeam.rs%20user%2FRelatedPerson.rs%20user%2FDevice.rs%20user%2FSpecimen.rs%20user%2FServiceRequest.rs%20user%2FDocumentReference.rs%20user%2FBinary.read%20user%2FCoverage.rs%20user%2FAppointment.rs%20user%2FProvenance.rs%20user%2FMedication.rs%20user%2FMedicationDispense.rs%20user%2FPractitionerRole.rs%20user%2FPerson.rs%20user%2FGroup.rs%20user%2FTask.rs%20user%2FMedia.rs%20user%2FQuestionnaire.rs%20user%2FQuestionnaireResponse.rs%20user%2FValueSet.rs";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -3263,6 +3263,100 @@ async fn fhir_conditions_are_written() {
     assert!(answered["recordedDate"].is_string(), "{answered}");
     sqlx::query("DELETE FROM lists WHERE uuid = $1::uuid")
         .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_allergies_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // A physician, who may name only themself as the recorder.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (me, username): (String, String) = sqlx::query_as(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text, username",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let other = "9a0e0000-0000-4000-8000-0000000000f1";
+    sqlx::raw_sql(
+        "DELETE FROM users WHERE id = 9451; \
+         INSERT INTO users (id, username, uuid) \
+         VALUES (9451, 'zz_other', '9a0e0000-0000-4000-8000-0000000000f1')",
+    )
+    .execute(&pool)
+    .await
+    .expect("another practitioner");
+    let (_, staff) = api_token(&live, "openid%20user%2FAllergyIntolerance.crs").await;
+    let post = |body: serde_json::Value| {
+        let request = Request::builder()
+            .method("POST")
+            .uri("/apis/default/fhir/AllergyIntolerance")
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let allergy = |recorder: &str| {
+        serde_json::json!({
+            "resourceType": "AllergyIntolerance",
+            "patient": { "reference": format!("Patient/{VERA}") },
+            "code": { "text": "Zz latex" },
+            "clinicalStatus": { "coding": [{ "code": "inactive" }] },
+            "criticality": "low",
+            "reaction": [{ "manifestation": [{ "coding": [{ "system": "http://snomed.info/sct", "code": "247472004" }] }] }],
+            "recorder": { "reference": format!("Practitioner/{recorder}") },
+        })
+    };
+    let (status, _, refused) = post(allergy(other)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let (status, _, made) = post(allergy(&me)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let stored: (String, String, String, String, String, bool) = sqlx::query_as(
+        "SELECT type, title, severity_al, reaction, \"user\", enddate::date = CURRENT_DATE \
+         FROM lists WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        (
+            "allergy".to_owned(),
+            "Zz latex".to_owned(),
+            "mild".to_owned(),
+            "SNOMED-CT:247472004".to_owned(),
+            username,
+            true
+        )
+    );
+    sqlx::query("DELETE FROM lists WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    sqlx::raw_sql("DELETE FROM users WHERE id = 9451")
         .execute(&pool)
         .await
         .expect("cleaned");
@@ -6508,8 +6602,30 @@ fn golden_set_aside(
 fn golden_sort(case: &GoldenCase, body: &mut serde_json::Value) {
     for pointer in &case.unordered {
         if let Some(serde_json::Value::Array(items)) = body.pointer_mut(pointer) {
-            items.sort_by_cached_key(ToString::to_string);
+            items.sort_by_cached_key(golden_canonical);
         }
+    }
+}
+
+/// A value as text with each object's members in name order, so that two
+/// answers sort alike whatever order their members came in.
+fn golden_canonical(value: &serde_json::Value) -> String {
+    match value {
+        serde_json::Value::Object(map) => {
+            let mut members: Vec<(&String, String)> =
+                map.iter().map(|(k, v)| (k, golden_canonical(v))).collect();
+            members.sort();
+            let inner: Vec<String> = members
+                .into_iter()
+                .map(|(k, v)| format!("{}:{v}", serde_json::Value::String(k.clone())))
+                .collect();
+            format!("{{{}}}", inner.join(","))
+        }
+        serde_json::Value::Array(items) => {
+            let inner: Vec<String> = items.iter().map(golden_canonical).collect();
+            format!("[{}]", inner.join(","))
+        }
+        other => other.to_string(),
     }
 }
 
@@ -7021,6 +7137,44 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
         .expect("fixtures gone");
 }
 
+/// The uuid OpenEMR's database gives the row `row` (`<table>:<id>`), by
+/// `golden/uuid.sh`.
+fn golden_oracle_uuid(row: &str) -> String {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/uuid.sh");
+    let out = std::process::Command::new(script)
+        .args(row.split(':'))
+        .output()
+        .expect("golden/uuid.sh");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout)
+        .expect("uuid")
+        .trim()
+        .to_owned()
+}
+
+/// A JSON body with its `{uuid:<table>:<id>}` rows named as
+/// [`golden_path`] names them.
+fn golden_json(case: &GoldenCase, body: Vec<u8>, uuid_of: impl FnMut(&str) -> String) -> Vec<u8> {
+    let mut uuid_of = uuid_of;
+    if case.json.is_none() {
+        return body;
+    }
+    let text = String::from_utf8_lossy(&body);
+    let mut out = String::new();
+    let mut rest = text.as_ref();
+    while let Some(start) = rest.find("{uuid:") {
+        let end = rest[start..].find('}').expect("closing brace") + start;
+        out.push_str(&rest[..start]);
+        out.push_str(&uuid_of(&rest[start + 6..end]));
+        rest = &rest[end + 1..];
+    }
+    (out + rest).into_bytes()
+}
+
 fn golden_request(case: &GoldenCase) -> (Vec<(String, String)>, Vec<u8>) {
     let (content, body) = golden_body(case);
     let mut headers: Vec<(String, String)> = content
@@ -7115,22 +7269,8 @@ async fn golden_record() {
                 .expect("handshake");
         tokio::spawn(connection);
         let (headers, body) = golden_request(&case);
-        let path = golden_path(&case.path, |row| {
-            let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/uuid.sh");
-            let out = std::process::Command::new(script)
-                .args(row.split(':'))
-                .output()
-                .expect("golden/uuid.sh");
-            assert!(
-                out.status.success(),
-                "{}",
-                String::from_utf8_lossy(&out.stderr)
-            );
-            String::from_utf8(out.stdout)
-                .expect("uuid")
-                .trim()
-                .to_owned()
-        });
+        let body = golden_json(&case, body, golden_oracle_uuid);
+        let path = golden_path(&case.path, golden_oracle_uuid);
         let mut request = hyper::Request::builder()
             .method(case.method.as_str())
             .uri(&path)
@@ -7280,6 +7420,7 @@ async fn golden_oauth_matches_openemr() {
         };
         let mut expected: serde_json::Value = serde_json::from_str(&text).expect("recorded");
         let (headers, body) = golden_request(&case);
+        let body = golden_json(&case, body, |table| uuids[table].clone());
         let path = golden_path(&case.path, |table| uuids[table].clone());
         let mut request = Request::builder().method(case.method.as_str()).uri(&path);
         for (name, value) in headers {

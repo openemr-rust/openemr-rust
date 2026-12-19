@@ -1,0 +1,268 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 5,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/AllergyIntolerance"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "AllergyIntolerance",
+          "text": {
+            "status": "additional",
+            "div": "<div xmlns='http://www.w3.org/1999/xhtml'>Bee stings</div>"
+          },
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+                "code": "active",
+                "display": "Active"
+              }
+            ]
+          },
+          "verificationStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+                "code": "unconfirmed",
+                "display": "Unconfirmed"
+              }
+            ]
+          },
+          "category": [
+            "medication"
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+                "code": "unknown",
+                "display": "Unknown"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          }
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "AllergyIntolerance",
+          "text": {
+            "status": "additional",
+            "div": "<div xmlns='http://www.w3.org/1999/xhtml'>Penicillin allergy</div>"
+          },
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+                "code": "active",
+                "display": "Active"
+              }
+            ]
+          },
+          "verificationStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+                "code": "confirmed",
+                "display": "Confirmed"
+              }
+            ]
+          },
+          "category": [
+            "medication"
+          ],
+          "criticality": "high",
+          "code": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "91936005",
+                "display": "Penicillin allergy"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          },
+          "recorder": {
+            "reference": "Practitioner/00000000-0000-4001-8900-000000009601"
+          }
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "AllergyIntolerance",
+          "text": {
+            "status": "additional",
+            "div": "<div xmlns='http://www.w3.org/1999/xhtml'>Penicillin</div>"
+          },
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+                "code": "active",
+                "display": "Active"
+              }
+            ]
+          },
+          "verificationStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+                "code": "unconfirmed",
+                "display": "Unconfirmed"
+              }
+            ]
+          },
+          "category": [
+            "medication"
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "91936005",
+                "display": "Penicillin"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          }
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "AllergyIntolerance",
+          "text": {
+            "status": "additional",
+            "div": "<div xmlns='http://www.w3.org/1999/xhtml'>Penicillin</div>"
+          },
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+                "code": "active",
+                "display": "Active"
+              }
+            ]
+          },
+          "verificationStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+                "code": "unconfirmed",
+                "display": "Unconfirmed"
+              }
+            ]
+          },
+          "category": [
+            "medication"
+          ],
+          "code": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "91936005",
+                "display": "Penicillin"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          }
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "AllergyIntolerance",
+          "text": {
+            "status": "additional",
+            "div": "<div xmlns='http://www.w3.org/1999/xhtml'>Shellfish</div>"
+          },
+          "clinicalStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+                "code": "resolved",
+                "display": "Resolved"
+              }
+            ]
+          },
+          "verificationStatus": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+                "code": "unconfirmed",
+                "display": "Unconfirmed"
+              }
+            ]
+          },
+          "category": [
+            "medication"
+          ],
+          "criticality": "low",
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+                "code": "unknown",
+                "display": "Unknown"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          }
+        }
+      }
+    ]
+  }
+}
