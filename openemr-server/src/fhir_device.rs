@@ -24,6 +24,14 @@ fn elements(record: &Map<String, Value>) -> Map<String, Value> {
 /// A stored date as a FHIR `dateTime`: whole when it is a date or has a zone,
 /// else its date; nothing when it is neither (`FH7.116`).
 fn date(stored: &str) -> Option<&str> {
+    // A year, or a year and month, is a FHIR date as it is.
+    let partial = stored.bytes().enumerate().all(|(at, byte)| match at {
+        4 => byte == b'-',
+        _ => byte.is_ascii_digit(),
+    });
+    if partial && (stored.len() == 4 || stored.len() == 7) {
+        return Some(stored);
+    }
     let day = stored.get(..10)?;
     let shaped = day.bytes().enumerate().all(|(at, byte)| match at {
         4 | 7 => byte == b'-',
@@ -191,6 +199,14 @@ pub(crate) async fn list(
 #[cfg(test)]
 mod tests {
     use super::{date, elements};
+
+    #[test]
+    fn a_year_or_month_is_a_date_as_it_is() {
+        assert_eq!(date("2020"), Some("2020"));
+        assert_eq!(date("2020-01"), Some("2020-01"));
+        assert_eq!(date("2020-1"), None);
+        assert_eq!(date("20201"), None);
+    }
     use serde_json::json;
 
     #[test]

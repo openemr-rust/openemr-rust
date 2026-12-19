@@ -314,8 +314,8 @@ body is read only then.
   (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`), `Goal`'s
   (`FH7.235`–`FH7.239`), `CarePlan`'s (`FH7.240`–`FH7.244`), `CareTeam`'s
   (`FH7.245`–`FH7.249`), `PractitionerRole`'s (`FH7.250`–`FH7.253`),
-  `Person`'s (`FH7.254`–`FH7.257`) and `Medication`'s (`FH7.258`–`FH7.261`)
-  answer `501`.
+  `Person`'s (`FH7.254`–`FH7.257`), `Medication`'s (`FH7.258`–`FH7.261`) and
+  `Device`'s (`FH7.262`–`FH7.265`) answer `501`.
 
 ## Practitioner writes
 
@@ -791,6 +791,43 @@ medication is a `drugs` row (`FH7.169`). The body is read and refused as
   (`{"data": "No recognized fields to update"}`); else it sets what the body
   gives and answers `200` with the drug as `GET /fhir/Medication/:uuid`
   reads it (`FH7.170`).
+
+## Device writes
+
+From the routes `POST /fhir/Device` and `PUT /fhir/Device/:uuid` (ACL
+`admin/super`, twice); `FhirGenericRestController`, `FhirDeviceService` and
+`DeviceService`. A device is a `medical_device` row of `lists`
+(`FH7.114`). The body is read and refused as `FH7.200` says.
+
+- **FH7.262** The resource is checked as `FH7.218` says, its type `Device`,
+  its members those of `FH7.218` up to `modifierExtension`, then
+  `identifier`, `definition`, `udiCarrier`, `status`, `statusReason`,
+  `distinctIdentifier`, `manufacturer`, `manufactureDate`,
+  `expirationDate`, `lotNumber`, `serialNumber`, `deviceName`,
+  `modelNumber`, `partNumber`, `type`, `specialization`, `version`,
+  `property`, `patient`, `owner`, `contact`, `location`, `url`, `note`,
+  `safety` and `parent`, the lists among them `identifier`, `udiCarrier`,
+  `statusReason`, `deviceName`, `specialization`, `version`, `property`,
+  `contact`, `note`, `safety`, `contained`, `extension` and
+  `modifierExtension`.
+- **FH7.263** The row: the patient `patient` names; the first SNOMED CT
+  coding of `type` as `diagnosis` (`SNOMED-CT:` and the code), and its
+  display, else the first coding's, else the type's text, as `title`; the
+  first carrier's `carrierHRF` as `udi`; and as `udi_data`, encoded as
+  PHP's `json_encode` does, the carrier's device identifier, the
+  manufacture and expiration dates (checked as `FH7.236` reads dates, the
+  text kept as sent, trimmed), lot and serial numbers, distinct identifier
+  and manufacturer.
+- **FH7.264** `POST` refuses no patient (`400` `{"validationErrors":
+  {"patient": "FHIR Device requires a resolvable Patient reference"}}`) or an
+  unknown one; else it adds the device, active and dated now, and answers
+  `201` `{"id": …, "uuid": …}`.
+- **FH7.265** `PUT` refuses a uuid that names no row of `lists`
+  (`{"uuid": {"invalid or nonexisting value": "value …"}}`); sets the
+  diagnosis, title, UDI and its elements that the body gives (the elements
+  replaced together, the patient never changed); answers a row of another
+  type `404` `[]`; and else `200` with the device as `GET
+  /fhir/Device/:uuid` reads it (`FH7.115`).
 
 ## Encounter
 
@@ -1853,10 +1890,11 @@ From `FhirDeviceService`, `DeviceService::search` and OpenEMR's answers.
   - `deviceName` is the row's title, as a `user-friendly-name`, and
     `manufacturer` the stored company name;
   - a typed UDI is sent as the carrier even without a stored device identifier;
-  - a stored date that is no date is left out, and a time without a zone is
-    given as its date.
+  - a stored date that is no date is left out (a year, or a year and month,
+    is sent as it is, as OpenEMR does), and a time without a zone is given as
+    its date.
 - **FH7.117** **Not yet:** `_lastUpdated`, `_sort`, `_revinclude` and
-  modifiers: `501`. Creating and updating.
+  modifiers: `501`. Creating and updating: `FH7.262`–`FH7.265`.
 
 ## Specimen
 
@@ -2085,13 +2123,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s, `Person`'s and `Medication`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s, `Person`'s, `Medication`'s and `Device`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.262–FH7.265 | golden cases `api-fhir-device-post-*` and `api-fhir-device-put-*`; `fhir_device_write::tests`; live test `fhir_devices_are_written` |
 | FH7.258–FH7.261 | golden cases `api-fhir-medication-post-*` and `api-fhir-medication-put-*`; `fhir_medication_write::tests`; live test `fhir_medications_are_written` |
 | FH7.254–FH7.257 | golden cases `api-fhir-person-post-*` and `api-fhir-person-put-*`; `fhir_person_write::tests`; live test `fhir_persons_are_written` |
 | FH7.250–FH7.253 | golden cases `api-fhir-role-post-*` and `api-fhir-role-put-*`; `fhir_role_write::tests`; live test `fhir_practitioner_roles_are_written` |

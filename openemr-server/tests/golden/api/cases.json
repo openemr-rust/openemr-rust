@@ -17206,5 +17206,310 @@
     "later": [
       "/code"
     ]
+  },
+  {
+    "name": "api-fhir-device-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Device",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "type": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "14106009",
+            "display": "Cardiac pacemaker"
+          }
+        ]
+      },
+      "udiCarrier": [
+        {
+          "deviceIdentifier": "00643169007222",
+          "carrierHRF": "(01)00643169007222(17)301231"
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-device-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Device",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "type": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "14106009",
+            "display": "Cardiac pacemaker"
+          }
+        ]
+      },
+      "udiCarrier": [
+        {
+          "deviceIdentifier": "00643169007222",
+          "carrierHRF": "(01)00643169007222(17)301231"
+        }
+      ],
+      "manufactureDate": "2020-01",
+      "expirationDate": "2030-12-31",
+      "lotNumber": "L/1",
+      "serialNumber": "S-1",
+      "distinctIdentifier": "D1",
+      "manufacturer": "Acme Médical"
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-device-post-text-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Device",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "type": {
+        "text": "Hearing aid"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-device-post-bad-date",
+    "method": "POST",
+    "path": "/apis/default/fhir/Device",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "type": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "14106009",
+            "display": "Cardiac pacemaker"
+          }
+        ]
+      },
+      "udiCarrier": [
+        {
+          "deviceIdentifier": "00643169007222",
+          "carrierHRF": "(01)00643169007222(17)301231"
+        }
+      ],
+      "expirationDate": "x"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-device-post-no-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Device",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "type": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "14106009",
+            "display": "Cardiac pacemaker"
+          }
+        ]
+      },
+      "udiCarrier": [
+        {
+          "deviceIdentifier": "00643169007222",
+          "carrierHRF": "(01)00643169007222(17)301231"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-device-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Device",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "patient": {
+        "reference": "Patient/90000000-0000-4000-8000-000000000000"
+      },
+      "type": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "14106009",
+            "display": "Cardiac pacemaker"
+          }
+        ]
+      },
+      "udiCarrier": [
+        {
+          "deviceIdentifier": "00643169007222",
+          "carrierHRF": "(01)00643169007222(17)301231"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-device-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Device",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-device-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "unordered": [
+      "/entry"
+    ],
+    "newer": [
+      "/entry/*/resource/status",
+      "/entry/*/resource/deviceName",
+      "/entry/*/resource/manufacturer"
+    ]
+  },
+  {
+    "name": "api-fhir-device-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Device/00000000-0000-4000-c000-000000009797",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "type": {
+        "text": "Typed-in implant"
+      }
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/status",
+      "/deviceName",
+      "/udiCarrier"
+    ]
+  },
+  {
+    "name": "api-fhir-device-put-changed",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Device/00000000-0000-4000-c000-000000009797",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "type": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "468063009",
+            "display": "Coronary stent"
+          }
+        ]
+      },
+      "lotNumber": "L2"
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/status",
+      "/deviceName",
+      "/udiCarrier"
+    ]
+  },
+  {
+    "name": "api-fhir-device-put-problem",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Device/00000000-0000-4000-c000-000000009804",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "type": {
+        "text": "x"
+      }
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-device-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Device/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-device-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Device/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-device-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Device/00000000-0000-4000-c000-000000009797",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Device",
+      "id": "00000000-0000-4000-c000-000000009795"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-device-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device/00000000-0000-4000-c000-000000009797",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/status",
+      "/deviceName",
+      "/udiCarrier"
+    ]
   }
 ]

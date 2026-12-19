@@ -1,0 +1,109 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 3,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Device"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Device",
+          "udiCarrier": [
+            {
+              "deviceIdentifier": "00643169007222",
+              "carrierHRF": "(01)00643169007222(17)301231"
+            }
+          ],
+          "distinctIdentifier": "D1",
+          "manufactureDate": "2020-01",
+          "expirationDate": "2030-12-31",
+          "lotNumber": "L/1",
+          "serialNumber": "S-1",
+          "type": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "14106009"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805",
+            "type": "Patient"
+          }
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Device",
+          "udiCarrier": [
+            {
+              "deviceIdentifier": "00643169007222",
+              "carrierHRF": "(01)00643169007222(17)301231"
+            }
+          ],
+          "type": {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "14106009"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805",
+            "type": "Patient"
+          }
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Device",
+          "type": {
+            "extension": [
+              {
+                "valueCode": "unknown",
+                "url": "http://hl7.org/fhir/StructureDefinition/data-absent-reason"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805",
+            "type": "Patient"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -20,6 +20,8 @@ with the application.
 - FHIR `PractitionerRole` create and update, in 18 golden cases.
 - FHIR `Person` create and update, in 12 golden cases.
 - FHIR `Medication` create and update, in 14 golden cases.
+- FHIR `Device` create and update, in 15 golden cases; the device read sends
+  a stored year or month as it is, as OpenEMR does.
 - The browser session holds no FHIR write scope (`AP6.129`).
 
 ## 0.1.3 — 2026-12-18

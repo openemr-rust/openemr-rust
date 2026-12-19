@@ -729,6 +729,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `Medication` create and update (`FH7.258`–`FH7.261`), 2026-12-19: 14
       golden cases, unit and live tests; the token gained
       `user/Medication.crus`.
+      `Device` create and update (`FH7.262`–`FH7.265`), 2026-12-19: 15 golden
+      cases, unit and live tests; the token gained `user/Device.crus`. The
+      device read now sends a year or month as it is stored.
       The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
