@@ -363,6 +363,25 @@ pub(crate) async fn one(
     ))
 }
 
+/// The medical problem `uuid` as a problem list item, as
+/// `FhirServiceBase::update` answers a change (`FH7.223`).
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn written(
+    conn: &mut PgConnection,
+    uuid: Uuid,
+) -> Result<Response, openemr_db::Error> {
+    records::fill_missing_uuids(conn, Table::Lists).await?;
+    let row = fhir_conditions::medical_problem(conn, uuid).await?;
+    let (offset, _) = openemr_db::patients::offset(conn).await?;
+    Ok(row.map_or_else(
+        || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
+        |record| Json(resource(Kind::Problem, &record, &offset)).into_response(),
+    ))
+}
+
 /// `GET /fhir/Condition` (`FH7.38`).
 ///
 /// # Errors

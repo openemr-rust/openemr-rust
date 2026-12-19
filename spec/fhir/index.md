@@ -309,8 +309,8 @@ body is read only then.
   server. So a `generalPractitioner` reference never reaches a patient
   here, as it never does in OpenEMR.
 - **FH7.207** **Not yet:** the FHIR writes other than `Patient`'s,
-  `Practitioner`'s (`FH7.208`–`FH7.212`) and `Organization`'s (`FH7.213`–`FH7.217`)
-  answer `501`.
+  `Practitioner`'s (`FH7.208`–`FH7.212`), `Organization`'s (`FH7.213`–`FH7.217`)
+  and `Condition`'s (`FH7.218`–`FH7.224`) answer `501`.
 
 ## Practitioner writes
 
@@ -389,6 +389,64 @@ From the routes `POST /fhir/Organization` and `PUT /fhir/Organization/:uuid`
 - **FH7.217** **Not yet:** making an insurer, and updating an organization that
   is not a facility (an insurer, a procedure provider, an address book
   entry): `501`.
+
+## Condition writes
+
+From the routes `POST /fhir/Condition` (ACL `patients/med` `write` or
+`addonly`) and `PUT /fhir/Condition/:uuid` (`write`), each then
+`patients/med`; `FhirGenericRestController`, `FhirValidationService`,
+`FhirConditionService::parseFhirResource`, `FhirPayloadReader`,
+`FhirDateTimeParser` and `ConditionService`. The body is read and refused
+as `FH7.200` says.
+
+- **FH7.218** The resource is checked as `FH7.201` says, its members `id`,
+  `meta`, `implicitRules`, `language`, `text`, `contained`,
+  `extension`, `modifierExtension`, `identifier`, `clinicalStatus`,
+  `verificationStatus`, `category`, `severity`, `code`, `bodySite`,
+  `subject`, `encounter`, the five `onset[x]` and five `abatement[x]`,
+  `recordedDate`, `recorder`, `asserter`, `stage`, `evidence` and
+  `note`, the lists among them `identifier`, `category`, `bodySite`,
+  `stage`, `evidence`, `note`, `contained`, `extension` and
+  `modifierExtension`. Another type R4 defines is `400` "resourceType must
+  be Condition"; a type R4 does not define, "Unsupported resourceType".
+  **Differs from OpenEMR:** OpenEMR first checks a body of another type
+  against that type's members, so it may name an unknown member instead.
+- **FH7.219** The record: the first category's first coding's code as
+  `subtype`; the patient `subject` names (`Patient/` and a uuid, the same
+  under this server's FHIR address, ignoring a query or fragment, as
+  `UtilsService::parseReferenceString`), else none; from `code`, each
+  coding's code (text, number or `true`) in its OpenEMR form, the type of
+  its system then a colon unless it already holds one colon, joined by `;`
+  as `diagnosis`, and the first `display`, else `code.text`, as `title`;
+  `clinicalStatus` `resolved` as outcome 1, any other as 0, and
+  `recurrence` also as occurrence 2; `verificationStatus`'s code; the
+  `onsetDateTime` and `abatementDateTime` as `begdate` and `enddate`; and
+  each note's text, joined by an empty line, as `comments`.
+- **FH7.220** A date is a full FHIR date, or a date and time with an
+  offset, its date taken where the server is; one that is not text, not
+  such a date, before the year 1000 or not in the calendar is `400`
+  `OperationOutcome` `invalid` "Invalid FHIR resource: see server logs
+  for details (incident …)", the incident twelve random hexadecimal digits.
+- **FH7.221** `POST` checks the record as `AP6.66` does (`title` 2 to 255
+  characters, `begdate` required, `puuid` a patient) and refuses with `400`
+  `{"validationErrors": …}`; else it adds the medical problem, active and
+  dated now, and answers `201` `{"id": …, "uuid": …}`.
+- **FH7.222** `PUT` refuses, with `400`: a body `id` that is not the
+  path's (`OperationOutcome` "id in URL must match id in resource body");
+  no patient (`{"validationErrors": {"subject": "Condition.subject is
+  required and must reference a known patient"}}`) or an unknown one
+  ("Patient reference could not be resolved: " and the uuid); the record
+  checked as `AP6.67` does; and a uuid that is not that patient's medical
+  problem (`{"uuid": "Condition not found"}`).
+- **FH7.223** `PUT` then sets what the record holds and answers `200` with
+  the problem as a problem list item (`FH7.37`), its asserted and recorded
+  date when it was entered.
+- **FH7.224** **Differs from OpenEMR:** a `PUT` that gives nothing to
+  change is `500` `OperationOutcome` `exception` "The resource could not
+  be updated: see server logs for details (incident …)", as OpenEMR's
+  controller answers a failed query; OpenEMR's query fails as `FH7.212`
+  says and answers `200` with the error. **Not yet:** a write in a
+  patient's context: `501`.
 
 ## Encounter
 
@@ -1681,13 +1739,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s and `Organization`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s and `Condition`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.218–FH7.224 | golden cases `api-fhir-condition-post-*` and `api-fhir-condition-put-*`; `fhir_condition_write::tests`; live test `fhir_conditions_are_written` |
 | FH7.213–FH7.217 | golden cases `api-fhir-organization-post*` and `api-fhir-organization-put*`; `fhir_organization_write::tests` |
 | FH7.208–FH7.212 | golden cases `api-fhir-practitioner-post-*` and `api-fhir-practitioner-put-*`; `fhir_practitioner_write::tests`; live `tests/oauth.rs` `fhir_practitioners_are_written` |
 | FH7.200–FH7.207 | golden cases `api-fhir-patient-post-*` and `api-fhir-patient-put-*`; `fhir_patient_write::tests`, `fhir_write::tests`; live `tests/oauth.rs` `fhir_patients_are_written` |

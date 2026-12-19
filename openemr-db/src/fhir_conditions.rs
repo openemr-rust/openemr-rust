@@ -75,6 +75,30 @@ fn select(kind: Kind) -> String {
     }
 }
 
+/// The medical problem `uuid` as `ConditionService::getOne` finds it,
+/// whatever its activity or encounters, selected as a problem; `linked`
+/// is when it was entered, which `ConditionService`'s record carries as the
+/// asserted date.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn medical_problem(
+    conn: &mut PgConnection,
+    uuid: Uuid,
+) -> Result<Option<Map<String, Value>>, Error> {
+    let query = format!(
+        "SELECT l.uuid::text AS uuid, {COMMON}, \
+           to_char(l.date, 'YYYY-MM-DD HH24:MI:SS') AS linked \
+         FROM lists l JOIN patient_data p ON p.pid = l.pid \
+         WHERE l.type = 'medical_problem' AND l.uuid = $1"
+    );
+    Ok(objects(conn, query, vec![Bind::Uuid(uuid)])
+        .await?
+        .into_iter()
+        .next())
+}
+
 /// The conditions of `kind`, whose uuid is in every set of `ids` and whose
 /// patient is in every set of `patients`.
 ///

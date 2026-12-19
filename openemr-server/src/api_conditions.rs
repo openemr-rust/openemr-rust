@@ -296,7 +296,7 @@ fn field_values(
 /// `ConditionValidator`'s or `AllergyIntoleranceValidator`'s chains:
 /// `update` makes every one optional (keeping required ones not empty)
 /// and checks `uuid`.
-fn chains(issue: Issue, update: bool, patient: bool, listed: bool) -> Vec<Chain> {
+pub(crate) fn chains(issue: Issue, update: bool, patient: bool, listed: bool) -> Vec<Chain> {
     use Rule::{Callback, Date, LengthBetween, Uuid as IsUuid};
     let mut out = vec![
         Chain::required("title", vec![LengthBetween(2, 255)]),
@@ -353,7 +353,7 @@ fn refused(messages: Value) -> Response {
 }
 
 /// The patient `puuid` names, when it is a uuid.
-async fn patient_of(
+pub(crate) async fn patient_of(
     conn: &mut PgConnection,
     puuid: &str,
 ) -> Result<Option<Uuid>, openemr_db::Error> {

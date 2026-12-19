@@ -8,6 +8,11 @@ with the application.
 
 ## Unreleased
 
+- FHIR `Condition` create and update (`POST /fhir/Condition`,
+  `PUT /fhir/Condition/:uuid`), the first write through OpenEMR's generic
+  FHIR controller, in 29 golden cases.
+- The browser session holds no FHIR write scope (`AP6.129`).
+
 ## 0.1.3 — 2026-12-18
 
 - FHIR `Patient` create and update (`POST /fhir/Patient`,
