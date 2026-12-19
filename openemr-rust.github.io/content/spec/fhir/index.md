@@ -311,8 +311,8 @@ body is read only then.
 - **FH7.207** **Not yet:** the FHIR writes other than `Patient`'s,
   `Practitioner`'s (`FH7.208`–`FH7.212`), `Organization`'s (`FH7.213`–`FH7.217`),
   `Condition`'s (`FH7.218`–`FH7.224`), the `AllergyIntolerance` create
-  (`FH7.225`–`FH7.228`) and `Immunization`'s (`FH7.229`–`FH7.234`) answer
-  `501`.
+  (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`) and `Goal`'s
+  (`FH7.235`–`FH7.239`) answer `501`.
 
 ## Practitioner writes
 
@@ -548,6 +548,54 @@ refused as `FH7.200` says.
   (`{"data": "No updatable Immunization fields were supplied"}`).
 - **FH7.234** `PUT` then sets what the record holds and answers `200` with
   the immunization as `GET /fhir/Immunization/:uuid` reads it (`FH7.50`).
+
+## Goal writes
+
+From the routes `POST /fhir/Goal` and `PUT /fhir/Goal/:uuid` (ACL
+`admin/super`, twice); `FhirGenericRestController`, `FhirGoalService` and
+`CarePlanService` of type `goal`. A goal is a care plan form's rows
+(`FH7.97`), its id the encounter's uuid, `-SK-` and the form's id. The body is
+read and refused as `FH7.200` says.
+
+- **FH7.235** The resource is checked as `FH7.218` says, its type `Goal`, its
+  members those of `FH7.218` up to `modifierExtension`, then `identifier`,
+  `lifecycleStatus`, `achievementStatus`, `category`, `priority`,
+  `description`, `subject`, `startDate`, `startCodeableConcept`, `target`,
+  `statusDate`, `statusReason`, `expressedBy`, `addresses`, `note`,
+  `outcomeCode` and `outcomeReference`, the lists among them `identifier`,
+  `category`, `target`, `addresses`, `note`, `outcomeCode`,
+  `outcomeReference`, `contained`, `extension` and `modifierExtension`.
+- **FH7.236** The row: `lifecycleStatus` (required, `400` `{"validationErrors":
+  {"lifecycleStatus": "Goal.lifecycleStatus is required (FHIR R4 1..1)"}}`)
+  as `plan_status`; `description.text` as description and code text; the
+  first coding's code in its OpenEMR form (`FH7.219`), refused when it has
+  no system or one OpenEMR does not know ("Goal.description.coding carries
+  no system OpenEMR recognises, so the code cannot be stored without
+  misattributing it"); its display as code text when there is no text; a
+  description with none of these refused ("Goal.description is required
+  (FHIR R4 1..1)"); `startDate` and the first target's `dueDate` as dates
+  (`FH7.220`, where a year or a month is its first day). The patient is
+  `subject`'s and the encounter that of the first extension
+  `encounter-associatedEncounter`.
+- **FH7.237** `POST` refuses, with `400` `{"validationErrors": …}`: no patient
+  (`{"subject": "FHIR Goal requires a Patient reference"}`) or an unknown one;
+  no encounter, one that is unknown or whose visit is deleted, and one of
+  another patient (`encounter`). Else it files a `Care Plan Form` in the
+  encounter, its id the next of `sequences`, under the caller and their
+  group, with the row, and answers `201` `{"pid": …, "encounter": …,
+  "form_id": …, "uuid": …}`.
+- **FH7.238** `PUT` refuses, with `400`: an id that names no encounter and
+  form (`{"uuid": "Invalid Goal id; expected encounter-uuid + \"-SK-\" +
+  form-id"}`; the older `_` separator is read too); an encounter not found
+  (`{"uuid": "Encounter not found for given Goal id"}`); no or an unknown
+  patient; no goal form there (`{"uuid": "Care plan form not found for given
+  encounter and form id"}`); and another patient's
+  (`{"subject": "Care plan does not belong to the referenced patient"}`).
+  Else the form's rows are replaced by the one.
+- **FH7.239** `PUT` answers `200` with the goal OpenEMR makes of the
+  form's id alone: `lifecycleStatus` `active`, the category
+  `physiological`, and a subject missing as `unknown`; `GET` reads the
+  goal as changed.
 
 ## Encounter
 
@@ -1840,13 +1888,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create and `Immunization`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s and `Goal`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.235–FH7.239 | golden cases `api-fhir-goal-post-*` and `api-fhir-goal-put-*`; `fhir_goal_write::tests`; live test `fhir_goals_are_written` |
 | FH7.229–FH7.234 | golden cases `api-fhir-immunization-post-*` and `api-fhir-immunization-put-*`; `fhir_immunization_write::tests`; live test `fhir_immunizations_are_written` |
 | FH7.225–FH7.228 | golden cases `api-fhir-allergy-post-*`; `fhir_allergy_write::tests`, `fhir_generic_write::tests`; live test `fhir_allergies_are_written` |
 | FH7.218–FH7.224 | golden cases `api-fhir-condition-post-*` and `api-fhir-condition-put-*`; `fhir_condition_write::tests`; live test `fhir_conditions_are_written` |
