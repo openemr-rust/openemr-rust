@@ -309,8 +309,9 @@ body is read only then.
   server. So a `generalPractitioner` reference never reaches a patient
   here, as it never does in OpenEMR.
 - **FH7.207** **Not yet:** the FHIR writes other than `Patient`'s,
-  `Practitioner`'s (`FH7.208`–`FH7.212`), `Organization`'s (`FH7.213`–`FH7.217`)
-  and `Condition`'s (`FH7.218`–`FH7.224`) answer `501`.
+  `Practitioner`'s (`FH7.208`–`FH7.212`), `Organization`'s (`FH7.213`–`FH7.217`),
+  `Condition`'s (`FH7.218`–`FH7.224`) and the `AllergyIntolerance` create
+  (`FH7.225`–`FH7.228`) answer `501`.
 
 ## Practitioner writes
 
@@ -447,6 +448,42 @@ as `FH7.200` says.
   controller answers a failed query; OpenEMR's query fails as `FH7.212`
   says and answers `200` with the error. **Not yet:** a write in a
   patient's context: `501`.
+
+## AllergyIntolerance writes
+
+From the route `POST /fhir/AllergyIntolerance` (ACL `patients/med` `write`
+or `addonly`, then `patients/med`); `FhirGenericRestController`,
+`FhirAllergyIntoleranceService::parseFhirResource`,
+`PractitionerAttributionPolicy` and `AllergyIntoleranceService::insert`.
+The body is read and refused as `FH7.200` says.
+
+- **FH7.225** The resource is checked as `FH7.218` says, its type
+  `AllergyIntolerance`, its members those of `FH7.218` up to
+  `modifierExtension`, then `identifier`, `clinicalStatus`,
+  `verificationStatus`, `type`, `category`, `criticality`, `code`,
+  `patient`, `encounter`, the five `onset[x]`, `recordedDate`,
+  `recorder`, `asserter`, `lastOccurrence`, `note` and `reaction`, the
+  lists among them `identifier`, `category`, `note`, `reaction`,
+  `contained`, `extension` and `modifierExtension`.
+- **FH7.226** The record: the patient `patient` names and the `code`
+  (`diagnosis` and `title`) as `FH7.219` reads them, the title else the
+  narrative `text.div` without its tags; `clinicalStatus` `resolved` as
+  outcome 1, any other as 0, and any but `active` ends the allergy today,
+  where `active` leaves no end; `criticality` `low` as `mild`, `high` as
+  `severe`, any other as `unassigned`; `verificationStatus`'s code; the
+  `onsetDateTime` as `FH7.220` reads it, with its time, as `begdate`; the
+  first note's text as `comments`; and the codes of the first reaction's
+  first manifestation, in their OpenEMR form joined by `;`, as `reaction`.
+- **FH7.227** A `recorder` that names a `Practitioner` gives that user's
+  username as `user`. One whose uuid is not a uuid or names no user, or
+  that names another user when the caller lacks `admin/users`, is `400`
+  as `FH7.220` says. A reference to anything else is ignored.
+- **FH7.228** The record is checked as `AP6.70` does and refused with `400`
+  `{"validationErrors": …}`; so, as in OpenEMR, an onset (stored with its
+  time) is always refused, "begdate must be a valid date". Else the allergy
+  is added, active and dated now, and answered `201` `{"id": …, "uuid": …}`.
+  **Not yet:** `PUT /fhir/AllergyIntolerance/:uuid`, which meets the
+  allergy update `AP6.70` answers with `500`: `501`.
 
 ## Encounter
 
@@ -1739,13 +1776,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s and `Condition`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s and the `AllergyIntolerance` create; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.225–FH7.228 | golden cases `api-fhir-allergy-post-*`; `fhir_allergy_write::tests`, `fhir_generic_write::tests`; live test `fhir_allergies_are_written` |
 | FH7.218–FH7.224 | golden cases `api-fhir-condition-post-*` and `api-fhir-condition-put-*`; `fhir_condition_write::tests`; live test `fhir_conditions_are_written` |
 | FH7.213–FH7.217 | golden cases `api-fhir-organization-post*` and `api-fhir-organization-put*`; `fhir_organization_write::tests` |
 | FH7.208–FH7.212 | golden cases `api-fhir-practitioner-post-*` and `api-fhir-practitioner-put-*`; `fhir_practitioner_write::tests`; live `tests/oauth.rs` `fhir_practitioners_are_written` |
