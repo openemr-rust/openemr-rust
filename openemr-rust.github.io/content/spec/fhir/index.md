@@ -315,8 +315,8 @@ body is read only then.
   (`FH7.235`–`FH7.239`), `CarePlan`'s (`FH7.240`–`FH7.244`), `CareTeam`'s
   (`FH7.245`–`FH7.249`), `PractitionerRole`'s (`FH7.250`–`FH7.253`),
   `Person`'s (`FH7.254`–`FH7.257`), `Medication`'s (`FH7.258`–`FH7.261`),
-  `Device`'s (`FH7.262`–`FH7.265`) and `RelatedPerson`'s (`FH7.266`–`FH7.270`)
-  answer `501`.
+  `Device`'s (`FH7.262`–`FH7.265`), `RelatedPerson`'s (`FH7.266`–`FH7.270`)
+  and the `Appointment` create (`FH7.271`–`FH7.274`) answer `501`.
 
 ## Practitioner writes
 
@@ -876,6 +876,54 @@ and refused as `FH7.200` says.
   replaces the person's telecoms and addresses with those of the body.
 - **FH7.270** `PUT` answers `200` with the related person as `GET
   /fhir/RelatedPerson/:uuid` reads it (`FH7.110`, so `FH7.111` applies).
+
+## Appointment writes
+
+From the route `POST /fhir/Appointment` (ACL `patients/appt` `write` or
+`addonly`, then `patients/appt`); `FhirGenericRestController`,
+`FhirAppointmentService` (`src/Services/FHIR/FhirAppointmentService.php`)
+and `AppointmentService` (`src/Services/AppointmentService.php`). The
+body is read and refused as `FH7.200` says. OpenEMR 8.6.0 has no
+`PUT /fhir/Appointment/:uuid`.
+
+- **FH7.271** The resource is checked as `FH7.218` says, its type
+  `Appointment`, its members those of `FH7.218` up to
+  `modifierExtension`, then `identifier`, `status`, `cancelationReason`,
+  `serviceCategory`, `serviceType`, `specialty`, `appointmentType`,
+  `reasonCode`, `reasonReference`, `priority`, `description`,
+  `supportingInformation`, `start`, `end`, `minutesDuration`, `slot`,
+  `created`, `comment`, `patientInstruction`, `basedOn`, `participant`
+  and `requestedPeriod`, the lists among them `identifier`,
+  `serviceCategory`, `serviceType`, `specialty`, `reasonCode`,
+  `reasonReference`, `supportingInformation`, `slot`, `basedOn`,
+  `participant`, `requestedPeriod`, `contained`, `extension` and
+  `modifierExtension`.
+- **FH7.272** The appointment: `status` gives `pc_apptstatus` (`proposed`
+  `-`, `pending` `^`, `booked` `*`, `arrived` `@`, `fulfilled` `>`,
+  `cancelled` `x`, `noshow` `?`, `checked-in` `<`, `waitlist` `CALL`,
+  anything else or none `-`); the first coding of `appointmentType` gives
+  the category whose active `pc_constant_id` is its code, and the title
+  from its display, else "Office Visit". Each participant's actor
+  reference, read as `FH7.219` reads a patient's, with a uuid: a
+  `Patient` the patient (a second, different patient is the `400` of
+  `FH7.220`), a `Practitioner` or `Person` the provider when it names a
+  user and the caller is that user or holds `admin/users` (else it is
+  ignored, where `FH7.227` refuses), a `Location` the facility of
+  that uuid, and the billing location the same. `start` and `end` are read
+  as `FH7.220` reads a date, a full date or a time with its offset, its
+  errors that `400`; the start, local where the server is, gives the date
+  and the time to the minute, and with an end the length in seconds. The
+  comment's tags are removed (`FH7.226`).
+- **FH7.273** No patient found is `400` `{"validationErrors":
+  {"participant": "Appointment requires a resolvable Patient participant
+  reference"}}`, then no facility `… "Appointment requires a participant
+  whose actor is a Location reference"`. A missing category is the active
+  `office_visit` one, else 5, and a length that is not above zero 900
+  seconds. Then the appointment is checked as `AP6.75` checks it, without
+  the patient: an empty comment, for one, is `pc hometext must not be
+  empty`, and no start leaves no date or time.
+- **FH7.274** The appointment is stored as `AP6.75` stores it and answered
+  `201` with it as `GET /api/appointment/:eid` reads it (`AP6.74`).
 
 ## Encounter
 
@@ -2178,6 +2226,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.271–FH7.274 | golden cases `api-fhir-appointment-post-*`; `fhir_appointment_write::tests`; live test `fhir_appointments_are_written` |
 | FH7.266–FH7.270 | golden cases `api-fhir-related-person-post-*` and `api-fhir-related-person-put-*`; `fhir_related_person_write::tests`; live test `fhir_related_persons_are_written` |
 | FH7.262–FH7.265 | golden cases `api-fhir-device-post-*` and `api-fhir-device-put-*`; `fhir_device_write::tests`; live test `fhir_devices_are_written` |
 | FH7.258–FH7.261 | golden cases `api-fhir-medication-post-*` and `api-fhir-medication-put-*`; `fhir_medication_write::tests`; live test `fhir_medications_are_written` |

@@ -23,6 +23,7 @@ with the application.
 - FHIR `Device` create and update, in 15 golden cases; the device read sends
   a stored year or month as it is, as OpenEMR does.
 - FHIR `RelatedPerson` create and update, in 20 golden cases.
+- FHIR `Appointment` create, in 19 golden cases.
 - Dependencies updated: Rust crates to their latest (`base64` 0.23,
   `getrandom` 0.4, `sha3` 0.12, and every compatible release), except the
   Axa family, held where it still builds TLS on `ring` (see tasks.md);
