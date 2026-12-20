@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/Encounter",
+    "path": "/apis/default/fhir/Observation",
     "auth": "staff",
     "json": {
-      "resourceType": "Encounter"
+      "resourceType": "Observation"
     }
   },
   {
@@ -20297,5 +20297,494 @@
     "json": {
       "resourceType": "Provenance"
     }
+  },
+  {
+    "name": "api-fhir-encounter-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid",
+      "/eid",
+      "/encounter",
+      "/date",
+      "/last_update",
+      "/euuid",
+      "/facility_uuid",
+      "/facility_location_uuid",
+      "/billing_facility_uuid",
+      "/billing_location_uuid",
+      "/provider_uuid",
+      "/referrer_uuid",
+      "/provider_id"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-02T09:30:00-05:00"
+      },
+      "participant": [
+        {
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",
+                  "code": "PPRF"
+                }
+              ]
+            }
+          ],
+          "individual": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          }
+        },
+        {
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",
+                  "code": "REF"
+                }
+              ]
+            }
+          ],
+          "individual": {
+            "reference": "Practitioner/{uuid:users:9602}"
+          }
+        }
+      ],
+      "reasonCode": [
+        {
+          "text": "Annual visit"
+        }
+      ],
+      "serviceProvider": {
+        "reference": "Organization/{uuid:facility:9701}"
+      },
+      "hospitalization": {
+        "dischargeDisposition": {
+          "coding": [
+            {
+              "code": "home"
+            }
+          ]
+        }
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid",
+      "/eid",
+      "/encounter",
+      "/date",
+      "/last_update",
+      "/euuid",
+      "/facility_uuid",
+      "/facility_location_uuid",
+      "/billing_facility_uuid",
+      "/billing_location_uuid",
+      "/provider_uuid",
+      "/referrer_uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-post-reason-display",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "reasonCode": [
+        {
+          "coding": [
+            {
+              "display": "Cough"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid",
+      "/eid",
+      "/encounter",
+      "/date",
+      "/last_update",
+      "/euuid",
+      "/facility_uuid",
+      "/facility_location_uuid",
+      "/billing_facility_uuid",
+      "/billing_location_uuid",
+      "/provider_uuid",
+      "/referrer_uuid",
+      "/provider_id"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-post-no-class",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-unknown-class",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "code": "ZZZ"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-no-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-unknown-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000000001"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-not-practitioner",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      },
+      "participant": [
+        {
+          "individual": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009801"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-unknown-practitioner",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      },
+      "participant": [
+        {
+          "individual": {
+            "reference": "Practitioner/00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-bad-start",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Encounter",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      },
+      "colour": "blue"
+    }
+  },
+  {
+    "name": "api-fhir-encounter-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-put-change",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "EMER"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2025-01-02T10:00:00Z"
+      },
+      "id": "00000000-0000-4000-a000-000000009801",
+      "reasonCode": [
+        {
+          "text": "Changed reason"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/location/0/location/reference",
+      "/serviceProvider/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009802"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Encounter/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Encounter/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-put-no-subject",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-encounter-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Encounter",
+      "status": "finished",
+      "class": {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code": "AMB"
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "period": {
+        "start": "2026-03-01T10:00:00Z"
+      },
+      "id": "90000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "name": "api-fhir-encounter-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/location/0/location/reference",
+      "/serviceProvider/reference"
+    ]
   }
 ]

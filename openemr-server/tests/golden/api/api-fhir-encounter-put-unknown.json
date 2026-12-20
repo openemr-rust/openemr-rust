@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "euuid": {
+        "Callback::INVALID_VALUE": "Encounter UUID is invalid"
+      }
+    }
+  }
+}

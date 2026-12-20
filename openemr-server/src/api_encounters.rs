@@ -223,8 +223,45 @@ pub async fn create(
     puuid: &str,
     body: &[u8],
 ) -> Result<Response, openemr_db::Error> {
+    Ok(
+        match stored_new(conn, username, puuid, body_fields(body)).await? {
+            Written::Row(row) => processing(
+                StatusCode::CREATED,
+                json!([]),
+                Value::Object(row),
+                json!([]),
+            ),
+            Written::Refused(messages) => invalid(messages),
+            Written::Missing | Written::Failed => server_error(),
+        },
+    )
+}
+
+/// What a write of an encounter came to.
+pub(crate) enum Written {
+    /// The encounter as `getEncounter` reads it.
+    Row(Map<String, Value>),
+    /// The validator's messages.
+    Refused(Map<String, Value>),
+    /// Written, but not found for the patient after.
+    Missing,
+    /// What OpenEMR answers `500`.
+    Failed,
+}
+
+/// `EncounterService::insertEncounter` of `data` for the patient `puuid`,
+/// by the user `username` (`AP6.53`, `AP6.54`).
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn stored_new(
+    conn: &mut PgConnection,
+    username: &str,
+    puuid: &str,
+    mut data: Map<String, Value>,
+) -> Result<Written, openemr_db::Error> {
     use Rule::{Callback, Uuid as IsUuid};
-    let mut data = body_fields(body);
     let patient = patient_uuid(conn, puuid).await?;
     let chains = [
         Chain::required("pc_catid", vec![]),
@@ -234,10 +271,10 @@ pub async fn create(
     let mut fields = data.clone();
     fields.insert("puuid".to_owned(), json!(puuid));
     let Ok(messages) = validate(&chains, &fields) else {
-        return Ok(server_error());
+        return Ok(Written::Failed);
     };
     let (Some(patient), true) = (patient, messages.is_empty()) else {
-        return Ok(invalid(messages));
+        return Ok(Written::Refused(messages));
     };
     let number = encounters::next_number(conn).await?;
     data.insert("encounter".to_owned(), json!(number));
@@ -255,7 +292,7 @@ pub async fn create(
     }
     let columns = encounters::column_names(conn).await?;
     let Some(values) = column_values(&data, &columns, false) else {
-        return Ok(server_error());
+        return Ok(Written::Failed);
     };
     let form = encounters::EncounterForm {
         date: data.get("date").and_then(php_string),
@@ -271,15 +308,10 @@ pub async fn create(
         .into_iter()
         .next()
     else {
-        return Ok(server_error());
+        return Ok(Written::Failed);
     };
     row.insert("encounter".to_owned(), json!(number));
-    Ok(processing(
-        StatusCode::CREATED,
-        json!([]),
-        Value::Object(row),
-        json!([]),
-    ))
+    Ok(Written::Row(row))
 }
 
 /// `EncounterValidator`'s update checks, in its order (`AP6.55`).
@@ -316,10 +348,33 @@ async fn update_chains(
 pub async fn update(
     conn: &mut PgConnection,
     username: &str,
-    (puuid, euuid): (&str, &str),
+    ids: (&str, &str),
     body: &[u8],
 ) -> Result<Response, openemr_db::Error> {
-    let mut data = body_fields(body);
+    Ok(
+        match stored_change(conn, username, ids, body_fields(body)).await? {
+            Written::Row(row) => {
+                processing(StatusCode::OK, json!([]), Value::Object(row), json!([]))
+            }
+            Written::Missing => processing(StatusCode::OK, json!([]), json!([]), json!([])),
+            Written::Refused(messages) => invalid(messages),
+            Written::Failed => server_error(),
+        },
+    )
+}
+
+/// `EncounterService::updateEncounter` of `data` for the patient `puuid`
+/// and encounter `euuid`, by the user `username` (`AP6.55`).
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn stored_change(
+    conn: &mut PgConnection,
+    username: &str,
+    (puuid, euuid): (&str, &str),
+    mut data: Map<String, Value>,
+) -> Result<Written, openemr_db::Error> {
     let patient = patient_uuid(conn, puuid).await?;
     let found = match Uuid::parse_str(euuid) {
         Ok(uuid) => encounters::number_of(conn, uuid)
@@ -332,12 +387,12 @@ pub async fn update(
     fields.insert("puuid".to_owned(), json!(puuid));
     fields.insert("euuid".to_owned(), json!(euuid));
     let Ok(messages) = validate(&chains, &fields) else {
-        return Ok(server_error());
+        return Ok(Written::Failed);
     };
     let (Some(patient), Some((euuid, number, sensitivity)), true) =
         (patient, found, messages.is_empty())
     else {
-        return Ok(invalid(messages));
+        return Ok(Written::Refused(messages));
     };
     let pid = encounters::pid_of(conn, patient).await?.unwrap_or_default();
     let facility = match data.get("facility_id") {
@@ -350,7 +405,7 @@ pub async fn update(
     if let Some(sensitivity) = sensitivity.filter(|s| !empty_text(s))
         && !access::check(conn, username, "sensitivities", &sensitivity, Wanted::Any).await?
     {
-        return Ok(server_error());
+        return Ok(Written::Failed);
     }
     if !access::check(conn, username, "encounters", "date_a", Wanted::Any).await? {
         data.remove("date");
@@ -362,15 +417,14 @@ pub async fn update(
     settle_taxonomy(conn, &mut data, number, pid).await?;
     let columns = encounters::column_names(conn).await?;
     let Some(values) = column_values(&data, &columns, true) else {
-        return Ok(server_error());
+        return Ok(Written::Failed);
     };
     encounters::update(conn, &values, number, pid).await?;
-    let row = encounters::of_patient(conn, patient, Some(euuid))
+    Ok(encounters::of_patient(conn, patient, Some(euuid))
         .await?
         .into_iter()
         .next()
-        .map_or(json!([]), Value::Object);
-    Ok(processing(StatusCode::OK, json!([]), row, json!([])))
+        .map_or(Written::Missing, Written::Row))
 }
 
 /// `updateEncounter`'s taxonomy: a given one resolved against the provider

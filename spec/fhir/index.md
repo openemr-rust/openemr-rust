@@ -317,8 +317,9 @@ body is read only then.
   `Person`'s (`FH7.254`–`FH7.257`), `Medication`'s (`FH7.258`–`FH7.261`),
   `Device`'s (`FH7.262`–`FH7.265`), `RelatedPerson`'s (`FH7.266`–`FH7.270`)
   the `Appointment` create (`FH7.271`–`FH7.274`), `Coverage`'s
-  (`FH7.275`–`FH7.279`) and `ServiceRequest`'s (`FH7.280`–`FH7.285`), and
-  those OpenEMR declines (`FH7.286`), answer `501`.
+  (`FH7.275`–`FH7.279`), `ServiceRequest`'s (`FH7.280`–`FH7.285`) and
+  `Encounter`'s (`FH7.287`–`FH7.290`), and those OpenEMR declines
+  (`FH7.286`), answer `501`.
 
 ## Practitioner writes
 
@@ -1053,6 +1054,43 @@ that call `RestControllerHelper::fhirWriteNotImplemented`
   answer, once the scope is held (`FH7.2`), with no ACL and without reading
   the body, `405` `OperationOutcome` `error` `not-supported` with OpenEMR's
   reason for that route, word for word.
+
+## Encounter writes
+
+From the routes `POST /fhir/Encounter` (ACL `encounters/auth_a` `write` or
+`addonly`) and `PUT /fhir/Encounter/:uuid` (`write`), each then
+`encounters/auth_a`; `FhirGenericRestController`, `FhirEncounterService`
+(`src/Services/FHIR/FhirEncounterService.php`) and `EncounterService`
+(`src/Services/EncounterService.php`). The body is read and refused as
+`FH7.200` says.
+
+- **FH7.287** The resource is checked as `FH7.218` says, its type
+  `Encounter`, its members those of `FH7.218` up to `modifierExtension`,
+  then those of the R4 `Encounter` (from `identifier` to `partOf`), the lists
+  among them `identifier`, `statusHistory`, `classHistory`, `type`,
+  `episodeOfCare`, `basedOn`, `participant`, `appointment`, `reasonCode`,
+  `reasonReference`, `diagnosis`, `account`, `location`, `contained`,
+  `extension` and `modifierExtension`.
+- **FH7.288** The encounter: the patient `subject` names, read as
+  `FH7.219` reads one but with any id; `class.code` as `class_code`;
+  `period.start` as `date`, read as `FH7.220` reads a date, with its time;
+  each participant with a reference, which must name a `Practitioner` by
+  uuid (else the `400` of `FH7.220`), its type `REF` the referrer, `PPRF`
+  the performer, else the first the performer; the first `reasonCode`'s
+  text, else its first display, as `reason`; the facility whose uuid
+  `serviceProvider` names (an `Organization`) as `facility_id`; and the
+  first code of `hospitalization.dischargeDisposition`.
+- **FH7.289** The author is the caller and the group theirs; the performer
+  and referrer become `provider_id` and `referring_provider_id` as
+  `FH7.227` resolves a recorder. `POST` takes the `office_visit` category
+  (else 5) and, with no performer, the caller as provider, then checks and
+  stores the encounter as `AP6.53` and `AP6.54` do and answers `201` with it
+  as that create reads it, without the standard API's envelope. A refusal
+  is `400` `{"validationErrors": …}`.
+- **FH7.290** `PUT` checks and changes the encounter as `AP6.55` does, the
+  patient `subject` names as the patient, and answers `200` with it as `GET
+  /fhir/Encounter/:uuid` reads it (`FH7.30`); an encounter that is not that
+  patient's is `404` `[]`.
 
 ## Encounter
 
@@ -2355,6 +2393,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.287–FH7.290 | golden cases `api-fhir-encounter-post-*` and `api-fhir-encounter-put-*`; `fhir_encounter_write::tests`; live test `fhir_encounters_are_written` |
 | FH7.286 | golden cases `api-fhir-*-not-supported`; `fhir_unsupported::tests` |
 | FH7.280–FH7.285 | golden cases `api-fhir-service-request-post-*` and `api-fhir-service-request-put-*`; `fhir_service_request_write::tests`; live test `fhir_service_requests_are_written` |
 | FH7.275–FH7.279 | golden cases `api-fhir-coverage-post-*` and `api-fhir-coverage-put-*`; `fhir_coverage_write::tests`; live test `fhir_coverages_are_written` |
