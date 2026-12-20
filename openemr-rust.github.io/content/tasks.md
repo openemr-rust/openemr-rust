@@ -775,7 +775,19 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `QuestionnaireResponse`, and the fixtures clear the tasks of the fixture
       patients. Not yet: patient-context and owner-limited writes, and updating
       a referral's own task.
-      The other writes remain: `Questionnaire` and `QuestionnaireResponse`. They go through
+      The other writes remain: `Questionnaire` and `QuestionnaireResponse`.
+      Decide (maintainer): both store the whole resource as OpenEMR's PHP FHIR
+      classes re-serialize it (`json_decode(json_encode($resource))`, then
+      `QuestionnaireItemNormalizer` for a questionnaire), and a response's
+      answers are also extracted into vitals and history
+      (`QuestionnaireObservationExtraction`); reads give the stored JSON back.
+      Options: (a) emulate the PHP serializer for these two resources and their
+      nested types, so stored JSON matches OpenEMR byte for byte (large: the
+      generated classes' member order, primitive and extension handling);
+      (b) store the body as received after the same checks, recorded as
+      "Differs from OpenEMR" where the JSON differs, and port the observation
+      extraction separately; (c) leave both at `501`. Suggested: (b), then the
+      extraction. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
       body`, the generated class built from the raw body, and
