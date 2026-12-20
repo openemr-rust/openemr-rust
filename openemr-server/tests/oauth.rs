@@ -8025,6 +8025,7 @@ async fn golden_uuids(
     pool: &sqlx::PgPool,
 ) -> (std::collections::HashMap<String, String>, Vec<i32>) {
     use openemr_db::records::{Table, fill_missing_uuids};
+    others_gone(pool).await;
     sqlx::raw_sql(GOLDEN_FIXTURES)
         .execute(pool)
         .await
@@ -8447,6 +8448,17 @@ async fn a_large_document_is_taken() {
 /// Replay each recorded case against this server: every difference MUST
 /// be one `differences.json` documents, and each documented one MUST
 /// still differ.
+/// Remove the fixtures other live tests leave, which would show in the
+/// recorded lists.
+async fn others_gone(pool: &sqlx::PgPool) {
+    for sql in [PROBLEMS_GONE, VISITS_GONE] {
+        sqlx::raw_sql(sql)
+            .execute(pool)
+            .await
+            .expect("others' fixtures gone");
+    }
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn golden_oauth_matches_openemr() {
@@ -8457,13 +8469,6 @@ async fn golden_oauth_matches_openemr() {
         ("oauth_password_grant", "1"),
     ])
     .await;
-    // Other live tests' fixtures would show in the recorded lists.
-    for sql in [PROBLEMS_GONE, VISITS_GONE] {
-        sqlx::raw_sql(sql)
-            .execute(&live.pool)
-            .await
-            .expect("others' fixtures gone");
-    }
     let (staff_client, staff) = golden_staff(&live).await;
     let (uuids, unnamed) = golden_uuids(&live.pool).await;
     golden_files(live.site.path());
