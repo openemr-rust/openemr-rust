@@ -504,6 +504,9 @@ async fn answer(
         let refused = failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0);
         return (String::new(), refused, Bytes::new());
     }
+    if let Some(declined) = crate::fhir_unsupported::declined(method, pattern) {
+        return (resource, declined, Bytes::new());
+    }
     if context != "patient"
         && matches!(
             pattern,

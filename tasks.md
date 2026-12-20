@@ -748,7 +748,14 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       golden cases, unit and live tests; the token gained
       `user/ServiceRequest.crus`. The listing after the creates compares only
       the count: the read's documented differences reorder its entries.
-      The other writes remain. They go through
+      The writes OpenEMR declines (`FH7.286`), 2026-12-20: 14 golden cases,
+      one per route; the token gained create and update for `Location`,
+      `DiagnosticReport`, `DocumentReference`, `MedicationDispense`,
+      `Procedure` and `Provenance`, and `api-fhir-no-scope-write` now posts
+      an `Encounter`.
+      The other writes remain: `Encounter`, `Observation`,
+      `MedicationRequest`, `Task`, `Questionnaire` and
+      `QuestionnaireResponse`. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
       body`, the generated class built from the raw body, and

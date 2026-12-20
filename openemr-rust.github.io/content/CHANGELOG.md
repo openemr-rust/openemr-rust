@@ -27,6 +27,9 @@ with the application.
 - FHIR `Coverage` create and update, in 25 golden cases.
 - FHIR `ServiceRequest` create and update (procedure orders), in 27 golden
   cases.
+- The FHIR writes OpenEMR declines (`Group`, `Location`, `DiagnosticReport`,
+  `DocumentReference`, `MedicationDispense`, `Procedure`, `Provenance`)
+  answer its `405` and reason, in 14 golden cases.
 - Dependencies updated: Rust crates to their latest (`base64` 0.23,
   `getrandom` 0.4, `sha3` 0.12, and every compatible release), except the
   Axa family, held where it still builds TLS on `ring` (see tasks.md);

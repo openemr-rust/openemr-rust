@@ -317,8 +317,8 @@ body is read only then.
   `Person`'s (`FH7.254`–`FH7.257`), `Medication`'s (`FH7.258`–`FH7.261`),
   `Device`'s (`FH7.262`–`FH7.265`), `RelatedPerson`'s (`FH7.266`–`FH7.270`)
   the `Appointment` create (`FH7.271`–`FH7.274`), `Coverage`'s
-  (`FH7.275`–`FH7.279`) and `ServiceRequest`'s (`FH7.280`–`FH7.285`) answer
-  `501`.
+  (`FH7.275`–`FH7.279`) and `ServiceRequest`'s (`FH7.280`–`FH7.285`), and
+  those OpenEMR declines (`FH7.286`), answer `501`.
 
 ## Practitioner writes
 
@@ -1041,6 +1041,18 @@ read and refused as `FH7.200` says.
 - **FH7.285** `PUT` answers `200` with the order as `GET
   /fhir/ServiceRequest/:uuid` reads it (`FH7.122`); an inactive order, which
   that read does not find, is `404` `[]`.
+
+## Writes OpenEMR declines
+
+From the routes in `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php`
+that call `RestControllerHelper::fhirWriteNotImplemented`
+(`src/RestControllers/RestControllerHelper.php`).
+
+- **FH7.286** `POST` and `PUT` of `Group`, `Location`, `DiagnosticReport`,
+  `DocumentReference`, `MedicationDispense`, `Procedure` and `Provenance`
+  answer, once the scope is held (`FH7.2`), with no ACL and without reading
+  the body, `405` `OperationOutcome` `error` `not-supported` with OpenEMR's
+  reason for that route, word for word.
 
 ## Encounter
 
@@ -2343,6 +2355,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.286 | golden cases `api-fhir-*-not-supported`; `fhir_unsupported::tests` |
 | FH7.280–FH7.285 | golden cases `api-fhir-service-request-post-*` and `api-fhir-service-request-put-*`; `fhir_service_request_write::tests`; live test `fhir_service_requests_are_written` |
 | FH7.275–FH7.279 | golden cases `api-fhir-coverage-post-*` and `api-fhir-coverage-put-*`; `fhir_coverage_write::tests`; live test `fhir_coverages_are_written` |
 | FH7.271–FH7.274 | golden cases `api-fhir-appointment-post-*`; `fhir_appointment_write::tests`; live test `fhir_appointments_are_written` |

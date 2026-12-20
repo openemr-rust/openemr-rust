@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/Location",
+    "path": "/apis/default/fhir/Encounter",
     "auth": "staff",
     "json": {
-      "resourceType": "Location"
+      "resourceType": "Encounter"
     }
   },
   {
@@ -20171,5 +20171,131 @@
       "/authoredOn",
       "/meta/lastUpdated"
     ]
+  },
+  {
+    "name": "api-fhir-group-post-not-supported",
+    "method": "POST",
+    "path": "/apis/default/fhir/Group",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Group"
+    }
+  },
+  {
+    "name": "api-fhir-group-put-not-supported",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Group/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Group"
+    }
+  },
+  {
+    "name": "api-fhir-location-post-not-supported",
+    "method": "POST",
+    "path": "/apis/default/fhir/Location",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Location"
+    }
+  },
+  {
+    "name": "api-fhir-location-put-not-supported",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Location/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Location"
+    }
+  },
+  {
+    "name": "api-fhir-diagnostic-report-post-not-supported",
+    "method": "POST",
+    "path": "/apis/default/fhir/DiagnosticReport",
+    "auth": "staff",
+    "json": {
+      "resourceType": "DiagnosticReport"
+    }
+  },
+  {
+    "name": "api-fhir-diagnostic-report-put-not-supported",
+    "method": "PUT",
+    "path": "/apis/default/fhir/DiagnosticReport/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "DiagnosticReport"
+    }
+  },
+  {
+    "name": "api-fhir-document-reference-post-not-supported",
+    "method": "POST",
+    "path": "/apis/default/fhir/DocumentReference",
+    "auth": "staff",
+    "json": {
+      "resourceType": "DocumentReference"
+    }
+  },
+  {
+    "name": "api-fhir-document-reference-put-not-supported",
+    "method": "PUT",
+    "path": "/apis/default/fhir/DocumentReference/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "DocumentReference"
+    }
+  },
+  {
+    "name": "api-fhir-medication-dispense-post-not-supported",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationDispense",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationDispense"
+    }
+  },
+  {
+    "name": "api-fhir-medication-dispense-put-not-supported",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationDispense/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationDispense"
+    }
+  },
+  {
+    "name": "api-fhir-procedure-post-not-supported",
+    "method": "POST",
+    "path": "/apis/default/fhir/Procedure",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Procedure"
+    }
+  },
+  {
+    "name": "api-fhir-procedure-put-not-supported",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Procedure/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Procedure"
+    }
+  },
+  {
+    "name": "api-fhir-provenance-post-not-supported",
+    "method": "POST",
+    "path": "/apis/default/fhir/Provenance",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Provenance"
+    }
+  },
+  {
+    "name": "api-fhir-provenance-put-not-supported",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Provenance/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Provenance"
+    }
   }
 ]
