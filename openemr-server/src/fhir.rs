@@ -33,9 +33,9 @@ use crate::{
 use crate::{
     fhir_allergy_write, fhir_appointment_write, fhir_care_plan_write, fhir_care_team_write,
     fhir_condition_write, fhir_coverage_write, fhir_device_write, fhir_encounter_write,
-    fhir_goal_write, fhir_immunization_write, fhir_medication_write, fhir_organization_write,
-    fhir_patient_write, fhir_person_write, fhir_practitioner_write, fhir_related_person_write,
-    fhir_role_write, fhir_service_request_write, fhir_write,
+    fhir_goal_write, fhir_immunization_write, fhir_medication_write, fhir_observation_write,
+    fhir_organization_write, fhir_patient_write, fhir_person_write, fhir_practitioner_write,
+    fhir_related_person_write, fhir_role_write, fhir_service_request_write, fhir_write,
 };
 use openemr_db::site_keys::SiteKeys;
 
@@ -516,6 +516,8 @@ async fn answer(
                 | "/fhir/Appointment"
                 | "/fhir/Coverage"
                 | "/fhir/Coverage/:uuid"
+                | "/fhir/Observation"
+                | "/fhir/Observation/:uuid"
                 | "/fhir/Encounter"
                 | "/fhir/Encounter/:uuid"
                 | "/fhir/ServiceRequest"
@@ -668,6 +670,10 @@ async fn later_write(
     members: &serde_json::Map<String, serde_json::Value>,
 ) -> Result<Response, openemr_db::Error> {
     match (pattern, params) {
+        ("/fhir/Observation", []) => Ok(fhir_observation_write::write(None, members)),
+        ("/fhir/Observation/:uuid", [uuid]) => {
+            Ok(fhir_observation_write::write(Some(uuid), members))
+        }
         ("/fhir/Encounter", []) => fhir_encounter_write::create(conn, user, members).await,
         ("/fhir/Encounter/:uuid", [uuid]) => {
             fhir_encounter_write::update(conn, user, uuid, members).await

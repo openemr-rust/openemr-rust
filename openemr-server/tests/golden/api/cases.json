@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/Observation",
+    "path": "/apis/default/fhir/MedicationRequest",
     "auth": "staff",
     "json": {
-      "resourceType": "Observation"
+      "resourceType": "MedicationRequest"
     }
   },
   {
@@ -20786,5 +20786,560 @@
       "/location/0/location/reference",
       "/serviceProvider/reference"
     ]
+  },
+  {
+    "name": "api-fhir-observation-post-no-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "laboratory"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-no-category",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-unknown-category",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "nope"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-laboratory",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "laboratory"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-exam",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "exam"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "29545-1"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-vital-signs-other-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-smoking",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "social-history"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "72166-2"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-occupation",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "social-history"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "11341-5"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-sdoh",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "sdoh"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "82810-3"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-sdoh-other-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "sdoh"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-adi",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "observation-adi-documentation"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "75320-2"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-adi-other-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "observation-adi-documentation"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-treatment-preference",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "treatment-intervention-preference"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "75773-2"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-care-preference",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "care-experience-preference"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "95541-9"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-two-codes",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "code": "nope"
+            },
+            {
+              "code": "other"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "code": "2345-7"
+          },
+          {
+            "code": "718-7"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    }
+  },
+  {
+    "name": "api-fhir-observation-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "laboratory"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      },
+      "colour": "blue"
+    }
+  },
+  {
+    "name": "api-fhir-observation-put-laboratory",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "laboratory"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "laboratory"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7"
+          }
+        ]
+      },
+      "id": "90000000-0000-4000-8000-000000000001"
+    }
   }
 ]

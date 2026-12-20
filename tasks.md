@@ -758,8 +758,13 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `user/Encounter.crus`, and `api-fhir-no-scope-write` now posts an
       `Observation`. The standard API's encounter create and update share
       their checking and storing with these writes.
-      The other writes remain: `Observation`, `MedicationRequest`, `Task`,
-      `Questionnaire` and `QuestionnaireResponse`. They go through
+      `Observation` writes' routing and refusals (`FH7.291`–`FH7.293`),
+      2026-12-20: 19 golden cases and unit tests; the token gained
+      `user/Observation.crus`, and `api-fhir-no-scope-write` now posts a
+      `MedicationRequest`. The vital-signs write (`FhirObservationVitalsService`)
+      remains.
+      The other writes remain: `MedicationRequest`, `Task`, `Questionnaire`
+      and `QuestionnaireResponse`. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
       body`, the generated class built from the raw body, and

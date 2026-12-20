@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Observation.code \"2345-7\" is not a code OpenEMR stores under category \"sdoh\""
+    }
+  }
+}

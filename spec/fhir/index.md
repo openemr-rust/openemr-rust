@@ -318,8 +318,9 @@ body is read only then.
   `Device`'s (`FH7.262`–`FH7.265`), `RelatedPerson`'s (`FH7.266`–`FH7.270`)
   the `Appointment` create (`FH7.271`–`FH7.274`), `Coverage`'s
   (`FH7.275`–`FH7.279`), `ServiceRequest`'s (`FH7.280`–`FH7.285`) and
-  `Encounter`'s (`FH7.287`–`FH7.290`), and those OpenEMR declines
-  (`FH7.286`), answer `501`.
+  `Encounter`'s (`FH7.287`–`FH7.290`), `Observation`'s refusals
+  (`FH7.291`–`FH7.293`), and those OpenEMR declines (`FH7.286`), answer
+  `501`.
 
 ## Practitioner writes
 
@@ -1091,6 +1092,47 @@ From the routes `POST /fhir/Encounter` (ACL `encounters/auth_a` `write` or
   patient `subject` names as the patient, and answers `200` with it as `GET
   /fhir/Encounter/:uuid` reads it (`FH7.30`); an encounter that is not that
   patient's is `404` `[]`.
+
+## Observation writes
+
+From the routes `POST /fhir/Observation` (ACL `encounters/notes` `write` or
+`addonly`) and `PUT /fhir/Observation/:uuid` (`write`), each then
+`encounters/notes`; `FhirGenericRestController` and
+`FhirObservationService::getWriteServiceForResource`
+(`src/Services/FHIR/FhirObservationService.php`), with each service's
+`supportsCategory` and `supportsCode` (`src/Services/FHIR/Observation/`).
+The body is read and refused as `FH7.200` says.
+
+- **FH7.291** The resource is checked as `FH7.218` says, its type
+  `Observation`, its members those of `FH7.218` up to `modifierExtension`,
+  then those of the R4 `Observation` (from `identifier` to `component`), the
+  lists among them `identifier`, `basedOn`, `partOf`, `category`,
+  `focus`, `performer`, `interpretation`, `note`, `referenceRange`,
+  `hasMember`, `derivedFrom`, `component`, `contained`, `extension` and
+  `modifierExtension`.
+- **FH7.292** A write goes to the first of these stores, in this order,
+  that holds one of the body's categories (each category coding's code) and
+  one of its codes (each `code` coding's code): social history
+  (`social-history`; `72166-2`, `401201003`), vital signs (`vital-signs`;
+  the vital signs' codes of `FH7.59`, with `96607-7` and the components),
+  laboratory (`laboratory`; any code), observation forms (`survey`, `exam`,
+  `social-history`, `vital-signs`, `imaging`, `laboratory`, `procedure`,
+  `therapy`; any code), SDOH (`survey`, `sdoh`, `social-history`;
+  `82810-3`, `86645-9` and the SDOH domain codes of `HistorySdohService`),
+  sexual orientation (`social-history`; `76690-7`), occupation
+  (`social-history`; `11341-5`, `86188-0`), advance directives
+  (`observation-adi-documentation`; `75320-2`, `75787-2`, `78823-2`,
+  `42348-3`), treatment intervention preferences and care experience
+  preferences (their categories and LOINC codes). Refused with `400`
+  `{"validationErrors": …}`: no code (`{"code": "Observation.code is
+  required (FHIR R4 1..1)"}`), no category (`{"category": "Observation.category
+  is required to route a write; it decides which store the code belongs
+  to"}`), no store (`{"code": "Observation.code \"…\" is not a code OpenEMR
+  stores under category \"…\""}`, each list joined by `", "`), and every
+  store but vital signs, with OpenEMR's reason for it (`{"code":
+  "Observation.code \"…\" cannot be written: " and the reason}`).
+- **FH7.293** **Not yet:** a vital sign, which OpenEMR writes to the
+  patient's vitals: `501`.
 
 ## Encounter
 
@@ -2393,6 +2435,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.291–FH7.293 | golden cases `api-fhir-observation-post-*` and `api-fhir-observation-put-*`; `fhir_observation_write::tests` |
 | FH7.287–FH7.290 | golden cases `api-fhir-encounter-post-*` and `api-fhir-encounter-put-*`; `fhir_encounter_write::tests`; live test `fhir_encounters_are_written` |
 | FH7.286 | golden cases `api-fhir-*-not-supported`; `fhir_unsupported::tests` |
 | FH7.280–FH7.285 | golden cases `api-fhir-service-request-post-*` and `api-fhir-service-request-put-*`; `fhir_service_request_write::tests`; live test `fhir_service_requests_are_written` |

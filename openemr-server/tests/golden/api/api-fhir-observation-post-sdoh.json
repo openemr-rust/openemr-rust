@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Observation.code \"82810-3\" cannot be written: SDOH observations are a view over the patient history record; write them through that record"
+    }
+  }
+}

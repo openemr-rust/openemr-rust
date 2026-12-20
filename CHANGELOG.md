@@ -31,6 +31,8 @@ with the application.
   `DocumentReference`, `MedicationDispense`, `Procedure`, `Provenance`)
   answer its `405` and reason, in 14 golden cases.
 - FHIR `Encounter` create and update, in 20 golden cases.
+- FHIR `Observation` writes are routed as OpenEMR routes them and refused with
+  its reasons, in 19 golden cases; the vital-signs write is not done.
 - Dependencies updated: Rust crates to their latest (`base64` 0.23,
   `getrandom` 0.4, `sha3` 0.12, and every compatible release), except the
   Axa family, held where it still builds TLS on `ring` (see tasks.md);

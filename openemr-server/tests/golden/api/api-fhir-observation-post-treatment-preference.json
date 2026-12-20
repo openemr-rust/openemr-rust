@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Observation.code \"75773-2\" cannot be written: treatment intervention preferences are not writable through Observation yet"
+    }
+  }
+}
