@@ -316,7 +316,8 @@ body is read only then.
   (`FH7.245`–`FH7.249`), `PractitionerRole`'s (`FH7.250`–`FH7.253`),
   `Person`'s (`FH7.254`–`FH7.257`), `Medication`'s (`FH7.258`–`FH7.261`),
   `Device`'s (`FH7.262`–`FH7.265`), `RelatedPerson`'s (`FH7.266`–`FH7.270`)
-  and the `Appointment` create (`FH7.271`–`FH7.274`) answer `501`.
+  the `Appointment` create (`FH7.271`–`FH7.274`) and `Coverage`'s
+  (`FH7.275`–`FH7.279`) answer `501`.
 
 ## Practitioner writes
 
@@ -924,6 +925,59 @@ body is read and refused as `FH7.200` says. OpenEMR 8.6.0 has no
   empty`, and no start leaves no date or time.
 - **FH7.274** The appointment is stored as `AP6.75` stores it and answered
   `201` with it as `GET /api/appointment/:eid` reads it (`AP6.74`).
+
+## Coverage writes
+
+From the routes `POST /fhir/Coverage` and `PUT /fhir/Coverage/:uuid`, both
+for `admin/super`; `FhirGenericRestController`, `FhirCoverageService`
+(`src/Services/FHIR/FhirCoverageService.php`) and `InsuranceService`
+(`src/Services/InsuranceService.php`). The body is read and refused as
+`FH7.200` says.
+
+- **FH7.275** The resource is checked as `FH7.218` says, its type
+  `Coverage`, its members those of `FH7.218` up to `modifierExtension`,
+  then `identifier`, `status`, `type`, `policyHolder`, `subscriber`,
+  `subscriberId`, `beneficiary`, `dependent`, `relationship`, `period`,
+  `payor`, `class`, `order`, `network`, `costToBeneficiary`,
+  `subrogation` and `contract`, the lists among them `identifier`,
+  `payor`, `class`, `costToBeneficiary`, `contract`, `contained`,
+  `extension` and `modifierExtension`.
+- **FH7.276** The policy: the patient `beneficiary` names and the insurer
+  the first `payor` names (an `Organization`), each read as `FH7.219`
+  reads a patient, with a uuid; `subscriberId` as `policy_number`; the
+  first coding of `relationship` as `subscriber_relationship`; a numeric
+  `order` as `type` (2 `secondary`, 3 `tertiary`, any other
+  `primary`); `period.start` as `date`, read as `FH7.220` reads a date
+  but taking a year or a month as its first day; with a `period`, its end
+  as `date_end` (none when absent), a year as its last day and a month as
+  its last day; each `class` with a value, `group` as `group_number` and
+  `plan` as `plan_name`; and the first `copay` of `costToBeneficiary`
+  with a numeric `valueMoney.value` as `copay`.
+- **FH7.277** A `status` `entered-in-error` is `400`
+  `{"validationErrors": {"status": "FHIR Coverage.status=\"entered-in-error\"
+  is not writable; OpenEMR has no equivalent state."}}`; another that is not
+  the status the dates give (`draft` before the start, `cancelled` after
+  the end, else `active`, today where the server is) is `400`, the
+  message naming both. A patient that names no one is `400` `{"beneficiary":
+  "Patient reference could not be resolved: " and the uuid}`, and an insurer
+  that names no insurance company `{"payor": "Organization reference could
+  not be resolved to an insurance company: " and the uuid}`. Then
+  `accept_assignment` is `TRUE` and `policy_type` empty when not set, and
+  a subscriber `self` takes each of the patient's names, birth date, sex,
+  address, home phone and social security number not already set, the
+  country only when it is in the country list.
+- **FH7.278** `POST`, in that order (the status, the references, the
+  defaults), then checks and stores the policy as `AP6.104` and `AP6.105`
+  do, with no default `type`, and answers `201` with it as `AP6.103` reads
+  it.
+- **FH7.279** `PUT` resolves the references first, then refuses a uuid
+  that names no policy (`400` `{"uuid": "Coverage not found"}`) and a
+  patient not the policy's (`{"beneficiary": "Coverage.beneficiary does not
+  match the stored coverage's patient"}`); the body's fields then replace
+  the stored policy's, the status is checked against the result, the
+  defaults applied, and the policy checked and stored as `AP6.106` does. It
+  answers `200` with the coverage as `GET /fhir/Coverage/:uuid` reads it
+  (`FH7.158`).
 
 ## Encounter
 
@@ -2226,6 +2280,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.275–FH7.279 | golden cases `api-fhir-coverage-post-*` and `api-fhir-coverage-put-*`; `fhir_coverage_write::tests`; live test `fhir_coverages_are_written` |
 | FH7.271–FH7.274 | golden cases `api-fhir-appointment-post-*`; `fhir_appointment_write::tests`; live test `fhir_appointments_are_written` |
 | FH7.266–FH7.270 | golden cases `api-fhir-related-person-post-*` and `api-fhir-related-person-put-*`; `fhir_related_person_write::tests`; live test `fhir_related_persons_are_written` |
 | FH7.262–FH7.265 | golden cases `api-fhir-device-post-*` and `api-fhir-device-put-*`; `fhir_device_write::tests`; live test `fhir_devices_are_written` |
