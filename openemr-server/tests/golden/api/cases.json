@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/MedicationRequest",
+    "path": "/apis/default/fhir/Task",
     "auth": "staff",
     "json": {
-      "resourceType": "MedicationRequest"
+      "resourceType": "Task"
     }
   },
   {
@@ -22662,6 +22662,543 @@
     ],
     "later": [
       "/interpretation"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "completed",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "code": "inpatient",
+              "display": "Inpatient"
+            }
+          ]
+        }
+      ],
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "requester": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "authoredOn": "2026-02-03T10:00:00Z",
+      "dosageInstruction": [
+        {
+          "text": "One tablet twice daily"
+        }
+      ],
+      "dispenseRequest": {
+        "quantity": {
+          "value": 60
+        }
+      },
+      "note": [
+        {
+          "text": "With food"
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-post-text-only",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "stopped",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "text": "Herbal tea"
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "code": "outpatient"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-post-no-medication",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-reference",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationReference": {
+        "reference": "Medication/x"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-no-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-unknown-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000000001"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-unknown-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000000001"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-other-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009803"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-unknown-requester",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      },
+      "requester": {
+        "reference": "Practitioner/00000000-0000-4000-8000-000000000001"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-bad-authored",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      },
+      "authoredOn": "2026-02-03T10:00:00"
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/MedicationRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      },
+      "colour": "blue"
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-put-change",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "stopped",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      },
+      "id": "00000000-0000-4001-8000-000000009803",
+      "dosageInstruction": [
+        {
+          "text": "Changed directions"
+        }
+      ],
+      "note": [
+        {
+          "text": "Changed note"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/reportedReference/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-medication-request-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009802"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationRequest/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationRequest/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-put-listed",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4000-c000-000000009811",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-put-no-subject",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-put-reference",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationReference": {
+        "reference": "Medication/x"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "medicationCodeableConcept": {
+        "coding": [
+          {
+            "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "code": "860975",
+            "display": "Metformin 500 MG"
+          }
+        ]
+      },
+      "id": "90000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "name": "api-fhir-medication-request-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest/00000000-0000-4001-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/reportedReference/reference"
     ]
   }
 ]

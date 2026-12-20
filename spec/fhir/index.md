@@ -319,7 +319,8 @@ body is read only then.
   the `Appointment` create (`FH7.271`–`FH7.274`), `Coverage`'s
   (`FH7.275`–`FH7.279`), `ServiceRequest`'s (`FH7.280`–`FH7.285`) and
   `Encounter`'s (`FH7.287`–`FH7.290`), `Observation`'s (`FH7.291`–`FH7.296`),
-  and those OpenEMR declines (`FH7.286`), answer `501`.
+  `MedicationRequest`'s (`FH7.297`–`FH7.300`), and those OpenEMR declines
+  (`FH7.286`), answer `501`.
 
 ## Practitioner writes
 
@@ -1168,6 +1169,54 @@ The body is read and refused as `FH7.200` says.
   another encounter and another time, then sets the reading's columns and
   answers `200` with the observation as `GET /fhir/Observation/:uuid` reads
   it.
+
+## MedicationRequest writes
+
+From the routes `POST /fhir/MedicationRequest` (ACL `patients/rx` `write` or
+`addonly`) and `PUT /fhir/MedicationRequest/:uuid` (`write`), each then
+`patients/rx`; `FhirGenericRestController`, `FhirMedicationRequestService`
+(`src/Services/FHIR/FhirMedicationRequestService.php`) and
+`PrescriptionService` (`src/Services/PrescriptionService.php`). The body is
+read and refused as `FH7.200` says.
+
+- **FH7.297** The resource is checked as `FH7.218` says, its type
+  `MedicationRequest`, its members those of `FH7.218` up to
+  `modifierExtension`, then those of the R4 `MedicationRequest` (from
+  `identifier` to `eventHistory`), the lists among them `identifier`,
+  `category`, `supportingInformation`, `reasonCode`, `reasonReference`,
+  `instantiatesCanonical`, `instantiatesUri`, `basedOn`, `insurance`,
+  `note`, `dosageInstruction`, `detectedIssue`, `eventHistory`,
+  `contained`, `extension` and `modifierExtension`.
+- **FH7.298** The prescription: `status` `completed` as active and ended
+  today, `stopped` or `cancelled` as inactive, any other as active, each but
+  `completed` with no end; `intent` (else `order`) with its title; the first
+  category's first coding as `usage_category`, titled by its display or the
+  code, else `community`, "Home/Community"; the first coding of
+  `medicationCodeableConcept`, its display as `drug` and an RxNorm code as
+  `rxnorm_drugcode`, else the concept's text as `drug` (a
+  `medicationReference` with no drug is `400` `{"validationErrors":
+  {"medication": "MedicationRequest.medicationReference is not supported;
+  supply medicationCodeableConcept"}}`); the patient, encounter and
+  requester (a `Practitioner`) by uuid, read as `FH7.219` reads a patient;
+  `authoredOn` read as `FH7.220` reads a date; the first dosage instruction's
+  text; a numeric `dispenseRequest.quantity.value` as `quantity`; and the
+  first note's text.
+- **FH7.299** The references are resolved: a patient that names no one is
+  `400` `{"subject": "Patient reference could not be resolved: " and the
+  uuid}`, an encounter that names none or whose visit form is deleted
+  `{"encounter": "Encounter reference could not be resolved: " and the
+  uuid}`, and the requester as `FH7.227` resolves a recorder. `POST` then
+  stores it as `AP6.83` does (so `drug` and the patient are required, and an
+  encounter must be the patient's), its treatment date the date
+  `authoredOn` gives, else today, and answers `201` `{"id": …, "uuid":
+  …}`; as there, the status's active flag is not stored.
+- **FH7.300** `PUT` refuses no patient (`{"subject": "MedicationRequest.subject
+  is required and must reference a known patient"}`), a uuid that names no
+  prescription (`{"uuid": {"invalid or nonexisting value": "value …"}}`), a
+  prescription of another patient (`{"uuid": "MedicationRequest not
+  found"}`), a caller without `patients/demo` and another patient's
+  encounter; then sets the fields read, the modified time now, and answers
+  `200` with it as `GET /fhir/MedicationRequest/:uuid` reads it.
 
 ## Encounter
 
@@ -2470,6 +2519,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.297–FH7.300 | golden cases `api-fhir-medication-request-post-*` and `api-fhir-medication-request-put-*`; `fhir_medication_request_write::tests`; live test `fhir_medication_requests_are_written` |
 | FH7.291–FH7.296 | golden cases `api-fhir-observation-post-*`, `api-fhir-observation-put-*` and `api-fhir-observation-vital-*`; `fhir_observation_write::tests`, `fhir_vitals_write::tests`; live test `fhir_vital_signs_are_written` |
 | FH7.287–FH7.290 | golden cases `api-fhir-encounter-post-*` and `api-fhir-encounter-put-*`; `fhir_encounter_write::tests`; live test `fhir_encounters_are_written` |
 | FH7.286 | golden cases `api-fhir-*-not-supported`; `fhir_unsupported::tests` |

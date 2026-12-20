@@ -78,6 +78,7 @@ mod fhir_location;
 mod fhir_media;
 mod fhir_medication;
 mod fhir_medication_request;
+mod fhir_medication_request_write;
 mod fhir_medication_write;
 mod fhir_observation;
 mod fhir_observation_write;

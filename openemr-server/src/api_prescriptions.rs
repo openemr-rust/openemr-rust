@@ -386,46 +386,117 @@ pub async fn create(
     username: &str,
     body: &[u8],
 ) -> Result<Response, openemr_db::Error> {
+    Ok(
+        match stored_new(conn, username, &body_fields(body)).await? {
+            Ok((id, uuid)) => processing(
+                StatusCode::CREATED,
+                json!([]),
+                json!({ "id": id, "uuid": uuid.to_string() }),
+                json!([]),
+            ),
+            Err(errors) => processing(
+                StatusCode::BAD_REQUEST,
+                Value::Object(errors),
+                json!([]),
+                json!([]),
+            ),
+        },
+    )
+}
+
+/// `PrescriptionService::insert` of `fields` by the user `username`
+/// (`AP6.83`): the prescription's id and uuid, or the messages refusing it.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn stored_new(
+    conn: &mut PgConnection,
+    username: &str,
+    fields: &Map<String, Value>,
+) -> Result<Result<(i64, uuid::Uuid), Map<String, Value>>, openemr_db::Error> {
+    let one = |field: &str, message: &str| {
+        let mut errors = Map::new();
+        errors.insert(field.to_owned(), json!(message));
+        Err(errors)
+    };
     fill_uuids(conn).await?;
-    let fields = body_fields(body);
-    let errors = missing(&fields);
+    let errors = missing(fields);
     if !errors.is_empty() {
-        return Ok(processing(
-            StatusCode::BAD_REQUEST,
-            Value::Object(errors),
-            json!([]),
-            json!([]),
-        ));
+        return Ok(Err(errors));
     }
     let Some(pid) = patient_number(&fields["patient_id"]) else {
-        return Ok(refused(
-            "patient_id",
-            json!("Patient id must be a positive integer."),
-        ));
+        return Ok(one("patient_id", "Patient id must be a positive integer."));
     };
     if patients::row_by_pid(conn, pid).await?.is_none() {
-        return Ok(refused("patient_id", json!("Patient does not exist.")));
+        return Ok(one("patient_id", "Patient does not exist."));
     }
     if !may_see_charts(conn, username).await? {
-        return Ok(no_access("patient_id"));
+        return Ok(one(
+            "patient_id",
+            "User does not have access to this patient.",
+        ));
     }
     let encounter = fields.get("encounter").and_then(php_string);
     if let Some(encounter) = encounter.filter(|e| is_numeric(e) && mysql_number(e).trunc() != 0.0)
         && !prescriptions::encounter_is_of(conn, &whole_part(&encounter), pid).await?
     {
-        return Ok(refused(
+        return Ok(one(
             "encounter",
-            json!("Encounter reference does not belong to this patient"),
+            "Encounter reference does not belong to this patient",
         ));
     }
-    let values = stored_values(conn, &fields, pid).await?;
-    let (id, uuid) = records::insert(conn, Table::Prescriptions, &values).await?;
-    Ok(processing(
-        StatusCode::CREATED,
-        json!([]),
-        json!({ "id": id, "uuid": uuid.to_string() }),
-        json!([]),
+    let values = stored_values(conn, fields, pid).await?;
+    Ok(Ok(
+        records::insert(conn, Table::Prescriptions, &values).await?
     ))
+}
+
+/// `PrescriptionService::update`'s checks after the uuid (`FH7.299`):
+/// the patient the prescription `uuid` is of, when it is `pid`, the
+/// caller may see charts, and `encounter` is none or the patient's; else
+/// the messages refusing it, `None` when no prescription has the uuid.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn change_allowed(
+    conn: &mut PgConnection,
+    username: &str,
+    (uuid, pid, encounter): (uuid::Uuid, i64, Option<i64>),
+) -> Result<Option<Result<(), Map<String, Value>>>, openemr_db::Error> {
+    let one = |field: &str, message: &str| {
+        let mut errors = Map::new();
+        errors.insert(field.to_owned(), json!(message));
+        Err(errors)
+    };
+    fill_uuids(conn).await?;
+    let owner: Option<Option<i64>> =
+        sqlx::query_scalar("SELECT patient_id FROM prescriptions WHERE uuid = $1")
+            .bind(uuid)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some(owner) = owner else {
+        return Ok(None);
+    };
+    if owner != Some(pid) || patients::row_by_pid(conn, pid).await?.is_none() {
+        return Ok(Some(one("uuid", "MedicationRequest not found")));
+    }
+    if !may_see_charts(conn, username).await? {
+        return Ok(Some(one(
+            "patient_id",
+            "User does not have access to this patient.",
+        )));
+    }
+    if let Some(encounter) = encounter.filter(|e| *e != 0)
+        && !prescriptions::encounter_is_of(conn, &encounter.to_string(), pid).await?
+    {
+        return Ok(Some(one(
+            "encounter",
+            "Encounter reference does not belong to this patient",
+        )));
+    }
+    Ok(Some(Ok(())))
 }
 
 /// PHP's `(int)` of a numeric string.

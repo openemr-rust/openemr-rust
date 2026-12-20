@@ -765,8 +765,12 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       The vital-signs `Observation` write (`FH7.293`–`FH7.296`), 2026-12-20: 33
       golden cases, unit and live tests; values are converted to OpenEMR's
       storage units and a second reading at the same time is refused.
-      The other writes remain: `MedicationRequest`, `Task`, `Questionnaire`
-      and `QuestionnaireResponse`. They go through
+      `MedicationRequest` create and update (`FH7.297`–`FH7.300`), 2026-12-20:
+      24 golden cases, unit and live tests; the token gained
+      `user/MedicationRequest.crus`, and `api-fhir-no-scope-write` now posts a
+      `Task`. The standard API's prescription create shares its checks.
+      The other writes remain: `Task`, `Questionnaire` and
+      `QuestionnaireResponse`. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
       body`, the generated class built from the raw body, and
