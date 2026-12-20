@@ -22,6 +22,12 @@ with the application.
 - FHIR `Medication` create and update, in 14 golden cases.
 - FHIR `Device` create and update, in 15 golden cases; the device read sends
   a stored year or month as it is, as OpenEMR does.
+- Dependencies updated: Rust crates to their latest (`base64` 0.23,
+  `getrandom` 0.4, `sha3` 0.12, and every compatible release), except the
+  Axa family, held where it still builds TLS on `ring` (see tasks.md);
+  the web app's packages (Lily 0.23 and themes 0.16, TypeScript 7 with
+  the Svelte content mapper, Playwright 1.66, Vite 8.4.4), the site's, pnpm
+  12.30.1, and the CI actions.
 - The browser session holds no FHIR write scope (`AP6.129`).
 
 ## 0.1.3 — 2026-12-18

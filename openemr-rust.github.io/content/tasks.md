@@ -743,6 +743,18 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       2026-12-18: `POST /fhir/AllergyIntolerance` creates through
       `AllergyIntoleranceService::insert`; its update meets the allergy PUT
       question still waiting on the maintainer.
+- [ ] **Decide (maintainer): the TLS crypto provider.** Since `axa` 0.25,
+      `axa-postgres-sqlx` 0.2.2 and `axa-web-session` 0.3.3, the Axa family
+      builds sqlx and rustls on `aws-lc-rs` (a C library, with `aws-lc-sys`),
+      with no feature to keep `ring`, which W-01 chose and
+      `spec/crypto-inventory.md` lists alone. The 2026-12-20 dependency update
+      therefore holds `axa` at 0.24.2, `axa-postgres-sqlx` at 0.2.1 and
+      `axa-web-session` at =0.3.2; everything else is at its latest. Options:
+      (a) keep the hold, and ask Axa for a feature that selects the provider;
+      (b) move to `aws-lc-rs` (Axa 0.27, sqlx 0.9.1): add it to the crypto
+      inventory, drop `ring` where nothing else needs it, and install one
+      process-wide rustls provider; (c) keep both. Recommended: (a) if Axa
+      can add the feature, else (b), since two providers is the worst of both.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
