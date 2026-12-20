@@ -1,0 +1,133 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 2,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/RelatedPerson"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson",
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|7.0.0",
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|8.0.0"
+            ]
+          },
+          "resourceType": "RelatedPerson",
+          "active": false,
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805",
+            "type": "Patient"
+          },
+          "relationship": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/role-code",
+                  "code": "MTH",
+                  "display": "Mother"
+                }
+              ]
+            }
+          ],
+          "name": [
+            {
+              "use": "official",
+              "family": "Zzkin",
+              "given": [
+                "Bea"
+              ]
+            }
+          ],
+          "telecom": [
+            {
+              "system": "phone",
+              "value": "555-0300",
+              "use": "mobile"
+            },
+            {
+              "system": "email",
+              "value": "bea@example.org",
+              "use": "home"
+            }
+          ],
+          "address": [
+            {
+              "use": "home",
+              "type": "both",
+              "line": [
+                "1 Kin St",
+                "Apt 2"
+              ],
+              "city": "Lakeside",
+              "state": "CA",
+              "postalCode": "90210",
+              "period": {
+                "start": "2025-12-20T11:12:21.374+00:00"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>",
+            "profile": [
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson",
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|7.0.0",
+              "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|8.0.0"
+            ]
+          },
+          "resourceType": "RelatedPerson",
+          "active": true,
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805",
+            "type": "Patient"
+          },
+          "relationship": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/role-code",
+                  "code": "MTH",
+                  "display": "Mother"
+                }
+              ]
+            }
+          ],
+          "name": [
+            {
+              "use": "official",
+              "family": "Zzkin",
+              "given": [
+                "Ann"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

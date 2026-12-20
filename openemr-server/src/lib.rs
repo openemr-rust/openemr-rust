@@ -90,6 +90,7 @@ mod fhir_provenance;
 mod fhir_questionnaire;
 mod fhir_questionnaire_response;
 mod fhir_related_person;
+mod fhir_related_person_write;
 mod fhir_report;
 mod fhir_role;
 mod fhir_role_write;

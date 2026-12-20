@@ -314,8 +314,9 @@ body is read only then.
   (`FH7.225`–`FH7.228`), `Immunization`'s (`FH7.229`–`FH7.234`), `Goal`'s
   (`FH7.235`–`FH7.239`), `CarePlan`'s (`FH7.240`–`FH7.244`), `CareTeam`'s
   (`FH7.245`–`FH7.249`), `PractitionerRole`'s (`FH7.250`–`FH7.253`),
-  `Person`'s (`FH7.254`–`FH7.257`), `Medication`'s (`FH7.258`–`FH7.261`) and
-  `Device`'s (`FH7.262`–`FH7.265`) answer `501`.
+  `Person`'s (`FH7.254`–`FH7.257`), `Medication`'s (`FH7.258`–`FH7.261`),
+  `Device`'s (`FH7.262`–`FH7.265`) and `RelatedPerson`'s (`FH7.266`–`FH7.270`)
+  answer `501`.
 
 ## Practitioner writes
 
@@ -828,6 +829,53 @@ From the routes `POST /fhir/Device` and `PUT /fhir/Device/:uuid` (ACL
   replaced together, the patient never changed); answers a row of another
   type `404` `[]`; and else `200` with the device as `GET
   /fhir/Device/:uuid` reads it (`FH7.115`).
+
+## RelatedPerson writes
+
+From the routes `POST /fhir/RelatedPerson` (ACL `patients/demo` `write` or
+`addonly`) and `PUT /fhir/RelatedPerson/:uuid` (`write`), each then
+`patients/demo`; `FhirGenericRestController`, `FhirRelatedPersonService`,
+`ContactRelationService` and `PersonService`. A related person is a
+`person`, related to the patient's `contact` (`FH7.109`). The body is read
+and refused as `FH7.200` says.
+
+- **FH7.266** The resource is checked as `FH7.218` says, its type
+  `RelatedPerson`, its members those of `FH7.218` up to `modifierExtension`,
+  then `identifier`, `active`, `patient`, `relationship`, `name`,
+  `telecom`, `gender`, `birthDate`, `address`, `photo`, `period` and
+  `communication`, the lists among them `identifier`, `relationship`,
+  `name`, `telecom`, `address`, `photo`, `communication`, `contained`,
+  `extension` and `modifierExtension`.
+- **FH7.267** The person: the patient `patient` names; the first code of a
+  `v3-RoleCode` or `role-code` coding as the relationship; the `official`
+  name, else the first, as last, first and middle names; `gender`;
+  `birthDate` (`FH7.220`); `active` as PHP judges it; each telecom with a
+  value (system `phone` and use `home` unless given); and each address's
+  two lines, city, state, postal code, country and use (`home` unless given).
+- **FH7.268** `POST` refuses, with `400` `{"validationErrors": …}`: no
+  patient (`{"patient": "FHIR RelatedPerson requires a resolvable Patient
+  reference"}`) or an unknown one; no relationship (`{"relationship":
+  "relationship code is required"}`) or one that is not an option of
+  `related_person_relationship` (the message lists the options, in order);
+  no first or last name; a birth date in the future (`{"birth_date": "Birth
+  date cannot be in the future"}`); and a person of the same first and last
+  names and birth date (`{"duplicate": "Possible duplicate person found: ID
+  …"}`). Else it adds the person (its id from `sequences`), a contact for
+  it and for the patient where there is none, the relation (active unless
+  `active` is false), the telecoms (active) and the addresses with a line
+  or city (each a new `addresses` row, `both`), and answers `201`
+  `{"uuid": …, "person_id": …, "relation_id": …}`.
+- **FH7.269** `PUT` refuses, with `400`: no patient (`{"patient": "FHIR
+  RelatedPerson PUT requires a patient reference identifying which patient
+  owns this relationship"}`) or an unknown one; an id that is not a uuid
+  (`{"uuid": "invalid uuid format"}`); an unknown relationship; a person
+  who is not that patient's relation (`{"uuid": "RelatedPerson not
+  found"}`); and a change to the person that names neither a first nor a
+  last name (`{"name": "Either first name or last name is required"}`).
+  Else it sets what the body gives of the person and the relation, and
+  replaces the person's telecoms and addresses with those of the body.
+- **FH7.270** `PUT` answers `200` with the related person as `GET
+  /fhir/RelatedPerson/:uuid` reads it (`FH7.110`, so `FH7.111` applies).
 
 ## Encounter
 
@@ -2123,13 +2171,14 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 Search parameters; the content of each resource and its US Core 3.1.0
 profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
 SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s, `Person`'s, `Medication`'s and `Device`'s; the patient app write review; and the Task writes' `If-Match`.
+`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s, `Person`'s, `Medication`'s, `Device`'s and `RelatedPerson`'s; the patient app write review; and the Task writes' `If-Match`.
 
 ## Evidence
 
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.266–FH7.270 | golden cases `api-fhir-related-person-post-*` and `api-fhir-related-person-put-*`; `fhir_related_person_write::tests`; live test `fhir_related_persons_are_written` |
 | FH7.262–FH7.265 | golden cases `api-fhir-device-post-*` and `api-fhir-device-put-*`; `fhir_device_write::tests`; live test `fhir_devices_are_written` |
 | FH7.258–FH7.261 | golden cases `api-fhir-medication-post-*` and `api-fhir-medication-put-*`; `fhir_medication_write::tests`; live test `fhir_medications_are_written` |
 | FH7.254–FH7.257 | golden cases `api-fhir-person-post-*` and `api-fhir-person-put-*`; `fhir_person_write::tests`; live test `fhir_persons_are_written` |

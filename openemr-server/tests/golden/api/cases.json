@@ -17511,5 +17511,715 @@
       "/deviceName",
       "/udiCarrier"
     ]
+  },
+  {
+    "name": "api-fhir-related-person-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Ann"
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/uuid",
+      "/person_id",
+      "/relation_id"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Bea",
+            "C"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1960-01-02",
+      "active": false,
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0300",
+          "use": "mobile"
+        },
+        {
+          "system": "email",
+          "value": "bea@example.org"
+        }
+      ],
+      "address": [
+        {
+          "line": [
+            "1 Kin St",
+            "Apt 2"
+          ],
+          "city": "Lakeside",
+          "state": "CA",
+          "postalCode": "90210",
+          "country": "US"
+        }
+      ]
+    },
+    "varies": [
+      "/uuid",
+      "/person_id",
+      "/relation_id"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-post-duplicate",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Bea",
+            "C"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1960-01-02",
+      "active": false,
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0300",
+          "use": "mobile"
+        },
+        {
+          "system": "email",
+          "value": "bea@example.org"
+        }
+      ],
+      "address": [
+        {
+          "line": [
+            "1 Kin St",
+            "Apt 2"
+          ],
+          "city": "Lakeside",
+          "state": "CA",
+          "postalCode": "90210",
+          "country": "US"
+        }
+      ]
+    },
+    "varies": [
+      "/validationErrors/duplicate"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-post-no-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Ann"
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/90000000-0000-4000-8000-000000000000"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Ann"
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-post-no-relationship",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Ann"
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-post-unknown-relationship",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "XXX"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Ann"
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-post-no-name",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-post-future-birth",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Ann"
+          ]
+        }
+      ],
+      "birthDate": "2999-01-01"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-post-bad-date",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009805"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "family": "Zzkin",
+          "given": [
+            "Ann"
+          ]
+        }
+      ],
+      "birthDate": "x"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/RelatedPerson",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Goal"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "unordered": [
+      "/entry"
+    ],
+    "newer": [
+      "/entry/*/resource/name/0/given",
+      "/entry/*/resource/name/0/prefix",
+      "/entry/*/resource/address/0/country",
+      "/entry/*/resource/address/0/period",
+      "/entry/*/resource/relationship/0/coding/0/system"
+    ],
+    "later": [
+      "/entry/*/resource/name/0/given",
+      "/entry/*/resource/address/0/period",
+      "/entry/*/resource/relationship/0/coding/0/system"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-put-same",
+    "method": "PUT",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "use": "official",
+          "family": "Relative",
+          "given": [
+            "Synthia",
+            "Q"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1955-01-02",
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0201"
+        },
+        {
+          "system": "email",
+          "value": "synthia@example.org"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/name/0/given",
+      "/name/0/prefix",
+      "/address/0/country",
+      "/address/0/period",
+      "/relationship/0/coding/0/system"
+    ],
+    "later": [
+      "/name/0/given",
+      "/address/0/period",
+      "/relationship/0/coding/0/system"
+    ]
+  },
+  {
+    "name": "api-fhir-related-person-put-gender-only",
+    "method": "PUT",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "gender": "female"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "use": "official",
+          "family": "Relative",
+          "given": [
+            "Synthia",
+            "Q"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1955-01-02",
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0201"
+        },
+        {
+          "system": "email",
+          "value": "synthia@example.org"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-put-no-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "use": "official",
+          "family": "Relative",
+          "given": [
+            "Synthia",
+            "Q"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1955-01-02",
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0201"
+        },
+        {
+          "system": "email",
+          "value": "synthia@example.org"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/RelatedPerson/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "use": "official",
+          "family": "Relative",
+          "given": [
+            "Synthia",
+            "Q"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1955-01-02",
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0201"
+        },
+        {
+          "system": "email",
+          "value": "synthia@example.org"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/RelatedPerson/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "use": "official",
+          "family": "Relative",
+          "given": [
+            "Synthia",
+            "Q"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1955-01-02",
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0201"
+        },
+        {
+          "system": "email",
+          "value": "synthia@example.org"
+        }
+      ]
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "RelatedPerson",
+      "patient": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "relationship": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+              "code": "MTH"
+            }
+          ]
+        }
+      ],
+      "name": [
+        {
+          "use": "official",
+          "family": "Relative",
+          "given": [
+            "Synthia",
+            "Q"
+          ]
+        }
+      ],
+      "gender": "female",
+      "birthDate": "1955-01-02",
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0201"
+        },
+        {
+          "system": "email",
+          "value": "synthia@example.org"
+        }
+      ],
+      "id": "00000000-0000-4700-8000-000000009802"
+    },
+    "varies": []
+  },
+  {
+    "name": "api-fhir-related-person-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/name/0/given",
+      "/name/0/prefix",
+      "/address/0/country",
+      "/address/0/period",
+      "/relationship/0/coding/0/system"
+    ],
+    "later": [
+      "/name/0/given",
+      "/address/0/period",
+      "/relationship/0/coding/0/system"
+    ]
   }
 ]

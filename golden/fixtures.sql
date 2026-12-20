@@ -54,6 +54,12 @@ VALUES (9801, '2025-05-01 10:00:00', 'resp-9801', 9801);
 INSERT INTO forms (id, date, encounter, form_name, form_id, pid, formdir, deleted)
 VALUES (9771, '2025-05-01 10:00:00', 98011, 'Questionnaire', 9801, 9801, 'questionnaire_assessments', 0);
 DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809;
+-- Persons related to the fixture patients, as RelatedPerson write cases add them.
+DELETE FROM contact_telecom WHERE contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'person' AND foreign_id IN (SELECT target_id FROM contact_relation WHERE target_table = 'person' AND contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id BETWEEN 9801 AND 9809)));
+DELETE FROM contact_address WHERE contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'person' AND foreign_id IN (SELECT target_id FROM contact_relation WHERE target_table = 'person' AND contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id BETWEEN 9801 AND 9809)));
+DELETE FROM contact WHERE foreign_table_name = 'person' AND foreign_id IN (SELECT target_id FROM contact_relation WHERE target_table = 'person' AND contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id BETWEEN 9801 AND 9809));
+DELETE FROM person WHERE id IN (SELECT target_id FROM contact_relation WHERE target_table = 'person' AND contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id BETWEEN 9801 AND 9809));
+DELETE FROM contact_relation WHERE contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id BETWEEN 9801 AND 9809);
 DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809;
 DELETE FROM contact_telecom WHERE contact_id BETWEEN 9801 AND 9809;
 DELETE FROM contact_relation WHERE contact_id BETWEEN 9801 AND 9809;
