@@ -36,7 +36,7 @@ use crate::{
     fhir_goal_write, fhir_immunization_write, fhir_medication_request_write, fhir_medication_write,
     fhir_observation_write, fhir_organization_write, fhir_patient_write, fhir_person_write,
     fhir_practitioner_write, fhir_related_person_write, fhir_role_write,
-    fhir_service_request_write, fhir_write,
+    fhir_service_request_write, fhir_task_write, fhir_write,
 };
 use openemr_db::site_keys::SiteKeys;
 
@@ -517,6 +517,8 @@ async fn answer(
                 | "/fhir/Appointment"
                 | "/fhir/Coverage"
                 | "/fhir/Coverage/:uuid"
+                | "/fhir/Task"
+                | "/fhir/Task/:uuid"
                 | "/fhir/MedicationRequest"
                 | "/fhir/MedicationRequest/:uuid"
                 | "/fhir/Observation"
@@ -656,7 +658,7 @@ async fn built_write(
             ("/fhir/Organization/:uuid", [uuid]) => {
                 fhir_organization_write::update(&mut conn, uuid, &members).await
             }
-            _ => later_write(&mut conn, user, (pattern, params), &members).await,
+            _ => later_write(&mut conn, user, (pattern, params), (headers, &members)).await,
         }
     };
     let answered = written
@@ -670,9 +672,13 @@ async fn later_write(
     conn: &mut PgConnection,
     user: &str,
     (pattern, params): (&str, &[&str]),
-    members: &serde_json::Map<String, serde_json::Value>,
+    (headers, members): (&HeaderMap, &serde_json::Map<String, serde_json::Value>),
 ) -> Result<Response, openemr_db::Error> {
     match (pattern, params) {
+        ("/fhir/Task", []) => fhir_task_write::create(conn, user, members).await,
+        ("/fhir/Task/:uuid", [uuid]) => {
+            fhir_task_write::update(conn, user, uuid, headers, members).await
+        }
         ("/fhir/MedicationRequest", []) => {
             fhir_medication_request_write::create(conn, user, members).await
         }

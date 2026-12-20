@@ -769,8 +769,13 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       24 golden cases, unit and live tests; the token gained
       `user/MedicationRequest.crus`, and `api-fhir-no-scope-write` now posts a
       `Task`. The standard API's prescription create shares its checks.
-      The other writes remain: `Task`, `Questionnaire` and
-      `QuestionnaireResponse`. They go through
+      `Task` create and update (`FH7.301`–`FH7.306`), 2026-12-20: 36 golden
+      cases, unit and live tests; versions with `If-Match` and an `ETag`; the
+      token gained `user/Task.crus`, `api-fhir-no-scope-write` now posts a
+      `QuestionnaireResponse`, and the fixtures clear the tasks of the fixture
+      patients. Not yet: patient-context and owner-limited writes, and updating
+      a referral's own task.
+      The other writes remain: `Questionnaire` and `QuestionnaireResponse`. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
       body`, the generated class built from the raw body, and

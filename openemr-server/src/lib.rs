@@ -104,6 +104,7 @@ mod fhir_service_request;
 mod fhir_service_request_write;
 mod fhir_specimen;
 mod fhir_task;
+mod fhir_task_write;
 mod fhir_unsupported;
 mod fhir_value_set;
 mod fhir_vitals_write;

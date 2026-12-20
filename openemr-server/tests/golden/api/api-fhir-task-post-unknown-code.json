@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Task.code must be a coding from http://hl7.org/fhir/CodeSystem/task-code (approve, fulfill, abort, replace, change, suspend, resume) or http://hl7.org/fhir/uv/sdc/CodeSystem/temp (complete-questionnaire) or http://hl7.org/fhir/us/sdoh-clinicalcare/CodeSystem/SDOHCC-CodeSystemTemporaryCodes (make-contact, review-material, general-information)"
+    }
+  }
+}

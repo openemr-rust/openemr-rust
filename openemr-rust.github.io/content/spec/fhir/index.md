@@ -319,8 +319,8 @@ body is read only then.
   the `Appointment` create (`FH7.271`–`FH7.274`), `Coverage`'s
   (`FH7.275`–`FH7.279`), `ServiceRequest`'s (`FH7.280`–`FH7.285`) and
   `Encounter`'s (`FH7.287`–`FH7.290`), `Observation`'s (`FH7.291`–`FH7.296`),
-  `MedicationRequest`'s (`FH7.297`–`FH7.300`), and those OpenEMR declines
-  (`FH7.286`), answer `501`.
+  `MedicationRequest`'s (`FH7.297`–`FH7.300`), `Task`'s (`FH7.301`–`FH7.306`),
+  and those OpenEMR declines (`FH7.286`), answer `501`.
 
 ## Practitioner writes
 
@@ -1217,6 +1217,70 @@ read and refused as `FH7.200` says.
   found"}`), a caller without `patients/demo` and another patient's
   encounter; then sets the fields read, the modified time now, and answers
   `200` with it as `GET /fhir/MedicationRequest/:uuid` reads it.
+
+## Task writes
+
+From the routes `POST /fhir/Task` and `PUT /fhir/Task/:uuid`
+(`FhirTaskRestController`, `src/RestControllers/FHIR/FhirTaskRestController.php`),
+for staff with `patients/med` (`write` or `addonly` for `POST`, `write`
+for `PUT`); `FhirGenericRestController`, `FhirTaskWriteRules`
+(`src/Services/FHIR/FhirTaskWriteRules.php`), `FhirTaskService` and
+`TaskService` (`src/Services/TaskService.php`). The body is read and refused
+as `FH7.200` says.
+
+- **FH7.301** The resource is checked as `FH7.218` says, its type `Task`,
+  its members those of `FH7.218` up to `modifierExtension`, then those of
+  the R4 `Task` (from `identifier` to `output`), the lists among them
+  `identifier`, `basedOn`, `partOf`, `performerType`, `insurance`, `note`,
+  `relevantHistory`, `input`, `output`, `contained`, `extension` and
+  `modifierExtension`.
+- **FH7.302** The task, each refusal named by its element and worded as
+  OpenEMR words it: a `status` (draft, requested, received, accepted,
+  rejected, ready, cancelled, in-progress, on-hold, failed, completed,
+  entered-in-error) and an `intent` (unknown, proposal, plan, order,
+  original-order, reflex-order, filler-order, instance-order, option), both
+  required; a `priority` (routine, urgent, asap, stat); a `code` of one
+  coding from the task-code, SDC or SDOH clinical care systems' listed codes;
+  `description` (at most 10,000 characters); `statusReason` and
+  `businessStatus` as their text, else first display, else first code (at
+  most 255); `for`, a local `Patient` by uuid, required; `focus`
+  (ServiceRequest, Questionnaire), `owner` (Organization, Practitioner,
+  PractitionerRole, Patient, RelatedPerson) and `requester` (Practitioner,
+  PractitionerRole, Organization, Patient), local by uuid, a `Patient` owner or
+  requester the task's patient; one `partOf` `Task`; `authoredOn` read as
+  `FH7.220` reads a date with its time; and at most 50 `input`s (values
+  Reference to Questionnaire, DocumentReference, Organization, Practitioner or
+  PractitionerRole; Canonical, Url, String, Markdown, CodeableConcept) and
+  `output`s (Reference to QuestionnaireResponse, Observation, Procedure or
+  DocumentReference; String, Markdown, CodeableConcept), each with a type
+  (one coding with a system and code, or text) and one value, its texts and
+  codes within OpenEMR's lengths; an entry that is not an object is refused,
+  and an object given for the list is read as its members.
+- **FH7.303** The task's patient must be found, its parent must be a task
+  of the same patient (and not the task itself, nor make a loop), and each
+  reference to a ServiceRequest, RelatedPerson, QuestionnaireResponse,
+  Observation, Procedure or DocumentReference must be found for the patient,
+  and to a Questionnaire, Organization, Practitioner (a user, not an address
+  book organization) or PractitionerRole on the server, as their reads find
+  them; else `400` `{"validationErrors": …}`.
+- **FH7.304** `POST` stores the task, version 1, by the caller, authored now
+  when `authoredOn` is absent, with its inputs and outputs numbered from 0,
+  and answers `201` with it as `GET /fhir/Task/:uuid` reads it and its
+  version as an `ETag` (`W/"…"`).
+- **FH7.305** `PUT` refuses an `If-Match` that is not a version (`400`
+  `OperationOutcome` `invalid` "If-Match must be a version as
+  W/\"{versionId}\""), answers `404` `[]` for a uuid that names no task,
+  refuses another patient ("Task.for can't change: it must name the task's
+  patient") and a final status that changes ("A task that is … can't become
+  …; only entered-in-error can correct it"), and answers `412` `OperationOutcome`
+  `conflict` when `If-Match` names another version. It then sets the task's
+  fields but its author time, raises its version, and replaces its inputs and
+  outputs.
+- **FH7.306** `PUT` answers `200` with the task as `GET /fhir/Task/:uuid`
+  reads it and its new version as an `ETag`. **Not yet:** a write in a
+  patient's context or by a client limited to its own tasks, and the
+  update of a referral's own task (its focus a `ServiceRequest`), with the
+  checks and notices `ReferralTaskService` adds: `501`.
 
 ## Encounter
 
@@ -2519,6 +2583,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.301–FH7.306 | golden cases `api-fhir-task-post-*` and `api-fhir-task-put-*`; `fhir_task_write::tests`; live test `fhir_tasks_are_written` |
 | FH7.297–FH7.300 | golden cases `api-fhir-medication-request-post-*` and `api-fhir-medication-request-put-*`; `fhir_medication_request_write::tests`; live test `fhir_medication_requests_are_written` |
 | FH7.291–FH7.296 | golden cases `api-fhir-observation-post-*`, `api-fhir-observation-put-*` and `api-fhir-observation-vital-*`; `fhir_observation_write::tests`, `fhir_vitals_write::tests`; live test `fhir_vital_signs_are_written` |
 | FH7.287–FH7.290 | golden cases `api-fhir-encounter-post-*` and `api-fhir-encounter-put-*`; `fhir_encounter_write::tests`; live test `fhir_encounters_are_written` |

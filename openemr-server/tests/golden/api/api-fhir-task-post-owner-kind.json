@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "owner": "Task.owner must reference one of Organization, Practitioner, PractitionerRole, Patient, RelatedPerson on this server ({type}/{uuid})"
+    }
+  }
+}

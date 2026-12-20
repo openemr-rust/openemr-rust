@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "authoredOn": "Task.authoredOn must be a FHIR dateTime with a time zone, such as 2026-10-18T09:30:00-05:00"
+    }
+  }
+}

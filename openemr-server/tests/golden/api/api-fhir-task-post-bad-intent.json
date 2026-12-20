@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "intent": "Task.intent must be one of unknown, proposal, plan, order, original-order, reflex-order, filler-order, instance-order, option"
+    }
+  }
+}

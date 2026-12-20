@@ -1,0 +1,23 @@
+{
+  "status": 201,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "<varies>",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Task",
+    "status": "requested",
+    "intent": "order",
+    "for": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "authoredOn": "<varies>",
+    "lastModified": "<varies>"
+  }
+}

@@ -19,9 +19,9 @@ VALUES
   (9802, 9601, 9701, 'role_code', '102L00000X', '2025-01-02 10:00:00', '2025-01-03 11:00:00'),
   (9803, 9601, 9701, 'specialty_code', '102L00000X', '2025-01-02 10:00:00', '2025-01-02 10:00:00'),
   (9804, 9604, 9701, 'provider_id', '9604', '2025-01-04 10:00:00', '2025-01-04 10:00:00');
-DELETE FROM task_input WHERE task_id BETWEEN 9801 AND 9809;
-DELETE FROM task_output WHERE task_id BETWEEN 9801 AND 9809;
-DELETE FROM task WHERE id BETWEEN 9801 AND 9809;
+DELETE FROM task_input WHERE task_id BETWEEN 9801 AND 9809 OR task_id IN (SELECT id FROM task WHERE patient_id BETWEEN 9801 AND 9809);
+DELETE FROM task_output WHERE task_id BETWEEN 9801 AND 9809 OR task_id IN (SELECT id FROM task WHERE patient_id BETWEEN 9801 AND 9809);
+DELETE FROM task WHERE id BETWEEN 9801 AND 9809 OR patient_id BETWEEN 9801 AND 9809;
 INSERT INTO task (id, status, status_reason, business_status, intent, priority, code, code_system, description, patient_id, focus_type, owner_type, requester_type, authored_on, last_modified, version)
 VALUES
   (9801, 'requested', 'Synthetic reason', 'Synthetic business', 'order', 'routine', 'fulfill', 'http://hl7.org/fhir/CodeSystem/task-code', 'Synthetic task', 9801, 'ServiceRequest', 'Practitioner', 'Practitioner', '2025-03-01 09:00:00', '2025-03-02 10:00:00', 3),

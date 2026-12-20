@@ -9212,10 +9212,10 @@
   {
     "name": "api-fhir-no-scope-write",
     "method": "POST",
-    "path": "/apis/default/fhir/Task",
+    "path": "/apis/default/fhir/QuestionnaireResponse",
     "auth": "staff",
     "json": {
-      "resourceType": "Task"
+      "resourceType": "QuestionnaireResponse"
     }
   },
   {
@@ -23199,6 +23199,719 @@
     "varies": [
       "/meta/lastUpdated",
       "/reportedReference/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-task-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/authoredOn",
+      "/lastModified"
+    ]
+  },
+  {
+    "name": "api-fhir-task-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/CodeSystem/task-code",
+            "code": "fulfill"
+          }
+        ]
+      },
+      "description": "Draw blood",
+      "priority": "urgent",
+      "statusReason": {
+        "text": "Waiting"
+      },
+      "businessStatus": {
+        "coding": [
+          {
+            "display": "Queued"
+          }
+        ]
+      },
+      "owner": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "requester": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "authoredOn": "2026-02-03T10:00:00Z",
+      "partOf": [
+        {
+          "reference": "Task/00000000-0000-4000-f300-000000009801"
+        }
+      ],
+      "input": [
+        {
+          "type": {
+            "text": "Note"
+          },
+          "valueString": "Fasting"
+        },
+        {
+          "type": {
+            "text": "Where"
+          },
+          "valueUrl": "https://example.org/r"
+        }
+      ],
+      "output": [
+        {
+          "type": {
+            "coding": [
+              {
+                "system": "http://example.org",
+                "code": "link",
+                "display": "Link"
+              }
+            ]
+          },
+          "valueString": "Result text"
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/lastModified"
+    ],
+    "newer": [
+      "/code/coding/0/display"
+    ],
+    "later": [
+      "/code/coding/0/display"
+    ]
+  },
+  {
+    "name": "api-fhir-task-post-bad-status",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "nope",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-bad-intent",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "nope",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-bad-priority",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "priority": "soon"
+    }
+  },
+  {
+    "name": "api-fhir-task-post-two-codings",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/CodeSystem/task-code",
+            "code": "fulfill"
+          },
+          {
+            "system": "http://hl7.org/fhir/CodeSystem/task-code",
+            "code": "abort"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-unknown-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/CodeSystem/task-code",
+            "code": "dance"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-no-for",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order"
+    }
+  },
+  {
+    "name": "api-fhir-task-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000000001"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-other-owner-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "owner": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009802"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-owner-kind",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "owner": {
+        "reference": "Device/00000000-0000-4000-8000-000000009802"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-two-parents",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "partOf": [
+        {
+          "reference": "Task/00000000-0000-4000-f300-000000009801"
+        },
+        {
+          "reference": "Task/00000000-0000-4000-f300-000000009802"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-post-unknown-parent",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "partOf": [
+        {
+          "reference": "Task/90000000-0000-4000-8000-000000000000"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-post-other-parent",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "partOf": [
+        {
+          "reference": "Task/00000000-0000-4000-f300-000000009804"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-post-input-not-list",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "input": {
+        "type": {
+          "text": "x"
+        },
+        "valueString": "y"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-input-no-value",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "input": [
+        {
+          "type": {
+            "text": "x"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-post-input-two-values",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "input": [
+        {
+          "type": {
+            "text": "x"
+          },
+          "valueString": "y",
+          "valueUrl": "https://example.org"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-post-input-bad-url",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "input": [
+        {
+          "type": {
+            "text": "x"
+          },
+          "valueUrl": "not a url"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-post-input-boolean",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "input": [
+        {
+          "type": {
+            "text": "x"
+          },
+          "valueBoolean": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-post-input-no-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "input": [
+        {
+          "valueString": "y"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-post-unknown-focus",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "focus": {
+        "reference": "ServiceRequest/90000000-0000-4000-8000-000000000000"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-unknown-owner",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "owner": {
+        "reference": "Practitioner/90000000-0000-4000-8000-000000000000"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-post-bad-authored",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "authoredOn": "2026-02-03T10:00:00"
+    }
+  },
+  {
+    "name": "api-fhir-task-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    }
+  },
+  {
+    "name": "api-fhir-task-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Task",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "colour": "blue"
+    }
+  },
+  {
+    "name": "api-fhir-task-put-change",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "in-progress",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "id": "00000000-0000-4000-f300-000000009802",
+      "description": "Changed",
+      "partOf": [
+        {
+          "reference": "Task/00000000-0000-4000-f300-000000009801"
+        }
+      ],
+      "output": [
+        {
+          "type": {
+            "text": "Result"
+          },
+          "valueString": "Done"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/lastModified"
+    ]
+  },
+  {
+    "name": "api-fhir-task-put-stale",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "in-progress",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "headers": {
+      "if-match": "W/\"1\""
+    }
+  },
+  {
+    "name": "api-fhir-task-put-bad-if-match",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "in-progress",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    },
+    "headers": {
+      "if-match": "nope"
+    }
+  },
+  {
+    "name": "api-fhir-task-put-current",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "completed",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "partOf": [
+        {
+          "reference": "Task/00000000-0000-4000-f300-000000009801"
+        }
+      ]
+    },
+    "headers": {
+      "if-match": "W/\"2\""
+    },
+    "varies": [
+      "/meta/lastUpdated",
+      "/lastModified"
+    ]
+  },
+  {
+    "name": "api-fhir-task-put-final",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "in-progress",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "partOf": [
+        {
+          "reference": "Task/00000000-0000-4000-f300-000000009801"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-put-self-parent",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "completed",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "partOf": [
+        {
+          "reference": "Task/00000000-0000-4000-f300-000000009802"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-task-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "completed",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009802"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-task-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Task",
+      "status": "requested",
+      "intent": "order",
+      "for": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "id": "90000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "name": "api-fhir-task-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task/00000000-0000-4000-f300-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/lastModified"
     ]
   }
 ]

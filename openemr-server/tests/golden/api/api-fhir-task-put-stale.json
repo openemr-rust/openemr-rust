@@ -1,0 +1,19 @@
+{
+  "status": 412,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "resourceType": "OperationOutcome",
+    "issue": [
+      {
+        "severity": "error",
+        "code": "conflict",
+        "details": {
+          "text": "The task changed since it was read: read it again, then update it with If-Match set to its new version"
+        }
+      }
+    ]
+  }
+}

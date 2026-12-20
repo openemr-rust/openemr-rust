@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "input[0]": "Task.input[0] needs one value, one of valueReference, valueCanonical, valueUrl, valueString, valueMarkdown, valueCodeableConcept"
+    }
+  }
+}
