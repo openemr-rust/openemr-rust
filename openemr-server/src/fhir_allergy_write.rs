@@ -91,7 +91,7 @@ struct Parsed {
 
 /// PHP's `strip_tags`, for a narrative: each tag taken out, a `<` before a
 /// space or the end kept.
-fn strip_tags(html: &str) -> String {
+pub(crate) fn strip_tags(html: &str) -> String {
     let mut out = String::new();
     let mut chars = html.chars().peekable();
     while let Some(c) = chars.next() {

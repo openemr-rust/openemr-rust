@@ -18,7 +18,7 @@ use crate::api_validate::{
 
 /// Give uuids to the rows `AppointmentService` does when it is made
 /// (`AP6.73`).
-async fn prepare(conn: &mut PgConnection) -> Result<(), openemr_db::Error> {
+pub(crate) async fn prepare(conn: &mut PgConnection) -> Result<(), openemr_db::Error> {
     for table in [
         Table::Events,
         Table::PatientData,
@@ -226,7 +226,7 @@ pub async fn delete(
 
 /// `AppointmentService::validate`'s chains (`AP6.75`), with what its two
 /// callbacks found.
-fn chains(aid_is_user: bool, pid_is_patient: bool) -> Vec<Chain> {
+pub(crate) fn chains(aid_is_user: bool, pid_is_patient: bool) -> Vec<Chain> {
     let thrown = |passed, field: &str, kind: &str| {
         Rule::Thrown(
             passed,
@@ -272,7 +272,7 @@ fn clock(seconds: i64) -> String {
 }
 
 /// The row to insert from checked `data`.
-fn new_appointment(data: &Map<String, Value>) -> New {
+pub(crate) fn new_appointment(data: &Map<String, Value>) -> New {
     let text = |key: &str| data.get(key).and_then(php_string);
     let cut = |key: &str, max: usize| text(key).map(|t| t.chars().take(max).collect::<String>());
     #[allow(

@@ -50,6 +50,7 @@ pub mod fhir;
 mod fhir_allergy;
 mod fhir_allergy_write;
 mod fhir_appointment;
+mod fhir_appointment_write;
 mod fhir_binary;
 pub mod fhir_capability;
 mod fhir_care_plan;

@@ -180,7 +180,7 @@ INSERT INTO lists_medication (id, list_id, drug_dosage_instructions, usage_categ
 VALUES
   (9801, 9811, 'One at night', 'outpatient', 'Outpatient', 'order', 'Order', 'patient', 'compliance', '2025-02-01 00:00:00', NULL, 0, 9601),
   (9802, 9800, '', NULL, '', NULL, '', 'compliance', 'non_compliance', NULL, 9805, 1, NULL);
-DELETE FROM openemr_postcalendar_events WHERE pc_eid BETWEEN 9801 AND 9899;
+DELETE FROM openemr_postcalendar_events WHERE pc_eid BETWEEN 9801 AND 9899 OR pc_pid = '9805';
 INSERT INTO openemr_postcalendar_events (pc_eid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_hometext, pc_informant, pc_eventDate, pc_duration, pc_startTime, pc_endTime, pc_website, pc_eventstatus, pc_sharing, pc_apptstatus, pc_facility, pc_billing_location, pc_room)
 VALUES
   (9801, 5, 0, '9601', '9801', 'Office Visit', '2025-03-01 08:00:00', 'Checkup', '1', '2025-03-10', 900, '09:00:00', '09:15:00', NULL, 1, 1, '-', 3, 3, 'Room 1'),

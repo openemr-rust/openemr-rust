@@ -18221,5 +18221,544 @@
       "/address/0/period",
       "/relationship/0/coding/0/system"
     ]
+  },
+  {
+    "name": "api-fhir-appointment-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ]
+    },
+    "varies": [
+      "/pc_eid",
+      "/pc_uuid",
+      "/pc_time",
+      "/facility_uuid",
+      "/billing_location_uuid",
+      "/pc_informant"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "arrived",
+      "start": "2027-03-05T14:15:00Z",
+      "end": "2027-03-05T15:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Practitioner/{uuid:users:9601}"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "appointmentType": {
+        "coding": [
+          {
+            "system": "http://openemr.org/appointment-type",
+            "code": "office_visit",
+            "display": "Yearly checkup"
+          }
+        ]
+      },
+      "comment": "<b>Bring</b> the list"
+    },
+    "varies": [
+      "/pc_eid",
+      "/pc_uuid",
+      "/pc_time",
+      "/facility_uuid",
+      "/billing_location_uuid",
+      "/pc_informant"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-post-date-only",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "pending",
+      "start": "2027-03-06",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "comment": "Note"
+    },
+    "varies": [
+      "/pc_eid",
+      "/pc_uuid",
+      "/pc_time",
+      "/facility_uuid",
+      "/billing_location_uuid",
+      "/pc_informant"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-post-offset",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "waitlist",
+      "start": "2027-03-07T09:30:00-05:00",
+      "end": "2027-03-07T09:45:00-05:00",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "comment": "Note"
+    },
+    "varies": [
+      "/pc_eid",
+      "/pc_uuid",
+      "/pc_time",
+      "/facility_uuid",
+      "/billing_location_uuid",
+      "/pc_informant"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-post-end-before-start",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "noshow",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T09:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "comment": "Note"
+    },
+    "varies": [
+      "/pc_eid",
+      "/pc_uuid",
+      "/pc_time",
+      "/facility_uuid",
+      "/billing_location_uuid",
+      "/pc_informant"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-post-unknown-status",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "entered-in-error",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "comment": "Note"
+    },
+    "varies": [
+      "/pc_eid",
+      "/pc_uuid",
+      "/pc_time",
+      "/facility_uuid",
+      "/billing_location_uuid",
+      "/pc_informant"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-post-short-title",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "appointmentType": {
+        "coding": [
+          {
+            "code": "nope",
+            "display": "X"
+          }
+        ]
+      },
+      "comment": "Note"
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-no-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000000001"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-no-location",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-two-patients",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009801"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-no-start",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "comment": "Note"
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-bad-start",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-number-start",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": 5,
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "colour": "blue"
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-participant-not-list",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": {
+        "actor": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009805"
+        }
+      }
+    }
+  },
+  {
+    "name": "api-fhir-appointment-post-commented",
+    "method": "POST",
+    "path": "/apis/default/fhir/Appointment",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Appointment",
+      "status": "booked",
+      "start": "2027-03-04T09:30:00Z",
+      "end": "2027-03-04T10:00:00Z",
+      "participant": [
+        {
+          "actor": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009805"
+          },
+          "status": "accepted"
+        },
+        {
+          "actor": {
+            "reference": "Location/{uuid:facility:9701}"
+          },
+          "status": "accepted"
+        }
+      ],
+      "comment": "Note"
+    },
+    "varies": [
+      "/pc_eid",
+      "/pc_uuid",
+      "/pc_time",
+      "/facility_uuid",
+      "/billing_location_uuid",
+      "/pc_informant"
+    ]
+  },
+  {
+    "name": "api-fhir-appointment-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment?patient=00000000-0000-4000-8000-000000009805",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated",
+      "/entry/*/resource/participant/1/actor/reference",
+      "/entry/*/resource/participant/2/actor/reference"
+    ],
+    "unordered": [
+      "/entry"
+    ]
   }
 ]

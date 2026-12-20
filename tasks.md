@@ -736,6 +736,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       golden cases, unit and live tests; the token gained
       `user/RelatedPerson.crus`; the fixtures clear the persons related to
       the fixture patients.
+      `Appointment` create (`FH7.271`–`FH7.274`), 2026-12-20: 19 golden
+      cases, unit and live tests; the token gained `user/Appointment.crus`;
+      the fixtures clear the fixture patient 9805's appointments. OpenEMR
+      refuses an appointment with no comment.
       The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource
