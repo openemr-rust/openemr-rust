@@ -21,6 +21,9 @@ openemr-db = { path = "openemr-db", version = "0.1.3" }
 openemr-schema = { path = "openemr-schema", version = "0.1.3" }
 # The service shell (W0.18). `postgres-sqlx` makes `AppContext::db` a sqlx
 # `PgPool` and has `/_health/ready` ping it.
+# Held at 0.24 (with axa-postgres-sqlx 0.2.1): later Axa releases build
+# sqlx and rustls on aws-lc-rs, not ring (W-01); a maintainer decision
+# (tasks.md, "Decide (maintainer): the TLS crypto provider").
 axa = { version = "0.24.2", features = ["postgres-sqlx"] }
 # The version Axa depends on, so the build has one sqlx (W0.19, OS1.6).
 # No TLS feature here: Axa's `axa-postgres-sqlx` selects it (audit W-01).
@@ -42,9 +45,10 @@ tower-http = { version = "0.7", features = ["fs"] }
 tempfile = "3"
 proptest = { version = "1", default-features = false, features = ["std"] }
 # Signed, encrypted sessions in PostgreSQL (AC4.42), from Axa's family.
-axa-web-session = { version = "0.3.2", features = ["postgres"] }
+# Held at 0.3.2, the last on ring, for the same reason as Axa.
+axa-web-session = { version = "=0.3.2", features = ["postgres"] }
 serde = { version = "1", features = ["derive"] }
-base64 = "0.22"
+base64 = "0.23"
 
 [workspace.lints.rust]
 missing_docs = "deny"

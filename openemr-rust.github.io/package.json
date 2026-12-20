@@ -13,19 +13,19 @@
   },
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@12.10.1",
+  "packageManager": "pnpm@12.30.1",
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "~1.65.2",
+    "@playwright/test": "~1.66.1",
     "@sveltejs/adapter-static": "^4.0.1",
-    "@sveltejs/kit": "^3.4.1",
-    "@sveltejs/vite-plugin-svelte": "^7.3.2",
-    "svelte": "^5.59.2",
-    "vite": "^8.4.1"
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.61.1",
+    "vite": "^8.4.4"
   },
   "dependencies": {
     "github-slugger": "^2.0.0",
-    "marked": "^18.4.0"
+    "marked": "^18.4.2"
   },
   "imports": {
     "#lib": "./src/lib/index.js",

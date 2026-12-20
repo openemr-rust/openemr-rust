@@ -11,7 +11,7 @@ readme = "README.md"
 [dependencies]
 # The audit log checksum and stored comment (AU5.2, AU5.3).
 base64.workspace = true
-sha3 = "0.11"
+sha3 = "0.12"
 # Recomputing legacy SHA-1 audit checksums in the tamper report (AU5.8).
 sha1 = "0.11"
 openemr-auth.workspace = true
@@ -24,7 +24,7 @@ serde.workspace = true
 # OpenEMR's U2F registrations are JSON (AC4.67).
 serde_json.workspace = true
 # New site keys (AC4.61).
-getrandom = "0.3"
+getrandom = "0.4"
 
 [dev-dependencies]
 base64.workspace = true
