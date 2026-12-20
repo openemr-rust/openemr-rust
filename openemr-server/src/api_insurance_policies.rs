@@ -514,13 +514,32 @@ pub async fn create(conn: &mut PgConnection, puuid: &str, body: &[u8]) -> Answer
     fill(conn).await?;
     let pid = patient(conn, puuid).await?;
     let fields = body_of(body, pid);
-    let messages = check(conn, &fields, pid, false).await?;
+    Ok(match stored_new(conn, &fields, pid).await? {
+        Ok(record) => found(Value::Object(record)),
+        Err(messages) => invalid(messages),
+    })
+}
+
+/// `InsuranceService::insert` of `fields` for the patient `pid` (`0` for
+/// none): the policy as `getOne` reads it, or the messages refusing it
+/// (`AP6.105`).
+///
+/// # Errors
+///
+/// The answer to a database failure.
+pub(crate) async fn stored_new(
+    conn: &mut PgConnection,
+    fields: &Record,
+    pid: i64,
+) -> Result<Result<Record, Value>, Response> {
+    fill(conn).await?;
+    let messages = check(conn, fields, pid, false).await?;
     if !messages.is_empty() {
-        return Ok(invalid(Value::Object(messages)));
+        return Ok(Err(Value::Object(messages)));
     }
     let mut values: Vec<_> = COLUMNS
         .iter()
-        .map(|&(key, column)| (column, Some(text(&fields, key))))
+        .map(|&(key, column)| (column, Some(text(fields, key))))
         .collect();
     let end = fields.get("date_end").and_then(Value::as_str);
     values.push(("date_end", end.filter(|e| !e.is_empty()).map(str::to_owned)));
@@ -528,7 +547,35 @@ pub async fn create(conn: &mut PgConnection, puuid: &str, body: &[u8]) -> Answer
     let (_, uuid) = records::insert(conn, Table::InsuranceData, &values)
         .await
         .map_err(db)?;
-    Ok(found(Value::Object(written_record(conn, uuid).await?)))
+    Ok(Ok(written_record(conn, uuid).await?))
+}
+
+/// `InsuranceService::update` of `fields` (with its `uuid`) for the
+/// patient `pid`: the messages refusing it, else none once it is stored
+/// (`AP6.106`).
+///
+/// # Errors
+///
+/// The answer to a database failure.
+pub(crate) async fn stored_change(
+    conn: &mut PgConnection,
+    fields: &Record,
+    pid: i64,
+) -> Result<Option<Value>, Response> {
+    fill(conn).await?;
+    let messages = check(conn, fields, pid, true).await?;
+    if !messages.is_empty() {
+        return Ok(Some(Value::Object(messages)));
+    }
+    let policy = written(&text(fields, "uuid")).ok_or_else(server_error)?;
+    let held = written_record(conn, policy).await?;
+    if held.get("pid").and_then(Value::as_i64) != Some(pid) {
+        return Ok(Some(json!({"uuid": "Insurance policy not found"})));
+    }
+    policies::replace(conn, policy, &replacement(fields))
+        .await
+        .map_err(db)?;
+    Ok(None)
 }
 
 /// `PUT /api/patient/:puuid/insurance/:insuranceUuid` (`AP6.106`).

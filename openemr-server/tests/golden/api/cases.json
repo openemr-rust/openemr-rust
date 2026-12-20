@@ -18760,5 +18760,782 @@
     "unordered": [
       "/entry"
     ]
+  },
+  {
+    "name": "api-fhir-coverage-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-post-no-status",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 3,
+      "period": {
+        "start": "2025-02-01"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-200",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 2,
+      "period": {
+        "start": "2025-03-04",
+        "end": "2030-06"
+      },
+      "class": [
+        {
+          "type": {
+            "coding": [
+              {
+                "code": "group"
+              }
+            ]
+          },
+          "value": "GRP-9"
+        },
+        {
+          "type": {
+            "coding": [
+              {
+                "code": "plan"
+              }
+            ]
+          },
+          "value": "Zz Plan"
+        }
+      ],
+      "costToBeneficiary": [
+        {
+          "type": {
+            "coding": [
+              {
+                "code": "copay"
+              }
+            ]
+          },
+          "valueMoney": {
+            "value": 25.5,
+            "currency": "USD"
+          }
+        }
+      ]
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-post-no-order",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "period": {
+        "start": "2024-01-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-status-disagrees",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "cancelled",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2024-02-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-entered-in-error",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "entered-in-error",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-ended",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "cancelled",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 2,
+      "period": {
+        "start": "2020",
+        "end": "2021-06-15"
+      }
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000000001"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-no-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-unknown-payor",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000000001"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-no-payor",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2023-01-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-spouse",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "code": "spouse"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2023-02-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-bad-start",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-13-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-no-period",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/Coverage",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      },
+      "colour": "blue"
+    }
+  },
+  {
+    "name": "api-fhir-coverage-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/id",
+      "/meta/lastUpdated",
+      "/entry/*/fullUrl",
+      "/entry/*/resource/id",
+      "/entry/*/resource/meta/lastUpdated"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-put-change",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009853"
+        }
+      ],
+      "subscriberId": "PN-401",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 2,
+      "period": {
+        "start": "2021-01-01",
+        "end": "2090-12-31"
+      },
+      "id": "00000000-0000-4005-8000-000000009804",
+      "class": [
+        {
+          "type": {
+            "coding": [
+              {
+                "code": "plan"
+              }
+            ]
+          },
+          "value": "Changed Plan"
+        }
+      ]
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-put-partial",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "subscriberId": "PN-402",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009853"
+        }
+      ],
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009802"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 2,
+      "period": {
+        "start": "2021-01-01",
+        "end": "2090-12-31"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-put-status-disagrees",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "cancelled",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 2,
+      "period": {
+        "start": "2021-01-01",
+        "end": "2090-12-31"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Coverage/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Coverage/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-coverage-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Coverage",
+      "status": "active",
+      "beneficiary": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "payor": [
+        {
+          "reference": "Organization/00000000-0000-4003-8000-000000009851"
+        }
+      ],
+      "subscriberId": "ZZ-100",
+      "relationship": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+            "code": "self"
+          }
+        ]
+      },
+      "order": 1,
+      "period": {
+        "start": "2026-01-01"
+      },
+      "id": "90000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "name": "api-fhir-coverage-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
   }
 ]

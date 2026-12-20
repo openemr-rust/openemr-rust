@@ -61,6 +61,7 @@ mod fhir_condition;
 mod fhir_condition_write;
 mod fhir_context;
 mod fhir_coverage;
+mod fhir_coverage_write;
 mod fhir_device;
 mod fhir_device_write;
 mod fhir_dispense;

@@ -2654,10 +2654,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.crus user/Coverage.rs user/Appointment.crus user/Provenance.rs user/Medication.crus user/MedicationDispense.rs user/PractitionerRole.crus user/Person.crus user/Group.rs user/Task.rs user/Media.rs user/Questionnaire.rs user/QuestionnaireResponse.rs user/ValueSet.rs user/Encounter.rs user/Condition.crus user/AllergyIntolerance.crs user/Immunization.crus user/MedicationRequest.rs user/Practitioner.crus user/Organization.crus user/Location.rs user/Procedure.rs user/DiagnosticReport.rs user/Goal.crus user/CarePlan.crus user/CareTeam.crus user/RelatedPerson.crus user/Device.crus user/Specimen.rs user/ServiceRequest.rs user/DocumentReference.rs user/Binary.read";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.rs user/Patient.crus user/Coverage.crus user/Appointment.crus user/Provenance.rs user/Medication.crus user/MedicationDispense.rs user/PractitionerRole.crus user/Person.crus user/Group.rs user/Task.rs user/Media.rs user/Questionnaire.rs user/QuestionnaireResponse.rs user/ValueSet.rs user/Encounter.rs user/Condition.crus user/AllergyIntolerance.crs user/Immunization.crus user/MedicationRequest.rs user/Practitioner.crus user/Organization.crus user/Location.rs user/Procedure.rs user/DiagnosticReport.rs user/Goal.crus user/CarePlan.crus user/CareTeam.crus user/RelatedPerson.crus user/Device.crus user/Specimen.rs user/ServiceRequest.rs user/DocumentReference.rs user/Binary.read";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.crus%20user%2FEncounter.rs%20user%2FCondition.crus%20user%2FAllergyIntolerance.crs%20user%2FImmunization.crus%20user%2FMedicationRequest.rs%20user%2FPractitioner.crus%20user%2FOrganization.crus%20user%2FLocation.rs%20user%2FProcedure.rs%20user%2FDiagnosticReport.rs%20user%2FGoal.crus%20user%2FCarePlan.crus%20user%2FCareTeam.crus%20user%2FRelatedPerson.crus%20user%2FDevice.crus%20user%2FSpecimen.rs%20user%2FServiceRequest.rs%20user%2FDocumentReference.rs%20user%2FBinary.read%20user%2FCoverage.rs%20user%2FAppointment.crus%20user%2FProvenance.rs%20user%2FMedication.crus%20user%2FMedicationDispense.rs%20user%2FPractitionerRole.crus%20user%2FPerson.crus%20user%2FGroup.rs%20user%2FTask.rs%20user%2FMedia.rs%20user%2FQuestionnaire.rs%20user%2FQuestionnaireResponse.rs%20user%2FValueSet.rs";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.rs%20user%2FPatient.crus%20user%2FEncounter.rs%20user%2FCondition.crus%20user%2FAllergyIntolerance.crs%20user%2FImmunization.crus%20user%2FMedicationRequest.rs%20user%2FPractitioner.crus%20user%2FOrganization.crus%20user%2FLocation.rs%20user%2FProcedure.rs%20user%2FDiagnosticReport.rs%20user%2FGoal.crus%20user%2FCarePlan.crus%20user%2FCareTeam.crus%20user%2FRelatedPerson.crus%20user%2FDevice.crus%20user%2FSpecimen.rs%20user%2FServiceRequest.rs%20user%2FDocumentReference.rs%20user%2FBinary.read%20user%2FCoverage.crus%20user%2FAppointment.crus%20user%2FProvenance.rs%20user%2FMedication.crus%20user%2FMedicationDispense.rs%20user%2FPractitionerRole.crus%20user%2FPerson.crus%20user%2FGroup.rs%20user%2FTask.rs%20user%2FMedia.rs%20user%2FQuestionnaire.rs%20user%2FQuestionnaireResponse.rs%20user%2FValueSet.rs";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -3972,6 +3972,83 @@ async fn fhir_devices_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_coverages_are_written() {
+    const ZED: &str = "9a0e0000-0000-4000-8000-0000000099c1";
+    const PAYER: &str = "9a0e0000-0000-4000-8000-0000000099c2";
+    const SETUP: &str = "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450); \
+         DELETE FROM insurance_data WHERE pid = 9971; \
+         DELETE FROM patient_data WHERE pid = 9971; \
+         DELETE FROM insurance_companies WHERE id = 9971; \
+         INSERT INTO patient_data (id, pid, uuid, fname, lname, dob, sex, street, postal_code, city, state) \
+         VALUES (9971, 9971, '9a0e0000-0000-4000-8000-0000000099c1', 'Zed', 'Zzcover', '1970-01-02', \
+           'Male', '1 Cover St', '90210', 'Lakeside', 'CA'); \
+         INSERT INTO insurance_companies (id, uuid, name) \
+         VALUES (9971, '9a0e0000-0000-4000-8000-0000000099c2', 'Zz Payer');";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql(SETUP)
+        .execute(&pool)
+        .await
+        .expect("patient and payer");
+    let (_, staff) = api_token(&live, "openid%20user%2FCoverage.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let policy = |plan: &str| {
+        serde_json::json!({
+            "resourceType": "Coverage",
+            "beneficiary": { "reference": format!("Patient/{ZED}") },
+            "payor": [{ "reference": format!("Organization/{PAYER}") }],
+            "subscriberId": "ZC-1",
+            "relationship": { "coding": [{ "code": "self" }] },
+            "order": 1,
+            "period": { "start": "2024-01-01" },
+            "class": [{ "type": { "coding": [{ "code": "plan" }] }, "value": plan }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Coverage".to_owned(), policy("First Plan")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    // The subscriber, the patient, is filled from the patient.
+    assert_eq!(made["subscriber_street"], "1 Cover St");
+    assert_eq!(made["accept_assignment"], "TRUE");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, answered) =
+        write("PUT", format!("/Coverage/{id}"), policy("Second Plan")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["resourceType"], "Coverage");
+    let plan: String =
+        sqlx::query_scalar("SELECT plan_name FROM insurance_data WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    assert_eq!(plan, "Second Plan");
+    sqlx::raw_sql(
+        "DELETE FROM insurance_data WHERE pid = 9971; \
+         DELETE FROM patient_data WHERE pid = 9971; \
+         DELETE FROM insurance_companies WHERE id = 9971;",
+    )
+    .execute(&pool)
+    .await
+    .expect("cleaned");
 }
 
 #[tokio::test]
@@ -6585,7 +6662,7 @@ async fn fhir_requests_pass_the_same_gate() {
     .await;
     let (pool, app) = (live.pool.clone(), live.app.clone());
     login_fixture(&pool).await;
-    let scope = "openid%20user%2FPatient.rs%20user%2FCoverage.rs%20user%2FGroup.cruds";
+    let scope = "openid%20user%2FPatient.rs%20user%2FCoverage.crus%20user%2FGroup.cruds";
     let (id, token) = api_token(&live, scope).await;
     let call = async |token: Option<&str>, method: &str, path: &str| {
         let path = format!("/apis/default/fhir{path}");
