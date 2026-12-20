@@ -8457,6 +8457,13 @@ async fn golden_oauth_matches_openemr() {
         ("oauth_password_grant", "1"),
     ])
     .await;
+    // Other live tests' fixtures would show in the recorded lists.
+    for sql in [PROBLEMS_GONE, VISITS_GONE] {
+        sqlx::raw_sql(sql)
+            .execute(&live.pool)
+            .await
+            .expect("others' fixtures gone");
+    }
     let (staff_client, staff) = golden_staff(&live).await;
     let (uuids, unnamed) = golden_uuids(&live.pool).await;
     golden_files(live.site.path());
