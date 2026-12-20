@@ -94,7 +94,7 @@ As of 15 December 2026, on `main`.
 | Sign-in, multi-factor authentication, access control | Working |
 | OAuth 2 server with SMART support | Working: client registration, PKCE, client assertions, tokens, and the standalone launch. The EHR launch is not done |
 | Standard REST API | All 100 routes answer, with the gaps below |
-| FHIR R4 API | Every resource OpenEMR serves answers read and search, and `Patient`, `Practitioner`, (facility) `Organization`, `Condition`, `Immunization`, `Goal`, `CarePlan`, `CareTeam`, `PractitionerRole`, `Person`, `Medication`, `Device`, `RelatedPerson` and `Coverage` create and update, and `AllergyIntolerance` and `Appointment` create. The other writes and Bulk Data export are not done |
+| FHIR R4 API | Every resource OpenEMR serves answers read and search, and `Patient`, `Practitioner`, (facility) `Organization`, `Condition`, `Immunization`, `Goal`, `CarePlan`, `CareTeam`, `PractitionerRole`, `Person`, `Medication`, `Device`, `RelatedPerson`, `Coverage` and `ServiceRequest` create and update, and `AllergyIntolerance` and `Appointment` create. The other writes and Bulk Data export are not done |
 | Database importer and verifier | Working, tried on test data, not yet on a real clinic's database |
 | Audit logging and tamper report | Partly done |
 | Web interface | Patient finder and demographics; encounters with vitals and SOAP notes; problems, medications, allergies and prescriptions; the calendar's day, week and month views; referrals and lab results. Booking appointments, writing prescriptions and documents are not done. Not yet something a clinic could work in |
@@ -114,8 +114,8 @@ records what has been verified and how.
 Requests are sent to a real PHP OpenEMR 8.6.0 in a container, and its
 answers are recorded. The tests send the same requests to the Rust server
 and fail on any difference that is not written down with its reason.
-There are 1,377 recorded requests: 672 to the standard API, at least one
-for each of its 100 routes, and 705 to the FHIR API.
+There are 1,404 recorded requests: 672 to the standard API, at least one
+for each of its 100 routes, and 732 to the FHIR API.
 
 This shows agreement only for the requests that were recorded, using
 synthetic data. It is not proof that the two behave alike everywhere.

@@ -35,7 +35,7 @@ use crate::{
     fhir_condition_write, fhir_coverage_write, fhir_device_write, fhir_goal_write,
     fhir_immunization_write, fhir_medication_write, fhir_organization_write, fhir_patient_write,
     fhir_person_write, fhir_practitioner_write, fhir_related_person_write, fhir_role_write,
-    fhir_write,
+    fhir_service_request_write, fhir_write,
 };
 use openemr_db::site_keys::SiteKeys;
 
@@ -513,6 +513,8 @@ async fn answer(
                 | "/fhir/Appointment"
                 | "/fhir/Coverage"
                 | "/fhir/Coverage/:uuid"
+                | "/fhir/ServiceRequest"
+                | "/fhir/ServiceRequest/:uuid"
                 | "/fhir/RelatedPerson"
                 | "/fhir/RelatedPerson/:uuid"
                 | "/fhir/Device"
@@ -599,23 +601,6 @@ async fn built_write(
                 fhir_allergy_write::create(&mut conn, user, &members).await
             }
             ("/fhir/Condition", []) => fhir_condition_write::create(&mut conn, &members).await,
-            ("/fhir/Coverage", []) => fhir_coverage_write::create(&mut conn, &members).await,
-            ("/fhir/Coverage/:uuid", [uuid]) => {
-                fhir_coverage_write::update(&mut conn, user, uuid, &members).await
-            }
-            ("/fhir/Appointment", []) => {
-                fhir_appointment_write::create(&mut conn, user, &members).await
-            }
-            ("/fhir/RelatedPerson", []) => {
-                fhir_related_person_write::create(&mut conn, user, &members).await
-            }
-            ("/fhir/RelatedPerson/:uuid", [uuid]) => {
-                fhir_related_person_write::update(&mut conn, user, uuid, &members).await
-            }
-            ("/fhir/Device", []) => fhir_device_write::create(&mut conn, &members).await,
-            ("/fhir/Device/:uuid", [uuid]) => {
-                fhir_device_write::update(&mut conn, user, uuid, &members).await
-            }
             ("/fhir/Medication", []) => fhir_medication_write::create(&mut conn, &members).await,
             ("/fhir/Medication/:uuid", [uuid]) => {
                 fhir_medication_write::update(&mut conn, user, uuid, &members).await
@@ -661,13 +646,44 @@ async fn built_write(
             ("/fhir/Organization/:uuid", [uuid]) => {
                 fhir_organization_write::update(&mut conn, uuid, &members).await
             }
-            _ => Ok(not_implemented()),
+            _ => later_write(&mut conn, user, (pattern, params), &members).await,
         }
     };
     let answered = written
         .await
         .unwrap_or_else(|_: openemr_db::Error| server_error());
     (answered, read)
+}
+
+/// The writes built since the dispatch in [`built_write`] grew long.
+async fn later_write(
+    conn: &mut PgConnection,
+    user: &str,
+    (pattern, params): (&str, &[&str]),
+    members: &serde_json::Map<String, serde_json::Value>,
+) -> Result<Response, openemr_db::Error> {
+    match (pattern, params) {
+        ("/fhir/ServiceRequest", []) => {
+            fhir_service_request_write::create(conn, user, members).await
+        }
+        ("/fhir/ServiceRequest/:uuid", [uuid]) => {
+            fhir_service_request_write::update(conn, user, uuid, members).await
+        }
+        ("/fhir/Coverage", []) => fhir_coverage_write::create(conn, members).await,
+        ("/fhir/Coverage/:uuid", [uuid]) => {
+            fhir_coverage_write::update(conn, user, uuid, members).await
+        }
+        ("/fhir/Appointment", []) => fhir_appointment_write::create(conn, user, members).await,
+        ("/fhir/RelatedPerson", []) => fhir_related_person_write::create(conn, user, members).await,
+        ("/fhir/RelatedPerson/:uuid", [uuid]) => {
+            fhir_related_person_write::update(conn, user, uuid, members).await
+        }
+        ("/fhir/Device", []) => fhir_device_write::create(conn, members).await,
+        ("/fhir/Device/:uuid", [uuid]) => {
+            fhir_device_write::update(conn, user, uuid, members).await
+        }
+        _ => Ok(not_implemented()),
+    }
 }
 
 /// What a request asks for: its method and the route's path, the path's

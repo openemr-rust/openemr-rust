@@ -19537,5 +19537,639 @@
     "varies": [
       "/meta/lastUpdated"
     ]
+  },
+  {
+    "name": "api-fhir-service-request-post-minimal",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/procedure_order_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-post-fields",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "text": "Two tests",
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          },
+          {
+            "system": "http://loinc.org",
+            "code": "718-7"
+          }
+        ]
+      },
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "363679005"
+            }
+          ]
+        }
+      ],
+      "priority": "urgent",
+      "authoredOn": "2026-02-03T10:00:00Z",
+      "patientInstruction": "Arrive early",
+      "note": [
+        {
+          "text": "History of note"
+        }
+      ],
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "requester": {
+        "reference": "Practitioner/{uuid:users:9601}"
+      },
+      "reasonCode": [
+        {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "44054006"
+            }
+          ]
+        }
+      ]
+    },
+    "varies": [
+      "/procedure_order_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-post-entered-in-error",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "entered-in-error",
+      "intent": "plan",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/procedure_order_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-post-no-status",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    },
+    "varies": [
+      "/procedure_order_id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-post-bad-intent",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "instance-order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-text-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "text": "Glucose"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-no-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-no-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-unknown-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000000001"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-unknown-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000000001"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-other-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009803"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-unknown-requester",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      },
+      "requester": {
+        "reference": "Practitioner/00000000-0000-4000-8000-000000000001"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-bad-authored",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      },
+      "authoredOn": "2026-02-03T10:00:00"
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-other-type",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Patient"
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-unknown-member",
+    "method": "POST",
+    "path": "/apis/default/fhir/ServiceRequest",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      },
+      "colour": "blue"
+    }
+  },
+  {
+    "name": "api-fhir-service-request-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-put-change",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "completed",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "718-7",
+            "display": "Hemoglobin"
+          }
+        ]
+      },
+      "id": "00000000-0000-4002-8000-000000009803",
+      "priority": "stat"
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-put-reported",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009801",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-put-no-subject",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-put-no-code",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-service-request-put-id-mismatch",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009803",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "active",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      },
+      "id": "90000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "name": "api-fhir-service-request-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009803",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-put-active",
+    "method": "PUT",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009802",
+    "auth": "staff",
+    "json": {
+      "resourceType": "ServiceRequest",
+      "status": "on-hold",
+      "intent": "order",
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "718-7",
+            "display": "Hemoglobin"
+          },
+          {
+            "system": "http://loinc.org",
+            "code": "2345-7",
+            "display": "Glucose"
+          }
+        ]
+      },
+      "id": "00000000-0000-4002-8000-000000009802",
+      "priority": "asap",
+      "patientInstruction": "Changed"
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/orderDetail"
+    ],
+    "later": [
+      "/performerType",
+      "/authoredOn",
+      "/meta/lastUpdated"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-put-active-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009802",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/orderDetail"
+    ],
+    "later": [
+      "/performerType",
+      "/authoredOn",
+      "/meta/lastUpdated"
+    ]
   }
 ]

@@ -98,6 +98,7 @@ mod fhir_role;
 mod fhir_role_write;
 pub mod fhir_search;
 mod fhir_service_request;
+mod fhir_service_request_write;
 mod fhir_specimen;
 mod fhir_task;
 mod fhir_value_set;

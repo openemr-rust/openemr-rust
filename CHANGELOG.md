@@ -25,6 +25,8 @@ with the application.
 - FHIR `RelatedPerson` create and update, in 20 golden cases.
 - FHIR `Appointment` create, in 19 golden cases.
 - FHIR `Coverage` create and update, in 25 golden cases.
+- FHIR `ServiceRequest` create and update (procedure orders), in 27 golden
+  cases.
 - Dependencies updated: Rust crates to their latest (`base64` 0.23,
   `getrandom` 0.4, `sha3` 0.12, and every compatible release), except the
   Axa family, held where it still builds TLS on `ring` (see tasks.md);

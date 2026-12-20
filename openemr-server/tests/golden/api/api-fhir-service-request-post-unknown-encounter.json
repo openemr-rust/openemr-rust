@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "encounter": "Encounter reference could not be resolved: 00000000-0000-4000-a000-000000000001"
+    }
+  }
+}

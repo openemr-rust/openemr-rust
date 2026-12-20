@@ -316,8 +316,9 @@ body is read only then.
   (`FH7.245`–`FH7.249`), `PractitionerRole`'s (`FH7.250`–`FH7.253`),
   `Person`'s (`FH7.254`–`FH7.257`), `Medication`'s (`FH7.258`–`FH7.261`),
   `Device`'s (`FH7.262`–`FH7.265`), `RelatedPerson`'s (`FH7.266`–`FH7.270`)
-  the `Appointment` create (`FH7.271`–`FH7.274`) and `Coverage`'s
-  (`FH7.275`–`FH7.279`) answer `501`.
+  the `Appointment` create (`FH7.271`–`FH7.274`), `Coverage`'s
+  (`FH7.275`–`FH7.279`) and `ServiceRequest`'s (`FH7.280`–`FH7.285`) answer
+  `501`.
 
 ## Practitioner writes
 
@@ -978,6 +979,68 @@ for `admin/super`; `FhirGenericRestController`, `FhirCoverageService`
   defaults applied, and the policy checked and stored as `AP6.106` does. It
   answers `200` with the coverage as `GET /fhir/Coverage/:uuid` reads it
   (`FH7.158`).
+
+## ServiceRequest writes
+
+From the routes `POST /fhir/ServiceRequest` (ACL `patients/med` `write` or
+`addonly`) and `PUT /fhir/ServiceRequest/:uuid` (`write`), each then
+`patients/med`; `FhirGenericRestController`, `FhirServiceRequestService`,
+which writes only procedure orders,
+`FhirServiceRequestProcedureOrderService`
+(`src/Services/FHIR/ServiceRequest/FhirServiceRequestProcedureOrderService.php`)
+and `ProcedureService` (`src/Services/ProcedureService.php`). The body is
+read and refused as `FH7.200` says.
+
+- **FH7.280** The resource is checked as `FH7.218` says, its type
+  `ServiceRequest`, its members those of `FH7.218` up to
+  `modifierExtension`, then those of the R4 `ServiceRequest` (from
+  `identifier` to `relevantHistory`), the lists among them `identifier`,
+  `instantiatesCanonical`, `instantiatesUri`, `basedOn`, `replaces`,
+  `category`, `orderDetail`, `performer`, `locationCode`,
+  `locationReference`, `reasonCode`, `reasonReference`, `insurance`,
+  `supportingInfo`, `specimen`, `bodySite`, `note`, `relevantHistory`,
+  `contained`, `extension` and `modifierExtension`.
+- **FH7.281** The order: the patient `subject` names, the user
+  `requester` names (a `Practitioner`) and the encounter `encounter` names,
+  each read as `FH7.219` reads a patient, with a uuid; `status` as
+  `order_status` (`completed` `complete`, `revoked` `canceled`, any other
+  `pending`), and `entered-in-error` also as inactive; `intent` as
+  `order_intent` when it is `order`, `plan`, `directive`, `proposal` or
+  `option`; `priority`; the first category's first code as the order type
+  (SNOMED CT `108252007` laboratory, `363679005` imaging, `103693007`
+  clinical test, `387713003` procedure); `authoredOn` as `date_ordered`, read
+  as `FH7.220` reads a date, with its time; `patientInstruction`; and the
+  first note's text as `clinical_hx`. Each coding of `code` with a code is
+  an order code, named by its display, else `code.text`, and titled by its
+  display; the first coding of the first `reasonCode` gives the first code's
+  diagnosis in its OpenEMR form (`FH7.219`).
+- **FH7.282** Refused with `400` `{"validationErrors": …}`, in this order:
+  another intent, or else (`{"intent": "ServiceRequest.intent \"…\" cannot be
+  stored; OpenEMR supports order, plan, directive, proposal, option"}`);
+  no code (`{"code": "ServiceRequest.code is required and must carry a
+  coding with a code"}`, or with only `code.text` "ServiceRequest.code
+  requires a coding with a code; code.text alone cannot be stored"); no
+  patient (`{"subject": "FHIR ServiceRequest requires a Patient
+  reference"}`) or one that names no one ("Patient reference could not be
+  resolved: " and the uuid). A `POST` also refuses an encounter that names
+  none, or whose visit form is deleted (`{"encounter": "Encounter reference
+  could not be resolved: " and the uuid}`), a requester as `FH7.227` does,
+  and an encounter of another patient (`{"encounter": "Encounter does not
+  belong to the referenced patient"}`).
+- **FH7.283** `POST` stores the order, active, ordered now when
+  `authoredOn` is absent, `pending` and a laboratory order when not given,
+  with its codes numbered from 1, and answers `201`
+  `{"procedure_order_id": …, "uuid": …}`.
+- **FH7.284** `PUT` takes no encounter or requester. It refuses a uuid that
+  names no order (`400` `{"uuid": {"invalid or nonexisting value": "value
+  …"}}`), an order of another patient (`{"uuid": "ServiceRequest not
+  found"}`) and an order with a report (`{"code": "ServiceRequest codes
+  cannot be replaced once results have been reported for the order"}`).
+  Else it sets the fields given, removes the order's answers, specimens and
+  codes, and stores the new codes.
+- **FH7.285** `PUT` answers `200` with the order as `GET
+  /fhir/ServiceRequest/:uuid` reads it (`FH7.122`); an inactive order, which
+  that read does not find, is `404` `[]`.
 
 ## Encounter
 
@@ -2280,6 +2343,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.280–FH7.285 | golden cases `api-fhir-service-request-post-*` and `api-fhir-service-request-put-*`; `fhir_service_request_write::tests`; live test `fhir_service_requests_are_written` |
 | FH7.275–FH7.279 | golden cases `api-fhir-coverage-post-*` and `api-fhir-coverage-put-*`; `fhir_coverage_write::tests`; live test `fhir_coverages_are_written` |
 | FH7.271–FH7.274 | golden cases `api-fhir-appointment-post-*`; `fhir_appointment_write::tests`; live test `fhir_appointments_are_written` |
 | FH7.266–FH7.270 | golden cases `api-fhir-related-person-post-*` and `api-fhir-related-person-put-*`; `fhir_related_person_write::tests`; live test `fhir_related_persons_are_written` |

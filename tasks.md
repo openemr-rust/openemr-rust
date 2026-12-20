@@ -744,6 +744,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       golden cases, unit and live tests; the token gained
       `user/Coverage.crus`. The cases create policies for patient 9801, whose
       details fill a subscriber who is the patient.
+      `ServiceRequest` create and update (`FH7.280`–`FH7.285`), 2026-12-20: 27
+      golden cases, unit and live tests; the token gained
+      `user/ServiceRequest.crus`. The listing after the creates compares only
+      the count: the read's documented differences reorder its entries.
       The other writes remain. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
       check, `resourceType must be …`, `id in URL must match id in resource

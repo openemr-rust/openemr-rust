@@ -1,0 +1,50 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4002-8000-000000009802",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest"
+      ]
+    },
+    "resourceType": "ServiceRequest",
+    "status": "active",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "108252007",
+            "display": "Laboratory procedure"
+          }
+        ]
+      }
+    ],
+    "priority": "asap",
+    "code": {
+      "text": "Hemoglobin"
+    },
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009803",
+      "type": "Patient"
+    },
+    "authoredOn": "2026-12-20T12:50:53+00:00",
+    "performerType": {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "159001",
+          "display": "Laboratory technician"
+        }
+      ]
+    },
+    "patientInstruction": "Changed"
+  }
+}
