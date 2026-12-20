@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "effectiveDateTime": "Observation.effectiveDateTime: \"2026-04-01T09:00:00\" is not a valid FHIR date/dateTime (a timezone offset is required when a time is present)"
+    }
+  }
+}

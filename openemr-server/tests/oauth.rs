@@ -3976,6 +3976,75 @@ async fn fhir_devices_are_written() {
 
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_vital_signs_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FObservation.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let weight = |kilograms: f64| {
+        serde_json::json!({
+            "resourceType": "Observation",
+            "status": "final",
+            "category": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs" }] }],
+            "code": { "coding": [{ "system": "http://loinc.org", "code": "29463-7" }] },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "encounter": { "reference": format!("Encounter/{VISIT}") },
+            "effectiveDateTime": "2026-04-01T09:00:00Z",
+            "valueQuantity": { "value": kilograms, "unit": "kg" },
+        })
+    };
+    let (status, _, made) = write("POST", "/Observation".to_owned(), weight(70.0)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    // A second reading of the same vital sign at the same time is refused.
+    let (status, _, again) = write("POST", "/Observation".to_owned(), weight(71.0)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
+    let (status, _, answered) = write("PUT", format!("/Observation/{id}"), weight(72.0)).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: String = sqlx::query_scalar(
+        "SELECT weight::text FROM form_vitals WHERE pid = 9470 ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    // Stored in pounds, as OpenEMR stores weight.
+    assert_eq!(stored, "158.732829");
+    sqlx::raw_sql(
+        "DELETE FROM forms WHERE formdir = 'vitals' AND pid = 9470; \
+         DELETE FROM form_vitals WHERE pid = 9470;",
+    )
+    .execute(&pool)
+    .await
+    .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_encounters_are_written() {
     const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
     let live = Live::begin(&[

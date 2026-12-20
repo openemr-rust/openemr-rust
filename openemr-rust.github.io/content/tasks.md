@@ -761,8 +761,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `Observation` writes' routing and refusals (`FH7.291`–`FH7.293`),
       2026-12-20: 19 golden cases and unit tests; the token gained
       `user/Observation.crus`, and `api-fhir-no-scope-write` now posts a
-      `MedicationRequest`. The vital-signs write (`FhirObservationVitalsService`)
-      remains.
+      `MedicationRequest`.
+      The vital-signs `Observation` write (`FH7.293`–`FH7.296`), 2026-12-20: 33
+      golden cases, unit and live tests; values are converted to OpenEMR's
+      storage units and a second reading at the same time is refused.
       The other writes remain: `MedicationRequest`, `Task`, `Questionnaire`
       and `QuestionnaireResponse`. They go through
       `FhirGenericRestController` (8.6.0): a token-bound patient's compartment

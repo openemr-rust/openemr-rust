@@ -670,9 +670,9 @@ async fn later_write(
     members: &serde_json::Map<String, serde_json::Value>,
 ) -> Result<Response, openemr_db::Error> {
     match (pattern, params) {
-        ("/fhir/Observation", []) => Ok(fhir_observation_write::write(None, members)),
+        ("/fhir/Observation", []) => fhir_observation_write::write(conn, user, None, members).await,
         ("/fhir/Observation/:uuid", [uuid]) => {
-            Ok(fhir_observation_write::write(Some(uuid), members))
+            fhir_observation_write::write(conn, user, Some(uuid), members).await
         }
         ("/fhir/Encounter", []) => fhir_encounter_write::create(conn, user, members).await,
         ("/fhir/Encounter/:uuid", [uuid]) => {

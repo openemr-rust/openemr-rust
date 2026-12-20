@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::fhir_generic_write::{checked, codings, member, string};
 use crate::fhir_patient_write::{invalid, items};
+use crate::fhir_vitals_write;
 use crate::fhir_write::outcome;
 
 /// The members `FHIRObservation` has, with those of `FHIRDomainResource`
@@ -213,7 +214,7 @@ fn codes_of(concept: Option<&Value>) -> Vec<&str> {
 
 /// `getWriteServiceForResource` (`FH7.292`): the store that takes the
 /// body, or the messages refusing it.
-fn routed(body: &Value) -> Result<&'static Store, Value> {
+fn routed(body: &Value) -> Result<(), Value> {
     let codes = codes_of(member(Some(body), "code"));
     if codes.is_empty() {
         return Err(json!({ "code": "Observation.code is required (FHIR R4 1..1)" }));
@@ -248,29 +249,42 @@ fn routed(body: &Value) -> Result<&'static Store, Value> {
             json!({ "code": format!("Observation.code \"{named}\" cannot be written: {reason}") }),
         );
     }
-    Ok(store)
+    let _ = store;
+    Ok(())
 }
 
 /// `POST /fhir/Observation` and `PUT /fhir/Observation/:uuid` (`id`)
-/// (`FH7.292`, `FH7.293`): OpenEMR's refusals; a vital sign, which it
-/// writes, is not done here.
-pub(crate) fn write(id: Option<&str>, body: &Map<String, Value>) -> Response {
+/// (`FH7.292`), by the user `user`: OpenEMR's refusals, else the vital
+/// sign written (`FH7.293`).
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn write(
+    conn: &mut sqlx::PgConnection,
+    user: &str,
+    id: Option<&str>,
+    body: &Map<String, Value>,
+) -> Result<Response, openemr_db::Error> {
     if let Some(id) = id {
         match body.get("id") {
             None | Some(Value::Null) => {}
             Some(Value::String(same)) if same == id => {}
             Some(_) => {
                 let text = "id in URL must match id in resource body";
-                return outcome(StatusCode::BAD_REQUEST, "error", "invalid", text);
+                return Ok(outcome(StatusCode::BAD_REQUEST, "error", "invalid", text));
             }
         }
     }
     if let Err(refused) = checked(body, ("Observation", &MEMBERS, &LISTS)) {
-        return refused;
+        return Ok(refused);
     }
-    match routed(&Value::Object(body.clone())) {
-        Ok(_) => crate::api::failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0),
-        Err(messages) => invalid(&messages),
+    if let Err(messages) = routed(&Value::Object(body.clone())) {
+        return Ok(invalid(&messages));
+    }
+    match id {
+        None => fhir_vitals_write::create(conn, user, body).await,
+        Some(id) => fhir_vitals_write::update(conn, user, id, body).await,
     }
 }
 

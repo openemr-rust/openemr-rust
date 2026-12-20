@@ -1,0 +1,83 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 15,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Observation"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      }
+    ]
+  }
+}

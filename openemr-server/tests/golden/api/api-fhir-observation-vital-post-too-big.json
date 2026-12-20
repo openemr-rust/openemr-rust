@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "valueQuantity": "Observation.valueQuantity is above the largest value accepted (500 /min)"
+    }
+  }
+}

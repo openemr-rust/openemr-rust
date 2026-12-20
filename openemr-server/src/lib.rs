@@ -105,6 +105,7 @@ mod fhir_specimen;
 mod fhir_task;
 mod fhir_unsupported;
 mod fhir_value_set;
+mod fhir_vitals_write;
 mod fhir_write;
 pub mod jwks_fetch;
 pub mod launch;

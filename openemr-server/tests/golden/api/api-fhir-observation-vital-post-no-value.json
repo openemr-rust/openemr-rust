@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "value": "Observation for code \"8867-4\" carries no value OpenEMR can store; expected valueQuantity or a recognized component"
+    }
+  }
+}

@@ -21341,5 +21341,1327 @@
       },
       "id": "90000000-0000-4000-8000-000000000001"
     }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-pulse",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    },
+    "varies": [
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-vital-post-weight-kg",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "29463-7"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 70,
+        "unit": "kg",
+        "system": "http://unitsofmeasure.org",
+        "code": "kg"
+      }
+    },
+    "varies": [
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-vital-post-blood-pressure",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "85354-9"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "component": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "8480-6"
+              }
+            ]
+          },
+          "valueQuantity": {
+            "value": 120,
+            "unit": "mm[Hg]",
+            "system": "http://unitsofmeasure.org",
+            "code": "mm[Hg]"
+          }
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "8462-4"
+              }
+            ]
+          },
+          "valueQuantity": {
+            "value": 80,
+            "unit": "mm[Hg]",
+            "system": "http://unitsofmeasure.org",
+            "code": "mm[Hg]"
+          }
+        }
+      ]
+    },
+    "varies": [
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-vital-post-temperature-cel",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8310-5"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 37,
+        "unit": "Cel",
+        "system": "http://unitsofmeasure.org",
+        "code": "Cel"
+      }
+    },
+    "varies": [
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-vital-post-oximetry",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "59408-5"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 97,
+        "unit": "%",
+        "system": "http://unitsofmeasure.org",
+        "code": "%"
+      },
+      "component": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "3151-8"
+              }
+            ]
+          },
+          "valueQuantity": {
+            "value": 2,
+            "unit": "L/min",
+            "system": "http://unitsofmeasure.org",
+            "code": "L/min"
+          }
+        }
+      ]
+    },
+    "varies": [
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-vital-post-duplicate",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 80,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    },
+    "varies": [
+      "/validationErrors/code"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-vital-post-no-loinc",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://snomed.info/sct",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-category-no-system",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-bmi",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "39156-5"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 22,
+        "unit": "kg/m2",
+        "system": "http://unitsofmeasure.org",
+        "code": "kg/m2"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-panel",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "85353-1"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 1,
+        "unit": "1",
+        "system": "http://unitsofmeasure.org",
+        "code": "1"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-component-code",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "3150-0"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 30,
+        "unit": "%",
+        "system": "http://unitsofmeasure.org",
+        "code": "%"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-no-subject",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-no-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-no-date",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-bad-date",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-bp-value",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "85354-9"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 120,
+        "unit": "mm[Hg]",
+        "system": "http://unitsofmeasure.org",
+        "code": "mm[Hg]"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-bad-unit",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "kg",
+        "system": "http://unitsofmeasure.org",
+        "code": "kg"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-zero",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 0,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-too-big",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 600,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-component-too-big",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "85354-9"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "component": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "8480-6"
+              }
+            ]
+          },
+          "valueQuantity": {
+            "value": 500,
+            "unit": "mm[Hg]",
+            "system": "http://unitsofmeasure.org",
+            "code": "mm[Hg]"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-no-value",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z"
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-unknown-patient",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000000001"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-other-encounter",
+    "method": "POST",
+    "path": "/apis/default/fhir/Observation",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009803"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 72,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-post-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?patient=00000000-0000-4000-8000-000000009801&category=vital-signs&date=2026-04-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-vital-put-change",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980102",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2025-01-02T10:15:00Z",
+      "id": "00000000-0000-4200-8000-000000980102",
+      "valueQuantity": {
+        "value": 75,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    },
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/interpretation"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-vital-put-other-code",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980102",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "9279-1"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2025-01-02T10:15:00Z",
+      "valueQuantity": {
+        "value": 18,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-put-other-date",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980102",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2026-04-01T09:00:00Z",
+      "valueQuantity": {
+        "value": 75,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-put-other-encounter",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980102",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009802"
+      },
+      "effectiveDateTime": "2025-01-02T10:15:00Z",
+      "valueQuantity": {
+        "value": 75,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-put-other-patient",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980102",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009803"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009803"
+      },
+      "effectiveDateTime": "2025-01-02T10:15:00Z",
+      "valueQuantity": {
+        "value": 75,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-put-unknown",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/90000000-0000-4000-8000-000000000000",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2025-01-02T10:15:00Z",
+      "valueQuantity": {
+        "value": 75,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-put-not-uuid",
+    "method": "PUT",
+    "path": "/apis/default/fhir/Observation/nope",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Observation",
+      "status": "final",
+      "category": [
+        {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+              "code": "vital-signs"
+            }
+          ]
+        }
+      ],
+      "code": {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "8867-4"
+          }
+        ]
+      },
+      "subject": {
+        "reference": "Patient/00000000-0000-4000-8000-000000009801"
+      },
+      "encounter": {
+        "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+      },
+      "effectiveDateTime": "2025-01-02T10:15:00Z",
+      "valueQuantity": {
+        "value": 75,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      }
+    }
+  },
+  {
+    "name": "api-fhir-observation-vital-put-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation/00000000-0000-4200-8000-000000980102",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "later": [
+      "/interpretation"
+    ]
   }
 ]

@@ -318,9 +318,8 @@ body is read only then.
   `Device`'s (`FH7.262`–`FH7.265`), `RelatedPerson`'s (`FH7.266`–`FH7.270`)
   the `Appointment` create (`FH7.271`–`FH7.274`), `Coverage`'s
   (`FH7.275`–`FH7.279`), `ServiceRequest`'s (`FH7.280`–`FH7.285`) and
-  `Encounter`'s (`FH7.287`–`FH7.290`), `Observation`'s refusals
-  (`FH7.291`–`FH7.293`), and those OpenEMR declines (`FH7.286`), answer
-  `501`.
+  `Encounter`'s (`FH7.287`–`FH7.290`), `Observation`'s (`FH7.291`–`FH7.296`),
+  and those OpenEMR declines (`FH7.286`), answer `501`.
 
 ## Practitioner writes
 
@@ -1131,8 +1130,44 @@ The body is read and refused as `FH7.200` says.
   stores under category \"…\""}`, each list joined by `", "`), and every
   store but vital signs, with OpenEMR's reason for it (`{"code":
   "Observation.code \"…\" cannot be written: " and the reason}`).
-- **FH7.293** **Not yet:** a vital sign, which OpenEMR writes to the
-  patient's vitals: `501`.
+- **FH7.293** A vital sign is written as `FhirObservationVitalsService`
+  (`src/Services/FHIR/Observation/FhirObservationVitalsService.php`) writes
+  it, to a `form_vitals` row of the encounter, as `FH7.294`–`FH7.296` say.
+- **FH7.294** The reading: of the `code` codings of `http://loinc.org`, the
+  first that is writable or named below, else the first (none is `{"code":
+  "Observation.code has no coding from http://loinc.org; vital signs are
+  identified by their LOINC code"}`); a category `vital-signs` of
+  `http://terminology.hl7.org/CodeSystem/observation-category` (else
+  `{"category": …}`); not the panel `85353-1`, BMI `39156-5`, the average
+  blood pressure `96607-7` or the temperature location `8327-9`, each refused
+  with its reason; a code with columns (respiration, pulse, temperature,
+  height, head circumference, weight, blood pressure's `bps` and `bpd`, the
+  pulse oximetry columns of `59408-5` and `2708-6`, and the three pediatric
+  percentiles), else "is not a vital sign OpenEMR can store"; a `subject`
+  naming a `Patient` and an `encounter` naming an `Encounter`, each by uuid;
+  and `effectiveDateTime`, required and read as `FH7.220` reads a date with
+  its time. Each `component` with a LOINC code of a column the code stores,
+  and `valueQuantity` for the first column (refused for blood pressure),
+  gives a value: its `code`, else `unit`, converted to the column's unit as
+  `VitalsStorageUnits` converts it (kilograms, grams, centimetres, metres and
+  Celsius, rounded to six places), and refused when it cannot be converted,
+  is not above zero, or is above the column's largest value. No value is
+  `{"value": …}`. Each refusal is `400` `{"validationErrors": {field:
+  message}}`, the messages OpenEMR's.
+- **FH7.295** The patient and the encounter must be found, the encounter
+  not deleted and the patient's. `POST` fills the vitals row of that
+  encounter at that time when the reading's columns hold nothing there, and
+  refuses one that holds a value (`{"code": "A \"…\" reading already exists
+  for this encounter at this effectiveDateTime (Observation/…); POST does not
+  overwrite a stored reading -- update that Observation with PUT"}`); else it
+  makes the row, active, by the caller, with its `Vitals` form. It answers
+  `201` `{"uuid": …}`, the observation's id (`FH7.59`).
+- **FH7.296** `PUT` refuses an id that is not a uuid (`{"uuid": "Invalid
+  Observation id"}`), one that names no vital sign or a vitals row of another
+  patient (`{"uuid": "Observation not found for that id"}`), another code,
+  another encounter and another time, then sets the reading's columns and
+  answers `200` with the observation as `GET /fhir/Observation/:uuid` reads
+  it.
 
 ## Encounter
 
@@ -2435,7 +2470,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
-| FH7.291–FH7.293 | golden cases `api-fhir-observation-post-*` and `api-fhir-observation-put-*`; `fhir_observation_write::tests` |
+| FH7.291–FH7.296 | golden cases `api-fhir-observation-post-*`, `api-fhir-observation-put-*` and `api-fhir-observation-vital-*`; `fhir_observation_write::tests`, `fhir_vitals_write::tests`; live test `fhir_vital_signs_are_written` |
 | FH7.287–FH7.290 | golden cases `api-fhir-encounter-post-*` and `api-fhir-encounter-put-*`; `fhir_encounter_write::tests`; live test `fhir_encounters_are_written` |
 | FH7.286 | golden cases `api-fhir-*-not-supported`; `fhir_unsupported::tests` |
 | FH7.280–FH7.285 | golden cases `api-fhir-service-request-post-*` and `api-fhir-service-request-put-*`; `fhir_service_request_write::tests`; live test `fhir_service_requests_are_written` |
