@@ -410,4 +410,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-21 | `FH7.307`–`FH7.310` written: `_revinclude=Provenance:target` on searches. |
 | 2026-12-21 | `FH7.311` written: every search pages by `_offset`, where OpenEMR's mostly ignore it. |
 | 2026-12-21 | `FH7.312` written: `_lastUpdated` on the patient search. |
-| 2026-12-21 | `FH7.313` written: `_lastUpdated` on twenty-four more searches. |
+| 2026-12-21 | `FH7.313` written: `_lastUpdated` on twenty-five more searches. |

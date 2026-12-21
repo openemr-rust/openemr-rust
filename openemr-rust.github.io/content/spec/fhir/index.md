@@ -1743,8 +1743,8 @@ From `FhirOrganizationService` and its `Organization/` services,
   there is nothing; the narrative is escaped (`FH7.16`); an unknown parameter
   finds nothing and `_count` and `_offset` page, where OpenEMR ignores all
   three and answers every organization.
-- **FH7.81** **Not yet:** a search by e-mail, telephone or address,
-  `_lastUpdated`, `_sort` and modifiers: `501`.
+- **FH7.81** `_lastUpdated` as `FH7.313`. **Not yet:** a search by e-mail,
+  telephone or address, `_sort` and modifiers: `501`.
 
 ## Location
 
@@ -2030,8 +2030,9 @@ OpenEMR's answers.
   `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
   `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
   `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest`, `ServiceRequest`,
-  `Procedure`, `MedicationDispense`, `Condition`, `DocumentReference` and
-  `DiagnosticReport` searches take `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
+  `Procedure`, `MedicationDispense`, `Condition`, `DocumentReference`,
+  `DiagnosticReport` and `Organization` searches take `_lastUpdated`, read as
+  `FH7.312`, on the column OpenEMR's service names
   (`form_encounter.last_update`,
   `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
@@ -2046,7 +2047,8 @@ OpenEMR's answers.
   `lists.modifydate` of every kind, a clinical note's
   `form_clinical_notes.date` or a filed document's `documents.date`, a note
   report's `form_clinical_notes.last_updated` or a laboratory report's
-  `procedure_report.date_report`, and for a goal or care plan each line's
+  `procedure_report.date_report`, every kind of organization's
+  `last_updated`, and for a goal or care plan each line's
   `form_care_plan.date`, so that one holds only its lines that meet it),
   compared as OpenEMR's SQL compares it: a record with no such time is not
   found, and a parameter given twice holds both

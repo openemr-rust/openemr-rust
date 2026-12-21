@@ -10,7 +10,9 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{coding, given};
-use crate::fhir_search::{ByPatient, Refused, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused,
+};
 
 const CLIA: &str = "urn:oid:2.16.840.1.113883.4.7";
 
@@ -156,7 +158,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     Ok(Search {
-        by: by_patient(&rest)?,
+        by: by_patient_changed(&rest)?,
         names,
     })
 }
@@ -184,6 +186,13 @@ async fn found(conn: &mut PgConnection, search: Search) -> Result<Vec<Value>, op
             }
         }
     }
+    // Every kind on its `last_updated`, as OpenEMR's services name it.
+    let rows = search
+        .by
+        .changed_by(conn, rows, |(_, row)| {
+            row.get("last_updated").and_then(Value::as_str)
+        })
+        .await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(search
         .by
