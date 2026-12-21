@@ -11657,6 +11657,36 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-service-request-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?_id=00000000-0000-4002-8000-000000009801,00000000-0000-4002-8000-000000009805,00000000-0000-4002-d000-000000009801&_lastUpdated=2025-06-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-service-request-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?_id=00000000-0000-4002-8000-000000009801,00000000-0000-4002-8000-000000009805,00000000-0000-4002-d000-000000009801&_lastUpdated=ge2025-06-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-service-request-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?_id=00000000-0000-4002-8000-000000009801,00000000-0000-4002-8000-000000009805,00000000-0000-4002-d000-000000009801&_lastUpdated=lt2025-06-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

@@ -2029,8 +2029,8 @@ OpenEMR's answers.
 - **FH7.313** `Encounter`, `AllergyIntolerance`, `Immunization`,
   `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
   `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
-  `Task`, `Media`, `Goal`, `CarePlan` and `MedicationRequest` searches take
-  `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
+  `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest` and
+  `ServiceRequest` searches take `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
   (`form_encounter.last_update`,
   `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
@@ -2038,7 +2038,8 @@ OpenEMR's answers.
   `openemr_postcalendar_events.pc_time`, `drugs.last_updated`, the role
   code's `facility_user_ids.last_updated`, `task.last_modified`,
   `documents.date`, `prescriptions.date_modified` or a listed medication's
-  `lists.modifydate`, and for a goal or care plan each line's
+  `lists.modifydate`, an order's `procedure_order.date_ordered` or a
+  referral's later of its date and its task's change, and for a goal or care plan each line's
   `form_care_plan.date`, so that one holds only its lines that meet it),
   compared as OpenEMR's SQL compares it: a record with no such time is not
   found, and a parameter given twice holds both
@@ -2463,8 +2464,9 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
     director to have an NPI);
   - the order's specimens are referred to;
   - a sensitive encounter hides the order.
-- **FH7.125** **Not yet:** the `category`, `code`, `authored`, `status`, `intent` and
-  `_lastUpdated` parameters, `_sort` and modifiers: `501`;
+- **FH7.125** `_lastUpdated` as `FH7.313`. **Not yet:** the `category`,
+  `code`, `authored`, `status` and `intent` parameters, `_sort` and
+  modifiers: `501`;
   `locationReference`, `supportingInfo` and `insurance`; creating and updating.
 - **FH7.126** A referral is a `transactions` row of the form `LBTref`, with its
   fields in `lbt_data` (`ReferralService::search`,

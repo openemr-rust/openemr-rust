@@ -14,7 +14,7 @@ use sqlx::PgConnection;
 
 use crate::fhir_allergy::{a_coding, parsed};
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest";
 const SNOMED: &str = "http://snomed.info/sct";
@@ -250,7 +250,9 @@ async fn found(
     }
     // Each with whether it is a referral; orders come first (`FH7.122`).
     let mut rows = Vec::new();
-    for order in fhir_orders::search(conn, &search.ids, &search.patients).await? {
+    let orders = fhir_orders::search(conn, &search.ids, &search.patients).await?;
+    // Each part on its own column, as OpenEMR's services name them.
+    for order in search.changed(conn, orders, "date_ordered").await? {
         let shown = match asking {
             Asking::Staff(username) => may_see(conn, username, &order).await?,
             Asking::Patient(_) => true,
@@ -259,7 +261,8 @@ async fn found(
             rows.push((false, order));
         }
     }
-    for record in fhir_referrals::search(conn, &search.ids, &search.patients).await? {
+    let referrals = fhir_referrals::search(conn, &search.ids, &search.patients).await?;
+    for record in search.changed(conn, referrals, "last_update").await? {
         rows.push((true, record));
     }
     let (offset, _) = patients::offset(conn).await?;
@@ -308,7 +311,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient(&pairs) {
+    let search = match by_patient_changed(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
