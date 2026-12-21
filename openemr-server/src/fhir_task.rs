@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{Refused, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 fn reference(record: &Map<String, Value>, prefix: &str) -> Option<Value> {
     let kind = given(record, &format!("{prefix}_type"))?;
@@ -181,7 +181,7 @@ fn search(pairs: &[(String, String)]) -> Result<(Search, crate::fhir_search::ByP
             _ => rest.push((key.clone(), value.clone())),
         }
     }
-    let by = by_patient(&rest)?;
+    let by = by_patient_changed(&rest)?;
     wanted.ids.clone_from(&by.ids);
     wanted.patients.clone_from(&by.patients);
     Ok((wanted, by))
@@ -199,6 +199,7 @@ async fn found(
         wanted.patients.push(vec![patient]);
     }
     let rows = fhir_tasks::search(conn, &wanted).await?;
+    let rows = by.changed(conn, rows, "last_modified").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(by
         .page(rows)

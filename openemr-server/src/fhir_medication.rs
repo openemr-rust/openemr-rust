@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 
 use crate::fhir_allergy::{a_coding, parsed};
 use crate::fhir_encounter::{Asking, given, instant};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 const RXNORM: &str = "http://www.nlm.nih.gov/research/umls/rxnorm";
 
@@ -78,6 +78,7 @@ async fn found(
 ) -> Result<Vec<Value>, openemr_db::Error> {
     records::fill_missing_uuids(conn, Table::Drugs).await?;
     let rows = fhir_drugs::search(conn, &search.ids).await?;
+    let rows = search.changed(conn, rows, "last_update").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(search
         .page(rows)
@@ -126,7 +127,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient(&pairs) {
+    let search = match by_patient_changed(&pairs) {
         Ok(search) if search.patients.is_empty() => search,
         Ok(_) => return Ok(refused(&crate::fhir_search::Refused::NotBuilt)),
         Err(why) => return Ok(refused(&why)),

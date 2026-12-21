@@ -11367,6 +11367,66 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-task-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802,00000000-0000-4000-f300-000000009803,00000000-0000-4000-f300-000000009804&_lastUpdated=2025-03-04",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-task-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802,00000000-0000-4000-f300-000000009803,00000000-0000-4000-f300-000000009804&_lastUpdated=ge2025-03-04",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-medication-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication?_id=00000000-0000-4000-f000-000000009802,00000000-0000-4000-f000-000000009803,00000000-0000-4000-f000-000000009804&_lastUpdated=lt2025-05-03",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-medication-month",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication?_id=00000000-0000-4000-f000-000000009802,00000000-0000-4000-f000-000000009803,00000000-0000-4000-f000-000000009804&_lastUpdated=2025-05",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-immunization-days",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?_id=00000000-0000-4000-e000-000000009801,00000000-0000-4000-e000-000000009802,00000000-0000-4000-e000-000000009803,00000000-0000-4000-e000-000000009804&_lastUpdated=2025-04-01,2025-04-04",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-immunization-second",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?_id=00000000-0000-4000-e000-000000009801,00000000-0000-4000-e000-000000009802,00000000-0000-4000-e000-000000009803,00000000-0000-4000-e000-000000009804&_lastUpdated=eq2025-04-02T10:10:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, coding, given};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 /// A stored date or time of the record, its offset the database session's.
 fn at(record: &Map<String, Value>, key: &str, offset: &str) -> Option<String> {
@@ -187,6 +187,7 @@ async fn found(
         search.patients.push(vec![patient]);
     }
     let rows = immunizations::search(conn, &search.ids, &search.patients).await?;
+    let rows = search.changed(conn, rows, "update_date").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(search
         .page(rows)
@@ -229,7 +230,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient(&pairs) {
+    let search = match by_patient_changed(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };

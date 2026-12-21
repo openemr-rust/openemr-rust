@@ -1435,7 +1435,7 @@ OpenEMR's answers. The record is the standard API's (`AP6.77`).
   as OpenEMR reports it, although its form leaves the status unchosen by
   default: reporting it `completed` would risk a missed dose where none was
   given.
-- **FH7.54** **Not yet:** `_lastUpdated`, `_sort` and
+- **FH7.54** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
   modifiers: `501`. A dose is not hidden with a sensitive encounter, as
   OpenEMR's immunization screen lists them all. An encounter at a facility
   with no `Location` uuid is not linked (`AP6.77`'s query, as OpenEMR's);
@@ -2026,10 +2026,12 @@ OpenEMR's answers.
   ignore `_offset`, so every page is the first, and those it answers in
   parts, such as `Condition`, `Organization` and `QuestionnaireResponse`,
   keep `_count` of each part.
-- **FH7.313** `AllergyIntolerance`, `CareTeam`, `RelatedPerson` and
-  `Device` searches take `_lastUpdated`, read as `FH7.312`, on when the
-  record last changed (`lists.modifydate`, `care_teams.date_updated`,
-  `contact_relation.updated_date`), compared as OpenEMR's SQL compares it: a record
+- **FH7.313** `AllergyIntolerance`, `Immunization`, `CareTeam`,
+  `RelatedPerson`, `Device`, `Medication` and `Task` searches take
+  `_lastUpdated`, read as `FH7.312`, on when the record last changed
+  (`lists.modifydate`, `immunizations.update_date`, `care_teams.date_updated`,
+  `contact_relation.updated_date`, `drugs.last_updated`,
+  `task.last_modified`), compared as OpenEMR's SQL compares it: a record
   with no such time is not found, and a parameter given twice holds both
   times (`FH7.21`). Its modifiers are `501`.
 
@@ -2057,7 +2059,8 @@ From `FhirMedicationService`, `DrugService::search` and OpenEMR's answers.
     the drug once for each;
   - the search is in drug number order: OpenEMR's `DrugService::search` has
     no order, so its pages hold whichever drugs the database gives first.
-  **Not yet:** other parameters. Creating and updating: `FH7.258`–`FH7.261`.
+  `_lastUpdated` as `FH7.313`. **Not yet:** other parameters. Creating and
+  updating: `FH7.258`–`FH7.261`.
 
 ## MedicationDispense
 
@@ -2159,7 +2162,8 @@ the tasks it owns.
   `requester`, `owner` and `partOf`; `authoredOn`; `lastModified`; and the
   `input` and `output` in order, each by the kind of value it holds.
 - **FH7.186** **Differs from OpenEMR:** a code is not given itself as its
-  display. **Not yet:** `authored-on`, `_lastUpdated` and `_sort`: `501`; and
+  display. `_lastUpdated` as `FH7.313`. **Not yet:** `authored-on` and
+  `_sort`: `501`; and
   creating and updating.
 
 ## Media
