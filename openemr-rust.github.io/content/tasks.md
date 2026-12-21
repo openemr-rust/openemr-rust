@@ -596,8 +596,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       cases and a live test of care plan lines; on `Questionnaire` and
       `QuestionnaireResponse` as OpenEMR (`FH7.314`): 4 golden cases. On `Observation` (`FH7.317`), 2026-12-21: 6 golden cases;
       probing it showed OpenEMR answers a pack-years observation with no
-      count (`FH7.71`) and stores its averages (`FH7.157`). Owed:
-      the other search parameters of `FH7.22`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
+      count (`FH7.71`) and stores its averages (`FH7.157`). `_sort` (`FH7.318`), 2026-12-21: 10
+      golden cases and unit tests. Owed: the other search parameters of
+      `FH7.22`; and OpenEMR lists the allergies of one `_id` search in another
+      order than this server's, not yet looked into. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided
       2026-12-08: a sensitive encounter is hidden from a user without its

@@ -293,8 +293,11 @@ fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
     }
 }
 
-/// The patients meeting every criterion, in uuid order, at most `limit` of
-/// them after `offset` (both `0` for all), each as [`hydrate`] makes it.
+/// The patients meeting every criterion, in the order of `order` (each a
+/// `patient_data` column, the caller's constant, and whether ascending, as
+/// MySQL orders them: nulls first going up, text without regard to case) and
+/// then by uuid, at most `limit` of them after `offset` (both `0` for
+/// all), each as [`hydrate`] makes it (`fhir:FH7.318`).
 ///
 /// # Errors
 ///
@@ -302,6 +305,7 @@ fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
 pub async fn matching(
     conn: &mut PgConnection,
     criteria: &[Criterion],
+    order: &[(&'static str, bool)],
     (limit, offset): (i64, i64),
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
@@ -309,9 +313,24 @@ pub async fn matching(
     for criterion in criteria {
         conditions.push(criterion_sql(criterion, &mut binds));
     }
+    let mut sorted: Vec<String> = order
+        .iter()
+        .map(|(column, up)| {
+            let text = !matches!(*column, "dob" | "last_updated" | "date" | "regdate");
+            let collated = if text { " COLLATE openemr_ci" } else { "" };
+            let how = if *up {
+                "ASC NULLS FIRST"
+            } else {
+                "DESC NULLS LAST"
+            };
+            format!("t.\"{column}\"{collated} {how}")
+        })
+        .collect();
+    sorted.push("t.uuid".to_owned());
     let mut select = format!(
-        "SELECT t.id FROM patient_data t WHERE {} ORDER BY t.uuid",
-        conditions.join(" AND ")
+        "SELECT t.id FROM patient_data t WHERE {} ORDER BY {}",
+        conditions.join(" AND "),
+        sorted.join(", ")
     );
     if limit > 0 {
         select = format!("{select} LIMIT {limit} OFFSET {}", offset.max(0));

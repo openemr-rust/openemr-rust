@@ -521,6 +521,10 @@ async fn answer(
     let query = revinclude
         .as_ref()
         .map_or(query, |r| Some(r.query.as_str()));
+    let unsorted = (kind != "Patient")
+        .then(|| query.and_then(fhir_revinclude::without_sort))
+        .flatten();
+    let query = unsorted.as_deref().or(query);
     let Ok(mut conn) = ctx.db.acquire().await else {
         return (resource, server_error(), Bytes::new());
     };

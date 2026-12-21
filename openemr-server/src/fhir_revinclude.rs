@@ -43,6 +43,26 @@ pub(crate) fn asked(query: Option<&str>) -> Option<Revinclude> {
     })
 }
 
+/// `query` without `_sort`, when it has one: OpenEMR orders no search but
+/// the patient's by it (`FH7.318`).
+pub(crate) fn without_sort(query: &str) -> Option<String> {
+    let named = |part: &&str| {
+        let (key, _) = form_urlencoded::parse(part.as_bytes())
+            .next()
+            .unwrap_or_default();
+        key == "_sort" || key.starts_with("_sort:")
+    };
+    let parts: Vec<&str> = query.split('&').collect();
+    parts.iter().any(named).then(|| {
+        parts
+            .iter()
+            .filter(|part| !named(part))
+            .copied()
+            .collect::<Vec<_>>()
+            .join("&")
+    })
+}
+
 /// The searches OpenEMR runs as several, each paged on its own, so that
 /// with `_count` it cuts each part's resources and provenances apart.
 const IN_PARTS: [&str; 5] = [
@@ -130,7 +150,17 @@ pub(crate) async fn include(
 
 #[cfg(test)]
 mod tests {
-    use super::{asked, count, not_built};
+    use super::{asked, count, not_built, without_sort};
+
+    #[test]
+    fn a_sort_is_dropped_and_the_rest_kept() {
+        assert_eq!(
+            without_sort("patient=x&_sort=-date&_count=2").as_deref(),
+            Some("patient=x&_count=2")
+        );
+        assert_eq!(without_sort("_sort:x=1").as_deref(), Some(""));
+        assert_eq!(without_sort("patient=x"), None);
+    }
 
     #[test]
     fn the_last_revinclude_is_read_and_dropped() {

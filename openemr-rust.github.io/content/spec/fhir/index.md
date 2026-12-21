@@ -217,10 +217,11 @@ and OpenEMR's answers.
   `_lastUpdated`; the `ap` prefix and modifiers are `501`.
 - **FH7.22** **Not yet:** `address`, `address-city`, `address-postalcode`,
   `address-state`, `active`, `email`, `phone`, `telecom`,
-  `generalPractitioner`, `_sort`, the `:missing` modifier,
+  `generalPractitioner`, the `:missing` modifier,
   modifiers of `_id`, `identifier`, `gender`, `birthdate` and
-  `_lastUpdated`, the `ap` prefix and a time of day in `birthdate`. A search that uses one answers `501`, rather than a
-  result that ignores it.
+  `_lastUpdated`, the `ap` prefix and a time of day in `birthdate`. A search
+  that uses one answers `501`, rather than a result that ignores it. `_sort`
+  as `FH7.318`.
 
 ## Patient writes
 
@@ -1322,7 +1323,7 @@ answers. The record is the standard API's encounter (`AP6.50`).
 - **FH7.34** **Differs from OpenEMR:** `_offset` skips that many encounters;
   OpenEMR ignores it here, so every page is the first. A parameter given
   twice holds both times (`FH7.21`).
-- **FH7.35** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort`, modifiers,
+- **FH7.35** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers,
   the `ap` prefix and a time of day: `501`.
 
 ## Condition
@@ -1367,7 +1368,7 @@ From `FhirConditionService`, its `Condition/` services and
   here, gives nothing (`401` on `Patient` and `Encounter`).
 - **FH7.42** `_lastUpdated` as `FH7.313`. **Not yet:** `code`,
   `clinical-status`, `verification-status`, `onset-date`, `encounter`,
-  `_sort` and modifiers: `501`.
+  modifiers: `501`.
 
 ## AllergyIntolerance
 
@@ -1400,8 +1401,7 @@ OpenEMR's answers.
   environmental ones too, as OpenEMR sends it; OpenEMR does not record the
   kind. **Decided by the maintainer (2026-12-08):** kept, since leaving it out
   could make a system that checks drug allergies by category miss a real one.
-- **FH7.49** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
-  modifiers: `501`.
+- **FH7.49** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`.
 
 ## Immunization
 
@@ -1435,8 +1435,7 @@ OpenEMR's answers. The record is the standard API's (`AP6.77`).
   as OpenEMR reports it, although its form leaves the status unchosen by
   default: reporting it `completed` would risk a missed dose where none was
   given.
-- **FH7.54** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
-  modifiers: `501`. A dose is not hidden with a sensitive encounter, as
+- **FH7.54** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`. A dose is not hidden with a sensitive encounter, as
   OpenEMR's immunization screen lists them all. An encounter at a facility
   with no `Location` uuid is not linked (`AP6.77`'s query, as OpenEMR's);
   see `FH7.31`.
@@ -1468,8 +1467,7 @@ that have none.
   without instructions too (OpenEMR then sends no dosage); a diagnosis code
   of an unknown type has no system (OpenEMR says SNOMED CT); and a medication
   entry with no entering user is not attributed to one (`FH7.47`).
-- **FH7.58** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
-  modifiers: `501`. A prescription is not hidden with a sensitive encounter,
+- **FH7.58** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`. A prescription is not hidden with a sensitive encounter,
   as the medication list shows them all.
 
 ## Observation: vital signs
@@ -1508,8 +1506,7 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   `care-experience-preference`, `observation-adi-documentation`) or a code of
   one of these records. One naming a patient alone answers every kind built,
   in OpenEMR's order of kinds. **Not yet:** another category, another code
-  without a category, and a search naming none of these: `501`; `_sort` and
-  modifiers: `501`. `_lastUpdated` as `FH7.317`.
+  without a category, and a search naming none of these: `501`; modifiers: `501`. `_lastUpdated` as `FH7.317`.
 
 ## Observation: average blood pressures
 
@@ -1720,7 +1717,7 @@ From `FhirPractitionerService`, `PractitionerService::search`,
   it (OpenEMR finds no one for either), and the narrative is escaped
   (`FH7.16`).
 - **FH7.77** `_lastUpdated` as `FH7.313`. **Not yet:** a staff search by
-  e-mail, telephone or address, `_sort` and modifiers: `501`.
+  e-mail, telephone or address, modifiers: `501`.
 
 ## Organization
 
@@ -1745,7 +1742,7 @@ From `FhirOrganizationService` and its `Organization/` services,
   finds nothing and `_count` and `_offset` page, where OpenEMR ignores all
   three and answers every organization.
 - **FH7.81** `_lastUpdated` as `FH7.313`. **Not yet:** a search by e-mail,
-  telephone or address, `_sort` and modifiers: `501`.
+  telephone or address, modifiers: `501`.
 
 ## Location
 
@@ -1768,7 +1765,7 @@ OpenEMR's answers.
   `_count` and `_offset` page. A read of a uuid that names no location is
   `404`, where OpenEMR answers `400`.
 - **FH7.86** `_lastUpdated` as `FH7.313`. **Not yet:** a search by address,
-  `_sort` and modifiers: `501`.
+  modifiers: `501`.
 
 ## Procedure
 
@@ -1800,8 +1797,7 @@ From `FhirProcedureService`, its `Procedure/` services,
   says `completed` only with an end date, so most past surgeries, recorded
   with a date alone, are reported as still going on. Decided by the
   maintainer, 2026-12-10.
-- **FH7.92** `_lastUpdated` as `FH7.313`. **Not yet:** `code`, `_sort` and
-  modifiers: `501`.
+- **FH7.92** `_lastUpdated` as `FH7.313`. **Not yet:** `code`, modifiers: `501`.
 
 ## DiagnosticReport: laboratory
 
@@ -1827,8 +1823,7 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
   its name (OpenEMR sends "unknown"); every report of an order is answered
   (OpenEMR keeps one of each order); and the laboratory is named even when its
   director has no NPI.
-- **FH7.96** `_lastUpdated` as `FH7.313`. **Not yet:** `code`, `_sort` and
-  modifiers: `501`.
+- **FH7.96** `_lastUpdated` as `FH7.313`. **Not yet:** `code`, modifiers: `501`.
 
 ## DiagnosticReport: clinical notes
 
@@ -1884,8 +1879,7 @@ and OpenEMR's answers.
     neither as a document nor as a report;
   - `meta.lastUpdated` is when the note changed, not its date.
 - **FH7.135** `_lastUpdated` as `FH7.313`. **Not yet:** any category but
-  `clinical-note` and `42348-3`, or both at once, is `501`; `type`, `_sort`
-  and modifiers: `501`; `$docref`.
+  `clinical-note` and `42348-3`, or both at once, is `501`; `type`, modifiers: `501`; `$docref`.
 
 ## DocumentReference and Binary: filed documents
 
@@ -1953,8 +1947,7 @@ From `FhirCoverageService`, `InsuranceService::search` and OpenEMR's answers.
   `cancelled` whether or not it has a start (OpenEMR calls one without a start
   `active`).
 - **FH7.161** `_lastUpdated` as `FH7.313`, on the day the policy starts.
-  **Not yet:** the `payor`, `type` and `status` parameters, `_sort` and
-  modifiers: `501`. Creating and updating: `FH7.275`–`FH7.279`.
+  **Not yet:** the `payor`, `type` and `status` parameters, modifiers: `501`. Creating and updating: `FH7.275`–`FH7.279`.
 
 ## Appointment
 
@@ -1977,8 +1970,7 @@ answers.
   one address, where OpenEMR's holds the id of a single appointment read; and
   an entry never changed has no `lastUpdated`.
 - **FH7.165** **Not yet:** a repeating appointment is answered once, on its first
-  day, **as OpenEMR does**, so its later days are not seen; `_sort` and
-  modifiers: `501`. `_lastUpdated` as `FH7.313`.
+  day, **as OpenEMR does**, so its later days are not seen; modifiers: `501`. `_lastUpdated` as `FH7.313`.
 
 ## Provenance
 
@@ -2080,6 +2072,19 @@ OpenEMR's answers.
   whatever it says. **Differs from OpenEMR:** an average blood pressure
   changed with its latest reading (its `meta.lastUpdated`); OpenEMR's
   changed when it stored the average (`FH7.157`).
+- **FH7.318** `_sort` orders a `Patient` search as `FhirPatientService` and
+  `PatientService` do: the last one given, a list of parameters, each
+  descending when it begins with `-`, ordering by those of its columns that
+  `PatientService` allows (`identifier` the patient number, `name` the
+  first, middle and last names and title, `birthdate`, `gender`, `address`
+  the street, postal code, city and state, `address-city`,
+  `address-postalcode`, `address-state`, `email`, `family`, `given`,
+  `phone` and `telecom` the numbers, `_lastUpdated`), nulls first going up
+  and text without regard to case, before the page is taken; a parameter
+  with none is passed over. Patients alike in all of them are in uuid order.
+  **As OpenEMR does**, every other search ignores `_sort`. **Differs from
+  OpenEMR:** a sort by `_id` is passed over, where OpenEMR answers an error.
+  A modifier of `_sort` is `501` on the patient search.
 
 ## Medication
 
@@ -2156,8 +2161,8 @@ OpenEMR's answers.
   - a user who is no longer active is said to be;
   - `meta.lastUpdated` is when the role or its codes changed, never the time of
     asking.
-  `_lastUpdated` as `FH7.313`, on when the role's code changed. **Not yet:**
-  `_sort`. Creating and updating: `FH7.250`–`FH7.253`.
+  `_lastUpdated` as `FH7.313`, on when the role's code changed. Creating and
+  updating: `FH7.250`–`FH7.253`.
 
 ## Person
 
@@ -2208,9 +2213,8 @@ the tasks it owns.
   `requester`, `owner` and `partOf`; `authoredOn`; `lastModified`; and the
   `input` and `output` in order, each by the kind of value it holds.
 - **FH7.186** **Differs from OpenEMR:** a code is not given itself as its
-  display. `_lastUpdated` as `FH7.313`. **Not yet:** `authored-on` and
-  `_sort`: `501`; and
-  creating and updating.
+  display. `_lastUpdated` as `FH7.313`. **Not yet:** `authored-on`: `501`.
+  Creating and updating: `FH7.301`–`FH7.306`.
 
 ## Media
 
@@ -2297,8 +2301,7 @@ answers.
 - **FH7.198** **Differs from OpenEMR:** an option that is not active is left out
   (OpenEMR lists it), so a list with no active option is not answered; an
   empty title is not sent as an empty display; `status`, which FHIR requires,
-  and the title are sent. `_lastUpdated` as `FH7.315`. **Not yet:** `_sort`:
-  `501`.
+  and the title are sent. `_lastUpdated` as `FH7.315`.
 
 ## OperationDefinition
 
@@ -2337,7 +2340,7 @@ From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
   description has none, where OpenEMR puts an extension where the text goes;
   and `_count` and `_offset` page.
 - **FH7.100** `_lastUpdated` as `FH7.313`. **Not yet:** `lifecycle-status`,
-  `target-date`, `description`, `_sort` and modifiers: `501`.
+  `target-date`, `description`, modifiers: `501`.
 
 ## CarePlan
 
@@ -2360,8 +2363,7 @@ From `FhirCarePlanService`, `CarePlanService::search` and OpenEMR's answers.
   OpenEMR says `completed`, that they were done; a code with no type has no
   system (OpenEMR says SNOMED CT); a plan with no entering user names no author
   and repeats no line (`FH7.99`); and `_count` and `_offset` page.
-- **FH7.104** `_lastUpdated` as `FH7.313`. **Not yet:** `status`, `_sort`
-  and modifiers: `501`.
+- **FH7.104** `_lastUpdated` as `FH7.313`. **Not yet:** `status`, modifiers: `501`.
 
 ## CareTeam
 
@@ -2382,8 +2384,7 @@ From `FhirCareTeamService`, `CareTeamService::search` and OpenEMR's answers.
   a role's `text` is the team role's name when the code says something else,
   where OpenEMR sends only the person's specialty; and `_count` and `_offset`
   page.
-- **FH7.108** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
-  modifiers: `501`.
+- **FH7.108** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`.
 
 ## RelatedPerson
 
@@ -2414,8 +2415,7 @@ From `FhirRelatedPersonService`, `ContactRelationService::searchPatientRelations
   - a person with no `contact` row of their own is still answered.
 - **FH7.112** Nothing else of the person is sent: not the birth date, sex, social
   security number or notes, as OpenEMR.
-- **FH7.113** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
-  modifiers: `501`. Creating and updating: `FH7.266`–`FH7.270`.
+- **FH7.113** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`. Creating and updating: `FH7.266`–`FH7.270`.
 
 ## Device
 
@@ -2440,8 +2440,7 @@ From `FhirDeviceService`, `DeviceService::search` and OpenEMR's answers.
   - a stored date that is no date is left out (a year, or a year and month,
     is sent as it is, as OpenEMR does), and a time without a zone is given as
     its date.
-- **FH7.117** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
-  modifiers: `501`. Creating and updating: `FH7.262`–`FH7.265`.
+- **FH7.117** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`. Creating and updating: `FH7.262`–`FH7.265`.
 
 ## Specimen
 
@@ -2467,8 +2466,7 @@ From `FhirSpecimenService` and OpenEMR's answers.
   - the specimen's own identifier has no `system`, where OpenEMR names the table
     of identifier types.
 - **FH7.121** `_lastUpdated` as `FH7.313`. **Not yet:** the `identifier`,
-  `accession`, `type`, `collected` and `status` parameters, `_sort` and
-  modifiers: `501`.
+  `accession`, `type`, `collected` and `status` parameters, modifiers: `501`.
 
 ## ServiceRequest
 
@@ -2504,8 +2502,7 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
   - the order's specimens are referred to;
   - a sensitive encounter hides the order.
 - **FH7.125** `_lastUpdated` as `FH7.313`. **Not yet:** the `category`,
-  `code`, `authored`, `status` and `intent` parameters, `_sort` and
-  modifiers: `501`;
+  `code`, `authored`, `status` and `intent` parameters, modifiers: `501`;
   `locationReference`, `supportingInfo` and `insurance`; creating and updating.
 - **FH7.126** A referral is a `transactions` row of the form `LBTref`, with its
   fields in `lbt_data` (`ReferralService::search`,
@@ -2678,6 +2675,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.318 | golden cases `api-fhir-sort-*`; `fhir_revinclude::tests` |
 | FH7.317 | golden cases `api-fhir-last-updated-observation-*` |
 | FH7.316 | golden cases `api-fhir-last-updated-group-*` |
 | FH7.315 | golden cases `api-fhir-last-updated-value-set-*`; `fhir_value_set::tests` |

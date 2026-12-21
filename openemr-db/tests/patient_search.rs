@@ -32,7 +32,10 @@ async fn pages_neither_repeat_nor_skip_a_patient() {
     )];
     let mut seen = Vec::new();
     for offset in 0..4 {
-        for patient in matching(&mut tx, &name, (1, offset)).await.expect("page") {
+        for patient in matching(&mut tx, &name, &[], (1, offset))
+            .await
+            .expect("page")
+        {
             seen.push(patient["pid"].as_i64().expect("pid"));
         }
     }
@@ -44,7 +47,10 @@ async fn pages_neither_repeat_nor_skip_a_patient() {
         vec!["paged%".to_owned()],
     )];
     assert_eq!(
-        matching(&mut tx, &wild, (0, 0)).await.expect("none").len(),
+        matching(&mut tx, &wild, &[], (0, 0))
+            .await
+            .expect("none")
+            .len(),
         0
     );
     tx.rollback().await.expect("rollback");

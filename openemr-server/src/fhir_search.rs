@@ -14,7 +14,7 @@ use uuid::Uuid;
 use crate::fhir_patient;
 
 /// The parameters OpenEMR knows that are not built here (`FH7.22`).
-const NOT_BUILT: [&str; 11] = [
+const NOT_BUILT: [&str; 10] = [
     "address",
     "address-city",
     "address-postalcode",
@@ -24,9 +24,45 @@ const NOT_BUILT: [&str; 11] = [
     "phone",
     "telecom",
     "generalPractitioner",
-    "_sort",
     "_revinclude",
 ];
+
+/// The `patient_data` columns a `_sort` by each parameter orders by: those
+/// of its search definition that `PatientService` allows (`FH7.318`).
+const SORTS: [(&str, &[&str]); 14] = [
+    ("identifier", &["pubpid"]),
+    ("name", &["fname", "mname", "lname", "title"]),
+    ("birthdate", &["dob"]),
+    ("gender", &["sex"]),
+    ("address", &["street", "postal_code", "city", "state"]),
+    ("address-city", &["city"]),
+    ("address-postalcode", &["postal_code"]),
+    ("address-state", &["state"]),
+    ("email", &["email"]),
+    ("family", &["lname"]),
+    ("given", &["fname", "mname"]),
+    ("phone", &["phone_home", "phone_biz", "phone_cell"]),
+    (
+        "telecom",
+        &["email", "phone_home", "phone_biz", "phone_cell"],
+    ),
+    ("_lastUpdated", &["last_updated"]),
+];
+
+/// The order a `_sort` asks for: each parameter it names, `-` before one
+/// for descending; one that orders by no column is passed over.
+fn sort_order(value: &str) -> Vec<(&'static str, bool)> {
+    let mut order = Vec::new();
+    for field in value.split(',') {
+        let (name, up) = field
+            .strip_prefix('-')
+            .map_or((field, true), |name| (name, false));
+        if let Some((_, columns)) = SORTS.iter().find(|(known, _)| *known == name) {
+            order.extend(columns.iter().map(|column| (*column, up)));
+        }
+    }
+    order
+}
 
 /// Why a search cannot be run.
 #[derive(Debug, PartialEq, Eq)]
@@ -46,6 +82,8 @@ pub struct Search {
     pub limit: i64,
     /// Skipped, when there is a limit.
     pub offset: i64,
+    /// The columns ordered by, and whether ascending (`FH7.318`).
+    pub order: Vec<(&'static str, bool)>,
 }
 
 /// The days of a `YYYY`, `YYYY-MM` or `YYYY-MM-DD` period; `Ok(None)` for
@@ -312,6 +350,9 @@ pub fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         match name {
             "_count" => out.limit = whole(),
             "_offset" => out.offset = whole(),
+            // The last given counts, as PHP reads a query (`FH7.318`).
+            "_sort" if modifier.is_none() => out.order = sort_order(value),
+            "_sort" => return Err(Refused::NotBuilt),
             _ => match criterion(name, modifier, &values)? {
                 Some(criterion) => out.criteria.push(criterion),
                 None => unknown = true,
@@ -366,7 +407,13 @@ pub async fn list(
         search.criteria.push(Criterion::Uuid(vec![patient]));
     }
     records::fill_missing_uuids(conn, Table::PatientData).await?;
-    let found = patients::matching(conn, &search.criteria, (search.limit, search.offset)).await?;
+    let found = patients::matching(
+        conn,
+        &search.criteria,
+        &search.order,
+        (search.limit, search.offset),
+    )
+    .await?;
     let context = fhir_patient::Context::load(conn).await?;
     let resources = found
         .iter()
@@ -642,7 +689,7 @@ pub(crate) async fn bundle(
 
 #[cfg(test)]
 mod tests {
-    use super::{Refused, instant_of, instant_period, instants, meets, period, search};
+    use super::{Refused, instant_of, instant_period, instants, meets, period, search, sort_order};
     use openemr_db::patients::Born;
     use openemr_db::patients::Criterion;
 
@@ -650,6 +697,16 @@ mod tests {
         form_urlencoded::parse(query.as_bytes())
             .into_owned()
             .collect()
+    }
+
+    #[test]
+    fn a_sort_orders_by_the_allowed_columns_of_each_parameter() {
+        assert_eq!(
+            sort_order("-family,given,bogus,_id"),
+            [("lname", false), ("fname", true), ("mname", true)]
+        );
+        assert_eq!(sort_order("birthdate"), [("dob", true)]);
+        assert_eq!(sort_order(""), Vec::<(&str, bool)>::new());
     }
 
     #[test]
@@ -752,7 +809,7 @@ mod tests {
     fn what_is_not_built_is_refused_not_ignored() {
         for query in [
             "address=x",
-            "_sort=family",
+            "_sort:x=family",
             "family=a&email=b",
             "gender:not=male",
             "birthdate=ap1980",
