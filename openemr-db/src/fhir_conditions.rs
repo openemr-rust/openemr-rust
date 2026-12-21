@@ -25,6 +25,7 @@ const COMMON: &str = "p.uuid::text AS puuid, l.title, l.diagnosis, l.comments, l
     to_char(l.begdate, 'YYYY-MM-DD HH24:MI:SS') AS begdate, \
     to_char(l.enddate, 'YYYY-MM-DD HH24:MI:SS') AS enddate, \
     CASE WHEN l.enddate < LOCALTIMESTAMP THEN '1' END AS ended, \
+    to_char(l.modifydate, 'YYYY-MM-DD HH24:MI:SS') AS modifydate, \
     to_char(coalesce(l.modifydate, l.date), 'YYYY-MM-DD HH24:MI:SS') AS last_update";
 
 /// Require one of `columns` to be one of `set`; an empty set matches nothing.

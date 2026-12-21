@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
-use crate::fhir_search::{Refused, bundle, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition";
 const KINDS: [Kind; 3] = [Kind::Diagnosis, Kind::Problem, Kind::Concern];
@@ -397,12 +397,20 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match search(&pairs) {
-        Ok(search) => search,
-        Err(why) => return Ok(refused(&why)),
+    // Every kind on `lists.modifydate`, as OpenEMR's services name it (`FH7.313`).
+    let (stamps, rest): (Vec<_>, Vec<_>) =
+        pairs.into_iter().partition(|(k, _)| k == "_lastUpdated");
+    let (changed, search) = match (by_patient_changed(&stamps), search(&rest)) {
+        (Ok(changed), Ok(search)) => (changed, search),
+        (Err(why), _) | (_, Err(why)) => return Ok(refused(&why)),
     };
     let (limit, skip) = (search.limit, search.offset);
-    let mut rows = visible(conn, search, asking, only).await?;
+    let rows = visible(conn, search, asking, only).await?;
+    let mut rows = changed
+        .changed_by(conn, rows, |(_, record)| {
+            record.get("modifydate").and_then(serde_json::Value::as_str)
+        })
+        .await?;
     if limit > 0 {
         rows = rows.into_iter().skip(skip).take(limit).collect();
     }

@@ -1365,9 +1365,9 @@ From `FhirConditionService`, its `Condition/` services and
   is limited, only conditions of those categories are found, by id too; a
   limit by anything but `category`, or on a resource that cannot be limited
   here, gives nothing (`401` on `Patient` and `Encounter`).
-- **FH7.42** **Not yet:** `code`, `clinical-status`, `verification-status`,
-  `onset-date`, `encounter`, `_lastUpdated`, `_sort` and
-  modifiers: `501`.
+- **FH7.42** `_lastUpdated` as `FH7.313`. **Not yet:** `code`,
+  `clinical-status`, `verification-status`, `onset-date`, `encounter`,
+  `_sort` and modifiers: `501`.
 
 ## AllergyIntolerance
 
@@ -2030,8 +2030,8 @@ OpenEMR's answers.
   `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
   `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
   `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest`, `ServiceRequest`,
-  `Procedure` and `MedicationDispense` searches take `_lastUpdated`, read as
-  `FH7.312`, on the column OpenEMR's service names
+  `Procedure`, `MedicationDispense` and `Condition` searches take
+  `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
   (`form_encounter.last_update`,
   `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
@@ -2042,7 +2042,8 @@ OpenEMR's answers.
   `lists.modifydate`, an order's `procedure_order.date_ordered` or a
   referral's later of its date and its task's change, a procedure order's
   report date else its order date (as `date` reads it), a surgery's
-  `lists.modifydate`, `drug_sales.sale_date`, and for a goal or care plan each line's
+  `lists.modifydate`, `drug_sales.sale_date`, a condition's
+  `lists.modifydate` of every kind, and for a goal or care plan each line's
   `form_care_plan.date`, so that one holds only its lines that meet it),
   compared as OpenEMR's SQL compares it: a record with no such time is not
   found, and a parameter given twice holds both

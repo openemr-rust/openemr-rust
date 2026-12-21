@@ -417,9 +417,25 @@ impl ByPatient {
     pub(crate) async fn changed(
         &self,
         conn: &mut PgConnection,
-        mut rows: Vec<Map<String, Value>>,
+        rows: Vec<Map<String, Value>>,
         column: &str,
     ) -> Result<Vec<Map<String, Value>>, openemr_db::Error> {
+        self.changed_by(conn, rows, |row| row.get(column).and_then(Value::as_str))
+            .await
+    }
+
+    /// The `rows` whose time of change, as `stamp` reads it, meets every
+    /// `_lastUpdated` asked for, as [`Self::changed`].
+    ///
+    /// # Errors
+    ///
+    /// [`openemr_db::Error`] when the database fails.
+    pub(crate) async fn changed_by<T>(
+        &self,
+        conn: &mut PgConnection,
+        mut rows: Vec<T>,
+        stamp: impl Fn(&T) -> Option<&str>,
+    ) -> Result<Vec<T>, openemr_db::Error> {
         if self.changed.is_empty() {
             return Ok(rows);
         }
@@ -432,7 +448,7 @@ impl ByPatient {
             wanted.push(periods);
         }
         rows.retain(|row| {
-            let Some(at) = row.get(column).and_then(Value::as_str).and_then(instant_of) else {
+            let Some(at) = stamp(row).and_then(instant_of) else {
                 return false;
             };
             wanted
