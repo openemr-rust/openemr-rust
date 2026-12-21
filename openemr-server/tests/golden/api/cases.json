@@ -11857,6 +11857,46 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-questionnaire-any",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire?_lastUpdated=ge2000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-questionnaire-bad",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire?_lastUpdated=abc",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-questionnaire-response-ignored",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?_lastUpdated=lt2000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-questionnaire-response-bad",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?_lastUpdated=abc",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

@@ -162,6 +162,11 @@ pub(crate) async fn list(
             "questionnaire-code" if !values.is_empty() => search.codes.push(values),
             // A questionnaire is no patient's: that parameter finds nothing.
             "patient" => rest.push(("unknown".to_owned(), value)),
+            // OpenEMR's questionnaire forms know no `_lastUpdated`, so any
+            // search by it finds nothing (`FH7.314`).
+            _ if key == "_lastUpdated" || key.starts_with("_lastUpdated:") => {
+                rest.push(("unknown".to_owned(), value));
+            }
             _ => rest.push((key, value)),
         }
     }

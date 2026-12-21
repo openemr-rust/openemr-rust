@@ -2054,6 +2054,10 @@ OpenEMR's answers.
   compared as OpenEMR's SQL compares it: a record with no such time is not
   found, and a parameter given twice holds both
   times (`FH7.21`). Its modifiers are `501`.
+- **FH7.314** **As OpenEMR does:** a `Questionnaire` search with
+  `_lastUpdated`, whatever its value or modifier, finds nothing, as
+  OpenEMR's questionnaire forms know no such parameter; a
+  `QuestionnaireResponse` search ignores it.
 
 ## Medication
 
@@ -2224,7 +2228,8 @@ From `FhirQuestionnaireService`, `FhirQuestionnaireFormService`,
   time of asking; a row whose stored JSON cannot be read still has its `status`
   and `title` from the row (OpenEMR sends neither, which FHIR requires); and an
   unknown or malformed id is answered as JSON (OpenEMR's body says
-  `text/html`). **Not yet:** other parameters, and creating and updating.
+  `text/html`). `_lastUpdated` as `FH7.314`. **Not yet:** other parameters,
+  and creating and updating.
 
 ## QuestionnaireResponse
 
@@ -2250,8 +2255,9 @@ From `FhirQuestionnaireResponseService`, `FhirQuestionnaireResponseFormService`,
   names the questionnaire by the id its own `Questionnaire` is read by (OpenEMR's
   names its text id); the practitioner who entered the response is its source
   (OpenEMR leaves it out); the visit is sent (OpenEMR's is lost); and an unknown
-  or malformed id is answered as JSON. **Not yet:** `authored`, and creating and
-  updating, including a patient app's held writes.
+  or malformed id is answered as JSON. `_lastUpdated` as `FH7.314`. **Not
+  yet:** `authored`, and creating and updating, including a patient app's held
+  writes.
 
 ## ValueSet
 

@@ -83,6 +83,8 @@ fn search(pairs: &[(String, String)]) -> Result<Wanted, Refused> {
     for (key, value) in pairs {
         match key.as_str() {
             _ if value.is_empty() => {}
+            // OpenEMR does not know `_lastUpdated` here and ignores it (`FH7.314`).
+            _ if key == "_lastUpdated" || key.starts_with("_lastUpdated:") => {}
             "authored" => return Err(Refused::NotBuilt),
             "questionnaire" => wanted.questionnaires.push(
                 value
