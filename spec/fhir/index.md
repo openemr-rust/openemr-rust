@@ -2667,6 +2667,13 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.316 | golden cases `api-fhir-last-updated-group-*` |
+| FH7.315 | golden cases `api-fhir-last-updated-value-set-*`; `fhir_value_set::tests` |
+| FH7.314 | golden cases `api-fhir-last-updated-questionnaire-*` |
+| FH7.313 | golden cases `api-fhir-last-updated-*`; `fhir_search::tests`; live test `fhir_care_plan_lines_are_found_by_their_date` |
+| FH7.312 | golden cases `api-fhir-patient-last-updated-*`; `fhir_search::tests`; live test `fhir_patients_are_found_by_when_they_changed` |
+| FH7.311 | golden cases `api-fhir-offset-*` and `api-fhir-ids-*` |
+| FH7.307–FH7.310 | golden cases `api-fhir-revinclude-*` and `api-fhir-provenance-task`; `fhir_revinclude::tests`; live test `fhir_searches_include_provenance_only_with_its_scope` |
 | FH7.301–FH7.306 | golden cases `api-fhir-task-post-*` and `api-fhir-task-put-*`; `fhir_task_write::tests`; live test `fhir_tasks_are_written` |
 | FH7.297–FH7.300 | golden cases `api-fhir-medication-request-post-*` and `api-fhir-medication-request-put-*`; `fhir_medication_request_write::tests`; live test `fhir_medication_requests_are_written` |
 | FH7.291–FH7.296 | golden cases `api-fhir-observation-post-*`, `api-fhir-observation-put-*` and `api-fhir-observation-vital-*`; `fhir_observation_write::tests`, `fhir_vitals_write::tests`; live test `fhir_vital_signs_are_written` |
