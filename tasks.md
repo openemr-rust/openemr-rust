@@ -605,7 +605,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       2026-12-21, not built: OpenEMR's `Condition` search by `code`,
       `clinical-status`, `verification-status` or `onset-date` finds no one
       unless a `category` narrows it to the part that knows the parameter
-      (`FH7.42`); worth a decision on whether to answer them properly. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
+      (`FH7.42`); and its `ServiceRequest` search compares `status` with the
+      stored order columns, so `status=active` finds no order where
+      `status=pending` and `status=1` do (`FH7.125`). Decide (maintainer):
+      answer these as FHIR means them, as documented differences, or leave
+      them at `501`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided
       2026-12-08: a sensitive encounter is hidden from a user without its

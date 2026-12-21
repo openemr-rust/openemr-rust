@@ -41,6 +41,12 @@ if [ -z "$token" ]; then
   exit 1
 fi
 
+# Patients changed since 2000, the youngest first, five to a page (FH7.312,
+# FH7.318, FH7.20).
+sorted=$(curl -fsS -b "$jar" -H 'accept: application/fhir+json' \
+  "$fhir/Patient?_lastUpdated=ge2000&_sort=-birthdate&_count=5")
+echo "Patients by birth date (first page): $(printf '%s' "$sorted" | jq '.entry // [] | length')"
+
 # A search, by family name when one is given (FH7.28 for the search rules).
 search="$fhir/Patient"
 if [ $# -gt 0 ]; then
@@ -70,3 +76,9 @@ for query in Condition AllergyIntolerance MedicationRequest Immunization Encount
   fi
   rm -f "$body"
 done
+
+# The encounters again, each followed by its provenance when the session may
+# read provenance (FH7.307, FH7.308).
+included=$(curl -fsS -b "$jar" -H 'accept: application/fhir+json' \
+  "$fhir/Encounter?patient=$patient&_revinclude=Provenance:target")
+echo "Encounters with provenance: $(printf '%s' "$included" | jq '[.entry // [] | .[] | select(.resource.resourceType == "Provenance")] | length') provenances"
