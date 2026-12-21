@@ -10731,6 +10731,182 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-provenance-task",
+    "method": "GET",
+    "path": "/apis/default/fhir/Provenance/Task-PSK-00000000-0000-4000-f300-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/recorded",
+      "/agent/*/onBehalfOf/reference",
+      "/agent/1/who/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-task",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?patient=00000000-0000-4000-8000-000000009801&_revinclude=Provenance:target",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/agent/*/onBehalfOf/reference",
+      "/entry/*/resource/agent/1/who/reference",
+      "/entry/*/resource/agent/0/who/reference"
+    ],
+    "newer": [
+      "/entry/*/resource/code/coding/0/display"
+    ],
+    "later": [
+      "/entry/*/resource/code/coding/0/display"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-task-count",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?patient=00000000-0000-4000-8000-000000009801&_revinclude=Provenance:target&_count=3",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/agent/*/onBehalfOf/reference",
+      "/entry/*/resource/agent/1/who/reference",
+      "/entry/*/resource/agent/0/who/reference"
+    ],
+    "newer": [
+      "/entry/*/resource/code/coding/0/display"
+    ],
+    "later": [
+      "/entry/*/resource/code/coding/0/display"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-allergy",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?_id=00000000-0000-4000-c000-000000009805&_revinclude=Provenance:target",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/agent/*/onBehalfOf/reference",
+      "/entry/*/resource/agent/1/who/reference",
+      "/entry/*/resource/agent/0/who/reference",
+      "/entry/*/resource/meta",
+      "/entry/*/resource/recorded"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-immunization",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?patient=00000000-0000-4000-8000-000000009801&_revinclude=Provenance:target",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/agent/*/onBehalfOf/reference",
+      "/entry/*/resource/agent/1/who/reference",
+      "/entry/*/resource/agent/0/who/reference"
+    ],
+    "newer": [
+      "/entry/*/resource/expirationDate",
+      "/entry/*/resource/primarySource",
+      "/entry/*/resource/location",
+      "/entry/*/resource/encounter"
+    ],
+    "later": [
+      "/entry/*/resource/expirationDate",
+      "/entry/*/resource/primarySource",
+      "/entry/*/resource/location",
+      "/entry/*/resource/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-condition",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?_id=00000000-0000-4000-c000-000000009804&_revinclude=Provenance:target",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/agent/*/onBehalfOf/reference",
+      "/entry/*/resource/agent/1/who/reference",
+      "/entry/*/resource/agent/0/who/reference"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?_id=00000000-0000-4000-8000-000000009801&_revinclude=Provenance:target",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/agent/*/onBehalfOf/reference",
+      "/entry/*/resource/agent/1/who/reference",
+      "/entry/*/resource/agent/0/who/reference",
+      "/entry/*/resource/recorded",
+      "/entry/0/resource/meta"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-encounter-count",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?patient=00000000-0000-4000-8000-000000009801&_revinclude=Provenance:target&_count=4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-questionnaire",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire?_revinclude=Provenance:target",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/agent/*/onBehalfOf/reference",
+      "/entry/*/resource/agent/1/who/reference",
+      "/entry/*/resource/agent/0/who/reference",
+      "/entry/*/resource/recorded",
+      "/entry/*/resource/meta"
+    ],
+    "newer": [
+      "/entry/2/resource/status",
+      "/entry/2/resource/title"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-medication",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication?_id=00000000-0000-4000-f000-000000009802&_revinclude=Provenance:target",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?patient=00000000-0000-4000-8000-000000009801&_revinclude=Observation:subject",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated"
+    ],
+    "newer": [
+      "/entry/*/resource/expirationDate",
+      "/entry/*/resource/primarySource",
+      "/entry/*/resource/location",
+      "/entry/*/resource/encounter"
+    ],
+    "later": [
+      "/entry/*/resource/expirationDate",
+      "/entry/*/resource/primarySource",
+      "/entry/*/resource/location",
+      "/entry/*/resource/encounter"
+    ]
+  },
+  {
+    "name": "api-fhir-revinclude-person",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?_revinclude=Provenance:target",
+    "auth": "staff"
+  },
+  {
     "name": "api-fhir-medication-drug-lots",
     "method": "GET",
     "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009801",

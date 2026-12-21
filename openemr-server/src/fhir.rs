@@ -27,8 +27,8 @@ use crate::{
     fhir_goal, fhir_group, fhir_immunization, fhir_location, fhir_media, fhir_medication,
     fhir_medication_request, fhir_observation, fhir_organization, fhir_patient, fhir_person,
     fhir_practitioner, fhir_procedure, fhir_provenance, fhir_questionnaire,
-    fhir_questionnaire_response, fhir_related_person, fhir_report, fhir_role, fhir_search,
-    fhir_service_request, fhir_specimen, fhir_task, fhir_value_set,
+    fhir_questionnaire_response, fhir_related_person, fhir_report, fhir_revinclude, fhir_role,
+    fhir_search, fhir_service_request, fhir_specimen, fhir_task, fhir_value_set,
 };
 use crate::{
     fhir_allergy_write, fhir_appointment_write, fhir_care_plan_write, fhir_care_team_write,
@@ -508,56 +508,19 @@ async fn answer(
     if let Some(declined) = crate::fhir_unsupported::declined(method, pattern) {
         return (resource, declined, Bytes::new());
     }
-    if context != "patient"
-        && matches!(
-            pattern,
-            "/fhir/Patient"
-                | "/fhir/Patient/:uuid"
-                | "/fhir/AllergyIntolerance"
-                | "/fhir/Appointment"
-                | "/fhir/Coverage"
-                | "/fhir/Coverage/:uuid"
-                | "/fhir/Task"
-                | "/fhir/Task/:uuid"
-                | "/fhir/MedicationRequest"
-                | "/fhir/MedicationRequest/:uuid"
-                | "/fhir/Observation"
-                | "/fhir/Observation/:uuid"
-                | "/fhir/Encounter"
-                | "/fhir/Encounter/:uuid"
-                | "/fhir/ServiceRequest"
-                | "/fhir/ServiceRequest/:uuid"
-                | "/fhir/RelatedPerson"
-                | "/fhir/RelatedPerson/:uuid"
-                | "/fhir/Device"
-                | "/fhir/Device/:uuid"
-                | "/fhir/Medication"
-                | "/fhir/Medication/:uuid"
-                | "/fhir/Person"
-                | "/fhir/Person/:uuid"
-                | "/fhir/PractitionerRole"
-                | "/fhir/PractitionerRole/:uuid"
-                | "/fhir/CareTeam"
-                | "/fhir/CareTeam/:uuid"
-                | "/fhir/CarePlan"
-                | "/fhir/CarePlan/:uuid"
-                | "/fhir/Goal"
-                | "/fhir/Goal/:uuid"
-                | "/fhir/Immunization"
-                | "/fhir/Immunization/:uuid"
-                | "/fhir/Condition"
-                | "/fhir/Condition/:uuid"
-                | "/fhir/Practitioner"
-                | "/fhir/Practitioner/:uuid"
-                | "/fhir/Organization"
-                | "/fhir/Organization/:uuid"
-        )
-        && method != "GET"
-    {
+    if context != "patient" && writes_built(pattern) && method != "GET" {
         let (answered, read) =
             built_write(ctx, caller, (pattern, acl, &params), (headers, body)).await;
         return (resource, answered, read);
     }
+    let kind = pattern.split('/').nth(2).unwrap_or_default();
+    let revinclude = match revinclude_of(caller, context, (method, kind, &params), query) {
+        Ok(revinclude) => revinclude,
+        Err(refused) => return (resource, refused, Bytes::new()),
+    };
+    let query = revinclude
+        .as_ref()
+        .map_or(query, |r| Some(r.query.as_str()));
     let Ok(mut conn) = ctx.db.acquire().await else {
         return (resource, server_error(), Bytes::new());
     };
@@ -569,12 +532,88 @@ async fn answer(
         keys,
         grant: (&caller.scopes, context),
     };
-    let answered = if context == "patient" {
+    let mut answered = if context == "patient" {
         for_patient(&mut conn, caller, wanted).await
     } else {
         for_staff(&mut conn, caller, (index, acl), wanted).await
     };
+    if let Some(asked) = revinclude.as_ref().filter(|r| r.provenance) {
+        answered = fhir_revinclude::include(&mut conn, kind, &asked.query, answered)
+            .await
+            .unwrap_or_else(|_| server_error());
+    }
     (resource, answered, Bytes::new())
+}
+
+/// Whether the writes of `pattern` are built.
+fn writes_built(pattern: &str) -> bool {
+    matches!(
+        pattern,
+        "/fhir/Patient"
+            | "/fhir/Patient/:uuid"
+            | "/fhir/AllergyIntolerance"
+            | "/fhir/Appointment"
+            | "/fhir/Coverage"
+            | "/fhir/Coverage/:uuid"
+            | "/fhir/Task"
+            | "/fhir/Task/:uuid"
+            | "/fhir/MedicationRequest"
+            | "/fhir/MedicationRequest/:uuid"
+            | "/fhir/Observation"
+            | "/fhir/Observation/:uuid"
+            | "/fhir/Encounter"
+            | "/fhir/Encounter/:uuid"
+            | "/fhir/ServiceRequest"
+            | "/fhir/ServiceRequest/:uuid"
+            | "/fhir/RelatedPerson"
+            | "/fhir/RelatedPerson/:uuid"
+            | "/fhir/Device"
+            | "/fhir/Device/:uuid"
+            | "/fhir/Medication"
+            | "/fhir/Medication/:uuid"
+            | "/fhir/Person"
+            | "/fhir/Person/:uuid"
+            | "/fhir/PractitionerRole"
+            | "/fhir/PractitionerRole/:uuid"
+            | "/fhir/CareTeam"
+            | "/fhir/CareTeam/:uuid"
+            | "/fhir/CarePlan"
+            | "/fhir/CarePlan/:uuid"
+            | "/fhir/Goal"
+            | "/fhir/Goal/:uuid"
+            | "/fhir/Immunization"
+            | "/fhir/Immunization/:uuid"
+            | "/fhir/Condition"
+            | "/fhir/Condition/:uuid"
+            | "/fhir/Practitioner"
+            | "/fhir/Practitioner/:uuid"
+            | "/fhir/Organization"
+            | "/fhir/Organization/:uuid"
+    )
+}
+
+/// The `_revinclude` of a search of `kind` (`FH7.307`), its provenance
+/// wanted only by a caller who may read it (`FH7.308`); refused where it is
+/// not built (`FH7.310`).
+fn revinclude_of(
+    caller: &Caller,
+    context: &str,
+    (method, kind, params): (&str, &str, &[&str]),
+    query: Option<&str>,
+) -> Result<Option<fhir_revinclude::Revinclude>, Response> {
+    if method != "GET" || !params.is_empty() || kind == "Provenance" {
+        return Ok(None);
+    }
+    let Some(mut asked) = fhir_revinclude::asked(query) else {
+        return Ok(None);
+    };
+    asked.provenance &= needed("/fhir/Provenance", context, "GET")
+        .1
+        .is_some_and(|s| Groups::new(caller.scopes.iter().map(String::as_str)).contains(&s));
+    if asked.provenance && fhir_revinclude::not_built(kind, &asked.query) {
+        return Err(not_implemented());
+    }
+    Ok(Some(asked))
 }
 
 /// The writes built: `Patient` (`FH7.200`–`FH7.207`) and `Practitioner`

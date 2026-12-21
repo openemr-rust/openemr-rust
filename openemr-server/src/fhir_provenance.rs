@@ -16,7 +16,7 @@ use crate::fhir_search::bundle;
 use crate::oauth::SITE;
 
 /// The resources a provenance can be of, and where each names its author.
-const TARGETS: [(&str, Option<&str>); 19] = [
+pub(crate) const TARGETS: [(&str, Option<&str>); 20] = [
     ("AllergyIntolerance", Some("/recorder")),
     ("Appointment", None),
     ("CarePlan", Some("/author")),
@@ -36,6 +36,7 @@ const TARGETS: [(&str, Option<&str>); 19] = [
     ("Procedure", Some("/recorder")),
     ("ServiceRequest", Some("/requester")),
     ("Specimen", None),
+    ("Task", Some("/requester")),
 ];
 
 /// The resource and id a provenance id names.
@@ -68,7 +69,7 @@ fn agent((system, code, display): (&str, &str, &str), who: &Value, entity: &Valu
 
 /// The provenance of `target` (`FH7.166`), asked for as `key`, on behalf of
 /// the primary business entity.
-fn resource(key: &str, kind: &str, target: &Value, entity: Uuid) -> Value {
+pub(crate) fn resource(key: &str, kind: &str, target: &Value, entity: Uuid) -> Value {
     let entity = json!({
         "reference": format!("Organization/{entity}"),
         "type": "Organization",

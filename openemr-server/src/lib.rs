@@ -97,6 +97,7 @@ mod fhir_questionnaire_response;
 mod fhir_related_person;
 mod fhir_related_person_write;
 mod fhir_report;
+mod fhir_revinclude;
 mod fhir_role;
 mod fhir_role_write;
 pub mod fhir_search;

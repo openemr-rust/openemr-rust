@@ -6380,6 +6380,90 @@ async fn fhir_provenance_shows_no_more_than_its_target() {
 
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_searches_include_provenance_only_with_its_scope() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000006a3";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let allergies = "
+        UPDATE facility SET primary_business_entity = 1 WHERE id = 9470;
+        DELETE FROM lists WHERE id BETWEEN 9480 AND 9489;
+        INSERT INTO lists (id, uuid, pid, type, title) VALUES
+          (9480, '9a0e0000-0000-4000-8000-0000000006a3', 9470, 'allergy', 'Synthetic own');";
+    for sql in [VISITS_GONE, VISITS, allergies] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grant = |kind: &str| {
+        format!(
+            "&grant%5Bpatient-{kind}%5D%5Bactions%5D%5B%5D=r\
+             &grant%5Bpatient-{kind}%5D%5Bactions%5D%5B%5D=s"
+        )
+    };
+    let search = "/AllergyIntolerance?_revinclude=Provenance:target";
+    let mut clients = Vec::new();
+
+    // With the scope, each resource is followed by its provenance (FH7.308).
+    let grants = [
+        grant("Provenance"),
+        grant("AllergyIntolerance"),
+        grant("Observation"),
+        format!(
+            "&grant%5Bpatient-Observation%5D%5Bcategories%5D%5B%5D={}",
+            openemr_server::authorize::form_encode(
+                "http://terminology.hl7.org/CodeSystem/observation-category|laboratory"
+            )
+        ),
+    ]
+    .concat();
+    let scope = "openid launch/patient patient/Patient.rs patient/Provenance.rs \
+                 patient/AllergyIntolerance.rs patient/Observation.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    clients.push(client);
+    let vera = tokens["access_token"].as_str().expect("token");
+    let (status, body) = fhir_get(&app, vera, search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        bundled(&body),
+        [OWN.to_owned(), format!("AllergyIntolerance-PSK-{OWN}")]
+    );
+    assert_eq!(body["total"], 2);
+    // A search OpenEMR pages in parts is not built with a page size (FH7.310).
+    let paged = "/Observation?_revinclude=Provenance:target&_count=1";
+    let (status, _) = fhir_get(&app, vera, paged).await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+
+    // Without it, the search is answered as if none was asked for.
+    let grants = grant("AllergyIntolerance");
+    let scope = "openid launch/patient patient/Patient.rs patient/AllergyIntolerance.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    clients.push(client);
+    let vera = tokens["access_token"].as_str().expect("token");
+    let (status, body) = fhir_get(&app, vera, search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN]);
+
+    for client in &clients {
+        forget_client(&pool, client).await;
+    }
+    for sql in [
+        "DELETE FROM lists WHERE id BETWEEN 9480 AND 9489",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_medications_hold_nothing_of_patients() {
     const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
     const DRUG: &str = "9a0e0000-0000-4000-8000-0000000007a1";
