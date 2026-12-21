@@ -12,7 +12,7 @@ use sqlx::PgConnection;
 use crate::fhir_allergy::{a_coding, parsed};
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
 use crate::fhir_search::{
-    ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
+    ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, on, refused,
 };
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure";
@@ -184,7 +184,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     Ok(Search {
-        by: by_patient(&rest)?,
+        by: by_patient_changed(&rest)?,
         days,
     })
 }
@@ -230,13 +230,23 @@ async fn found(
         search.by.patients.push(vec![patient]);
     }
     let mut rows = Vec::new();
-    for record in fhir_procedures::orders(conn, &search.by.ids, &search.by.patients).await? {
+    let mut orders = fhir_procedures::orders(conn, &search.by.ids, &search.by.patients).await?;
+    // An order changed when it was reported, else when it was ordered: as
+    // OpenEMR reads `date`, it reads `_lastUpdated` (`FH7.313`).
+    for order in &mut orders {
+        if let Some(at) = given(order, "report_date").or_else(|| given(order, "date_ordered")) {
+            let at = at.to_owned();
+            order.insert("changed".to_owned(), Value::String(at));
+        }
+    }
+    for record in search.by.changed(conn, orders, "changed").await? {
         let date = given(&record, "report_date").or_else(|| given(&record, "date_ordered"));
         if shown(conn, &search, &record, date, asking).await? {
             rows.push((Source::Order, record));
         }
     }
-    for record in fhir_procedures::surgeries(conn, &search.by.ids, &search.by.patients).await? {
+    let surgeries = fhir_procedures::surgeries(conn, &search.by.ids, &search.by.patients).await?;
+    for record in search.by.changed(conn, surgeries, "date_modified").await? {
         if shown(conn, &search, &record, given(&record, "begdate"), asking).await? {
             rows.push((Source::Surgery, record));
         }

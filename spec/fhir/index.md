@@ -1799,7 +1799,7 @@ From `FhirProcedureService`, its `Procedure/` services,
   says `completed` only with an end date, so most past surgeries, recorded
   with a date alone, are reported as still going on. Decided by the
   maintainer, 2026-12-10.
-- **FH7.92** **Not yet:** `code`, `_lastUpdated`, `_sort` and
+- **FH7.92** `_lastUpdated` as `FH7.313`. **Not yet:** `code`, `_sort` and
   modifiers: `501`.
 
 ## DiagnosticReport: laboratory
@@ -2029,8 +2029,9 @@ OpenEMR's answers.
 - **FH7.313** `Encounter`, `AllergyIntolerance`, `Immunization`,
   `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
   `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
-  `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest` and
-  `ServiceRequest` searches take `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
+  `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest`, `ServiceRequest`,
+  `Procedure` and `MedicationDispense` searches take `_lastUpdated`, read as
+  `FH7.312`, on the column OpenEMR's service names
   (`form_encounter.last_update`,
   `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
@@ -2039,7 +2040,9 @@ OpenEMR's answers.
   code's `facility_user_ids.last_updated`, `task.last_modified`,
   `documents.date`, `prescriptions.date_modified` or a listed medication's
   `lists.modifydate`, an order's `procedure_order.date_ordered` or a
-  referral's later of its date and its task's change, and for a goal or care plan each line's
+  referral's later of its date and its task's change, a procedure order's
+  report date else its order date (as `date` reads it), a surgery's
+  `lists.modifydate`, `drug_sales.sale_date`, and for a goal or care plan each line's
   `form_care_plan.date`, so that one holds only its lines that meet it),
   compared as OpenEMR's SQL compares it: a record with no such time is not
   found, and a parameter given twice holds both
@@ -2097,7 +2100,7 @@ and OpenEMR's answers.
   - `whenHandedOver` is the day, without an invented midnight;
   - a code with no type is RxNorm; the written instructions and timing are as
     for `MedicationRequest`; and no empty `route` is sent.
-  **Not yet:** other parameters.
+  `_lastUpdated` as `FH7.313`. **Not yet:** other parameters.
 
 ## PractitionerRole
 

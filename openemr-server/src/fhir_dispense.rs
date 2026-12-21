@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use crate::fhir_allergy::a_coding;
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 const NDC: &str = "http://hl7.org/fhir/sid/ndc";
 
@@ -122,6 +122,7 @@ async fn found(
         search.patients.push(vec![patient]);
     }
     let rows = fhir_dispenses::search(conn, &search.ids, &search.patients).await?;
+    let rows = search.changed(conn, rows, "sale_date").await?;
     let entity = business_entity(conn).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut resources = Vec::new();
@@ -172,7 +173,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient(&pairs) {
+    let search = match by_patient_changed(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
