@@ -11157,6 +11157,126 @@
     ]
   },
   {
+    "name": "api-fhir-patient-last-updated-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=ge2025-06-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=lt2025-06-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-year",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-not-year",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=ne2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-after-instant",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=gt2026-01-01T00:00:00Z",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-zone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=ge2025-01-01T10:00:00%2B05:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-until",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=le2030",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-either",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=lt2025,ge2026",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-bad",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=abc",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-bad-prefix",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=GE2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-fraction",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=gt2026-01-01T00:00:00.5Z",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-patient-last-updated-both",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803&_lastUpdated=gt2026&_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

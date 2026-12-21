@@ -207,11 +207,19 @@ and OpenEMR's answers.
 - **FH7.21** **Differs from OpenEMR:** a parameter given twice holds both
   times, as FHIR requires; OpenEMR keeps the last, so that
   `birthdate=ge1975&birthdate=le1980` also returns those born before 1975.
+- **FH7.312** `_lastUpdated` is when the record last changed, as
+  `DateSearchField` reads a date-time: a year, month, day, minute, second or
+  fraction of a second, with the prefixes of `FH7.19`, is the period from its
+  first to its last instant (to the millisecond); a part out of range is
+  brought within it; a value naming a zone (`Z`, `+05:00`) is moved to the
+  server's time, one naming none is in it. A patient never changed is not
+  found. Text that is not a date-time is `400` as `FH7.19`, naming
+  `_lastUpdated`; the `ap` prefix and modifiers are `501`.
 - **FH7.22** **Not yet:** `address`, `address-city`, `address-postalcode`,
-  `address-state`, `active`, `email`, `phone`, `telecom`, `_lastUpdated`,
+  `address-state`, `active`, `email`, `phone`, `telecom`,
   `generalPractitioner`, `_sort`, the `:missing` modifier,
-  modifiers of `_id`, `identifier`, `gender` and `birthdate`, the `ap` prefix
-  and a time of day. A search that uses one answers `501`, rather than a
+  modifiers of `_id`, `identifier`, `gender`, `birthdate` and
+  `_lastUpdated`, the `ap` prefix and a time of day in `birthdate`. A search that uses one answers `501`, rather than a
   result that ignores it.
 
 ## Patient writes

@@ -590,8 +590,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`FH7.12`–`FH7.16`), 2026-12-07: unit and 9 golden cases.
       `GET /fhir/Patient` (`FH7.17`–`FH7.22`), 2026-12-07: unit, live, and 32
       golden cases. The SMART configuration and `CapabilityStatement`
-      (`FH7.23`–`FH7.25`), 2026-12-07. Owed: the search parameters of
-      `FH7.22`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
+      (`FH7.23`–`FH7.25`), 2026-12-07. `_lastUpdated` (`FH7.312`),
+      2026-12-21: unit, live, and 12 golden cases. Owed: the other search
+      parameters of `FH7.22`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided
       2026-12-08: a sensitive encounter is hidden from a user without its

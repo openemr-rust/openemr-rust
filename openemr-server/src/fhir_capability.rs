@@ -25,8 +25,9 @@ const CAPABILITIES: [&str; 14] = [
 ];
 
 /// The patient search parameters built (`FH7.18`, `FH7.19`), and their types.
-const PATIENT_SEARCH: [(&str, &str); 7] = [
+const PATIENT_SEARCH: [(&str, &str); 8] = [
     ("_id", "token"),
+    ("_lastUpdated", "date"),
     ("identifier", "token"),
     ("name", "string"),
     ("family", "string"),

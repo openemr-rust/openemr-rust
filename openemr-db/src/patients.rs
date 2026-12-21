@@ -185,6 +185,10 @@ pub enum Criterion {
     /// The birth date meets any of these: how, and the period's first and
     /// last day, `YYYY-MM-DD`.
     Born(Vec<(Born, String, String)>),
+    /// The last change meets any of these: how, and the period's first and
+    /// last instant, `YYYY-MM-DD HH:MM:SS.ffffff`, with the zone it was given
+    /// in, if any (`fhir:FH7.312`).
+    Changed(Vec<(Born, String, String)>),
 }
 
 /// `value` with `LIKE`'s wildcards made ordinary.
@@ -210,6 +214,32 @@ pub(crate) fn day_sql(column: &str, how: Born, (a, b): (usize, usize)) -> String
         Born::Until => format!("{column} <= {b}"),
     };
     format!("({met} AND {both})")
+}
+
+/// The SQL of the instant bound as `$n`, in the server's time: one given in
+/// a zone is moved to the server's.
+fn instant(n: usize, text: &str) -> String {
+    const LOCAL: usize = "YYYY-MM-DD HH:MM:SS.ffffff".len();
+    if text.len() > LOCAL {
+        format!("(${n}::text::timestamptz AT TIME ZONE current_setting('TimeZone'))")
+    } else {
+        format!("${n}::text::timestamp")
+    }
+}
+
+/// The SQL for `column`, a timestamp, meeting a period whose first and last
+/// instants are `a` and `b`, as SQL.
+pub(crate) fn instant_sql(column: &str, how: Born, (a, b): (&str, &str)) -> String {
+    // Both are mentioned, so that each bound value has a type.
+    let met = match how {
+        Born::In => format!("{column} BETWEEN {a} AND {b}"),
+        Born::Outside => format!("{column} NOT BETWEEN {a} AND {b}"),
+        Born::After => format!("{column} > {b}"),
+        Born::Before => format!("{column} < {a}"),
+        Born::From => format!("{column} >= {a}"),
+        Born::Until => format!("{column} <= {b}"),
+    };
+    format!("({met} AND {a} <= {b})")
 }
 
 /// The SQL of `criterion` on alias `t`, its values added to `binds`.
@@ -246,6 +276,13 @@ fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
                 let a = bind(Bind::Text(first.clone()));
                 let b = bind(Bind::Text(last.clone()));
                 any.push(day_sql("t.dob", *how, (a, b)));
+            }
+        }
+        Criterion::Changed(periods) => {
+            for (how, first, last) in periods {
+                let a = instant(bind(Bind::Text(first.clone())), first);
+                let b = instant(bind(Bind::Text(last.clone())), last);
+                any.push(instant_sql("t.last_updated", *how, (&a, &b)));
             }
         }
     }

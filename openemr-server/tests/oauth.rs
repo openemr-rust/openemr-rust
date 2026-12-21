@@ -6464,6 +6464,63 @@ async fn fhir_searches_include_provenance_only_with_its_scope() {
 
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_patients_are_found_by_when_they_changed() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // Changed at 10:00 UTC, kept in the server's time as OpenEMR keeps it.
+    let changed = "UPDATE patient_data SET last_updated =
+        ('2025-03-01 10:00:00+00'::timestamptz AT TIME ZONE current_setting('TimeZone'))
+        WHERE id = 9470";
+    for sql in [VISITS_GONE, VISITS, changed] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // A value's period runs from its first to its last instant, in the zone
+    // it names (FH7.312).
+    for (value, found) in [
+        ("2025-03-01T10:00Z", true),
+        ("gt2025-03-01T10:00Z", false),
+        ("ge2025-03-01T10:00Z", true),
+        ("lt2025-03-01T10:00:00.001Z", true),
+        ("lt2025-03-01T10:00:00Z", false),
+        ("eq2025-03-01T15:00%2B05:00", true),
+        ("eq2025-03-01T10:00%2B05:00", false),
+        ("ne2025-03-01T10:00Z", false),
+        ("le2025-03-01T09:59:59.999Z", false),
+    ] {
+        let path = format!("/Patient?_lastUpdated={value}");
+        let (status, body) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::OK, "{value}: {body}");
+        let expected: &[&str] = if found { &[VERA] } else { &[] };
+        assert_eq!(bundled(&body), expected, "{value}");
+    }
+    let (status, _) = fhir_get(&app, vera, "/Patient?_lastUpdated=2025-03").await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = fhir_get(&app, vera, "/Patient?_lastUpdated:missing=true").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+
+    forget_client(&pool, &client).await;
+    for sql in [VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_medications_hold_nothing_of_patients() {
     const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
     const DRUG: &str = "9a0e0000-0000-4000-8000-0000000007a1";

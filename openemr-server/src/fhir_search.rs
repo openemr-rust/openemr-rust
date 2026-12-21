@@ -14,7 +14,7 @@ use uuid::Uuid;
 use crate::fhir_patient;
 
 /// The parameters OpenEMR knows that are not built here (`FH7.22`).
-const NOT_BUILT: [&str; 12] = [
+const NOT_BUILT: [&str; 11] = [
     "address",
     "address-city",
     "address-postalcode",
@@ -23,7 +23,6 @@ const NOT_BUILT: [&str; 12] = [
     "email",
     "phone",
     "telecom",
-    "_lastUpdated",
     "generalPractitioner",
     "_sort",
     "_revinclude",
@@ -89,6 +88,129 @@ fn period(text: &str) -> Result<Option<(String, String)>, Refused> {
     Ok(Some((day(first), day(last))))
 }
 
+/// How a date prefix compares (`FH7.19`); `ap` is not built.
+fn comparison(prefix: &str, name: &'static str) -> Result<Born, Refused> {
+    Ok(match prefix {
+        "eq" => Born::In,
+        "ne" => Born::Outside,
+        "gt" | "sa" => Born::After,
+        "lt" | "eb" => Born::Before,
+        "ge" => Born::From,
+        "le" => Born::Until,
+        "ap" => return Err(Refused::NotBuilt),
+        _ => return Err(Refused::BadDate(name)),
+    })
+}
+
+/// The first and last instant of a `_lastUpdated` value's period, as
+/// OpenEMR's `DateSearchField` reads it: `YYYY-MM-DD HH:MM:SS.ffffff`, then
+/// the zone when one was given. `None` for text that is no date-time.
+fn instant_period(text: &str) -> Option<(String, String)> {
+    let digits = |s: &str, n: usize| {
+        (s.len() >= n && s.as_bytes()[..n].iter().all(u8::is_ascii_digit))
+            .then(|| s[..n].parse::<u32>().ok())
+            .flatten()
+    };
+    let year = digits(text, 4)?;
+    let mut rest = &text[4..];
+    let part = |rest: &mut &str, lead: char, n: usize| -> Option<u32> {
+        let after = rest.strip_prefix(lead)?;
+        let value = digits(after, n)?;
+        *rest = &after[n..];
+        Some(value)
+    };
+    let month = part(&mut rest, '-', 2);
+    let day = part(&mut rest, '-', 2);
+    let (hour, minute) = match part(&mut rest, 'T', 2) {
+        Some(hour) => (Some(hour), Some(part(&mut rest, ':', 2)?)),
+        None => (None, None),
+    };
+    let second = minute.and_then(|_| part(&mut rest, ':', 2));
+    let mut fraction = None;
+    if second.is_some()
+        && let Some(after) = rest.strip_prefix('.')
+    {
+        let length = after.bytes().take_while(u8::is_ascii_digit).count();
+        if !(1..=9).contains(&length) {
+            return None;
+        }
+        fraction = Some(&after[..length.min(3)]);
+        rest = &after[length..];
+    }
+    let zone = match rest {
+        "" => "",
+        "Z" => "Z",
+        _ => {
+            let b = rest.as_bytes();
+            let shaped = b.len() == 6
+                && matches!(b[0], b'+' | b'-')
+                && b[3] == b':'
+                && [1, 2, 4, 5].iter().all(|&i| b[i].is_ascii_digit());
+            if !shaped {
+                return None;
+            }
+            rest
+        }
+    };
+    let month = month.map_or((1, 12), |m| (m.clamp(1, 12), m.clamp(1, 12)));
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let last_day = match month.1 {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    let day = day.map_or((1, last_day), |d| {
+        (d.clamp(1, last_day), d.clamp(1, last_day))
+    });
+    let hour = hour.map_or((0, 23), |h| (h.min(23), h.min(23)));
+    let minute = minute.map_or((0, 59), |m| (m.min(59), m.min(59)));
+    let second = second.map_or((0, 59), |s| (s.min(59), s.min(59)));
+    let milli = fraction.map_or((0, 999), |f| {
+        let pad = |fill: char| {
+            let mut padded = f.to_owned();
+            while padded.len() < 3 {
+                padded.push(fill);
+            }
+            padded.parse().unwrap_or(0)
+        };
+        (pad('0'), pad('9'))
+    });
+    let at = |pick: fn((u32, u32)) -> u32| {
+        format!(
+            "{year:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}000{zone}",
+            pick(month),
+            pick(day),
+            pick(hour),
+            pick(minute),
+            pick(second),
+            pick(milli)
+        )
+    };
+    Some((at(|(a, _)| a), at(|(_, b)| b)))
+}
+
+/// `_lastUpdated` values, each with its prefix (`FH7.312`): how, and the
+/// period's first and last instant.
+pub(crate) fn instants(
+    name: &'static str,
+    values: &[&str],
+) -> Result<Vec<(Born, String, String)>, Refused> {
+    let mut periods = Vec::new();
+    for value in values {
+        let (prefix, text) = match value.char_indices().nth(2) {
+            Some((at, _)) if !value[..at].bytes().any(|b| b.is_ascii_digit()) => {
+                (&value[..at], &value[at..])
+            }
+            _ => ("eq", *value),
+        };
+        let how = comparison(prefix, name)?;
+        let (first, last) = instant_period(text).ok_or(Refused::BadDate(name))?;
+        periods.push((how, first, last));
+    }
+    Ok(periods)
+}
+
 /// Date values, each with its prefix (`FH7.19`): how, and the period.
 pub(crate) fn dates(
     name: &'static str,
@@ -100,16 +222,7 @@ pub(crate) fn dates(
             .split_at_checked(2)
             .filter(|(p, _)| p.bytes().all(|b| b.is_ascii_lowercase()))
             .unwrap_or(("eq", value));
-        let how = match prefix {
-            "eq" => Born::In,
-            "ne" => Born::Outside,
-            "gt" | "sa" => Born::After,
-            "lt" | "eb" => Born::Before,
-            "ge" => Born::From,
-            "le" => Born::Until,
-            "ap" => return Err(Refused::NotBuilt),
-            _ => return Err(Refused::BadDate(name)),
-        };
+        let how = comparison(prefix, name)?;
         let found = period(date).map_err(|why| match why {
             Refused::BadDate(_) => Refused::BadDate(name),
             other @ Refused::NotBuilt => other,
@@ -134,10 +247,13 @@ fn criterion(
         "given" => &["fname", "mname"],
         "identifier" => &["ss", "pubpid"],
         "gender" => &["sex"],
-        "_id" | "birthdate" => &[],
+        "_id" | "birthdate" | "_lastUpdated" => &[],
         _ => return Ok(None),
     };
-    let token = matches!(name, "identifier" | "gender" | "_id" | "birthdate");
+    let token = matches!(
+        name,
+        "identifier" | "gender" | "_id" | "birthdate" | "_lastUpdated"
+    );
     if modifier == Some("missing") || (token && modifier.is_some()) {
         return Err(Refused::NotBuilt);
     }
@@ -150,6 +266,7 @@ fn criterion(
                 .collect(),
         ),
         "birthdate" => Criterion::Born(dates("birthdate", values)?),
+        "_lastUpdated" => Criterion::Changed(instants("_lastUpdated", values)?),
         "identifier" | "gender" => {
             let values = values
                 .iter()
@@ -385,13 +502,68 @@ pub(crate) async fn bundle(
 
 #[cfg(test)]
 mod tests {
-    use super::{Refused, period, search};
+    use super::{Refused, instant_period, instants, period, search};
     use openemr_db::patients::Criterion;
 
     fn pairs(query: &str) -> Vec<(String, String)> {
         form_urlencoded::parse(query.as_bytes())
             .into_owned()
             .collect()
+    }
+
+    #[test]
+    fn an_instant_period_is_read_as_openemr_reads_it() {
+        let both = |a: &str, b: &str| Some((a.to_owned(), b.to_owned()));
+        assert_eq!(
+            instant_period("2025"),
+            both("2025-01-01 00:00:00.000000", "2025-12-31 23:59:59.999000")
+        );
+        assert_eq!(
+            instant_period("2024-02"),
+            both("2024-02-01 00:00:00.000000", "2024-02-29 23:59:59.999000")
+        );
+        assert_eq!(
+            instant_period("2025-01-05T10:30"),
+            both("2025-01-05 10:30:00.000000", "2025-01-05 10:30:59.999000")
+        );
+        assert_eq!(
+            instant_period("2025-01-05T10:30:15.5Z"),
+            both("2025-01-05 10:30:15.500000Z", "2025-01-05 10:30:15.599000Z")
+        );
+        assert_eq!(
+            instant_period("2025-01-05T10:30+05:00"),
+            both(
+                "2025-01-05 10:30:00.000000+05:00",
+                "2025-01-05 10:30:59.999000+05:00"
+            )
+        );
+        // Out-of-range parts are brought within range, as OpenEMR does.
+        assert_eq!(
+            instant_period("2025-13-40"),
+            both("2025-12-31 00:00:00.000000", "2025-12-31 23:59:59.999000")
+        );
+        for bad in [
+            "abc",
+            "2025-1",
+            "2025-01-05T10",
+            "2025Z1",
+            "2025-01-05T10:30:15.",
+            "20255",
+        ] {
+            assert_eq!(instant_period(bad), None, "{bad}");
+        }
+        assert_eq!(
+            instants("_lastUpdated", &["ge2025"]).map(|p| p.len()),
+            Ok(1)
+        );
+        assert_eq!(
+            instants("_lastUpdated", &["GE2025"]),
+            Err(Refused::BadDate("_lastUpdated"))
+        );
+        assert_eq!(
+            instants("_lastUpdated", &["ap2025"]),
+            Err(Refused::NotBuilt)
+        );
     }
 
     #[test]
