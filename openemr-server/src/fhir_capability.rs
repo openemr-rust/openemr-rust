@@ -316,7 +316,7 @@ mod tests {
             assert!(built || name == "_id", "FH7.25: {name}");
         }
         assert_eq!(
-            search(&[("active:missing".to_owned(), "true".to_owned())]),
+            search(&[("email:x".to_owned(), "a".to_owned())]),
             Err(Refused::NotBuilt)
         );
     }

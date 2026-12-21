@@ -274,6 +274,31 @@ pub(crate) fn dates(
     Ok(periods)
 }
 
+/// The criterion of `name:missing` (`FH7.321`): one value, `true` or
+/// `false`; otherwise, and for a date or reference, it finds no one, as
+/// OpenEMR.
+fn missing(name: &str, columns: &'static [&'static str], values: &[&str]) -> Criterion {
+    let wanted = match values {
+        ["true"] => Some(true),
+        ["false"] => Some(false),
+        _ => None,
+    };
+    let unsupported = matches!(name, "birthdate" | "_lastUpdated" | "generalPractitioner");
+    // A patient's uuid is never missing.
+    let columns = if name == "_id" {
+        &["uuid"][..]
+    } else {
+        columns
+    };
+    match wanted.filter(|_| !unsupported) {
+        Some(wanted) => match ADDRESSES.iter().find(|(known, _, _)| *known == name) {
+            Some((_, ours, theirs)) => Criterion::Missing(ours, theirs, wanted),
+            None => Criterion::Missing(columns, &[], wanted),
+        },
+        None => Criterion::Uuid(Vec::new()),
+    }
+}
+
 /// The criterion of the parameter `name` with `modifier`, or `None` for one
 /// OpenEMR does not know.
 fn criterion(
@@ -314,7 +339,7 @@ fn criterion(
             | "_lastUpdated"
     );
     if modifier == Some("missing") {
-        return Err(Refused::NotBuilt);
+        return Ok(Some(missing(name, columns, values)));
     }
     // An active search takes `:exact`; any other modifier, as any value but
     // `true` and `false`, finds no one, as OpenEMR (`FH7.320`).
@@ -751,6 +776,16 @@ mod tests {
     }
 
     #[test]
+    fn missing_takes_one_true_or_false() {
+        let found = search(&pairs("_id:missing=false")).expect("search");
+        assert_eq!(found.criteria, [Criterion::Missing(&["uuid"], &[], false)]);
+        let none = search(&pairs("email:missing=yes")).expect("search");
+        assert_eq!(none.criteria, [Criterion::Uuid(Vec::new())]);
+        let dated = search(&pairs("birthdate:missing=true")).expect("search");
+        assert_eq!(dated.criteria, [Criterion::Uuid(Vec::new())]);
+    }
+
+    #[test]
     fn a_sort_orders_by_the_allowed_columns_of_each_parameter() {
         assert_eq!(
             sort_order("-family,given,bogus,_id"),
@@ -859,13 +894,11 @@ mod tests {
     #[test]
     fn what_is_not_built_is_refused_not_ignored() {
         for query in [
-            "name:missing=x",
             "_sort:x=family",
             "generalPractitioner:x=b",
             "email:exact=a",
             "gender:not=male",
             "birthdate=ap1980",
-            "name:missing=true",
         ] {
             assert_eq!(search(&pairs(query)), Err(Refused::NotBuilt), "{query}");
         }

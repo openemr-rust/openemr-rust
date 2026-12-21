@@ -12371,6 +12371,146 @@
     ]
   },
   {
+    "name": "api-fhir-search-missing-email",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&email:missing=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-email-false",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&email:missing=false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-phone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&phone:missing=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-telecom",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&telecom:missing=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-given",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&given:missing=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-family-false",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&family:missing=false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-postalcode",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address-postalcode:missing=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-address",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address:missing=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-address-false",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address:missing=false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-active",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&active:missing=false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-birthdate",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&birthdate:missing=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-id",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&_id:missing=false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-yes",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&email:missing=yes",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-missing-two",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&email:missing=true,false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

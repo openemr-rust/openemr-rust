@@ -182,6 +182,10 @@ pub enum Criterion {
     Text(&'static [&'static str], Text, Vec<String>),
     /// The uuid is one of these.
     Uuid(Vec<Uuid>),
+    /// Every one of the patient's columns, and of an active additional
+    /// address, is empty (`true`), or one has a value (`false`)
+    /// (`fhir:FH7.321`).
+    Missing(&'static [&'static str], &'static [&'static str], bool),
     /// The patient's provider, a user with an NPI, has one of these uuids
     /// (`fhir:FH7.320`).
     Provider(Vec<Uuid>),
@@ -253,6 +257,43 @@ pub(crate) fn instant_sql(column: &str, how: Born, (a, b): (&str, &str)) -> Stri
     format!("({met} AND {a} <= {b})")
 }
 
+/// The SQL of [`Criterion::Missing`] on alias `t`.
+fn missing_sql(columns: &[&str], theirs: &[&str], missing: bool) -> String {
+    let empty = |column: String| format!("({column} IS NULL OR trim({column}::text) = '')");
+    let own: Vec<String> = columns
+        .iter()
+        .map(|c| empty(format!("t.\"{c}\"")))
+        .collect();
+    let listed: Vec<String> = theirs.iter().map(|c| empty(format!("a.\"{c}\""))).collect();
+    let address = |test: String| {
+        format!(
+            "EXISTS (SELECT 1 FROM contact c \
+               JOIN contact_address ca ON ca.contact_id = c.id AND ca.status = 'A' \
+               JOIN addresses a ON a.id = ca.address_id \
+               WHERE c.foreign_table_name = 'patient_data' AND c.foreign_id = t.pid \
+               AND {test})"
+        )
+    };
+    if missing {
+        let mut all = own;
+        if !listed.is_empty() {
+            let none = format!("NOT {}", address("TRUE".to_owned()));
+            all.push(format!(
+                "({none} OR {})",
+                address(format!("({})", listed.join(" AND ")))
+            ));
+        }
+        format!("({})", all.join(" AND "))
+    } else {
+        let mut some: Vec<String> = own.iter().map(|e| format!("NOT {e}")).collect();
+        if !listed.is_empty() {
+            let filled: Vec<String> = listed.iter().map(|e| format!("NOT {e}")).collect();
+            some.push(address(format!("({})", filled.join(" OR "))));
+        }
+        format!("({})", some.join(" OR "))
+    }
+}
+
 /// The SQL of `criterion` on alias `t`, its values added to `binds`.
 fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
     let mut bind = |value: Bind| {
@@ -303,6 +344,9 @@ fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
                     listed.join(" OR ")
                 ));
             }
+        }
+        Criterion::Missing(columns, theirs, missing) => {
+            any.push(missing_sql(columns, theirs, *missing));
         }
         Criterion::Provider(uuids) => {
             for uuid in uuids {

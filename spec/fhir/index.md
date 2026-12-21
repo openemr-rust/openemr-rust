@@ -230,11 +230,17 @@ and OpenEMR's answers.
   and a uuid, or the uuid) finds the patients whose provider is that user with
   an NPI. **Differs from OpenEMR**, which compares the reference with the
   stored uuid's bytes and so finds no one.
-- **FH7.22** **Not yet:** the `:missing`
-  modifier, modifiers of `_id`, `identifier`, `gender`, `email`, `phone`,
-  `telecom`, `birthdate` and `_lastUpdated`, the `ap` prefix and a time of day in `birthdate`. A search
-  that uses one answers `501`, rather than a result that ignores it. `_sort`
-  as `FH7.318`.
+- **FH7.321** `:missing` takes one value, `true` or `false`, as
+  `SearchFieldStatementResolver` does: `true` finds the patients with every
+  column of the parameter empty (null, blank or spaces), additional addresses
+  included for the address parameters; `false` those with one that has a
+  value. Any other value, or more than one, finds no one, as do `birthdate`,
+  `_lastUpdated` and `generalPractitioner` either way, **as OpenEMR does**.
+- **FH7.22** **Not yet:** other modifiers of `_id`, `identifier`, `gender`,
+  `email`, `phone`, `telecom`, `birthdate` and `_lastUpdated`, the `ap` prefix
+  and a time of day in `birthdate`. A search that uses one answers `501`,
+  rather than a result that ignores it. `_sort` as `FH7.318`, `:missing` as
+  `FH7.321`.
 
 ## Patient writes
 
@@ -1407,8 +1413,9 @@ OpenEMR's answers.
   such a reaction altogether, and with two codes sends the last one twice.
 - **FH7.47** **Differs from OpenEMR:** the narrative's title is escaped
   (`FH7.16`), and a severity that is not listed gives no `criticality`, where
-  OpenEMR sends `null`. `_offset` pages.
-  An entry with no entering user has no `recorder`, where OpenEMR names a
+  OpenEMR sends `null`. `_offset` pages. The search is in `lists` id order:
+  `AllergyIntoleranceService` has no order, so OpenEMR's pages hold
+  whichever allergies the database gives first. An entry with no entering user has no `recorder`, where OpenEMR names a
   user whose username is blank (an address-book contact).
 - **FH7.48** `category` is `medication` for every allergy, food and
   environmental ones too, as OpenEMR sends it; OpenEMR does not record the
@@ -2688,6 +2695,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.321 | golden cases `api-fhir-search-missing-*`; `fhir_search::tests` |
 | FH7.320 | golden cases `api-fhir-search-active-*` and `api-fhir-search-general-practitioner`; `fhir_capability::tests` |
 | FH7.319 | golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
 | FH7.318 | golden cases `api-fhir-sort-*`; `fhir_revinclude::tests` |
