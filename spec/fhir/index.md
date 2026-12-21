@@ -2029,15 +2029,18 @@ OpenEMR's answers.
 - **FH7.313** `Encounter`, `AllergyIntolerance`, `Immunization`,
   `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
   `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
-  `Task` and `Media` searches take `_lastUpdated`, read as `FH7.312`, on the
-  column OpenEMR's service names (`form_encounter.last_update`,
+  `Task`, `Media`, `Goal` and `CarePlan` searches take `_lastUpdated`, read
+  as `FH7.312`, on the column OpenEMR's service names
+  (`form_encounter.last_update`,
   `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
   `procedure_specimen.updated_at`, `insurance_data.date`,
   `openemr_postcalendar_events.pc_time`, `drugs.last_updated`, the role
   code's `facility_user_ids.last_updated`, `task.last_modified`,
-  `documents.date`), compared as OpenEMR's SQL compares it: a record
-  with no such time is not found, and a parameter given twice holds both
+  `documents.date`, and for a goal or care plan each line's
+  `form_care_plan.date`, so that one holds only its lines that meet it),
+  compared as OpenEMR's SQL compares it: a record with no such time is not
+  found, and a parameter given twice holds both
   times (`FH7.21`). Its modifiers are `501`.
 
 ## Medication
@@ -2292,8 +2295,8 @@ From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
   and repeats every line once for each such user; a measure without a
   description has none, where OpenEMR puts an extension where the text goes;
   and `_count` and `_offset` page.
-- **FH7.100** **Not yet:** `lifecycle-status`, `target-date`, `description`,
-  `_lastUpdated`, `_sort` and modifiers: `501`.
+- **FH7.100** `_lastUpdated` as `FH7.313`. **Not yet:** `lifecycle-status`,
+  `target-date`, `description`, `_sort` and modifiers: `501`.
 
 ## CarePlan
 
@@ -2316,8 +2319,8 @@ From `FhirCarePlanService`, `CarePlanService::search` and OpenEMR's answers.
   OpenEMR says `completed`, that they were done; a code with no type has no
   system (OpenEMR says SNOMED CT); a plan with no entering user names no author
   and repeats no line (`FH7.99`); and `_count` and `_offset` page.
-- **FH7.104** **Not yet:** `status`, `_lastUpdated`, `_sort` and
-  modifiers: `501`.
+- **FH7.104** `_lastUpdated` as `FH7.313`. **Not yet:** `status`, `_sort`
+  and modifiers: `501`.
 
 ## CareTeam
 

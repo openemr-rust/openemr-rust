@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::fhir_allergy::{a_coding, parsed};
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, refused};
 
 type Lines = Vec<Map<String, Value>>;
 
@@ -204,6 +204,8 @@ async fn found(
         return Ok(Vec::new());
     }
     let lines = fhir_care_plans::lines(conn, "goal", only, &search.patients).await?;
+    // OpenEMR compares each line's date, before the lines make a goal.
+    let lines = search.changed(conn, lines, "date").await?;
     let mut goals = Vec::new();
     let same = |a: &Map<String, Value>, b: &Map<String, Value>| {
         a.get("form_id") == b.get("form_id") && a.get("euuid") == b.get("euuid")
@@ -271,7 +273,7 @@ pub(crate) async fn list(
     {
         return Ok(refused(&crate::fhir_search::Refused::NotBuilt));
     }
-    let search = match by_patient(&pairs) {
+    let search = match by_patient_changed(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };

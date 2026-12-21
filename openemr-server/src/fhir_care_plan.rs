@@ -13,7 +13,7 @@ use uuid::Uuid;
 use crate::fhir_condition::system;
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
 use crate::fhir_goal::parts;
-use crate::fhir_search::{ByPatient, Refused, bundle, by_patient, refused};
+use crate::fhir_search::{ByPatient, Refused, bundle, by_patient_changed, refused};
 
 type Lines = Vec<Map<String, Value>>;
 
@@ -241,6 +241,8 @@ async fn found(
         search.patients.push(vec![patient]);
     }
     let lines = fhir_care_plans::lines(conn, "plan_of_care", only, &search.patients).await?;
+    // OpenEMR compares each line's date, before the lines make a plan.
+    let lines = search.changed(conn, lines, "date").await?;
     let mut plans = Vec::new();
     for form in lines.chunk_by(same_form) {
         if let Asking::Staff(username) = asking
@@ -315,7 +317,7 @@ pub(crate) async fn list(
             _ => rest.push((key, value)),
         }
     }
-    let search = match by_patient(&rest) {
+    let search = match by_patient_changed(&rest) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };

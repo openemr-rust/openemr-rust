@@ -11597,6 +11597,46 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-goal-month",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?patient=00000000-0000-4000-8000-000000009801,00000000-0000-4000-8000-000000009802&_lastUpdated=2025-07",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-goal-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?patient=00000000-0000-4000-8000-000000009801,00000000-0000-4000-8000-000000009802&_lastUpdated=ge2000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-care-plan-month",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan?patient=00000000-0000-4000-8000-000000009801,00000000-0000-4000-8000-000000009802&_lastUpdated=2025-07",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-care-plan-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/CarePlan?patient=00000000-0000-4000-8000-000000009801,00000000-0000-4000-8000-000000009802&_lastUpdated=lt2025-06",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

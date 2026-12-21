@@ -5291,6 +5291,62 @@ async fn fhir_goals_are_limited() {
     live.finish().await;
 }
 
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_care_plan_lines_are_found_by_their_date() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // One plan of two lines, dated apart.
+    let lines = "
+        INSERT INTO form_care_plan (id, pid, encounter, activity, description, care_plan_type,
+            plan_status, date) VALUES
+          (9479, 9470, '94701', 1, 'Synthetic early', 'plan_of_care', 'active', '2025-01-02'),
+          (9479, 9470, '94701', 1, 'Synthetic later', 'plan_of_care', 'active', '2025-07-02');
+        INSERT INTO forms (id, date, pid, encounter, form_id, formdir, deleted) VALUES
+          (9479, '2025-01-02', 9470, 94701, 9479, 'care_plan', 0);";
+    for sql in [AIMS_GONE, VISITS_GONE, VISITS, lines] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (id, staff) = api_token(&live, "openid%20user%2FCarePlan.rs").await;
+
+    // Each line is compared, before the lines make the plan (FH7.313).
+    let plans = |when: &str| format!("plan?patient={VERA}&_lastUpdated={when}");
+    assert_eq!(
+        aims(&app, &staff, &plans("ge2025")).await,
+        ["Synthetic early\nSynthetic later"]
+    );
+    assert_eq!(
+        aims(&app, &staff, &plans("2025-07")).await,
+        ["Synthetic later"]
+    );
+    assert_eq!(
+        aims(&app, &staff, &plans("lt2025-07")).await,
+        ["Synthetic early"]
+    );
+    assert_eq!(
+        aims(&app, &staff, &plans("2026")).await,
+        Vec::<String>::new()
+    );
+
+    forget_client(&pool, &id).await;
+    for sql in [AIMS_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
 const TEAMS: &str = "
 DELETE FROM care_team_member WHERE care_team_id BETWEEN 9470 AND 9479;
 DELETE FROM care_teams WHERE id BETWEEN 9470 AND 9479;
