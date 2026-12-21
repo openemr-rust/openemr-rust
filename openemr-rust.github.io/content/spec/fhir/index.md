@@ -1826,8 +1826,8 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
   its name (OpenEMR sends "unknown"); every report of an order is answered
   (OpenEMR keeps one of each order); and the laboratory is named even when its
   director has no NPI.
-- **FH7.96** **Not yet:** `code`, `_lastUpdated`, `_sort`
-  and modifiers: `501`.
+- **FH7.96** `_lastUpdated` as `FH7.313`. **Not yet:** `code`, `_sort` and
+  modifiers: `501`.
 
 ## DiagnosticReport: clinical notes
 
@@ -2030,8 +2030,8 @@ OpenEMR's answers.
   `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
   `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
   `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest`, `ServiceRequest`,
-  `Procedure`, `MedicationDispense`, `Condition` and `DocumentReference`
-  searches take `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
+  `Procedure`, `MedicationDispense`, `Condition`, `DocumentReference` and
+  `DiagnosticReport` searches take `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
   (`form_encounter.last_update`,
   `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
@@ -2044,7 +2044,9 @@ OpenEMR's answers.
   report date else its order date (as `date` reads it), a surgery's
   `lists.modifydate`, `drug_sales.sale_date`, a condition's
   `lists.modifydate` of every kind, a clinical note's
-  `form_clinical_notes.date` or a filed document's `documents.date`, and for a goal or care plan each line's
+  `form_clinical_notes.date` or a filed document's `documents.date`, a note
+  report's `form_clinical_notes.last_updated` or a laboratory report's
+  `procedure_report.date_report`, and for a goal or care plan each line's
   `form_care_plan.date`, so that one holds only its lines that meet it),
   compared as OpenEMR's SQL compares it: a record with no such time is not
   found, and a parameter given twice holds both

@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
 use crate::fhir_search::{
-    ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
+    ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, on, refused,
 };
 
 const PROFILE: &str =
@@ -155,7 +155,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
             _ => rest.push((key.clone(), value.clone())),
         }
     }
-    let by = by_patient(&rest)?;
+    let by = by_patient_changed(&rest)?;
     Ok(Search {
         by,
         categories,
@@ -224,7 +224,10 @@ async fn reports(
     let (ids, patients) = (&search.by.ids, &search.by.patients);
     let mut reports = Vec::new();
     if let Some(wanted) = kinds.notes {
-        for note in fhir_notes::search(conn, Kind::Reports, ids, patients).await? {
+        let notes = fhir_notes::search(conn, Kind::Reports, ids, patients).await?;
+        // A note on its last change, a laboratory report on its date, as
+        // OpenEMR's two services name them (`FH7.313`).
+        for note in search.by.changed(conn, notes, "last_update").await? {
             let code = given(&note, "category_code").unwrap_or_default();
             let code = code.rsplit(':').next().unwrap_or(code);
             if (wanted.is_empty() || wanted.iter().any(|w| w == code))
@@ -236,6 +239,7 @@ async fn reports(
     }
     if kinds.laboratory {
         let rows = fhir_reports::rows(conn, ids, patients).await?;
+        let rows = search.by.changed(conn, rows, "report_date").await?;
         for rows in rows.chunk_by(|a, b| a.get("uuid") == b.get("uuid")) {
             if let Some(first) = rows.first()
                 && shown(conn, search, first, "report_date", asking).await?
