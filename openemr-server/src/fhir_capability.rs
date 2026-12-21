@@ -45,70 +45,291 @@ const PATIENT_SEARCH: [(&str, &str); 17] = [
     ("gender", "token"),
 ];
 
-/// The parameters of the resources searched by id, patient and date
-/// (`FH7.30`, `FH7.87`).
-const ENCOUNTER_SEARCH: [(&str, &str); 3] =
-    [("_id", "token"), ("patient", "reference"), ("date", "date")];
-
-/// The parameters of the resources searched by id, patient and category
-/// (`FH7.38`, `FH7.101`).
-const CONDITION_SEARCH: [(&str, &str); 3] = [
-    ("_id", "token"),
-    ("patient", "reference"),
-    ("category", "token"),
-];
-
-/// The parameters of the resources searched by id and patient (`FH7.44`,
-/// `FH7.50`).
-const BY_PATIENT: [(&str, &str); 2] = [("_id", "token"), ("patient", "reference")];
-
-/// The medication request search parameters built (`FH7.55`).
-const MEDICATION_SEARCH: [(&str, &str); 4] = [
-    ("_id", "token"),
-    ("patient", "reference"),
-    ("status", "token"),
-    ("intent", "token"),
-];
-
-/// The vital sign search parameters built (`FH7.61`).
-const OBSERVATION_SEARCH: [(&str, &str); 5] = [
-    ("_id", "token"),
-    ("patient", "reference"),
-    ("category", "token"),
-    ("code", "token"),
-    ("date", "date"),
-];
-
-/// The practitioner search parameters built (`FH7.73`).
-const PRACTITIONER_SEARCH: [(&str, &str); 5] = [
-    ("_id", "token"),
-    ("name", "string"),
-    ("family", "string"),
-    ("given", "string"),
-    ("active", "token"),
-];
-
-/// The laboratory report search parameters built (`FH7.93`).
-const REPORT_SEARCH: [(&str, &str); 4] = [
-    ("_id", "token"),
-    ("patient", "reference"),
-    ("category", "token"),
-    ("date", "date"),
-];
-
-/// The clinical note document search parameters built (`FH7.132`).
-const DOCUMENT_SEARCH: [(&str, &str); 4] = [
-    ("_id", "token"),
-    ("patient", "reference"),
-    ("category", "token"),
-    ("date", "date"),
-];
-
-/// The care team search parameters built (`FH7.105`).
-const TEAM_SEARCH: [(&str, &str); 3] = [
-    ("_id", "token"),
-    ("patient", "reference"),
-    ("status", "token"),
+/// Every resource but `Patient`, in the order the statement names them, with
+/// the search parameters built for it (`FH7.25`): those of its section and
+/// `_lastUpdated` where `FH7.313`–`FH7.317` take it.
+const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
+    (
+        "Encounter",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("date", "date"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Condition",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("category", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "AllergyIntolerance",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Immunization",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "MedicationRequest",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("intent", "token"),
+            ("status", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Observation",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("category", "token"),
+            ("code", "token"),
+            ("date", "date"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Practitioner",
+        &[
+            ("_id", "token"),
+            ("active", "token"),
+            ("family", "string"),
+            ("given", "string"),
+            ("name", "string"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Organization",
+        &[
+            ("_id", "token"),
+            ("name", "string"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Location",
+        &[
+            ("_id", "token"),
+            ("name", "string"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Procedure",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("date", "date"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "DiagnosticReport",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("date", "date"),
+            ("category", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Goal",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "CarePlan",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("category", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "CareTeam",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("status", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "RelatedPerson",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Device",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Specimen",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("identifier", "token"),
+            ("accession", "token"),
+            ("type", "token"),
+            ("collected", "date"),
+            ("status", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "ServiceRequest",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("category", "token"),
+            ("code", "token"),
+            ("authored", "date"),
+            ("status", "token"),
+            ("intent", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "DocumentReference",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("date", "date"),
+            ("category", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Coverage",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("payor", "token"),
+            ("type", "token"),
+            ("status", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Appointment",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("date", "date"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    ("Provenance", &[("_id", "token")]),
+    ("Medication", &[("_id", "token"), ("_lastUpdated", "date")]),
+    (
+        "MedicationDispense",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("status", "token"),
+            ("type", "token"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Group",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Task",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("subject", "reference"),
+            ("status", "token"),
+            ("code", "token"),
+            ("focus", "reference"),
+            ("owner", "reference"),
+            ("requester", "reference"),
+            ("part-of", "reference"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "QuestionnaireResponse",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("questionnaire", "reference"),
+        ],
+    ),
+    ("ValueSet", &[("_id", "token"), ("_lastUpdated", "date")]),
+    (
+        "Questionnaire",
+        &[
+            ("_id", "token"),
+            ("title", "string"),
+            ("questionnaire-code", "token"),
+        ],
+    ),
+    (
+        "Media",
+        &[
+            ("_id", "token"),
+            ("patient", "reference"),
+            ("content-type", "string"),
+            ("title", "string"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "Person",
+        &[
+            ("_id", "token"),
+            ("active", "token"),
+            ("family", "string"),
+            ("given", "string"),
+            ("name", "string"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
+    (
+        "PractitionerRole",
+        &[
+            ("_id", "token"),
+            ("specialty", "token"),
+            ("practitioner", "reference"),
+            ("_lastUpdated", "date"),
+        ],
+    ),
 ];
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient";
@@ -153,75 +374,6 @@ fn served(kind: &str, search: &[(&str, &str)]) -> Value {
     })
 }
 
-/// The search parameters of `Task` (`FH7.184`).
-const TASK_SEARCH: [(&str, &str); 9] = [
-    ("_id", "token"),
-    ("patient", "reference"),
-    ("subject", "reference"),
-    ("status", "token"),
-    ("code", "token"),
-    ("focus", "reference"),
-    ("owner", "reference"),
-    ("requester", "reference"),
-    ("part-of", "reference"),
-];
-
-/// The resources after those of the first FHIR releases: directory entries,
-/// definitions and the like.
-fn later_resources() -> Vec<Value> {
-    vec![
-        served("Provenance", &[("_id", "token")]),
-        served("Medication", &[("_id", "token")]),
-        served("MedicationDispense", &BY_PATIENT),
-        served("Group", &BY_PATIENT),
-        served("Task", &TASK_SEARCH),
-        served(
-            "QuestionnaireResponse",
-            &[
-                ("_id", "token"),
-                ("patient", "reference"),
-                ("questionnaire", "reference"),
-            ],
-        ),
-        served("ValueSet", &[("_id", "token")]),
-        served(
-            "Questionnaire",
-            &[
-                ("_id", "token"),
-                ("title", "string"),
-                ("questionnaire-code", "token"),
-            ],
-        ),
-        served(
-            "Media",
-            &[
-                ("_id", "token"),
-                ("patient", "reference"),
-                ("content-type", "string"),
-                ("title", "string"),
-            ],
-        ),
-        served(
-            "Person",
-            &[
-                ("_id", "token"),
-                ("name", "string"),
-                ("family", "string"),
-                ("given", "string"),
-                ("active", "token"),
-            ],
-        ),
-        served(
-            "PractitionerRole",
-            &[
-                ("_id", "token"),
-                ("practitioner", "reference"),
-                ("specialty", "token"),
-            ],
-        ),
-    ]
-}
-
 /// `GET /fhir/metadata` (`FH7.24`) for the FHIR base `base`, dated `date`.
 #[must_use]
 pub fn capability_statement(base: &str, date: &str) -> Value {
@@ -240,33 +392,9 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         format!("{PROFILE}|3.1.1"),
         format!("{PROFILE}|8.0.0")
     ]);
-    let resources = [
-        patient,
-        served("Encounter", &ENCOUNTER_SEARCH),
-        served("Condition", &CONDITION_SEARCH),
-        served("AllergyIntolerance", &BY_PATIENT),
-        served("Immunization", &BY_PATIENT),
-        served("MedicationRequest", &MEDICATION_SEARCH),
-        served("Observation", &OBSERVATION_SEARCH),
-        served("Practitioner", &PRACTITIONER_SEARCH),
-        served("Organization", &[("_id", "token"), ("name", "string")]),
-        served("Location", &[("_id", "token"), ("name", "string")]),
-        served("Procedure", &ENCOUNTER_SEARCH),
-        served("DiagnosticReport", &REPORT_SEARCH),
-        served("Goal", &BY_PATIENT),
-        served("CarePlan", &CONDITION_SEARCH),
-        served("CareTeam", &TEAM_SEARCH),
-        served("RelatedPerson", &BY_PATIENT),
-        served("Device", &BY_PATIENT),
-        served("Specimen", &BY_PATIENT),
-        served("ServiceRequest", &BY_PATIENT),
-        served("DocumentReference", &DOCUMENT_SEARCH),
-        served("Coverage", &BY_PATIENT),
-        served("Appointment", &ENCOUNTER_SEARCH),
-    ]
-    .into_iter()
-    .chain(later_resources())
-    .collect::<Vec<Value>>();
+    let resources: Vec<Value> = std::iter::once(patient)
+        .chain(SEARCHES.iter().map(|(kind, search)| served(kind, search)))
+        .collect();
     json!({
         "resourceType": "CapabilityStatement",
         "status": "draft",

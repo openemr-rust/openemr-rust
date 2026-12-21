@@ -7205,6 +7205,69 @@ async fn fhir_describes_what_is_built() {
 
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_every_search_parameter_claimed_is_answered() {
+    const VERA: &str = "Patient/9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, _, statement) = api_call(&app, None, "GET", "/apis/default/fhir/metadata").await;
+    let resources = statement["rest"][0]["resource"]
+        .as_array()
+        .expect("resources")
+        .clone();
+    let scope = std::iter::once("openid".to_owned())
+        .chain(
+            resources
+                .iter()
+                .filter_map(|r| r["type"].as_str().map(|t| format!("user/{t}.rs"))),
+        )
+        .collect::<Vec<_>>()
+        .join("%20");
+    let (id, token) = api_token(&live, &scope).await;
+    for resource in &resources {
+        let kind = resource["type"].as_str().expect("type");
+        for parameter in resource["searchParam"].as_array().expect("parameters") {
+            let name = parameter["name"].as_str().expect("name");
+            let value = match (kind, name, parameter["type"].as_str()) {
+                ("Observation", "category", _) => "vital-signs",
+                ("DiagnosticReport", "category", _) => "LAB",
+                ("DocumentReference", "category", _) => "clinical-note",
+                (_, "active", _) => "true",
+                (_, _, Some("date")) => "ge2020",
+                (_, _, Some("reference")) => VERA,
+                _ => "x",
+            };
+            // An observation search names its category (FH7.61).
+            let category = if kind == "Observation" && name != "category" {
+                "category=vital-signs&"
+            } else {
+                ""
+            };
+            let path = format!("/apis/default/fhir/{kind}?{category}{name}={value}");
+            let (status, _, body) = api_call(&app, Some(&token), "GET", &path).await;
+            assert_ne!(status, StatusCode::NOT_IMPLEMENTED, "FH7.25: {path} {body}");
+        }
+    }
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_requests_pass_the_same_gate() {
     let live = Live::begin(&[
         ("rest_api", "1"),
