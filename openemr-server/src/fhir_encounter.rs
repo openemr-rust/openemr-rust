@@ -12,7 +12,9 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::fhir_search::{Refused, bundle, dates, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{
+    Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, refused,
+};
 
 /// Who is asking: a staff user, whose sensitivity ACLs apply, or a patient's
 /// context, which finds only that patient.
@@ -253,11 +255,15 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let (criteria, limit, skip) = match search(&pairs) {
-        Ok(search) => search,
-        Err(why) => return Ok(refused(&why)),
+    // When each changed is kept apart, on `last_update` (`FH7.313`).
+    let (stamps, rest): (Vec<_>, Vec<_>) =
+        pairs.into_iter().partition(|(k, _)| k == "_lastUpdated");
+    let (changed, (criteria, limit, skip)) = match (by_patient_changed(&stamps), search(&rest)) {
+        (Ok(changed), Ok(search)) => (changed, search),
+        (Err(why), _) | (_, Err(why)) => return Ok(refused(&why)),
     };
-    let mut rows = visible(conn, criteria, asking).await?;
+    let rows = visible(conn, criteria, asking).await?;
+    let mut rows = changed.changed(conn, rows, "last_update").await?;
     // The page is of what the caller may see, so pages have no holes.
     if limit > 0 {
         rows = rows.into_iter().skip(skip).take(limit).collect();

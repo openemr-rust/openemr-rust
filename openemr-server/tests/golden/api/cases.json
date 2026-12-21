@@ -11427,6 +11427,96 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-practitioner-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?_id=00000000-0000-4001-8900-000000009601&_lastUpdated=ge2026-01-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-practitioner-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?_id=00000000-0000-4001-8900-000000009601&_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-role-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole?_id=00000000-0000-4000-f200-000000009801,00000000-0000-4000-f200-000000009804&_lastUpdated=ge2026-01-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-role-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole?_id=00000000-0000-4000-f200-000000009801,00000000-0000-4000-f200-000000009804&_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-specimen-minute",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?_id=00000000-0000-4002-c000-000000009801,00000000-0000-4002-c000-000000009802&_lastUpdated=2025-06-10T10:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-specimen-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?_id=00000000-0000-4002-c000-000000009801,00000000-0000-4002-c000-000000009802&_lastUpdated=gt2025-06-10T10:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-encounter-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?_id=00000000-0000-4000-a000-000000009796,00000000-0000-4000-a000-000000009795,00000000-0000-4000-a000-000000009794,00000000-0000-4000-a000-000000009793,00000000-0000-4000-a000-000000009792,00000000-0000-4000-a000-000000009791,00000000-0000-4000-a000-000000009797,00000000-0000-4000-a000-000000009803,00000000-0000-4000-a000-000000009802,00000000-0000-4000-a000-000000009801&_lastUpdated=ge2026-01-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-encounter-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?_id=00000000-0000-4000-a000-000000009796,00000000-0000-4000-a000-000000009795,00000000-0000-4000-a000-000000009794,00000000-0000-4000-a000-000000009793,00000000-0000-4000-a000-000000009792,00000000-0000-4000-a000-000000009791,00000000-0000-4000-a000-000000009797,00000000-0000-4000-a000-000000009803,00000000-0000-4000-a000-000000009802,00000000-0000-4000-a000-000000009801&_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-encounter-bad",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?_lastUpdated=2025-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

@@ -16,6 +16,7 @@ const SELECT: &str = "SELECT s.uuid::text AS uuid, p.uuid::text AS puuid, s.spec
     to_char(s.collection_date_low, 'YYYY-MM-DD HH24:MI:SS') AS collected_from, \
     to_char(s.collection_date_high, 'YYYY-MM-DD HH24:MI:SS') AS collected_to, \
     s.volume_value::float8 AS volume, s.volume_unit, s.condition_code, s.specimen_condition, \
+    to_char(s.updated_at, 'YYYY-MM-DD HH24:MI:SS') AS updated_at, \
     s.comments, to_char(coalesce(s.updated_at, s.created_at), 'YYYY-MM-DD HH24:MI:SS') AS last_update \
   FROM procedure_specimen s \
   JOIN procedure_order o ON o.procedure_order_id = s.procedure_order_id \

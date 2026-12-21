@@ -1322,7 +1322,7 @@ answers. The record is the standard API's encounter (`AP6.50`).
 - **FH7.34** **Differs from OpenEMR:** `_offset` skips that many encounters;
   OpenEMR ignores it here, so every page is the first. A parameter given
   twice holds both times (`FH7.21`).
-- **FH7.35** **Not yet:** `_lastUpdated`, `_sort`, modifiers,
+- **FH7.35** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort`, modifiers,
   the `ap` prefix and a time of day: `501`.
 
 ## Condition
@@ -1718,8 +1718,8 @@ From `FhirPractitionerService`, `PractitionerService::search`,
 - **FH7.76** **Differs from OpenEMR:** `active=true` and `active=false` select by
   it (OpenEMR finds no one for either), and the narrative is escaped
   (`FH7.16`).
-- **FH7.77** **Not yet:** a staff search by e-mail, telephone or address,
-  `_lastUpdated`, `_sort` and modifiers: `501`.
+- **FH7.77** `_lastUpdated` as `FH7.313`. **Not yet:** a staff search by
+  e-mail, telephone or address, `_sort` and modifiers: `501`.
 
 ## Organization
 
@@ -2026,12 +2026,15 @@ OpenEMR's answers.
   ignore `_offset`, so every page is the first, and those it answers in
   parts, such as `Condition`, `Organization` and `QuestionnaireResponse`,
   keep `_count` of each part.
-- **FH7.313** `AllergyIntolerance`, `Immunization`, `CareTeam`,
-  `RelatedPerson`, `Device`, `Medication` and `Task` searches take
-  `_lastUpdated`, read as `FH7.312`, on when the record last changed
-  (`lists.modifydate`, `immunizations.update_date`, `care_teams.date_updated`,
-  `contact_relation.updated_date`, `drugs.last_updated`,
-  `task.last_modified`), compared as OpenEMR's SQL compares it: a record
+- **FH7.313** `Encounter`, `AllergyIntolerance`, `Immunization`,
+  `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
+  `Medication`, `PractitionerRole` and `Task` searches take `_lastUpdated`,
+  read as `FH7.312`, on when the record last changed
+  (`form_encounter.last_update`, `lists.modifydate`,
+  `immunizations.update_date`, `users.last_updated`,
+  `care_teams.date_updated`, `contact_relation.updated_date`,
+  `procedure_specimen.updated_at`, `drugs.last_updated`, the role code's
+  `facility_user_ids.last_updated`, `task.last_modified`), compared as OpenEMR's SQL compares it: a record
   with no such time is not found, and a parameter given twice holds both
   times (`FH7.21`). Its modifiers are `501`.
 
@@ -2110,8 +2113,8 @@ OpenEMR's answers.
   - a user who is no longer active is said to be;
   - `meta.lastUpdated` is when the role or its codes changed, never the time of
     asking.
-  **Not yet:** `_lastUpdated` and `_sort`. Creating and
-  updating: `FH7.250`–`FH7.253`.
+  `_lastUpdated` as `FH7.313`, on when the role's code changed. **Not yet:**
+  `_sort`. Creating and updating: `FH7.250`–`FH7.253`.
 
 ## Person
 
@@ -2417,9 +2420,9 @@ From `FhirSpecimenService` and OpenEMR's answers.
     is called SNOMED CT only when it is a number;
   - the specimen's own identifier has no `system`, where OpenEMR names the table
     of identifier types.
-- **FH7.121** **Not yet:** the `identifier`, `accession`, `type`, `collected`,
-  `status` and `_lastUpdated` parameters, `_sort` and modifiers:
-  `501`.
+- **FH7.121** `_lastUpdated` as `FH7.313`. **Not yet:** the `identifier`,
+  `accession`, `type`, `collected` and `status` parameters, `_sort` and
+  modifiers: `501`.
 
 ## ServiceRequest
 

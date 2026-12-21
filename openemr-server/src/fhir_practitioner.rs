@@ -10,7 +10,9 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, given};
-use crate::fhir_search::{ByPatient, Refused, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused,
+};
 
 /// The columns of a user a patient may see (`UsersRowPatientAllowlist`).
 const DIRECTORY: [&str; 9] = [
@@ -183,7 +185,7 @@ pub(crate) fn search(pairs: &[(String, String)], directory: bool) -> Result<Sear
             search.names.push((columns, values));
         }
     }
-    search.by = by_patient(&rest)?;
+    search.by = by_patient_changed(&rest)?;
     Ok(search)
 }
 
@@ -206,7 +208,8 @@ async fn found(
     asking: Asking<'_>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     records::fill_missing_uuids(conn, Table::Users).await?;
-    let mut rows = fhir_practitioners::search(conn, &search.by.ids).await?;
+    let rows = fhir_practitioners::search(conn, &search.by.ids).await?;
+    let mut rows = search.by.changed(conn, rows, "last_updated").await?;
     if matches!(asking, Asking::Patient(_)) {
         for row in &mut rows {
             row.retain(|column, _| DIRECTORY.contains(&column.as_str()));

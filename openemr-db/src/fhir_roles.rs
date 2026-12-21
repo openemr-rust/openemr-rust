@@ -18,6 +18,7 @@ const ROLES: &str = "SELECT r.uuid::text AS uuid, u.uuid::text AS uuuid, \
     f.name AS facility_name, m.uuid::text AS luuid, role.code AS role_code, \
     role.title AS role_title, spec.code AS specialty_code, spec.title AS specialty_title, \
     u.phonew1, u.fax, u.email, u.url, \
+    to_char(role.changed, 'YYYY-MM-DD HH24:MI:SS') AS role_last_updated, \
     to_char(greatest(r.last_updated, role.changed, spec.changed), 'YYYY-MM-DD HH24:MI:SS') \
       AS last_update \
   FROM facility_user_ids r \

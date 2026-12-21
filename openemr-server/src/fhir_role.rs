@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 /// What to read: the ids and paging, practitioners and specialties.
 #[derive(Default)]
@@ -97,6 +97,7 @@ async fn found(conn: &mut PgConnection, search: &Search) -> Result<Vec<Value>, o
         &search.specialties,
     )
     .await?;
+    let rows = search.by.changed(conn, rows, "role_last_updated").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(search
         .by
@@ -160,7 +161,7 @@ pub(crate) async fn list(
             _ => rest.push((key, value)),
         }
     }
-    search.by = match by_patient(&rest) {
+    search.by = match by_patient_changed(&rest) {
         Ok(by) => by,
         Err(why) => return Ok(refused(&why)),
     };
