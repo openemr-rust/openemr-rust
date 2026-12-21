@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, given};
-use crate::fhir_search::{Refused, bundle, by_patient, refused};
+use crate::fhir_search::{Refused, bundle, by_patient_changed, refused};
 
 const APPOINTMENT_TYPE: &str = "appointment-type";
 
@@ -60,31 +60,57 @@ fn asked(pairs: &[(String, String)]) -> Result<Asked, Refused> {
                     .map(str::to_owned)
                     .collect(),
             ),
-            "_count" | "_offset" => rest.push((key.clone(), value.clone())),
-            "_lastUpdated" | "_sort" => return Err(Refused::NotBuilt),
+            "_count" | "_offset" | "_lastUpdated" => rest.push((key.clone(), value.clone())),
+            _ if key.starts_with("_lastUpdated:") => return Err(Refused::NotBuilt),
+            "_sort" => return Err(Refused::NotBuilt),
             _ => {}
         }
     }
     Ok(Asked {
         ids,
-        page: by_patient(&rest)?,
+        page: by_patient_changed(&rest)?,
     })
 }
 
 async fn found(conn: &mut PgConnection, asked: &Asked) -> Result<Vec<Value>, openemr_db::Error> {
     let mut sets = Vec::new();
-    // The calendar's categories come first, when asked for or no one is.
-    if asked
-        .ids
-        .iter()
-        .all(|any| any.iter().any(|id| id == APPOINTMENT_TYPE))
+    // The calendar's categories come first, when asked for or no one is; a
+    // search by change, naming no id, wants a category that meets it
+    // (`FH7.315`).
+    let unmet = asked.ids.is_empty() && !asked.page.changed.is_empty() && {
+        let stamps = fhir_value_sets::category_changes(conn).await?;
+        asked
+            .page
+            .changed(conn, stamps, "changed")
+            .await?
+            .is_empty()
+    };
+    if !unmet
+        && asked
+            .ids
+            .iter()
+            .all(|any| any.iter().any(|id| id == APPOINTMENT_TYPE))
     {
         let categories = fhir_value_sets::categories(conn).await?;
         if !categories.is_empty() {
             sets.push(value_set(APPOINTMENT_TYPE, None, &categories));
         }
     }
-    for list in fhir_value_sets::lists(conn, &asked.ids).await? {
+    let mut lists = fhir_value_sets::lists(conn, &asked.ids).await?;
+    // A list changed when it did or its last option did, for each
+    // `_lastUpdated` (`FH7.315`).
+    for any in &asked.page.changed {
+        let one = crate::fhir_search::ByPatient {
+            changed: vec![any.clone()],
+            ..crate::fhir_search::ByPatient::default()
+        };
+        let itself = one.changed(conn, lists.clone(), "last_updated").await?;
+        let options = one
+            .changed(conn, lists.clone(), "sublist_updated_date")
+            .await?;
+        lists.retain(|list| itself.contains(list) || options.contains(list));
+    }
+    for list in lists {
         let id = given(&list, "option_id").unwrap_or_default();
         let options = fhir_value_sets::options(conn, id).await?;
         if !options.is_empty() {
@@ -169,8 +195,12 @@ mod tests {
     }
 
     #[test]
-    fn a_date_search_is_not_built() {
+    fn a_search_by_change_is_read_and_a_sort_is_not_built() {
         let pairs = [("_lastUpdated".to_owned(), "ge2020".to_owned())];
-        assert!(asked(&pairs).is_err());
+        let read = asked(&pairs).map(|a| a.page.changed.len());
+        assert!(matches!(read, Ok(1)));
+        for key in ["_sort", "_lastUpdated:missing"] {
+            assert!(asked(&[(key.to_owned(), "x".to_owned())]).is_err(), "{key}");
+        }
     }
 }

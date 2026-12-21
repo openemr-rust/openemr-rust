@@ -1,0 +1,887 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 216,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/ValueSet"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/appointment-type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/act_pharmacy_supply_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/address-types",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/address-uses",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/administrative_sex",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/allergy_issue_list",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/amendment_from",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/amendment_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/apps",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/care_plan_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ccda-sections",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Clinical_Note_Type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/county",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/default_open_tabs",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/disability_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/discharge-disposition",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Document_Template_Categories",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Document_Template_Profiles",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/dsi_evidence_source_attributes",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/dsi_predictive_source_attributes",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2022_reporting",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2023_reporting",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2024_reporting",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2025_reporting",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2026_reporting",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_reporting_period",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/encounter-types",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/external_patient_education",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/files_white_list",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/formdir_keys",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/general_issue_list",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_administered_site",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Immunization_Completion_Status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_informationsource",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Immunization_Manufacturer",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_observation",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_refusal_reason",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_registry_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/imm_vac_eligibility_results",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Industry",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/issue_subtypes",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/LBF_Validations",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medical_problem_issue_list",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication-request-intent",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication-usage-category",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication_adherence",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication_adherence_information_source",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication_issue_list",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/next_of_kin_relationship",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/observation-status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Observation_Types",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Occupation",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/patient_flow_board_rooms",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Patient_Groupings",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/patient_inactive_reason",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/personal_relationship",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/physician_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/postpartum_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/pregnancy_intent",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/pregnancy_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Procedure_Billing",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/pronoun",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/publicity_code",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/reaction",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/recent_patient_columns",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/related_person_relationship",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/related_person_role",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/religious_affiliation",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_childcare_needs",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_digital_access",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_education_level",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_employment_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_financial_strain",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_food_insecurity_risk",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_housing_worry",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_housing_worry_freq",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_instruments",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_interventions",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_ipv_yesno",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_problems",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_social_isolation_freq",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_transportation_barrier",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_utilities_shutoff",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/severity_ccda",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/surgery_issue_list",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/telecom_systems",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/telecom_uses",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/tribal_affiliations",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/vitals-interpretation",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/vital_signs_answers",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/yes_no_unknown",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/abook_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/adjreason",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/allergyintolerance-verification",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/apptstat",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/attendstat",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/boolean",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/care_experience_preferences",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Care_Team_Status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/chartloc",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Clinical_Note_Category",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/condition-verification",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/CTLBrand",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/CTLManufacturer",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/CTLSupplier",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ethnicity",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Coding_Fields",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Coding_Terms",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Defaults_for_GENERAL",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Lens_Material",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Lens_Treatments",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_QP_ANTSEG_defaults",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_QP_EXT_defaults",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_QP_RETINA_defaults",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_todo_done_defaults",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/gender_identity",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/groupstat",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/insurance_types",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/irnpool",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/nationality_with_country",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/nation_notes_replace_buttons",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/order_intent",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/order_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ord_priority",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ord_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/organization-type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_adjustment_code",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_date",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_ins",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_method",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_sort_by",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/paymethod",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/performer_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/person_patient_link_method",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_body_site",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_lat",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_rep_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_res_abnormal",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_res_bool",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_res_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_route",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_specimen",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_unit",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/provider_qualifier_code",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ptlistcols",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/race",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sexual_orientation",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/smoking_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Sort_Direction",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/specimen_collection_method",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/specimen_condition",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/specimen_location",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/specimen_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/treatment_intervention_preferences",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/us-core-provider-role",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/us-core-provider-specialty",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/void_reasons",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/_ActEncounterCode",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/country",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/clinical_plans",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/clinical_rules",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/disclosure_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/drug_form",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_action",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_action_category",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_age_intervals",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_comparisons",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_enc_types",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_filters",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_reminder_due_opt",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_reminder_inactive_opt",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_reminder_intervals",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_reminder_methods",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_targets",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_target_intervals",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/drug_units",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/drug_route",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/drug_interval",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/exams",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunizations",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/language",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/marital",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/note_type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/occurrence",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/outcome",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/pricelevel",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ethrace",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/refsource",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/riskfactors",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/risklevel",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/superbill",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sex",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/state",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sub_relation",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/titles",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/warehouse",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/yesno",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist1",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist2",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist3",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist4",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist5",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist6",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist7",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/date_master_criteria",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/message_status",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/eligibility",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/msp_remit_codes",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/newcrop_erx_role",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_gateways",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/page_validation",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Plan_of_Care_Type",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/care_plan_engagement_category",
+        "resource": "<varies>"
+      }
+    ]
+  }
+}

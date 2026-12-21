@@ -19,7 +19,11 @@ pub async fn lists(
     ids: &[Vec<String>],
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
-    let mut query = "SELECT lo.option_id, lo.title FROM list_options lo \
+    let mut query = "SELECT lo.option_id, lo.title, \
+        to_char(lo.last_updated, 'YYYY-MM-DD HH24:MI:SS') AS last_updated, \
+        (SELECT to_char(max(s.last_updated), 'YYYY-MM-DD HH24:MI:SS') FROM list_options s \
+          WHERE s.list_id = lo.option_id) AS sublist_updated_date \
+        FROM list_options lo \
         WHERE lo.list_id = 'lists' AND EXISTS (SELECT 1 FROM list_options s \
           WHERE s.list_id = lo.option_id AND s.list_id <> 'lists')"
         .to_owned();
@@ -49,6 +53,18 @@ pub async fn options(
     let query = "SELECT option_id, title FROM list_options \
         WHERE list_id = $1 AND activity = 1 ORDER BY seq, option_id";
     objects(conn, query.to_owned(), vec![Bind::Text(list.to_owned())]).await
+}
+
+/// When each of the calendar's categories last changed, all of them, as
+/// `AppointmentService::searchCalendarCategories` reads them.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn category_changes(conn: &mut PgConnection) -> Result<Vec<Map<String, Value>>, Error> {
+    let query = "SELECT to_char(pc_last_updated, 'YYYY-MM-DD HH24:MI:SS') AS changed \
+        FROM openemr_postcalendar_categories";
+    objects(conn, query.to_owned(), Vec::new()).await
 }
 
 /// The calendar's active categories of type 0, in order.

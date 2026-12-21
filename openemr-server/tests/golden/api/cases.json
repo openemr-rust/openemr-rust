@@ -11897,6 +11897,46 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-value-set-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet?_lastUpdated=ge2026",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-value-set-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet?_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-value-set-appointment-type",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet?_id=appointment-type&_lastUpdated=lt2000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-value-set-list",
+    "method": "GET",
+    "path": "/apis/default/fhir/ValueSet?_id=address-types&_lastUpdated=ge2026",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

@@ -2058,6 +2058,13 @@ OpenEMR's answers.
   `_lastUpdated`, whatever its value or modifier, finds nothing, as
   OpenEMR's questionnaire forms know no such parameter; a
   `QuestionnaireResponse` search ignores it.
+- **FH7.315** A `ValueSet` search takes `_lastUpdated`, read as `FH7.312`, as
+  `FhirValueSetService` compares it: a list meets it when its own
+  `last_updated` or its options' latest `last_updated` does. Searched by
+  change with no `_id`, `appointment-type` is answered when one of the
+  calendar's categories meets it on `pc_last_updated`; **as OpenEMR does**,
+  one that names `appointment-type` in `_id` has it whatever the change.
+  Modifiers are `501`.
 
 ## Medication
 
@@ -2273,9 +2280,10 @@ answers.
   `compose` the code of each option in order, with its title as display when it
   has one. Of the calendar, the categories that are active and of type 0.
 - **FH7.198** **Differs from OpenEMR:** an option that is not active is left out
-  (OpenEMR lists it), and an empty title is not sent as an empty display;
-  `status`, which FHIR requires, and the title are sent. **Not yet:**
-  `_lastUpdated` and `_sort`: `501`.
+  (OpenEMR lists it), so a list with no active option is not answered; an
+  empty title is not sent as an empty display; `status`, which FHIR requires,
+  and the title are sent. `_lastUpdated` as `FH7.315`. **Not yet:** `_sort`:
+  `501`.
 
 ## OperationDefinition
 

@@ -518,5 +518,12 @@
       "spec": "FH7.189",
       "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139)."
     }
+  ],
+  "api-fhir-last-updated-value-set-since": [
+    {
+      "part": "body",
+      "spec": "FH7.198",
+      "reason": "OpenEMR answers the apps list, all of whose options are inactive; this server leaves inactive options out, and so a list with none active (FH7.198)."
+    }
   ]
 }

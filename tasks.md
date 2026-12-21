@@ -595,8 +595,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       more searches (`FH7.313`), 2026-12-21: 58 golden cases; on
       `Questionnaire` and `QuestionnaireResponse` as OpenEMR (`FH7.314`): 4
       golden cases and a live test
-      of care plan lines. Owed: `_lastUpdated` on `Observation`, `Group` and
-      `ValueSet`, and the other search parameters of `FH7.22`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
+      of care plan lines. `ValueSet` (`FH7.315`), 2026-12-21: 4 golden cases. Owed:
+      `_lastUpdated` on `Observation` and `Group`, and the other search
+      parameters of `FH7.22`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided
       2026-12-08: a sensitive encounter is hidden from a user without its
