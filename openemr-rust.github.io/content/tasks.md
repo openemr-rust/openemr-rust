@@ -590,8 +590,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`FH7.12`–`FH7.16`), 2026-12-07: unit and 9 golden cases.
       `GET /fhir/Patient` (`FH7.17`–`FH7.22`), 2026-12-07: unit, live, and 32
       golden cases. The SMART configuration and `CapabilityStatement`
-      (`FH7.23`–`FH7.25`), 2026-12-07. Owed: the search parameters of
-      `FH7.22`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
+      (`FH7.23`–`FH7.25`), 2026-12-07. `_lastUpdated` (`FH7.312`),
+      2026-12-21: unit, live, and 12 golden cases; on seventeen
+      more searches (`FH7.313`), 2026-12-21: 36 golden cases and a live test
+      of care plan lines. Owed: `_lastUpdated` on the other resources, each on its
+      own column, and the other search parameters of `FH7.22`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided
       2026-12-08: a sensitive encounter is hidden from a user without its
@@ -671,7 +674,13 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       live, and 8 golden cases. Not yet: the later days of a repeating
       appointment, as OpenEMR.
       `Provenance` by id (`FH7.166`–`FH7.168`), 2026-12-09: unit, live, and 8
-      golden cases. Not yet: `_revinclude=Provenance:target`.
+      golden cases. `_revinclude=Provenance:target` on every search
+      (`FH7.307`–`FH7.310`), 2026-12-21: unit, live, and 12 golden cases,
+      with a task's provenance by id. Not yet: with `_count`, the searches
+      OpenEMR answers in parts. Paging (`FH7.311`), 2026-12-21: 26 golden
+      cases record that OpenEMR's searches but `Patient`, `Task` and
+      `ServiceRequest` ignore `_offset`, a documented difference; and that
+      its `Medication` search has no order (`FH7.171`).
       `Medication` read and search (`FH7.169`–`FH7.171`), 2026-12-09: unit,
       live, and 7 golden cases.
       `MedicationDispense` read and search (`FH7.172`–`FH7.174`), 2026-12-09:

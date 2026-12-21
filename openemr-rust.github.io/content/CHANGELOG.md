@@ -37,6 +37,15 @@ with the application.
 - FHIR `MedicationRequest` create and update, in 24 golden cases.
 - FHIR `Task` create and update, with `If-Match` versions and an `ETag`, in 36
   golden cases.
+- FHIR searches take `_revinclude=Provenance:target`, each resource followed
+  by its provenance, in 12 golden cases; a task's provenance is read by id.
+- Eighteen FHIR searches take `_lastUpdated`, as OpenEMR reads a date-time,
+  in 48 golden cases: `Patient`, `Encounter`, `AllergyIntolerance`,
+  `Immunization`, `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`,
+  `Specimen`, `Coverage`, `Appointment`, `Medication`, `PractitionerRole`,
+  `Person`, `Task`, `Media`, `Goal` and `CarePlan`.
+- 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore
+  `_offset`, so every page is the first; this server pages by it.
 - Dependencies updated: Rust crates to their latest (`base64` 0.23,
   `getrandom` 0.4, `sha3` 0.12, and every compatible release), except the
   Axa family, held where it still builds TLS on `ring` (see tasks.md);
