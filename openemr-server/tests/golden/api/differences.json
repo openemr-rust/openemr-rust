@@ -364,5 +364,159 @@
       "spec": "FH7.232",
       "reason": "OpenEMR's insert names create_date twice, so MySQL refuses it; PHP prints the SQL error text before the OperationOutcome. This server answers the same 500 OperationOutcome without the SQL text."
     }
+  ],
+  "api-fhir-offset-allergy-intolerance": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-appointment": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-care-team": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-condition": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-coverage": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-device": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-diagnostic-report": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-document-reference": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-encounter": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-immunization": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-location": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-media": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset, so its page is the first; this server skips one (FH7.311), and does not answer the deleted document of the two (FH7.189)."
+    }
+  ],
+  "api-fhir-offset-medication": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-medication-dispense": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-organization": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-practitioner-role": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-procedure": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-questionnaire": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-questionnaire-response": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-related-person": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-specimen": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-ids-media": [
+    {
+      "part": "body",
+      "spec": "FH7.189",
+      "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139)."
+    }
   ]
 }

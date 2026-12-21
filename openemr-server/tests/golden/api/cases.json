@@ -10907,6 +10907,266 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-offset-allergy-intolerance",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?_id=00000000-0000-4000-c000-000000009805,00000000-0000-4000-c000-000000009807&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-appointment",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment?_id=00000000-0000-4000-d000-000000009801,00000000-0000-4000-d000-000000009803&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-care-team",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam?_id=00000000-0000-4600-8000-000000009801,00000000-0000-4600-8000-000000009803&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-condition",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?_id=00000000-0000-4000-c000-000000009804,00000000-0000-4000-c000-000000009808&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-coverage",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?_id=00000000-0000-4005-8000-000000009801,00000000-0000-4005-8000-000000009804&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-device",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device?_id=00000000-0000-4000-c000-000000009795,00000000-0000-4000-c000-000000009796&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-diagnostic-report",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?_id=00000000-0000-4002-e000-000000009801,00000000-0000-4002-e000-000000009802&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-document-reference",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?_id=00000000-0000-4002-e000-000000009804,00000000-0000-4002-e000-000000009803&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-encounter",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?_id=00000000-0000-4000-a000-000000009796,00000000-0000-4000-a000-000000009795&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-immunization",
+    "method": "GET",
+    "path": "/apis/default/fhir/Immunization?_id=00000000-0000-4000-e000-000000009801,00000000-0000-4000-e000-000000009802&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-location",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?_id=00000000-0000-4500-8000-000000009801,00000000-0000-4500-8000-000000009803&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-media",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media?_id=00000000-0000-4002-f000-000000009786,00000000-0000-4002-f000-000000009787&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-medication",
+    "method": "GET",
+    "path": "/apis/default/fhir/Medication?_id=00000000-0000-4000-f000-000000009802,00000000-0000-4000-f000-000000009803&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-medication-dispense",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationDispense?_id=00000000-0000-4000-f100-000000009794,00000000-0000-4000-f100-000000009792&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-organization",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?_id=00000000-0000-4003-8000-000000009851,00000000-0000-4003-8000-000000009852&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-practitioner-role",
+    "method": "GET",
+    "path": "/apis/default/fhir/PractitionerRole?_id=00000000-0000-4000-f200-000000009801,00000000-0000-4000-f200-000000009804&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-procedure",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure?_id=00000000-0000-4002-8000-000000009802,00000000-0000-4002-8000-000000009804&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-questionnaire",
+    "method": "GET",
+    "path": "/apis/default/fhir/Questionnaire?_id=00000000-0000-4000-f400-000000009801,00000000-0000-4000-f400-000000009802&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-questionnaire-response",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?_id=00000000-0000-4000-f500-000000009803,00000000-0000-4000-f500-000000009802&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-related-person",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson?_id=00000000-0000-4700-8000-000000009801,00000000-0000-4700-8000-000000009802&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-service-request",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?_id=00000000-0000-4002-8000-000000009801,00000000-0000-4002-8000-000000009802&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-specimen",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?_id=00000000-0000-4002-c000-000000009801,00000000-0000-4002-c000-000000009802&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-ids-coverage",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?_id=00000000-0000-4005-8000-000000009801,00000000-0000-4005-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-ids-procedure",
+    "method": "GET",
+    "path": "/apis/default/fhir/Procedure?_id=00000000-0000-4002-8000-000000009802,00000000-0000-4002-8000-000000009804",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-ids-media",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media?_id=00000000-0000-4002-f000-000000009786,00000000-0000-4002-f000-000000009787",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-offset-task",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-medication-drug-lots",
     "method": "GET",
     "path": "/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009801",

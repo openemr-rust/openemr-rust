@@ -674,9 +674,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       golden cases. `_revinclude=Provenance:target` on every search
       (`FH7.307`–`FH7.310`), 2026-12-21: unit, live, and 12 golden cases,
       with a task's provenance by id. Not yet: with `_count`, the searches
-      OpenEMR answers in parts. Owed, found on the way: OpenEMR's
-      `Immunization` search ignores `_offset` where ours pages by it, and
-      its `Medication` search with `_count` keeps other rows than ours.
+      OpenEMR answers in parts. Paging (`FH7.311`), 2026-12-21: 26 golden
+      cases record that OpenEMR's searches but `Patient`, `Task` and
+      `ServiceRequest` ignore `_offset`, a documented difference; and that
+      its `Medication` search has no order (`FH7.171`).
       `Medication` read and search (`FH7.169`–`FH7.171`), 2026-12-09: unit,
       live, and 7 golden cases.
       `MedicationDispense` read and search (`FH7.172`–`FH7.174`), 2026-12-09:

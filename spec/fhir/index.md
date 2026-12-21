@@ -2012,6 +2012,12 @@ OpenEMR's answers.
 - **FH7.310** **Not yet:** with `_count`, the searches OpenEMR answers in
   parts, each part paged on its own (`Condition`, `DiagnosticReport`,
   `DocumentReference`, `Observation` and `Procedure`): `501`.
+- **FH7.311** **Differs from OpenEMR:** every search pages its whole answer,
+  in its order: `_offset` skips that many resources, then `_count` keeps
+  that many. OpenEMR's searches but `Patient`, `Task` and `ServiceRequest`
+  ignore `_offset`, so every page is the first, and those it answers in
+  parts, such as `Condition`, `Organization` and `QuestionnaireResponse`,
+  keep `_count` of each part.
 
 ## Medication
 
@@ -2034,7 +2040,9 @@ From `FhirMedicationService`, `DrugService::search` and OpenEMR's answers.
   - the form is sent (OpenEMR builds it and leaves it off), as the list's word,
     with no code guessed from its number;
   - a drug with several lots names none, where OpenEMR picks one and may list
-    the drug once for each.
+    the drug once for each;
+  - the search is in drug number order: OpenEMR's `DrugService::search` has
+    no order, so its pages hold whichever drugs the database gives first.
   **Not yet:** other parameters. Creating and updating: `FH7.258`–`FH7.261`.
 
 ## MedicationDispense
