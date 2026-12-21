@@ -2065,6 +2065,10 @@ OpenEMR's answers.
   calendar's categories meets it on `pc_last_updated`; **as OpenEMR does**,
   one that names `appointment-type` in `_id` has it whatever the change.
   Modifiers are `501`.
+- **FH7.316** A `Group` search takes `_lastUpdated`, read as `FH7.312`, as
+  `GroupService::searchPatientProviderGroups` compares it: a group is found
+  when a patient in it last changed then (`patient_data.last_updated`), and
+  is answered whole, with every member.
 
 ## Medication
 
@@ -2174,7 +2178,7 @@ From `FhirPatientProviderGroupService`,
   changed; `type` `person`; `actual` `true`; the practitioner's name and
   "Patients" as `name`; and each patient as a `member`.
 - **FH7.183** **Differs from OpenEMR:** `type` and `actual`, which FHIR requires,
-  are sent. **Not yet:** `$export`, and `_lastUpdated`.
+  are sent. `_lastUpdated` as `FH7.316`. **Not yet:** `$export`.
 
 ## Task
 

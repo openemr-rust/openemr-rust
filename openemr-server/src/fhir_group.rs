@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, given, instant};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 /// A group from the first of its rows, without members.
 fn group(row: &Map<String, Value>, offset: &str) -> Value {
@@ -59,7 +59,15 @@ async fn found(
         records::fill_missing_uuids(conn, table).await?;
     }
     fhir_groups::map_all(conn).await?;
-    let rows = fhir_groups::search(conn, &search.ids, &search.patients).await?;
+    let mut rows = fhir_groups::search(conn, &search.ids, &search.patients).await?;
+    // A group of a patient whose record changed then, whole, as
+    // `GroupService::searchPatientProviderGroups` finds it (`FH7.316`).
+    if !search.changed.is_empty() {
+        let met = search
+            .changed(conn, rows.clone(), "patient_last_updated")
+            .await?;
+        rows.retain(|row| met.iter().any(|m| m.get("uuid") == row.get("uuid")));
+    }
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(search.page(groups(&rows, &offset)))
 }
@@ -110,7 +118,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient(&pairs) {
+    let search = match by_patient_changed(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };

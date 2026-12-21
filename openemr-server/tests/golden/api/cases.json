@@ -11937,6 +11937,30 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-group-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/Group?_id=00000000-0000-4508-8000-000000009601&_lastUpdated=ge2026",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource/meta"
+    ],
+    "newer": [
+      "/entry/*/resource/type",
+      "/entry/*/resource/actual"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-group-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Group?_id=00000000-0000-4508-8000-000000009601&_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

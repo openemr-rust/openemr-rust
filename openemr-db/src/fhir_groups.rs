@@ -15,6 +15,7 @@ use crate::records::objects;
 const MEMBERS: &str = "SELECT m.uuid::text AS uuid, \
     concat_ws(' ', nullif(u.fname, ''), nullif(u.mname, ''), nullif(u.lname, '')) AS provider, \
     p.uuid::text AS puuid, \
+    to_char(p.last_updated, 'YYYY-MM-DD HH24:MI:SS') AS patient_last_updated, \
     to_char(greatest(m.created, max(p.last_updated) OVER (PARTITION BY m.uuid)), \
       'YYYY-MM-DD HH24:MI:SS') AS last_update \
   FROM uuid_mapping m \
