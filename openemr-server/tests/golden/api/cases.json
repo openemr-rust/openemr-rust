@@ -11637,6 +11637,26 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-medication-request-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009801&_lastUpdated=ge2000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-medication-request-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/MedicationRequest?patient=00000000-0000-4000-8000-000000009801&_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

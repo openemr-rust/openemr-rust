@@ -39,11 +39,11 @@ with the application.
   golden cases.
 - FHIR searches take `_revinclude=Provenance:target`, each resource followed
   by its provenance, in 12 golden cases; a task's provenance is read by id.
-- Eighteen FHIR searches take `_lastUpdated`, as OpenEMR reads a date-time,
-  in 48 golden cases: `Patient`, `Encounter`, `AllergyIntolerance`,
+- Nineteen FHIR searches take `_lastUpdated`, as OpenEMR reads a date-time,
+  in 50 golden cases: `Patient`, `Encounter`, `AllergyIntolerance`,
   `Immunization`, `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`,
   `Specimen`, `Coverage`, `Appointment`, `Medication`, `PractitionerRole`,
-  `Person`, `Task`, `Media`, `Goal` and `CarePlan`.
+  `Person`, `Task`, `Media`, `Goal`, `CarePlan` and `MedicationRequest`.
 - 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore
   `_offset`, so every page is the first; this server pages by it.
 - Dependencies updated: Rust crates to their latest (`base64` 0.23,
