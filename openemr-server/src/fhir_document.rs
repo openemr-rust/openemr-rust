@@ -19,7 +19,7 @@ use uuid::Uuid;
 use crate::fhir_encounter::{Asking, coding, given, instant};
 use crate::fhir_report::note;
 use crate::fhir_search::{
-    ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
+    ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, on, refused,
 };
 use crate::oauth::{SITE, Settings};
 
@@ -144,7 +144,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
             _ => rest.push((key.clone(), value.clone())),
         }
     }
-    let by = by_patient(&rest)?;
+    let by = by_patient_changed(&rest)?;
     Ok(Search { by, only, days })
 }
 
@@ -193,6 +193,13 @@ async fn found(
         }
     }
     rows.retain(|(_, record)| on_the_days(&search, record));
+    // A note's day and a document's date, as OpenEMR's services name them.
+    let rows = search
+        .by
+        .changed_by(conn, rows, |(_, record)| {
+            record.get("date").and_then(serde_json::Value::as_str)
+        })
+        .await?;
     let entity = business_entity(conn).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let base = Settings::read(conn).await?.site_address;

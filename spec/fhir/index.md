@@ -1882,9 +1882,9 @@ and OpenEMR's answers.
   - a note whose category has no code is answered here, where OpenEMR answers it
     neither as a document nor as a report;
   - `meta.lastUpdated` is when the note changed, not its date.
-- **FH7.135** **Not yet:** any category but `clinical-note` and `42348-3`, or
-  both at once, is `501`; `type`, `_lastUpdated`, `_sort` and modifiers: `501`;
-  `$docref`.
+- **FH7.135** `_lastUpdated` as `FH7.313`. **Not yet:** any category but
+  `clinical-note` and `42348-3`, or both at once, is `501`; `type`, `_sort`
+  and modifiers: `501`; `$docref`.
 
 ## DocumentReference and Binary: filed documents
 
@@ -2030,8 +2030,8 @@ OpenEMR's answers.
   `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
   `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
   `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest`, `ServiceRequest`,
-  `Procedure`, `MedicationDispense` and `Condition` searches take
-  `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
+  `Procedure`, `MedicationDispense`, `Condition` and `DocumentReference`
+  searches take `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
   (`form_encounter.last_update`,
   `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
@@ -2043,7 +2043,8 @@ OpenEMR's answers.
   referral's later of its date and its task's change, a procedure order's
   report date else its order date (as `date` reads it), a surgery's
   `lists.modifydate`, `drug_sales.sale_date`, a condition's
-  `lists.modifydate` of every kind, and for a goal or care plan each line's
+  `lists.modifydate` of every kind, a clinical note's
+  `form_clinical_notes.date` or a filed document's `documents.date`, and for a goal or care plan each line's
   `form_care_plan.date`, so that one holds only its lines that meet it),
   compared as OpenEMR's SQL compares it: a record with no such time is not
   found, and a parameter given twice holds both
