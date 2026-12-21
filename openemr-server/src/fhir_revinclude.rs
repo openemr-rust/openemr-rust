@@ -63,16 +63,6 @@ pub(crate) fn without_sort(query: &str) -> Option<String> {
     })
 }
 
-/// The searches OpenEMR runs as several, each paged on its own, so that
-/// with `_count` it cuts each part's resources and provenances apart.
-const IN_PARTS: [&str; 5] = [
-    "Condition",
-    "DiagnosticReport",
-    "DocumentReference",
-    "Observation",
-    "Procedure",
-];
-
 /// The resources whose provenance only a search includes: OpenEMR's
 /// questionnaires name the primary business entity as their author.
 const ONLY_INCLUDED: [&str; 1] = ["Questionnaire"];
@@ -84,12 +74,6 @@ fn count(query: &str) -> usize {
         .last()
         .and_then(|(_, value)| value.parse().ok())
         .unwrap_or(0)
-}
-
-/// Whether `kind`'s search with `query` cannot yet include provenances
-/// (`FH7.310`).
-pub(crate) fn not_built(kind: &str, query: &str) -> bool {
-    IN_PARTS.contains(&kind) && count(query) > 0
 }
 
 /// The search's `answer` with the provenance of each resource after it
@@ -150,7 +134,7 @@ pub(crate) async fn include(
 
 #[cfg(test)]
 mod tests {
-    use super::{asked, count, not_built, without_sort};
+    use super::{asked, count, without_sort};
 
     #[test]
     fn a_sort_is_dropped_and_the_rest_kept() {
@@ -181,8 +165,5 @@ mod tests {
     fn only_a_paged_search_in_parts_is_refused() {
         assert_eq!(count("_count=3&x=1"), 3);
         assert_eq!(count("_count=nonsense"), 0);
-        assert!(not_built("Condition", "_count=2"));
-        assert!(!not_built("Condition", "patient=x"));
-        assert!(!not_built("Encounter", "_count=2"));
     }
 }

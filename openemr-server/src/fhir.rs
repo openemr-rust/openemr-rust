@@ -514,10 +514,7 @@ async fn answer(
         return (resource, answered, read);
     }
     let kind = pattern.split('/').nth(2).unwrap_or_default();
-    let revinclude = match revinclude_of(caller, context, (method, kind, &params), query) {
-        Ok(revinclude) => revinclude,
-        Err(refused) => return (resource, refused, Bytes::new()),
-    };
+    let revinclude = revinclude_of(caller, context, (method, kind, &params), query);
     let query = revinclude
         .as_ref()
         .map_or(query, |r| Some(r.query.as_str()));
@@ -597,27 +594,21 @@ fn writes_built(pattern: &str) -> bool {
 }
 
 /// The `_revinclude` of a search of `kind` (`FH7.307`), its provenance
-/// wanted only by a caller who may read it (`FH7.308`); refused where it is
-/// not built (`FH7.310`).
+/// wanted only by a caller who may read it (`FH7.308`).
 fn revinclude_of(
     caller: &Caller,
     context: &str,
     (method, kind, params): (&str, &str, &[&str]),
     query: Option<&str>,
-) -> Result<Option<fhir_revinclude::Revinclude>, Response> {
+) -> Option<fhir_revinclude::Revinclude> {
     if method != "GET" || !params.is_empty() || kind == "Provenance" {
-        return Ok(None);
+        return None;
     }
-    let Some(mut asked) = fhir_revinclude::asked(query) else {
-        return Ok(None);
-    };
+    let mut asked = fhir_revinclude::asked(query)?;
     asked.provenance &= needed("/fhir/Provenance", context, "GET")
         .1
         .is_some_and(|s| Groups::new(caller.scopes.iter().map(String::as_str)).contains(&s));
-    if asked.provenance && fhir_revinclude::not_built(kind, &asked.query) {
-        return Err(not_implemented());
-    }
-    Ok(Some(asked))
+    Some(asked)
 }
 
 /// The writes built: `Patient` (`FH7.200`–`FH7.207`) and `Practitioner`

@@ -6490,10 +6490,12 @@ async fn fhir_searches_include_provenance_only_with_its_scope() {
         [OWN.to_owned(), format!("AllergyIntolerance-PSK-{OWN}")]
     );
     assert_eq!(body["total"], 2);
-    // A search OpenEMR pages in parts is not built with a page size (FH7.310).
-    let paged = "/Observation?_revinclude=Provenance:target&_count=1";
-    let (status, _) = fhir_get(&app, vera, paged).await;
-    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+    // A search OpenEMR pages in parts is paged whole, provenances with the
+    // resources (FH7.310).
+    let paged = format!("/Observation?patient={VERA}&_revinclude=Provenance:target&_count=1");
+    let (status, body) = fhir_get(&app, vera, &paged).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["total"].as_u64().is_some_and(|n| n <= 1), "{body}");
 
     // Without it, the search is answered as if none was asked for.
     let grants = grant("AllergyIntolerance");

@@ -601,7 +601,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`FH7.319`), 2026-12-21: 18 golden cases. `active` and
       `generalPractitioner` (`FH7.320`), 2026-12-21: 7 golden cases. `:missing` (`FH7.321`), 2026-12-21: 14 golden
       cases. OpenEMR's allergy search has no order (`FH7.47`). Owed: other
-      modifiers of the patient tokens and dates (`FH7.22`). A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
+      modifiers of the patient tokens and dates (`FH7.22`). Probed
+      2026-12-21, not built: OpenEMR's `Condition` search by `code`,
+      `clinical-status`, `verification-status` or `onset-date` finds no one
+      unless a `category` narrows it to the part that knows the parameter
+      (`FH7.42`); worth a decision on whether to answer them properly. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided
       2026-12-08: a sensitive encounter is hidden from a user without its
@@ -683,8 +687,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `Provenance` by id (`FH7.166`–`FH7.168`), 2026-12-09: unit, live, and 8
       golden cases. `_revinclude=Provenance:target` on every search
       (`FH7.307`–`FH7.310`), 2026-12-21: unit, live, and 12 golden cases,
-      with a task's provenance by id. Not yet: with `_count`, the searches
-      OpenEMR answers in parts. Paging (`FH7.311`), 2026-12-21: 26 golden
+      with a task's provenance by id; with `_count`, the searches OpenEMR
+      answers in parts are paged whole (`FH7.310`), 2026-12-21. Paging (`FH7.311`), 2026-12-21: 26 golden
       cases record that OpenEMR's searches but `Patient`, `Task` and
       `ServiceRequest` ignore `_offset`, a documented difference; and that
       its `Medication` search has no order (`FH7.171`).

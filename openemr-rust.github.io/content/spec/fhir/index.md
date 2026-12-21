@@ -2030,9 +2030,11 @@ OpenEMR's answers.
 - **FH7.309** With `_count`, OpenEMR pages the resources and then keeps only
   the first `_count` entries, resources and provenances together, so a page
   of three holds two resources and one provenance. This is kept.
-- **FH7.310** **Not yet:** with `_count`, the searches OpenEMR answers in
-  parts, each part paged on its own (`Condition`, `DiagnosticReport`,
-  `DocumentReference`, `Observation` and `Procedure`): `501`.
+- **FH7.310** **Differs from OpenEMR:** with `_count`, the searches OpenEMR
+  answers in parts (`Condition`, `DiagnosticReport`, `DocumentReference`,
+  `Observation` and `Procedure`) are paged whole, as `FH7.311` pages them:
+  the first `_count` entries, resources and provenances together. OpenEMR
+  keeps the first `_count` of each part.
 - **FH7.311** **Differs from OpenEMR:** every search pages its whole answer,
   in its order: `_offset` skips that many resources, then `_count` keeps
   that many. OpenEMR's searches but `Patient`, `Task` and `ServiceRequest`

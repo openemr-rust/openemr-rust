@@ -38,7 +38,7 @@ with the application.
 - FHIR `Task` create and update, with `If-Match` versions and an `ETag`, in 36
   golden cases.
 - FHIR searches take `_revinclude=Provenance:target`, each resource followed
-  by its provenance, in 12 golden cases; a task's provenance is read by id.
+  by its provenance, in 13 golden cases; a task's provenance is read by id.
 - Thirty FHIR searches take `_lastUpdated`, as OpenEMR reads a date-time,
   in 86 golden cases: `Patient`, `Encounter`, `AllergyIntolerance`,
   `Immunization`, `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`,

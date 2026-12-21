@@ -10907,6 +10907,16 @@
     "auth": "staff"
   },
   {
+    "name": "api-fhir-revinclude-condition-count",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?_id=00000000-0000-4000-c000-000000009804,00000000-0000-4000-c000-000000009808,00000000-0000-4000-c000-000000009809&_revinclude=Provenance:target&_count=3",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-allergy-intolerance",
     "method": "GET",
     "path": "/apis/default/fhir/AllergyIntolerance?_id=00000000-0000-4000-c000-000000009805,00000000-0000-4000-c000-000000009807&_count=1&_offset=1",
