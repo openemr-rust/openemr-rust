@@ -1766,8 +1766,8 @@ OpenEMR's answers.
 - **FH7.85** **Differs from OpenEMR:** an address has no `period` (`FH7.80`);
   `_count` and `_offset` page. A read of a uuid that names no location is
   `404`, where OpenEMR answers `400`.
-- **FH7.86** **Not yet:** a search by address, `_lastUpdated`, `_sort`
-  and modifiers: `501`.
+- **FH7.86** `_lastUpdated` as `FH7.313`. **Not yet:** a search by address,
+  `_sort` and modifiers: `501`.
 
 ## Procedure
 
@@ -2031,8 +2031,8 @@ OpenEMR's answers.
   `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
   `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest`, `ServiceRequest`,
   `Procedure`, `MedicationDispense`, `Condition`, `DocumentReference`,
-  `DiagnosticReport` and `Organization` searches take `_lastUpdated`, read as
-  `FH7.312`, on the column OpenEMR's service names
+  `DiagnosticReport`, `Organization` and `Location` searches take
+  `_lastUpdated`, read as `FH7.312`, on the column OpenEMR's service names
   (`form_encounter.last_update`,
   `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
@@ -2048,7 +2048,8 @@ OpenEMR's answers.
   `form_clinical_notes.date` or a filed document's `documents.date`, a note
   report's `form_clinical_notes.last_updated` or a laboratory report's
   `procedure_report.date_report`, every kind of organization's
-  `last_updated`, and for a goal or care plan each line's
+  `last_updated`, a facility's or user's `last_updated` and a patient home's
+  `patient_data.date`, and for a goal or care plan each line's
   `form_care_plan.date`, so that one holds only its lines that meet it),
   compared as OpenEMR's SQL compares it: a record with no such time is not
   found, and a parameter given twice holds both
