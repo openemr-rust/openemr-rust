@@ -12301,6 +12301,76 @@
     ]
   },
   {
+    "name": "api-fhir-search-active-true",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&active=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-active-false",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&active=false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-active-both",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&active=true,false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-active-number",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&active=1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-active-not",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&active:not=true",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-active-exact",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&active:exact=false",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-general-practitioner",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&generalPractitioner=Practitioner/00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

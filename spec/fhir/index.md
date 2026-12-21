@@ -224,7 +224,13 @@ and OpenEMR's answers.
   each; as `name` does, with `:contains` and `:exact` (`FH7.18`), from
   `FhirPatientService` and `PatientService`. **Differs from OpenEMR:** an
   empty value is passed over, as for the other parameters.
-- **FH7.22** **Not yet:** `active`, `generalPractitioner`, the `:missing`
+- **FH7.320** `active` is `true` or `false`, the stored 1 or 0, with `:exact`
+  or no modifier; any other value or modifier finds no one, as
+  `FhirPatientService` refuses them. `generalPractitioner` (`Practitioner/`
+  and a uuid, or the uuid) finds the patients whose provider is that user with
+  an NPI. **Differs from OpenEMR**, which compares the reference with the
+  stored uuid's bytes and so finds no one.
+- **FH7.22** **Not yet:** the `:missing`
   modifier, modifiers of `_id`, `identifier`, `gender`, `email`, `phone`,
   `telecom`, `birthdate` and `_lastUpdated`, the `ap` prefix and a time of day in `birthdate`. A search
   that uses one answers `501`, rather than a result that ignores it. `_sort`
@@ -2682,6 +2688,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.320 | golden cases `api-fhir-search-active-*` and `api-fhir-search-general-practitioner`; `fhir_capability::tests` |
 | FH7.319 | golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
 | FH7.318 | golden cases `api-fhir-sort-*`; `fhir_revinclude::tests` |
 | FH7.317 | golden cases `api-fhir-last-updated-observation-*` |

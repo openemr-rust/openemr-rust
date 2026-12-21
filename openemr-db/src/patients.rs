@@ -182,6 +182,9 @@ pub enum Criterion {
     Text(&'static [&'static str], Text, Vec<String>),
     /// The uuid is one of these.
     Uuid(Vec<Uuid>),
+    /// The patient's provider, a user with an NPI, has one of these uuids
+    /// (`fhir:FH7.320`).
+    Provider(Vec<Uuid>),
     /// Any of the patient's columns, or those of an active additional
     /// address, matches any value (`fhir:FH7.319`).
     Address(
@@ -298,6 +301,15 @@ fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
                        WHERE c.foreign_table_name = 'patient_data' AND c.foreign_id = t.pid \
                        AND ({}))",
                     listed.join(" OR ")
+                ));
+            }
+        }
+        Criterion::Provider(uuids) => {
+            for uuid in uuids {
+                let n = bind(Bind::Uuid(*uuid));
+                any.push(format!(
+                    "EXISTS (SELECT 1 FROM users u WHERE u.id = t.providerid \
+                       AND u.npi IS NOT NULL AND u.npi <> '' AND u.uuid = ${n})"
                 ));
             }
         }

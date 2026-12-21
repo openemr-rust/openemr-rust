@@ -25,8 +25,10 @@ const CAPABILITIES: [&str; 14] = [
 ];
 
 /// The patient search parameters built (`FH7.18`, `FH7.19`), and their types.
-const PATIENT_SEARCH: [(&str, &str); 15] = [
+const PATIENT_SEARCH: [(&str, &str); 17] = [
     ("_id", "token"),
+    ("active", "token"),
+    ("generalPractitioner", "reference"),
     ("_lastUpdated", "date"),
     ("address", "string"),
     ("address-city", "string"),
@@ -301,7 +303,11 @@ mod tests {
     #[test]
     fn every_search_parameter_named_is_built() {
         for (name, kind) in PATIENT_SEARCH {
-            let value = if kind == "date" { "1980" } else { "x" };
+            let value = match (name, kind) {
+                (_, "date") => "1980",
+                ("active", _) => "true",
+                _ => "x",
+            };
             let found = search(&[(name.to_owned(), value.to_owned())]);
             let built = found.is_ok_and(|s| {
                 // A parameter it does not know would find no one.
@@ -310,7 +316,7 @@ mod tests {
             assert!(built || name == "_id", "FH7.25: {name}");
         }
         assert_eq!(
-            search(&[("active".to_owned(), "x".to_owned())]),
+            search(&[("active:missing".to_owned(), "true".to_owned())]),
             Err(Refused::NotBuilt)
         );
     }

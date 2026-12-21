@@ -598,10 +598,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       probing it showed OpenEMR answers a pack-years observation with no
       count (`FH7.71`) and stores its averages (`FH7.157`). `_sort` (`FH7.318`), 2026-12-21: 10
       golden cases and unit tests. `email`, `phone`, `telecom` and the address parameters
-      (`FH7.319`), 2026-12-21: 18 golden cases. Owed: `active` and
-      `generalPractitioner` (`FH7.22`), whose OpenEMR answers depend on
-      what the recorded writes changed (`generalPractitioner` found no one
-      when probed); and OpenEMR lists the allergies of one `_id` search in another
+      (`FH7.319`), 2026-12-21: 18 golden cases. `active` and
+      `generalPractitioner` (`FH7.320`), 2026-12-21: 7 golden cases. Owed:
+      the `:missing` modifier (`FH7.22`); and OpenEMR lists the allergies of one `_id` search in another
       order than this server's, not yet looked into. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided

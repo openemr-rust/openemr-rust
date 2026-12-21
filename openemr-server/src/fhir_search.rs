@@ -14,7 +14,7 @@ use uuid::Uuid;
 use crate::fhir_patient;
 
 /// The parameters OpenEMR knows that are not built here (`FH7.22`).
-const NOT_BUILT: [&str; 3] = ["active", "generalPractitioner", "_revinclude"];
+const NOT_BUILT: [&str; 1] = ["_revinclude"];
 
 /// The patient's columns and an additional address's that each address
 /// parameter searches (`FH7.319`).
@@ -288,6 +288,8 @@ fn criterion(
         "identifier" => &["ss", "pubpid"],
         "gender" => &["sex"],
         "email" => &["email", "email_direct"],
+        "active" => &["active"],
+        "generalPractitioner" => &[],
         "phone" => &["phone_home", "phone_biz", "phone_cell"],
         "telecom" => &[
             "email",
@@ -311,7 +313,28 @@ fn criterion(
             | "birthdate"
             | "_lastUpdated"
     );
-    if modifier == Some("missing") || (token && modifier.is_some()) {
+    if modifier == Some("missing") {
+        return Err(Refused::NotBuilt);
+    }
+    // An active search takes `:exact`; any other modifier, as any value but
+    // `true` and `false`, finds no one, as OpenEMR (`FH7.320`).
+    if name == "active" {
+        let read: Option<Vec<String>> = values
+            .iter()
+            .map(|v| match v.rsplit_once('|').map_or(*v, |(_, code)| code) {
+                "true" => Some("1".to_owned()),
+                "false" => Some("0".to_owned()),
+                _ => None,
+            })
+            .collect();
+        return Ok(Some(match read {
+            Some(codes) if modifier.is_none_or(|m| m == "exact") => {
+                Criterion::Text(columns, Text::Whole, codes)
+            }
+            _ => Criterion::Uuid(Vec::new()),
+        }));
+    }
+    if (token || name == "generalPractitioner") && modifier.is_some() {
         return Err(Refused::NotBuilt);
     }
     let owned = || values.iter().map(|v| (*v).to_owned()).collect();
@@ -323,6 +346,12 @@ fn criterion(
                 .collect(),
         ),
         "birthdate" => Criterion::Born(dates("birthdate", values)?),
+        "generalPractitioner" => Criterion::Provider(
+            values
+                .iter()
+                .filter_map(|v| full_uuid(v.strip_prefix("Practitioner/").unwrap_or(v)))
+                .collect(),
+        ),
         "_lastUpdated" => Criterion::Changed(instants("_lastUpdated", values)?),
         "identifier" | "gender" | "email" | "phone" | "telecom" => {
             let values = values
@@ -830,9 +859,9 @@ mod tests {
     #[test]
     fn what_is_not_built_is_refused_not_ignored() {
         for query in [
-            "active=x",
+            "name:missing=x",
             "_sort:x=family",
-            "family=a&generalPractitioner=b",
+            "generalPractitioner:x=b",
             "email:exact=a",
             "gender:not=male",
             "birthdate=ap1980",

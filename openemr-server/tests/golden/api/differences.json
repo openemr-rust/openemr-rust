@@ -560,5 +560,12 @@
       "spec": "FH7.154",
       "reason": "A do not resuscitate order is answered here; OpenEMR answers nothing for it (FH7.154)."
     }
+  ],
+  "api-fhir-search-general-practitioner": [
+    {
+      "part": "body",
+      "spec": "FH7.320",
+      "reason": "OpenEMR compares the reference with the provider's uuid as stored, in bytes, and so finds no one; this server finds the practitioner's patients (FH7.320)."
+    }
   ]
 }
