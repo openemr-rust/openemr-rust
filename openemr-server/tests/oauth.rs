@@ -6565,8 +6565,10 @@ async fn fhir_patients_are_found_by_when_they_changed() {
     }
     let (status, _) = fhir_get(&app, vera, "/Patient?_lastUpdated=2025-03").await;
     assert_eq!(status, StatusCode::OK);
-    let (status, _) = fhir_get(&app, vera, "/Patient?_lastUpdated:missing=true").await;
-    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+    // A date is never searched as missing, as OpenEMR (FH7.321).
+    let (status, body) = fhir_get(&app, vera, "/Patient?_lastUpdated:missing=true").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), Vec::<&str>::new());
 
     forget_client(&pool, &client).await;
     for sql in [VISITS_GONE, LOGIN_CLEANUP] {
