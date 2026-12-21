@@ -754,6 +754,22 @@ pub async fn offset(conn: &mut PgConnection) -> Result<(String, String), Error> 
     .await?)
 }
 
+/// The instant `text`, given in a zone, in the server's time as
+/// `YYYY-MM-DD HH:MM:SS.ffffff` (`fhir:FH7.312`).
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn local_instant(conn: &mut PgConnection, text: &str) -> Result<String, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT to_char($1::text::timestamptz AT TIME ZONE current_setting('TimeZone'), \
+                'YYYY-MM-DD HH24:MI:SS.US')",
+    )
+    .bind(text)
+    .fetch_one(conn)
+    .await?)
+}
+
 /// PHP's reading of an active flag (`PatientActiveStatus::toBool`).
 #[must_use]
 pub fn to_bool(value: &Value) -> bool {

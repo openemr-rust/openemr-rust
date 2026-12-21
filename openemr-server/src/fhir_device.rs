@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 
 use crate::fhir_allergy::{a_coding, parsed};
 use crate::fhir_encounter::{Asking, given, instant};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 /// The stored UDI elements (`udi_data.standard_elements`), if any can be read.
 fn elements(record: &Map<String, Value>) -> Map<String, Value> {
@@ -145,6 +145,7 @@ async fn found(
         search.patients.push(vec![patient]);
     }
     let rows = fhir_devices::search(conn, &search.ids, &search.patients).await?;
+    let rows = search.changed(conn, rows, "last_update").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut resources = Vec::new();
     for row in search.page(rows) {
@@ -188,7 +189,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient(&pairs) {
+    let search = match by_patient_changed(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };

@@ -11,7 +11,9 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{ByPatient, Refused, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused,
+};
 
 const SNOMED: &str = "http://snomed.info/sct";
 
@@ -195,7 +197,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     Ok(Search {
-        by: by_patient(&rest)?,
+        by: by_patient_changed(&rest)?,
         statuses,
     })
 }
@@ -225,6 +227,7 @@ async fn found(
             .iter()
             .all(|set| set.iter().any(|s| s == status(team)))
     });
+    let teams = search.by.changed(conn, teams, "date_updated").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut resources = Vec::new();
     for team in search.by.page(teams) {

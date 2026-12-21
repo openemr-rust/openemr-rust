@@ -11277,6 +11277,96 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-allergy-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?_id=00000000-0000-4000-c000-000000009805,00000000-0000-4000-c000-000000009807,00000000-0000-4000-c000-000000009806&_lastUpdated=lt2025-06-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-allergy-minute",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?_id=00000000-0000-4000-c000-000000009805,00000000-0000-4000-c000-000000009807,00000000-0000-4000-c000-000000009806&_lastUpdated=2025-01-08T10:05",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-allergy-after-minute",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?_id=00000000-0000-4000-c000-000000009805,00000000-0000-4000-c000-000000009807,00000000-0000-4000-c000-000000009806&_lastUpdated=gt2025-01-08T10:05",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-device-days",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device?_id=00000000-0000-4000-c000-000000009795,00000000-0000-4000-c000-000000009796,00000000-0000-4000-c000-000000009797,00000000-0000-4000-c000-000000009798&_lastUpdated=2025-08-01,2025-08-04",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-device-after-zone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device?_id=00000000-0000-4000-c000-000000009795,00000000-0000-4000-c000-000000009796,00000000-0000-4000-c000-000000009797,00000000-0000-4000-c000-000000009798&_lastUpdated=gt2025-08-01T09:05:00Z",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-device-bad",
+    "method": "GET",
+    "path": "/apis/default/fhir/Device?_lastUpdated=abc",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-care-team-until",
+    "method": "GET",
+    "path": "/apis/default/fhir/CareTeam?_id=00000000-0000-4600-8000-000000009801,00000000-0000-4600-8000-000000009803&_lastUpdated=le2025-07-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-related-person-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson?_id=00000000-0000-4700-8000-000000009801,00000000-0000-4700-8000-000000009802,00000000-0000-4700-8000-000000009803&_lastUpdated=ge2000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-related-person-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/RelatedPerson?_id=00000000-0000-4700-8000-000000009801,00000000-0000-4700-8000-000000009802,00000000-0000-4700-8000-000000009803&_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

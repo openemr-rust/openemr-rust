@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 
 use crate::fhir_condition::system;
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 /// The codes of `TYPE:code;TYPE:code`, each once: its system when it has a
 /// FHIR one, its code, and the text to look its description up by.
@@ -161,6 +161,7 @@ async fn found(
         search.patients.push(vec![patient]);
     }
     let mut rows = fhir_allergies::search(conn, &search.ids, &search.patients).await?;
+    rows = search.changed(conn, rows, "last_update").await?;
     rows = search.page(rows);
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut resources = Vec::new();
@@ -208,7 +209,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient(&pairs) {
+    let search = match by_patient_changed(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };

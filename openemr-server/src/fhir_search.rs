@@ -7,7 +7,7 @@ use axum::response::{IntoResponse as _, Response};
 use openemr_db::login::global;
 use openemr_db::patients::{self, Born, Criterion, Text};
 use openemr_db::records::{self, Table};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -394,6 +394,8 @@ pub(crate) struct ByPatient {
     pub(crate) patients: Vec<Vec<Uuid>>,
     pub(crate) limit: usize,
     pub(crate) offset: usize,
+    /// Each `_lastUpdated` given, its periods (`FH7.313`).
+    pub(crate) changed: Vec<Vec<(Born, String, String)>>,
 }
 
 impl ByPatient {
@@ -403,6 +405,41 @@ impl ByPatient {
             ids: vec![vec![id]],
             ..Self::default()
         }
+    }
+
+    /// The `rows` whose `column`, when they last changed, meets every
+    /// `_lastUpdated` asked for (`FH7.313`), as OpenEMR's SQL compares it: a
+    /// row with none is not found.
+    ///
+    /// # Errors
+    ///
+    /// [`openemr_db::Error`] when the database fails.
+    pub(crate) async fn changed(
+        &self,
+        conn: &mut PgConnection,
+        mut rows: Vec<Map<String, Value>>,
+        column: &str,
+    ) -> Result<Vec<Map<String, Value>>, openemr_db::Error> {
+        if self.changed.is_empty() {
+            return Ok(rows);
+        }
+        let mut wanted = Vec::new();
+        for any in &self.changed {
+            let mut periods = Vec::new();
+            for (how, first, last) in any {
+                periods.push((*how, local(conn, first).await?, local(conn, last).await?));
+            }
+            wanted.push(periods);
+        }
+        rows.retain(|row| {
+            let Some(at) = row.get(column).and_then(Value::as_str).and_then(instant_of) else {
+                return false;
+            };
+            wanted
+                .iter()
+                .all(|any| any.iter().any(|(how, a, b)| meets(*how, &at, (a, b))))
+        });
+        Ok(rows)
     }
 
     /// One page of `rows`.
@@ -415,6 +452,60 @@ impl ByPatient {
             .take(self.limit)
             .collect()
     }
+}
+
+/// An instant in the server's time: one given in a zone is moved there.
+async fn local(conn: &mut PgConnection, text: &str) -> Result<String, openemr_db::Error> {
+    if text.len() > "YYYY-MM-DD HH:MM:SS.ffffff".len() {
+        patients::local_instant(conn, text).await
+    } else {
+        Ok(text.to_owned())
+    }
+}
+
+/// A stored time as `YYYY-MM-DD HH:MM:SS.ffffff`, a day being its midnight.
+fn instant_of(stamp: &str) -> Option<String> {
+    let stamp = stamp.replacen('T', " ", 1);
+    match stamp.len() {
+        10 => Some(format!("{stamp} 00:00:00.000000")),
+        19.. => Some(format!("{}.000000", stamp.get(..19)?)),
+        _ => None,
+    }
+}
+
+/// Whether the instant `at` meets the period from `a` to `b` as `how` asks.
+fn meets(how: Born, at: &str, (a, b): (&str, &str)) -> bool {
+    let inside = a <= at && at <= b;
+    match how {
+        Born::In => inside,
+        Born::Outside => !inside,
+        Born::After => at > b,
+        Born::Before => at < a,
+        Born::From => at >= a,
+        Born::Until => at <= b,
+    }
+}
+
+/// The search of `by_patient` with `_lastUpdated` too (`FH7.313`), for
+/// the resources that know when each record changed.
+pub(crate) fn by_patient_changed(pairs: &[(String, String)]) -> Result<ByPatient, Refused> {
+    let mut rest = Vec::new();
+    let mut changed = Vec::new();
+    for (key, value) in pairs {
+        match key.split_once(':') {
+            None if key == "_lastUpdated" => {
+                let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
+                if !values.is_empty() {
+                    changed.push(instants("_lastUpdated", &values)?);
+                }
+            }
+            Some(("_lastUpdated", _)) => return Err(Refused::NotBuilt),
+            _ => rest.push((key.clone(), value.clone())),
+        }
+    }
+    let mut search = by_patient(&rest)?;
+    search.changed = changed;
+    Ok(search)
 }
 
 /// The search of `_id`, `patient`, `_count` and `_offset` (`FH7.44`,
@@ -502,13 +593,35 @@ pub(crate) async fn bundle(
 
 #[cfg(test)]
 mod tests {
-    use super::{Refused, instant_period, instants, period, search};
+    use super::{Refused, instant_of, instant_period, instants, meets, period, search};
+    use openemr_db::patients::Born;
     use openemr_db::patients::Criterion;
 
     fn pairs(query: &str) -> Vec<(String, String)> {
         form_urlencoded::parse(query.as_bytes())
             .into_owned()
             .collect()
+    }
+
+    #[test]
+    fn a_stored_time_meets_a_period_as_sql_compares_it() {
+        assert_eq!(
+            instant_of("2025-01-08 10:05:00").as_deref(),
+            Some("2025-01-08 10:05:00.000000")
+        );
+        assert_eq!(
+            instant_of("2025-01-08").as_deref(),
+            Some("2025-01-08 00:00:00.000000")
+        );
+        assert_eq!(instant_of("2025-01"), None);
+        let at = "2025-01-08 10:05:00.000000";
+        let minute = ("2025-01-08 10:05:00.000000", "2025-01-08 10:05:59.999000");
+        assert!(meets(Born::In, at, minute));
+        assert!(!meets(Born::Outside, at, minute));
+        assert!(!meets(Born::After, at, minute));
+        assert!(!meets(Born::Before, at, minute));
+        assert!(meets(Born::From, at, minute));
+        assert!(meets(Born::Until, at, minute));
     }
 
     #[test]

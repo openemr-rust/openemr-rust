@@ -1400,7 +1400,7 @@ OpenEMR's answers.
   environmental ones too, as OpenEMR sends it; OpenEMR does not record the
   kind. **Decided by the maintainer (2026-12-08):** kept, since leaving it out
   could make a system that checks drug allergies by category miss a real one.
-- **FH7.49** **Not yet:** `_lastUpdated`, `_sort` and
+- **FH7.49** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
   modifiers: `501`.
 
 ## Immunization
@@ -2026,6 +2026,12 @@ OpenEMR's answers.
   ignore `_offset`, so every page is the first, and those it answers in
   parts, such as `Condition`, `Organization` and `QuestionnaireResponse`,
   keep `_count` of each part.
+- **FH7.313** `AllergyIntolerance`, `CareTeam`, `RelatedPerson` and
+  `Device` searches take `_lastUpdated`, read as `FH7.312`, on when the
+  record last changed (`lists.modifydate`, `care_teams.date_updated`,
+  `contact_relation.updated_date`), compared as OpenEMR's SQL compares it: a record
+  with no such time is not found, and a parameter given twice holds both
+  times (`FH7.21`). Its modifiers are `501`.
 
 ## Medication
 
@@ -2323,7 +2329,7 @@ From `FhirCareTeamService`, `CareTeamService::search` and OpenEMR's answers.
   a role's `text` is the team role's name when the code says something else,
   where OpenEMR sends only the person's specialty; and `_count` and `_offset`
   page.
-- **FH7.108** **Not yet:** `_lastUpdated`, `_sort` and
+- **FH7.108** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
   modifiers: `501`.
 
 ## RelatedPerson
@@ -2355,8 +2361,8 @@ From `FhirRelatedPersonService`, `ContactRelationService::searchPatientRelations
   - a person with no `contact` row of their own is still answered.
 - **FH7.112** Nothing else of the person is sent: not the birth date, sex, social
   security number or notes, as OpenEMR.
-- **FH7.113** **Not yet:** `_lastUpdated`, `_sort` and
-  modifiers: `501`. Creating and updating.
+- **FH7.113** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
+  modifiers: `501`. Creating and updating: `FH7.266`–`FH7.270`.
 
 ## Device
 
@@ -2381,7 +2387,7 @@ From `FhirDeviceService`, `DeviceService::search` and OpenEMR's answers.
   - a stored date that is no date is left out (a year, or a year and month,
     is sent as it is, as OpenEMR does), and a time without a zone is given as
     its date.
-- **FH7.117** **Not yet:** `_lastUpdated`, `_sort` and
+- **FH7.117** `_lastUpdated` as `FH7.313`. **Not yet:** `_sort` and
   modifiers: `501`. Creating and updating: `FH7.262`–`FH7.265`.
 
 ## Specimen

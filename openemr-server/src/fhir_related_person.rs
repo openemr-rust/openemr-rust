@@ -10,7 +10,9 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{ByPatient, Refused, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused,
+};
 
 const ROLES: &str = "http://terminology.hl7.org/CodeSystem/v3-RoleCode";
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson";
@@ -153,6 +155,7 @@ async fn found(
         search.patients.push(vec![patient]);
     }
     let people = fhir_related_persons::search(conn, &search.ids, &search.patients).await?;
+    let people = search.changed(conn, people, "date_updated").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut resources = Vec::new();
     for person in search.page(people) {
@@ -197,7 +200,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search: Result<ByPatient, Refused> = by_patient(&pairs);
+    let search: Result<ByPatient, Refused> = by_patient_changed(&pairs);
     let search = match search {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
