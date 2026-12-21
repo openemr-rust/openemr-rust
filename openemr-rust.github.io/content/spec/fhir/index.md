@@ -215,11 +215,18 @@ and OpenEMR's answers.
   server's time, one naming none is in it. A patient never changed is not
   found. Text that is not a date-time is `400` as `FH7.19`, naming
   `_lastUpdated`; the `ap` prefix and modifiers are `501`.
-- **FH7.22** **Not yet:** `address`, `address-city`, `address-postalcode`,
-  `address-state`, `active`, `email`, `phone`, `telecom`,
-  `generalPractitioner`, the `:missing` modifier,
-  modifiers of `_id`, `identifier`, `gender`, `birthdate` and
-  `_lastUpdated`, the `ap` prefix and a time of day in `birthdate`. A search
+- **FH7.319** `email` is the e-mail or direct address, `phone` the home,
+  work or mobile number, `telecom` any of these, each the whole value
+  without regard to case, a system before `|` ignored. `address` searches the
+  street, its second line, the postal code, city and state, and the lines,
+  postal code, city, state and district of each active additional address;
+  `address-city`, `address-postalcode` and `address-state` the one part of
+  each; as `name` does, with `:contains` and `:exact` (`FH7.18`), from
+  `FhirPatientService` and `PatientService`. **Differs from OpenEMR:** an
+  empty value is passed over, as for the other parameters.
+- **FH7.22** **Not yet:** `active`, `generalPractitioner`, the `:missing`
+  modifier, modifiers of `_id`, `identifier`, `gender`, `email`, `phone`,
+  `telecom`, `birthdate` and `_lastUpdated`, the `ap` prefix and a time of day in `birthdate`. A search
   that uses one answers `501`, rather than a result that ignores it. `_sort`
   as `FH7.318`.
 
@@ -2675,6 +2682,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.319 | golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
 | FH7.318 | golden cases `api-fhir-sort-*`; `fhir_revinclude::tests` |
 | FH7.317 | golden cases `api-fhir-last-updated-observation-*` |
 | FH7.316 | golden cases `api-fhir-last-updated-group-*` |

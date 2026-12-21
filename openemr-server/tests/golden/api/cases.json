@@ -12121,6 +12121,186 @@
     ]
   },
   {
+    "name": "api-fhir-search-email",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&email=ALICE@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-email-partial",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&email=alice",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-email-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&telecom=email|alice@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-phone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&phone=555-0101,555-0102",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-phone-partial",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&phone=555-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-telecom-phone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&telecom=555-0102",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-street",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address=1%20Gold%20St",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-city-start",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address=lake",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-line-2",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address=Unit",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address=Hill",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-district",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address=North",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-county",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address=Orange",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-contains",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address:contains=old",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-exact",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address:exact=Lakeside",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-exact-case",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address:exact=lakeside",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-city",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address-city=Hill",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-state",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address-state=Cal",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-search-address-postalcode",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&address-postalcode=902",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",

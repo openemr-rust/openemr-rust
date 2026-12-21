@@ -182,6 +182,14 @@ pub enum Criterion {
     Text(&'static [&'static str], Text, Vec<String>),
     /// The uuid is one of these.
     Uuid(Vec<Uuid>),
+    /// Any of the patient's columns, or those of an active additional
+    /// address, matches any value (`fhir:FH7.319`).
+    Address(
+        &'static [&'static str],
+        &'static [&'static str],
+        Text,
+        Vec<String>,
+    ),
     /// The birth date meets any of these: how, and the period's first and
     /// last day, `YYYY-MM-DD`.
     Born(Vec<(Born, String, String)>),
@@ -264,6 +272,33 @@ fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
                         _ => format!("t.\"{column}\"::text COLLATE openemr_ci LIKE ${n}"),
                     });
                 }
+            }
+        }
+        Criterion::Address(columns, theirs, how, values) => {
+            for value in values {
+                let n = bind(Bind::Text(match how {
+                    Text::Starts => format!("{}%", literal(value)),
+                    Text::Contains => format!("%{}%", literal(value)),
+                    Text::Whole => literal(value),
+                    Text::Exact => value.clone(),
+                }));
+                let test = |column: String| match how {
+                    Text::Exact => format!("{column}::text COLLATE \"C\" = ${n}"),
+                    _ => format!("{column}::text COLLATE openemr_ci LIKE ${n}"),
+                };
+                for column in *columns {
+                    any.push(test(format!("t.\"{column}\"")));
+                }
+                let listed: Vec<String> =
+                    theirs.iter().map(|c| test(format!("a.\"{c}\""))).collect();
+                any.push(format!(
+                    "EXISTS (SELECT 1 FROM contact c \
+                       JOIN contact_address ca ON ca.contact_id = c.id AND ca.status = 'A' \
+                       JOIN addresses a ON a.id = ca.address_id \
+                       WHERE c.foreign_table_name = 'patient_data' AND c.foreign_id = t.pid \
+                       AND ({}))",
+                    listed.join(" OR ")
+                ));
             }
         }
         Criterion::Uuid(uuids) => {

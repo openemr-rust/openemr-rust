@@ -14,17 +14,19 @@ use uuid::Uuid;
 use crate::fhir_patient;
 
 /// The parameters OpenEMR knows that are not built here (`FH7.22`).
-const NOT_BUILT: [&str; 10] = [
-    "address",
-    "address-city",
-    "address-postalcode",
-    "address-state",
-    "active",
-    "email",
-    "phone",
-    "telecom",
-    "generalPractitioner",
-    "_revinclude",
+const NOT_BUILT: [&str; 3] = ["active", "generalPractitioner", "_revinclude"];
+
+/// The patient's columns and an additional address's that each address
+/// parameter searches (`FH7.319`).
+const ADDRESSES: [(&str, &[&str], &[&str]); 4] = [
+    (
+        "address",
+        &["street", "street_line_2", "postal_code", "city", "state"],
+        &["line1", "line2", "zip", "city", "state", "district"],
+    ),
+    ("address-city", &["city"], &["city"]),
+    ("address-postalcode", &["postal_code"], &["zip"]),
+    ("address-state", &["state"], &["state"]),
 ];
 
 /// The `patient_data` columns a `_sort` by each parameter orders by: those
@@ -285,12 +287,29 @@ fn criterion(
         "given" => &["fname", "mname"],
         "identifier" => &["ss", "pubpid"],
         "gender" => &["sex"],
+        "email" => &["email", "email_direct"],
+        "phone" => &["phone_home", "phone_biz", "phone_cell"],
+        "telecom" => &[
+            "email",
+            "email_direct",
+            "phone_home",
+            "phone_biz",
+            "phone_cell",
+        ],
+        _ if ADDRESSES.iter().any(|(known, _, _)| *known == name) => &[],
         "_id" | "birthdate" | "_lastUpdated" => &[],
         _ => return Ok(None),
     };
     let token = matches!(
         name,
-        "identifier" | "gender" | "_id" | "birthdate" | "_lastUpdated"
+        "identifier"
+            | "gender"
+            | "email"
+            | "phone"
+            | "telecom"
+            | "_id"
+            | "birthdate"
+            | "_lastUpdated"
     );
     if modifier == Some("missing") || (token && modifier.is_some()) {
         return Err(Refused::NotBuilt);
@@ -305,7 +324,7 @@ fn criterion(
         ),
         "birthdate" => Criterion::Born(dates("birthdate", values)?),
         "_lastUpdated" => Criterion::Changed(instants("_lastUpdated", values)?),
-        "identifier" | "gender" => {
+        "identifier" | "gender" | "email" | "phone" | "telecom" => {
             let values = values
                 .iter()
                 .map(|v| v.rsplit_once('|').map_or(*v, |(_, value)| value))
@@ -320,7 +339,10 @@ fn criterion(
                 Some("exact") => Text::Exact,
                 _ => Text::Starts,
             };
-            Criterion::Text(columns, how, owned())
+            match ADDRESSES.iter().find(|(known, _, _)| *known == name) {
+                Some((_, ours, theirs)) => Criterion::Address(ours, theirs, how, owned()),
+                None => Criterion::Text(columns, how, owned()),
+            }
         }
     }))
 }
@@ -808,9 +830,10 @@ mod tests {
     #[test]
     fn what_is_not_built_is_refused_not_ignored() {
         for query in [
-            "address=x",
+            "active=x",
             "_sort:x=family",
-            "family=a&email=b",
+            "family=a&generalPractitioner=b",
+            "email:exact=a",
             "gender:not=male",
             "birthdate=ap1980",
             "name:missing=true",

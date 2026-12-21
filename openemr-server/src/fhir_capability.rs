@@ -25,9 +25,16 @@ const CAPABILITIES: [&str; 14] = [
 ];
 
 /// The patient search parameters built (`FH7.18`, `FH7.19`), and their types.
-const PATIENT_SEARCH: [(&str, &str); 8] = [
+const PATIENT_SEARCH: [(&str, &str); 15] = [
     ("_id", "token"),
     ("_lastUpdated", "date"),
+    ("address", "string"),
+    ("address-city", "string"),
+    ("address-postalcode", "string"),
+    ("address-state", "string"),
+    ("email", "token"),
+    ("phone", "token"),
+    ("telecom", "token"),
     ("identifier", "token"),
     ("name", "string"),
     ("family", "string"),
@@ -303,7 +310,7 @@ mod tests {
             assert!(built || name == "_id", "FH7.25: {name}");
         }
         assert_eq!(
-            search(&[("email".to_owned(), "x".to_owned())]),
+            search(&[("active".to_owned(), "x".to_owned())]),
             Err(Refused::NotBuilt)
         );
     }

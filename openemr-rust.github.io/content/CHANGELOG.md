@@ -48,6 +48,8 @@ with the application.
   `DocumentReference`, `DiagnosticReport`, `Organization`, `Location`,
   `ValueSet`, `Group` and `Observation`; `Questionnaire` and `QuestionnaireResponse` answer it as
   OpenEMR does.
+- The FHIR patient search takes `email`, `phone`, `telecom` and the address
+  parameters, in 18 golden cases.
 - The FHIR patient search takes `_sort`, as OpenEMR orders it; the other
   searches ignore it, as OpenEMR does. 10 golden cases.
 - 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore
