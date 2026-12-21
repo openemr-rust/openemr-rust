@@ -46,7 +46,8 @@ fn resource(record: &Map<String, Value>, offset: &str) -> Value {
 
 async fn found(conn: &mut PgConnection, search: Search) -> Result<Vec<Value>, openemr_db::Error> {
     records::fill_missing_uuids(conn, Table::Users).await?;
-    let mut rows = fhir_practitioners::people(conn, &search.by.ids).await?;
+    let rows = fhir_practitioners::people(conn, &search.by.ids).await?;
+    let mut rows = search.by.changed(conn, rows, "last_updated").await?;
     rows.retain(|row| meets(&search, row));
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(search

@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 
 use crate::fhir_binary::allowed;
 use crate::fhir_encounter::{Asking, given, instant};
-use crate::fhir_search::{ByPatient, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 use crate::oauth::{SITE, Settings};
 
 /// The media types OpenEMR calls media.
@@ -89,6 +89,7 @@ async fn found(
         search.by.patients.push(vec![patient]);
     }
     let rows = fhir_files::search(conn, &search.by.ids, &search.by.patients).await?;
+    let rows = search.by.changed(conn, rows, "date").await?;
     let mut shown = Vec::new();
     for row in rows.into_iter().filter(|row| meets(&search, row)) {
         // Staff have what their access to its categories and visit allows.
@@ -160,7 +161,7 @@ pub(crate) async fn list(
             _ => rest.push((key, value)),
         }
     }
-    search.by = match by_patient(&rest) {
+    search.by = match by_patient_changed(&rest) {
         Ok(by) => by,
         Err(why) => return Ok(refused(&why)),
     };

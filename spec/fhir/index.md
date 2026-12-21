@@ -1951,9 +1951,9 @@ From `FhirCoverageService`, `InsuranceService::search` and OpenEMR's answers.
 - **FH7.160** **Differs from OpenEMR:** a policy whose end has passed is
   `cancelled` whether or not it has a start (OpenEMR calls one without a start
   `active`).
-- **FH7.161** **Not yet:** the `payor`, `type`, `status` and `_lastUpdated`
-  parameters, `_sort` and modifiers: `501`; creating and
-  updating.
+- **FH7.161** `_lastUpdated` as `FH7.313`, on the day the policy starts.
+  **Not yet:** the `payor`, `type` and `status` parameters, `_sort` and
+  modifiers: `501`. Creating and updating: `FH7.275`–`FH7.279`.
 
 ## Appointment
 
@@ -1976,8 +1976,8 @@ answers.
   one address, where OpenEMR's holds the id of a single appointment read; and
   an entry never changed has no `lastUpdated`.
 - **FH7.165** **Not yet:** a repeating appointment is answered once, on its first
-  day, **as OpenEMR does**, so its later days are not seen; `_lastUpdated`,
-  `_sort` and modifiers: `501`.
+  day, **as OpenEMR does**, so its later days are not seen; `_sort` and
+  modifiers: `501`. `_lastUpdated` as `FH7.313`.
 
 ## Provenance
 
@@ -2028,13 +2028,15 @@ OpenEMR's answers.
   keep `_count` of each part.
 - **FH7.313** `Encounter`, `AllergyIntolerance`, `Immunization`,
   `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`, `Specimen`,
-  `Medication`, `PractitionerRole` and `Task` searches take `_lastUpdated`,
-  read as `FH7.312`, on when the record last changed
-  (`form_encounter.last_update`, `lists.modifydate`,
-  `immunizations.update_date`, `users.last_updated`,
+  `Coverage`, `Appointment`, `Medication`, `PractitionerRole`, `Person`,
+  `Task` and `Media` searches take `_lastUpdated`, read as `FH7.312`, on the
+  column OpenEMR's service names (`form_encounter.last_update`,
+  `lists.modifydate`, `immunizations.update_date`, `users.last_updated`,
   `care_teams.date_updated`, `contact_relation.updated_date`,
-  `procedure_specimen.updated_at`, `drugs.last_updated`, the role code's
-  `facility_user_ids.last_updated`, `task.last_modified`), compared as OpenEMR's SQL compares it: a record
+  `procedure_specimen.updated_at`, `insurance_data.date`,
+  `openemr_postcalendar_events.pc_time`, `drugs.last_updated`, the role
+  code's `facility_user_ids.last_updated`, `task.last_modified`,
+  `documents.date`), compared as OpenEMR's SQL compares it: a record
   with no such time is not found, and a parameter given twice holds both
   times (`FH7.21`). Its modifiers are `501`.
 

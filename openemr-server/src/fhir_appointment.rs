@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
 use crate::fhir_search::{
-    ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
+    ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, on, refused,
 };
 use crate::oauth::{SITE, Settings};
 
@@ -109,7 +109,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
         }
     }
     Ok(Search {
-        by: by_patient(&rest)?,
+        by: by_patient_changed(&rest)?,
         days,
     })
 }
@@ -132,7 +132,8 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.by.patients.push(vec![patient]);
     }
-    let mut rows = fhir_appointments::search(conn, &search.by.ids, &search.by.patients).await?;
+    let rows = fhir_appointments::search(conn, &search.by.ids, &search.by.patients).await?;
+    let mut rows = search.by.changed(conn, rows, "last_update").await?;
     rows.retain(|record| {
         let day = given(record, "day");
         search

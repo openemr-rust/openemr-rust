@@ -11517,6 +11517,86 @@
     ]
   },
   {
+    "name": "api-fhir-last-updated-appointment-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment?_id=00000000-0000-4000-d000-000000009801,00000000-0000-4000-d000-000000009803,00000000-0000-4000-d000-000000009804&_lastUpdated=lt2025-06",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-appointment-minute",
+    "method": "GET",
+    "path": "/apis/default/fhir/Appointment?_id=00000000-0000-4000-d000-000000009801,00000000-0000-4000-d000-000000009803,00000000-0000-4000-d000-000000009804&_lastUpdated=2025-03-01T08:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-coverage-years",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?_id=00000000-0000-4005-8000-000000009801,00000000-0000-4005-8000-000000009804,00000000-0000-4005-8000-000000009803,00000000-0000-4005-8000-000000009806,00000000-0000-4005-8000-000000009795,00000000-0000-4005-8000-000000009791,00000000-0000-4005-8000-000000009794,00000000-0000-4005-8000-000000009792,00000000-0000-4005-8000-000000009793&_lastUpdated=2020,2024",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-coverage-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?_id=00000000-0000-4005-8000-000000009801,00000000-0000-4005-8000-000000009804,00000000-0000-4005-8000-000000009803,00000000-0000-4005-8000-000000009806,00000000-0000-4005-8000-000000009795,00000000-0000-4005-8000-000000009791,00000000-0000-4005-8000-000000009794,00000000-0000-4005-8000-000000009792,00000000-0000-4005-8000-000000009793&_lastUpdated=ge2022-01-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-media-days",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media?_id=00000000-0000-4002-f000-000000009786,00000000-0000-4002-f000-000000009787,00000000-0000-4002-f000-000000009788&_lastUpdated=2025-08-16,2025-08-18",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-media-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Media?_id=00000000-0000-4002-f000-000000009786,00000000-0000-4002-f000-000000009787,00000000-0000-4002-f000-000000009788&_lastUpdated=lt2025-08-17",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-person-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?_id=00000000-0000-4001-8900-000000009601&_lastUpdated=ge2026-01-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-last-updated-person-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?_id=00000000-0000-4001-8900-000000009601&_lastUpdated=lt2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-offset-task",
     "method": "GET",
     "path": "/apis/default/fhir/Task?_id=00000000-0000-4000-f300-000000009801,00000000-0000-4000-f300-000000009802&_count=1&_offset=1",
