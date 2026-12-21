@@ -594,13 +594,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       2026-12-21: unit, live, and 12 golden cases; on twenty-eight more
       searches (`FH7.313`, `FH7.315`, `FH7.316`), 2026-12-21: 64 golden
       cases and a live test of care plan lines; on `Questionnaire` and
-      `QuestionnaireResponse` as OpenEMR (`FH7.314`): 4 golden cases. Owed:
-      `_lastUpdated` on `Observation`, each part on the column its OpenEMR
-      service names; probed 2026-12-21: OpenEMR answers advance directive
-      observations whatever it says, and two differences it brought out need
-      explaining first: OpenEMR answers a second smoking observation of
-      patients 9803 and 9805 that this server does not, and leaves out patient
-      9801's pregnancy screenings where this server keeps them. Also owed:
+      `QuestionnaireResponse` as OpenEMR (`FH7.314`): 4 golden cases. On `Observation` (`FH7.317`), 2026-12-21: 6 golden cases;
+      probing it showed OpenEMR answers a pack-years observation with no
+      count (`FH7.71`) and stores its averages (`FH7.157`). Owed:
       the other search parameters of `FH7.22`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided

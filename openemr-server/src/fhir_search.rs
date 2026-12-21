@@ -458,6 +458,39 @@ impl ByPatient {
         Ok(rows)
     }
 
+    /// The `_lastUpdated` periods moved to the server's time, so that
+    /// [`Self::changed_at`] may compare them.
+    ///
+    /// # Errors
+    ///
+    /// [`openemr_db::Error`] when the database fails.
+    pub(crate) async fn localize(
+        &mut self,
+        conn: &mut PgConnection,
+    ) -> Result<(), openemr_db::Error> {
+        for any in &mut self.changed {
+            for (_, first, last) in any.iter_mut() {
+                *first = local(conn, first).await?;
+                *last = local(conn, last).await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether a record that last changed at `stamp` meets every
+    /// `_lastUpdated`, once [`Self::localize`]d; one with none does not.
+    pub(crate) fn changed_at(&self, stamp: Option<&str>) -> bool {
+        if self.changed.is_empty() {
+            return true;
+        }
+        let Some(at) = stamp.and_then(instant_of) else {
+            return false;
+        };
+        self.changed
+            .iter()
+            .all(|any| any.iter().any(|(how, a, b)| meets(*how, &at, (a, b))))
+    }
+
     /// One page of `rows`.
     pub(crate) fn page<T>(&self, rows: Vec<T>) -> Vec<T> {
         if self.limit == 0 {

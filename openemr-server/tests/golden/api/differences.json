@@ -525,5 +525,40 @@
       "spec": "FH7.198",
       "reason": "OpenEMR answers the apps list, all of whose options are inactive; this server leaves inactive options out, and so a list with none active (FH7.198)."
     }
+  ],
+  "api-fhir-last-updated-observation-before-2026": [
+    {
+      "part": "body",
+      "spec": "FH7.317",
+      "reason": "This server's averages are made when asked for and changed with their latest reading (FH7.157, FH7.317); OpenEMR's are stored when vitals are saved, so its were changed by the writes recorded before this case."
+    }
+  ],
+  "api-fhir-last-updated-observation-before-june": [
+    {
+      "part": "body",
+      "spec": "FH7.317",
+      "reason": "This server's averages are made when asked for and changed with their latest reading (FH7.157, FH7.317); OpenEMR's are stored when vitals are saved, so its were changed by the writes recorded before this case."
+    }
+  ],
+  "api-fhir-last-updated-observation-directive": [
+    {
+      "part": "body",
+      "spec": "FH7.71",
+      "reason": "OpenEMR answers a pack-years observation with no count recorded, the column as stored as its value; this server answers none without a count (FH7.71)."
+    }
+  ],
+  "api-fhir-last-updated-observation-social": [
+    {
+      "part": "body",
+      "spec": "FH7.71",
+      "reason": "OpenEMR answers a pack-years observation with no count recorded, the column as stored as its value; this server answers none without a count (FH7.71)."
+    }
+  ],
+  "api-fhir-last-updated-observation-directives-only": [
+    {
+      "part": "body",
+      "spec": "FH7.154",
+      "reason": "A do not resuscitate order is answered here; OpenEMR answers nothing for it (FH7.154)."
+    }
   ]
 }

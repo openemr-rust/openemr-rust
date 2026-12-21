@@ -1508,8 +1508,8 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   `care-experience-preference`, `observation-adi-documentation`) or a code of
   one of these records. One naming a patient alone answers every kind built,
   in OpenEMR's order of kinds. **Not yet:** another category, another code
-  without a category, and a search naming none of these: `501`. `_lastUpdated`, `_sort`
-  and modifiers: `501`.
+  without a category, and a search naming none of these: `501`; `_sort` and
+  modifiers: `501`. `_lastUpdated` as `FH7.317`.
 
 ## Observation: average blood pressures
 
@@ -1693,7 +1693,8 @@ From `FhirObservationSocialHistoryService`, `SocialHistoryService::search`,
   list's title; OpenEMR sends the text `SNOMED-CT:…` unless that code system is
   installed. With no status chosen, the note is sent as text, or nothing;
   OpenEMR sends the column as stored, bars and all, for the status and for
-  the pack-years. A fraction of a pack is kept.
+  the pack-years, and answers a pack-years observation with no count recorded,
+  where none is answered here. A fraction of a pack is kept.
 - **FH7.72** A search of `social-history` answers smoking, the observation form
   entries of that category (`FH7.142`), and `FH7.148` and `FH7.151`.
 
@@ -2069,6 +2070,16 @@ OpenEMR's answers.
   `GroupService::searchPatientProviderGroups` compares it: a group is found
   when a patient in it last changed then (`patient_data.last_updated`), and
   is answered whole, with every member.
+- **FH7.317** An `Observation` search takes `_lastUpdated`, read as `FH7.312`,
+  each kind on the column OpenEMR's service for it names: vital signs on the
+  form's `last_updated`, laboratory results on the report's date, smoking on
+  the history entry's `date`, observation form entries on theirs, stated
+  preferences on `effective_datetime`, occupations on `employer_data.date`,
+  pregnancy screenings on `updated_at` and sexual orientation on
+  `patient_data.date`. **As OpenEMR does**, advance directives are answered
+  whatever it says. **Differs from OpenEMR:** an average blood pressure
+  changed with its latest reading (its `meta.lastUpdated`); OpenEMR's
+  changed when it stored the average (`FH7.157`).
 
 ## Medication
 
@@ -2667,6 +2678,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.317 | golden cases `api-fhir-last-updated-observation-*` |
 | FH7.316 | golden cases `api-fhir-last-updated-group-*` |
 | FH7.315 | golden cases `api-fhir-last-updated-value-set-*`; `fhir_value_set::tests` |
 | FH7.314 | golden cases `api-fhir-last-updated-questionnaire-*` |

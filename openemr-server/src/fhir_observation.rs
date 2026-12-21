@@ -19,7 +19,7 @@ use openemr_db::login::global;
 
 use crate::fhir_encounter::{Asking, given, instant, may_see};
 use crate::fhir_search::{
-    ByPatient, Refused, bundle, by_patient, dates, full_uuid, not_a_uuid, on, refused,
+    ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, on, refused,
 };
 
 mod average;
@@ -98,7 +98,7 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
             _ => rest.push((key.clone(), value.clone())),
         }
     }
-    let by = by_patient(&rest)?;
+    let by = by_patient_changed(&rest)?;
     // Codes of the records that make several observations each.
     let built_codes = !codes.is_empty()
         && codes.iter().flatten().all(|c: &String| {
@@ -159,8 +159,9 @@ async fn forms(
 }
 
 /// Whether the record, of a vitals form or a result, is one the search wants
-/// by patient and day.
-fn wanted(search: &Search, record: &Map<String, Value>, date: &str) -> bool {
+/// by patient and day, and by when it last changed, its `changed` column
+/// being the one OpenEMR's service for it names (`FH7.313`).
+fn wanted(search: &Search, record: &Map<String, Value>, (date, changed): (&str, &str)) -> bool {
     let patient = given(record, "puuid").and_then(full_uuid);
     let theirs = |set: &Vec<Uuid>| patient.is_some_and(|p| set.contains(&p));
     let day = given(record, date).and_then(|d| d.get(..10));
@@ -169,6 +170,7 @@ fn wanted(search: &Search, record: &Map<String, Value>, date: &str) -> bool {
             .days
             .iter()
             .all(|periods| day.is_some_and(|day| on(day, periods)))
+        && (changed.is_empty() || search.by.changed_at(given(record, changed)))
 }
 
 /// Whether `asking` may see a vitals form's encounter (`FH7.62`).
@@ -202,7 +204,9 @@ async fn vital_signs(
         let Some(form) = given(&record, "uuid").and_then(full_uuid) else {
             continue;
         };
-        if !wanted(search, &record, "date") || !permitted(conn, &record, asking).await? {
+        if !wanted(search, &record, ("date", "last_updated"))
+            || !permitted(conn, &record, asking).await?
+        {
             continue;
         }
         let ids = fhir_vitals::observation_ids(conn, Source::Vitals, form, &CODES).await?;
@@ -234,12 +238,17 @@ async fn averaged(
     }
     let named = (&search.by.patients[..], &search.by.ids[..]);
     let mut made = average::made(conn, named, asking, offset).await?;
-    made.retain(|(began, _)| {
+    // An average changed with its latest reading, its `meta.lastUpdated`.
+    made.retain(|(began, resource)| {
         let day = began.get(..10);
+        let changed = resource
+            .pointer("/meta/lastUpdated")
+            .and_then(Value::as_str);
         search
             .days
             .iter()
             .all(|periods| day.is_some_and(|day| on(day, periods)))
+            && search.by.changed_at(changed)
     });
     made.sort_by(|a, b| b.0.cmp(&a.0));
     Ok(made.into_iter().map(|(_, resource)| resource).collect())
@@ -260,7 +269,7 @@ async fn laboratory(
             .codes
             .iter()
             .all(|set| set.iter().any(|c| Some(c.as_str()) == code));
-        if !named || !wanted(search, &record, "report_date") {
+        if !named || !wanted(search, &record, ("report_date", "report_date")) {
             continue;
         }
         if let Asking::Staff(username) = asking
@@ -301,7 +310,7 @@ async fn smoked(
         let Some(history) = given(&record, "uuid").and_then(full_uuid) else {
             continue;
         };
-        if !wanted(search, &record, "date") {
+        if !wanted(search, &record, ("date", "date")) {
             continue;
         }
         let ids =
@@ -331,7 +340,7 @@ async fn entered(
         let named = search.codes.iter().all(|set| set.iter().any(|c| c == code));
         if !named
             || !takes(search, only, form::category(&record))
-            || !wanted(search, &record, "date")
+            || !wanted(search, &record, ("date", "date"))
         {
             continue;
         }
@@ -361,7 +370,7 @@ async fn preferred(
         for record in fhir_preferences::search(conn, kind, ids, patients).await? {
             let code = given(&record, "code").unwrap_or_default();
             let named = search.codes.iter().all(|set| set.iter().any(|c| c == code));
-            if named && wanted(search, &record, "date") {
+            if named && wanted(search, &record, ("date", "date")) {
                 out.push(preference::resource(kind, &record, offset));
             }
         }
@@ -387,7 +396,7 @@ async fn worked(
     for record in fhir_social::occupations(conn, &search.by.patients).await? {
         let id = given(&record, "uuid").and_then(full_uuid);
         let named = id.is_some_and(|id| search.by.ids.iter().all(|set| set.contains(&id)));
-        if named && wanted(search, &record, "date") {
+        if named && wanted(search, &record, ("date", "last_update")) {
             out.push(social::occupation(&record, offset));
         }
     }
@@ -406,7 +415,7 @@ async fn screened(
         let Some(history) = given(&record, "uuid").and_then(full_uuid) else {
             continue;
         };
-        if !wanted(search, &record, "date") {
+        if !wanted(search, &record, ("date", "last_update")) {
             continue;
         }
         if let Asking::Staff(username) = asking
@@ -436,7 +445,9 @@ async fn directed(
     let mut out = Vec::new();
     for record in fhir_files::search(conn, &search.by.ids, &search.by.patients).await? {
         if !directive::code(&record).is_some_and(|code| coded(search, code))
-            || !wanted(search, &record, "effective")
+            // **As OpenEMR does**, a directive is found whenever it changed
+            // (`FH7.317`).
+            || !wanted(search, &record, ("effective", ""))
         {
             continue;
         }
@@ -464,7 +475,7 @@ async fn oriented(
         let Some(patient) = given(&record, "uuid").and_then(full_uuid) else {
             continue;
         };
-        if !wanted(search, &record, "date") {
+        if !wanted(search, &record, ("date", "last_update")) {
             continue;
         }
         let codes = [social::ORIENTATION];
@@ -506,6 +517,7 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.by.patients.push(vec![patient]);
     }
+    search.by.localize(conn).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut out = Vec::new();
     if takes(&search, only, "social-history") {
