@@ -1855,7 +1855,7 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
 
 - **FH7.93** A laboratory report is a report of an active order's code whose
   title is `laboratory_test`. `GET /fhir/DiagnosticReport/:uuid` answers one as
-  `FH7.30`; `GET /fhir/DiagnosticReport` takes `_id`, `category`, `patient` and `date`;
+  `FH7.30`; `GET /fhir/DiagnosticReport` takes `_id`, `category`, `code` (`FH7.327`), `patient` and `date`;
   `category=LAB` is these, and a search naming none is the clinical note
   reports (`FH7.128`) and then these, paged by `_count` and `_offset`. `FH7.32` and `FH7.33`
   apply.
@@ -1872,7 +1872,17 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
   its name (OpenEMR sends "unknown"); every report of an order is answered
   (OpenEMR keeps one of each order); and the laboratory is named even when its
   director has no NPI.
-- **FH7.96** `_lastUpdated` as `FH7.313`. **Not yet:** `code`, modifiers: `501`.
+- **FH7.96** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`.
+- **FH7.327** `code`, as `FhirDiagnosticReportService::getAll` and its two
+  services read it. With no `category`, the parameter's whole first value,
+  after its last `|` and before any comma is split, chooses the kind: a code
+  in the list `Clinical_Note_Type` (LOINC when it has no type) is the
+  clinical note reports, any other the laboratory reports. A note report
+  matches when its `code` is a value's code with `LOINC:` before it, typed by
+  the value's system; a laboratory report when its panel's `standard_code` is
+  the code (with the LOINC system or none) or the code typed by its system;
+  `unknown` is a panel with no standard code. Texts compare as MySQL's do,
+  in any case and without trailing spaces. An empty `code` finds nothing.
 
 ## DiagnosticReport: clinical notes
 
@@ -1908,7 +1918,7 @@ and OpenEMR's answers.
 - **FH7.132** A clinical note document is a note of `FH7.128`'s table and form
   that is not a note report: it has no category, or one without a code.
   `GET /fhir/DocumentReference/:uuid` answers one as `FH7.30`; `GET
-  /fhir/DocumentReference` takes `_id`, `category`, `patient` and `date`;
+  /fhir/DocumentReference` takes `_id`, `category`, `type` (`FH7.328`), `patient` and `date`;
   `category=42348-3` is the advance directives (`FH7.140`),
   `category=clinical-note` is these, the latest first, and a search naming no
   category is these and then the filed documents (`FH7.136`), paged by `_count` and `_offset`. In a
@@ -1928,7 +1938,18 @@ and OpenEMR's answers.
     neither as a document nor as a report;
   - `meta.lastUpdated` is when the note changed, not its date.
 - **FH7.135** `_lastUpdated` as `FH7.313`. **Not yet:** any category but
-  `clinical-note` and `42348-3`, or both at once, is `501`; `type`, modifiers: `501`; `$docref`.
+  `clinical-note` and `42348-3`, or both at once, is `501`; a `type` sent to the
+  filed documents (`FH7.328`), modifiers: `501`; `$docref`.
+- **FH7.328** `type`, as `FhirDocumentReferenceService::getAll` reads it: with
+  `category=clinical-note`, or with no category when its first code is a note
+  type's (chosen as `FH7.327`), it is these documents, each matching when its
+  `code` is one of the values as `FH7.327` compares a note report's; with
+  `category=42348-3` it finds nothing, as OpenEMR's directive service takes no
+  `type`; an empty `type` finds nothing. **Not yet:** any other `type` goes,
+  in OpenEMR, to the filed documents, whose service reads it as a date compared
+  with the text of their category codes; that is a decision for the maintainer
+  (`tasks.md`), and is `501` until it is made. The capability statement does
+  not name `type` for that reason.
 
 ## DocumentReference and Binary: filed documents
 
@@ -2742,6 +2763,8 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.328 | golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |
+| FH7.327 | golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |
 | FH7.326 | golden cases `api-fhir-goal-search-target-*` and `api-fhir-goal-search-description-*` |
 | FH7.325 | golden cases `api-fhir-task-search-authored-*` and `api-fhir-questionnaire-response-search-authored-*`; `fhir_search::tests` |
 | FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |

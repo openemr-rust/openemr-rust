@@ -607,7 +607,18 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       statement names every parameter built, checked by a live test
       (`FH7.25`). Task `authored-on` and response `authored` (`FH7.325`),
       2026-12-22: 18 golden cases. Goal `target-date` and `description`
-      (`FH7.326`), 2026-12-22: 17 golden cases. Not built, for the decision below: Goal
+      (`FH7.326`), 2026-12-22: 17 golden cases. DiagnosticReport `code`
+      (`FH7.327`), 2026-12-22: 16 golden cases. DocumentReference `type` for notes
+      (`FH7.328`), 2026-12-22: 12 golden cases. Decide (maintainer): a `type`
+      that is not a note type goes, in OpenEMR, to
+      `FhirPatientDocumentReferenceService`, which declares `type` a date
+      parameter on the text of the document's category codes: `type=x` is a
+      `400` asking for a date, `type=ge2020` finds nearly every filed document
+      (the code text sorts after `2020`), and no code finds anything. Options:
+      (a) emulate it, the date compared with the code text; (b) match the
+      category codes as a token, as FHIR defines `type`, a documented
+      difference; (c) keep `501`. Suggested: (b), or (c) until it is decided.
+      Not built, for the decision below: Goal
       `lifecycle-status` compares the stored `plan_status`, not the status the
       goal is sent with, as `ServiceRequest` `status` does. OpenEMR's allergy search has no order (`FH7.47`). Owed: other
       modifiers of the patient tokens and dates (`FH7.22`). Probed
