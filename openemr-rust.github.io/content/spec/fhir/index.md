@@ -1509,7 +1509,7 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   saturation have components; the panel names its members and carries the
   note.
 - **FH7.61** `GET /fhir/Observation/:uuid` answers one. `GET /fhir/Observation`
-  needs a built `category` or a vital sign's `code`, and takes `_id`,
+  takes `category`, `code` (`FH7.329`), `_id`,
   `patient` and `date`; a component's code finds its observation; `_count` and
   `_offset` page.
 - **FH7.62** A patient's context (`FH7.32`), a sensitive encounter
@@ -1524,9 +1524,15 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   (`vital-signs`, `laboratory`, `social-history`, `survey`, `exam`, `imaging`,
   `procedure`, `therapy`, `treatment-intervention-preference`,
   `care-experience-preference`, `observation-adi-documentation`) or a code of
-  one of these records. One naming a patient alone answers every kind built,
-  in OpenEMR's order of kinds. **Not yet:** another category, another code
-  without a category, and a search naming none of these: `501`; modifiers: `501`. `_lastUpdated` as `FH7.317`.
+  one of these records. One naming a patient alone, or nothing, answers every
+  kind built, in OpenEMR's order of kinds. **Not yet:** another category:
+  `501`; modifiers: `501`. `_lastUpdated` as `FH7.317`.
+- **FH7.329** A `code` with no `category`, as `FhirObservationService::getAll`
+  reads it: only the kinds whose service supports the first value whole, after
+  its last `|` and before any comma is split, are asked; the laboratory and
+  observation form services support any, the others their own codes, so
+  `code=8310-5,72166-2` asks only those two. With a category every kind of it
+  is asked. An empty `code` or `category` finds nothing.
 
 ## Observation: average blood pressures
 
@@ -2763,6 +2769,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |
 | FH7.328 | golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |
 | FH7.327 | golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |
 | FH7.326 | golden cases `api-fhir-goal-search-target-*` and `api-fhir-goal-search-description-*` |
