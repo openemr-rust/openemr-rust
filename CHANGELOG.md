@@ -67,6 +67,10 @@ with the application.
   category, asking only the kinds whose OpenEMR service supports it, and a
   search naming nothing, in 12. The `Specimen` search takes `identifier`,
   `accession`, `type` and `collected`, which found nothing before, in 17.
+- The FHIR `Coverage` search takes `payor` and `type`, in 11 golden cases.
+  The capability statement no longer names search parameters that are not
+  built (`ServiceRequest`'s, `Coverage` `status`, `MedicationDispense`
+  `status` and `type`); the service request ones answer `501`.
 - The FHIR capability statement names every search parameter built, not only
   the first of each resource, and a live test asks each of them (`FH7.25`).
 - 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore

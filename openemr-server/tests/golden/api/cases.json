@@ -11149,6 +11149,116 @@
     ]
   },
   {
+    "name": "api-fhir-coverage-search-payor",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&payor=9851",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-payor-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&payor=9853",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-payor-list",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&payor=9852,9851",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-payor-reference",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&payor=Organization%2F9851",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-payor-empty",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&payor=",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-type",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&type=primary",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-type-case",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&type=SECONDARY",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-type-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&type=x%7Ctertiary",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-type-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&type=x",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-payor-type",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&payor=9853&type=primary",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-coverage-search-type-twice",
+    "method": "GET",
+    "path": "/apis/default/fhir/Coverage?patient=00000000-0000-4000-8000-000000009805&type=primary&type=secondary",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-appointment-full",
     "method": "GET",
     "path": "/apis/default/fhir/Appointment/00000000-0000-4000-d000-000000009801",

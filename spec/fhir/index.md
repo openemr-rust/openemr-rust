@@ -2023,7 +2023,14 @@ From `FhirCoverageService`, `InsuranceService::search` and OpenEMR's answers.
   `cancelled` whether or not it has a start (OpenEMR calls one without a start
   `active`).
 - **FH7.161** `_lastUpdated` as `FH7.313`, on the day the policy starts.
-  **Not yet:** the `payor`, `type` and `status` parameters, modifiers: `501`. Creating and updating: `FH7.275`–`FH7.279`.
+  `payor` and `type` as `FH7.331`. **Not yet:** `status`, modifiers: `501`
+  (OpenEMR's `status` names a column `insurance_data` lacks, and fails).
+  Creating and updating: `FH7.275`–`FH7.279`.
+- **FH7.331** As `FhirCoverageService` defines them: `payor` matches a policy
+  whose insurer's id, as stored, is one of the values whole (so
+  `Organization/9851` matches none), and `type` one whose rank (`primary`,
+  `secondary`, `tertiary`) is; each value typed by its system as `FH7.330`
+  types one, compared as MySQL compares text; an empty one finds nothing.
 
 ## Appointment
 
@@ -2777,6 +2784,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
 | FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |
 | FH7.328 | golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |

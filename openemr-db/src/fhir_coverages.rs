@@ -13,7 +13,7 @@ use crate::records::objects;
 /// subscriber but their relationship.
 const COVERAGES: &str = "SELECT d.uuid::text AS uuid, p.uuid::text AS puuid, \
     c.uuid::text AS insurer_uuid, c.cqm_sop::text AS source_of_payment, \
-    c.ins_type_code::text AS insurer_type, d.type, d.plan_name, d.policy_number, d.group_number, \
+    c.ins_type_code::text AS insurer_type, d.provider, d.type, d.plan_name, d.policy_number, d.group_number, \
     d.policy_type, d.subscriber_relationship AS relationship, d.copay, \
     to_char(d.date, 'YYYY-MM-DD') AS starts, to_char(d.date_end, 'YYYY-MM-DD') AS ends, \
     CASE WHEN d.date > CURRENT_DATE THEN '1' END AS not_begun, \

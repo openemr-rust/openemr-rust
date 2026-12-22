@@ -11,9 +11,8 @@ use sqlx::PgConnection;
 
 use crate::fhir_allergy::a_coding;
 use crate::fhir_encounter::{Asking, given, instant};
-use crate::fhir_generic_write::openemr_code;
 use crate::fhir_immunization::ucum;
-use crate::fhir_report::{Code, same, token_codes};
+use crate::fhir_report::{Code, token_codes, token_has};
 use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient_changed, date_time, full_uuid, not_a_uuid, refused,
 };
@@ -157,18 +156,6 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
     Ok(Search { by, tokens })
 }
 
-/// Whether a stored value is one of `codes`, each typed by its system as
-/// `SearchFieldStatementResolver` types it, compared as MySQL compares text.
-fn matches(stored: Option<&str>, codes: &[Code]) -> bool {
-    let stored = stored.unwrap_or_default();
-    codes.iter().any(|(system, code)| {
-        same(
-            stored,
-            &openemr_code(system.as_deref().unwrap_or_default(), &json!(code)),
-        )
-    })
-}
-
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
@@ -189,7 +176,7 @@ async fn found(
     rows.retain(|row| {
         tokens
             .iter()
-            .all(|(column, codes)| matches(given(row, column), codes))
+            .all(|(column, codes)| token_has(given(row, column), codes))
     });
     let rows = search.dated(conn, rows, "collected").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
@@ -248,7 +235,8 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{matches, quantity, search, snomed};
+    use super::{quantity, search, snomed};
+    use crate::fhir_report::token_has;
     use serde_json::json;
 
     #[test]
@@ -260,14 +248,14 @@ mod tests {
         let found = search(&pairs).expect("built");
         let (column, codes) = &found.tokens[0];
         assert_eq!(*column, "specimen_identifier");
-        assert!(matches(Some("SYN-TUBE-1"), codes));
-        assert!(!matches(Some("SYN-TUBE"), codes));
+        assert!(token_has(Some("SYN-TUBE-1"), codes));
+        assert!(!token_has(Some("SYN-TUBE"), codes));
         let typed = [(
             Some("http://snomed.info/sct".to_owned()),
             "122555007".to_owned(),
         )];
-        assert!(!matches(Some("122555007"), &typed));
-        assert!(!matches(None, &[]));
+        assert!(!token_has(Some("122555007"), &typed));
+        assert!(!token_has(None, &[]));
         let modified = [("identifier:missing".to_owned(), "true".to_owned())];
         assert!(search(&modified).is_err());
     }

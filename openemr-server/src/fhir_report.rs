@@ -147,6 +147,18 @@ pub(crate) fn token_codes(values: &[&str]) -> Vec<Code> {
         .collect()
 }
 
+/// Whether a stored value is one of `codes`, each typed by its system as
+/// `SearchFieldStatementResolver` types it, compared as MySQL compares text.
+pub(crate) fn token_has(stored: Option<&str>, codes: &[Code]) -> bool {
+    let stored = stored.unwrap_or_default();
+    codes.iter().any(|(system, code)| {
+        same(
+            stored,
+            &openemr_code(system.as_deref().unwrap_or_default(), &json!(code)),
+        )
+    })
+}
+
 /// The code by which `getServiceForCode` chooses a service: the whole value
 /// after its last `|`, its commas not split (`FH7.327`).
 pub(crate) fn routed_by(value: &str) -> String {

@@ -311,6 +311,13 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
+    // Not yet built (`FH7.125`).
+    let unbuilt = ["category", "code", "authored", "status", "intent"];
+    if pairs.iter().any(|(key, _)| {
+        unbuilt.contains(&key.split_once(':').map_or(key.as_str(), |(name, _)| name))
+    }) {
+        return Ok(refused(&crate::fhir_search::Refused::NotBuilt));
+    }
     let search = match by_patient_changed(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),

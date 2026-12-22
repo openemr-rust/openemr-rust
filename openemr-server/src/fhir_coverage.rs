@@ -10,7 +10,10 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
+use crate::fhir_report::{Code, token_codes, token_has};
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused,
+};
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-coverage";
 const CLASSES: &str = "http://terminology.hl7.org/CodeSystem/coverage-class";
@@ -180,10 +183,43 @@ fn resource(record: &Map<String, Value>, offset: &str) -> Value {
     out
 }
 
+/// A search: by id, patient and change, and each token parameter's column
+/// with its codes.
+#[derive(Debug, Default)]
+struct Search {
+    by: ByPatient,
+    tokens: Vec<(&'static str, Vec<Code>)>,
+}
+
+/// The search of `pairs` (`FH7.158`, `FH7.331`): `payor` the insurer's id as
+/// stored, `type` the policy's rank.
+fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
+    let (mut rest, mut tokens) = (Vec::new(), Vec::new());
+    for (key, value) in pairs {
+        let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
+        match key.as_str() {
+            "payor" => tokens.push(("provider", token_codes(&values))),
+            "type" => tokens.push(("type", token_codes(&values))),
+            "status" => return Err(Refused::NotBuilt),
+            _ if key.contains(':') && !key.starts_with("_lastUpdated") => {
+                return Err(Refused::NotBuilt);
+            }
+            _ => rest.push((key.clone(), value.clone())),
+        }
+    }
+    Ok(Search {
+        by: by_patient_changed(&rest)?,
+        tokens,
+    })
+}
+
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
-    mut search: ByPatient,
+    Search {
+        by: mut search,
+        tokens,
+    }: Search,
     asking: Asking<'_>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [
@@ -196,7 +232,12 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.patients.push(vec![patient]);
     }
-    let rows = fhir_coverages::search(conn, &search.ids, &search.patients).await?;
+    let mut rows = fhir_coverages::search(conn, &search.ids, &search.patients).await?;
+    rows.retain(|row| {
+        tokens
+            .iter()
+            .all(|(column, codes)| token_has(given(row, column), codes))
+    });
     let rows = search.changed(conn, rows, "starts").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(search
@@ -219,7 +260,11 @@ pub(crate) async fn one(
     let Some(uuid) = full_uuid(id) else {
         return Ok(not_a_uuid());
     };
-    let mut resources = found(conn, ByPatient::one(uuid), asking).await?;
+    let by_id = Search {
+        by: ByPatient::one(uuid),
+        ..Search::default()
+    };
+    let mut resources = found(conn, by_id, asking).await?;
     Ok(resources.pop().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -240,7 +285,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient_changed(&pairs) {
+    let search = match search(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
@@ -250,7 +295,25 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{copay, kind, status};
+    use super::{copay, kind, search, status};
+    use crate::fhir_report::token_has;
+
+    #[test]
+    fn a_payor_is_the_insurers_id_as_stored_and_status_is_not_built() {
+        let of = |k: &str, v: &str| search(&[(k.to_owned(), v.to_owned())]);
+        let payor = of("payor", "9851").expect("built");
+        assert_eq!(payor.tokens[0].0, "provider");
+        assert!(token_has(Some("9851"), &payor.tokens[0].1));
+        assert!(!token_has(Some("9851.5"), &payor.tokens[0].1));
+        let reference = of("payor", "Organization/9851").expect("built");
+        assert!(!token_has(Some("9851"), &reference.tokens[0].1));
+        assert!(token_has(
+            Some("Primary"),
+            &of("type", "primary").expect("built").tokens[0].1
+        ));
+        assert!(of("status", "active").is_err());
+        assert!(of("type:not", "primary").is_err());
+    }
     use serde_json::json;
 
     #[test]

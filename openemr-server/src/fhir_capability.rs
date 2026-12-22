@@ -231,11 +231,6 @@ const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
         &[
             ("_id", "token"),
             ("patient", "reference"),
-            ("category", "token"),
-            ("code", "token"),
-            ("authored", "date"),
-            ("status", "token"),
-            ("intent", "token"),
             ("_lastUpdated", "date"),
         ],
     ),
@@ -256,7 +251,6 @@ const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
             ("patient", "reference"),
             ("payor", "token"),
             ("type", "token"),
-            ("status", "token"),
             ("_lastUpdated", "date"),
         ],
     ),
@@ -276,8 +270,6 @@ const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
         &[
             ("_id", "token"),
             ("patient", "reference"),
-            ("status", "token"),
-            ("type", "token"),
             ("_lastUpdated", "date"),
         ],
     ),

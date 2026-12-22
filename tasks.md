@@ -612,7 +612,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`FH7.328`), 2026-12-22: 12 golden cases. Observation `code` without a
       category, and a search naming nothing (`FH7.329`), 2026-12-22: 12 golden
       cases. Specimen `identifier`, `accession`, `type`, `collected` and
-      `status` (`FH7.330`), 2026-12-22: 17 golden cases. Decide (maintainer): a `type`
+      `status` (`FH7.330`), 2026-12-22: 17 golden cases. Coverage `payor` and
+      `type` (`FH7.331`), 2026-12-22: 11 golden cases; the capability statement
+      had named `ServiceRequest`, `Coverage` `status` and `MedicationDispense`
+      parameters that were not built and found nothing: no longer, and the
+      service request ones answer `501` as `FH7.125` says. Decide (maintainer): a `type`
       that is not a note type goes, in OpenEMR, to
       `FhirPatientDocumentReferenceService`, which declares `type` a date
       parameter on the text of the document's category codes: `type=x` is a

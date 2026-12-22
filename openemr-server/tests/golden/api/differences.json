@@ -616,5 +616,12 @@
       "spec": "FH7.21",
       "reason": "OpenEMR keeps the last of a parameter given twice, here 18748-4, a note type; this server holds both, and no report has both codes (FH7.21)."
     }
+  ],
+  "api-fhir-coverage-search-type-twice": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here secondary; this server holds both, and no policy is of both ranks (FH7.21)."
+    }
   ]
 }
