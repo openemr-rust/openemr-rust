@@ -137,7 +137,10 @@ pub(crate) fn token_codes(values: &[&str]) -> Vec<Code> {
         .map(|v| match v.split_once('|') {
             Some((system, rest)) => {
                 let code = rest.rsplit('|').next().unwrap_or(rest);
-                ((!system.is_empty()).then(|| system.to_owned()), code.to_owned())
+                (
+                    (!system.is_empty()).then(|| system.to_owned()),
+                    code.to_owned(),
+                )
             }
             None => (None, (*v).to_owned()),
         })
@@ -175,7 +178,10 @@ fn same(a: &str, b: &str) -> bool {
 pub(crate) fn note_has(stored: &str, codes: &[Code]) -> bool {
     codes.iter().any(|(system, code)| {
         let code = json!(format!("LOINC:{code}"));
-        same(stored, &openemr_code(system.as_deref().unwrap_or_default(), &code))
+        same(
+            stored,
+            &openemr_code(system.as_deref().unwrap_or_default(), &code),
+        )
     })
 }
 
@@ -440,14 +446,20 @@ mod tests {
 
     #[test]
     fn a_code_is_a_note_types_with_loinc_or_a_panels_bare() {
-        let pairs = [("code".to_owned(), "http://loinc.org|18748-4,24331-1".to_owned())];
+        let pairs = [(
+            "code".to_owned(),
+            "http://loinc.org|18748-4,24331-1".to_owned(),
+        )];
         let found = search(&pairs).expect("built");
         assert_eq!(found.routed.as_deref(), Some("18748-4,24331-1"));
         let codes = &found.codes[0];
         assert!(note_has("loinc:18748-4 ", codes));
         assert!(!note_has("18748-4", codes));
         assert!(panel_has(Some("24331-1"), codes));
-        let other = [(Some("http://snomed.info/sct".to_owned()), "24331-1".to_owned())];
+        let other = [(
+            Some("http://snomed.info/sct".to_owned()),
+            "24331-1".to_owned(),
+        )];
         assert!(!panel_has(Some("24331-1"), &other));
         let unknown = [(None, "unknown".to_owned())];
         assert!(panel_has(None, &unknown));
