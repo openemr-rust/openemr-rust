@@ -64,6 +64,11 @@ struct Search {
     by: ByPatient,
     categories: Vec<Vec<String>>,
     codes: Vec<Vec<String>>,
+    /// The first `code`'s whole value after its last `|`, by which OpenEMR
+    /// chooses the services to ask when no category is named (`FH7.329`).
+    routed: Option<String>,
+    /// An empty `code` or `category`, which OpenEMR finds nothing for.
+    nothing: bool,
     days: Vec<Vec<(openemr_db::patients::Born, String, String)>>,
 }
 
@@ -76,10 +81,10 @@ fn tokens(value: &str) -> Vec<&str> {
         .collect()
 }
 
-/// The search of the parameters `pairs` (`FH7.61`, `FH7.64`): it must name a
-/// category that is built, or a vital sign's code.
+/// The search of the parameters `pairs` (`FH7.61`, `FH7.64`, `FH7.329`).
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
-    let (mut categories, mut codes) = (Vec::new(), Vec::new());
+    let (mut categories, mut codes, mut routed) = (Vec::new(), Vec::new(), None);
+    let mut nothing = false;
     let (mut days, mut rest) = (Vec::new(), Vec::new());
     for (key, value) in pairs {
         let values = tokens(value);
@@ -91,35 +96,39 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                 }
                 categories.push(owned());
             }
-            "code" if !values.is_empty() => codes.push(owned()),
+            "code" if !values.is_empty() => {
+                routed.get_or_insert_with(|| crate::fhir_report::routed_by(value));
+                codes.push(owned());
+            }
             "date" if !values.is_empty() => days.push(dates("date", &values)?),
             "category:not" | "code:not" | "date:missing" => return Err(Refused::NotBuilt),
-            "category" | "code" | "date" => {}
+            "category" | "code" => nothing = true,
+            "date" => {}
             _ => rest.push((key.clone(), value.clone())),
         }
     }
     let by = by_patient_changed(&rest)?;
-    // Codes of the records that make several observations each.
-    let built_codes = !codes.is_empty()
-        && codes.iter().flatten().all(|c: &String| {
-            CODES.contains(&base_code(c))
-                || smoking::CODES.contains(&c.as_str())
-                || preference::known(c)
-                || [social::OCCUPATION, social::ORIENTATION].contains(&c.as_str())
-                || social::PREGNANCY.contains(&c.as_str())
-                || directive::known(c)
-                || c.as_str() == average::CODE
-        });
-    // Every kind is built, so a patient's observations may all be asked for.
-    if categories.is_empty() && !built_codes && by.ids.is_empty() && by.patients.is_empty() {
-        return Err(Refused::NotBuilt);
-    }
     Ok(Search {
         by,
         categories,
         codes,
+        routed,
+        nothing,
         days,
     })
+}
+
+/// Whether OpenEMR asks the service of a kind whose codes `supports`: with a
+/// category named, every service is asked (each passing over what is not its
+/// category); without, only those that support the first code's whole value,
+/// the laboratory and form services supporting any (`FH7.329`).
+fn asks(search: &Search, supports: impl Fn(&str) -> bool) -> bool {
+    !search.categories.is_empty() || search.routed.as_deref().is_none_or(supports)
+}
+
+/// Any code, as the laboratory and form services support it.
+const fn any(_: &str) -> bool {
+    true
 }
 
 /// Whether the search and scopes limited to `only` take in `category`.
@@ -514,32 +523,48 @@ async fn found(
     ] {
         records::fill_missing_uuids(conn, table).await?;
     }
+    if search.nothing {
+        return Ok(Vec::new());
+    }
     if let Asking::Patient(patient) = asking {
         search.by.patients.push(vec![patient]);
     }
     search.by.localize(conn).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut out = Vec::new();
-    if takes(&search, only, "social-history") {
+    let social = takes(&search, only, "social-history");
+    if social && asks(&search, |c| smoking::CODES.contains(&c)) {
         out = smoked(conn, &search, &offset).await?;
     }
-    if takes(&search, only, "vital-signs") {
+    if takes(&search, only, "vital-signs")
+        && asks(&search, |c| {
+            CODES.contains(&base_code(c)) || c == average::CODE
+        })
+    {
         out.extend(vital_signs(conn, &search, asking, &offset).await?);
         out.extend(averaged(conn, &search, asking, &offset).await?);
     }
-    if takes(&search, only, "laboratory") {
+    if takes(&search, only, "laboratory") && asks(&search, any) {
         out.extend(laboratory(conn, &search, asking, &offset).await?);
     }
-    out.extend(entered(conn, &search, (asking, only), &offset).await?);
-    if takes(&search, only, "social-history") {
+    if asks(&search, any) {
+        out.extend(entered(conn, &search, (asking, only), &offset).await?);
+    }
+    if social && asks(&search, |c| social::PREGNANCY.contains(&c)) {
         out.extend(screened(conn, &search, asking, &offset).await?);
+    }
+    if social && asks(&search, |c| c == social::ORIENTATION) {
         out.extend(oriented(conn, &search, &offset).await?);
+    }
+    if social && asks(&search, |c| c == social::OCCUPATION) {
         out.extend(worked(conn, &search, &offset).await?);
     }
-    if takes(&search, only, directive::CATEGORY) {
+    if takes(&search, only, directive::CATEGORY) && asks(&search, directive::known) {
         out.extend(directed(conn, &search, asking, &offset).await?);
     }
-    out.extend(preferred(conn, &search, only, &offset).await?);
+    if asks(&search, preference::known) {
+        out.extend(preferred(conn, &search, only, &offset).await?);
+    }
     Ok(search.by.page(out))
 }
 
@@ -593,7 +618,7 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{Refused, search, takes};
+    use super::{Refused, any, asks, search, takes};
 
     fn pairs(query: &str) -> Vec<(String, String)> {
         form_urlencoded::parse(query.as_bytes())
@@ -603,12 +628,7 @@ mod tests {
 
     #[test]
     fn a_search_must_name_what_is_built() {
-        for query in [
-            "",
-            "category=sdoh",
-            "category=vital-signs,disability-status",
-            "code=2345-7",
-        ] {
+        for query in ["category=sdoh", "category=vital-signs,disability-status"] {
             assert_eq!(search(&pairs(query)), Err(Refused::NotBuilt), "{query}");
         }
         for query in [
@@ -619,9 +639,24 @@ mod tests {
             "patient=9a0e0000-0000-4000-8000-0000000000ba",
             "code=8480-6",
             "code=96607-7",
+            "",
+            "code=2345-7",
         ] {
             assert!(search(&pairs(query)).is_ok(), "{query}");
         }
+    }
+
+    #[test]
+    fn a_code_without_a_category_asks_the_services_supporting_it_whole() {
+        let vital = |c: &str| c == "8310-5";
+        let one = search(&pairs("code=http://loinc.org|8310-5")).expect("search");
+        assert!(asks(&one, vital));
+        let two = search(&pairs("code=8310-5,2345-7")).expect("search");
+        assert!(!asks(&two, vital));
+        assert!(asks(&two, any));
+        let named = search(&pairs("category=vital-signs&code=8310-5,2345-7")).expect("search");
+        assert!(asks(&named, vital));
+        assert!(asks(&search(&pairs("")).expect("search"), vital));
     }
 
     #[test]

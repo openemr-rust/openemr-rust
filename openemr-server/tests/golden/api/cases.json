@@ -2144,6 +2144,126 @@
     ]
   },
   {
+    "name": "api-fhir-observation-search-code-lab",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=2345-7",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-lab-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=http%3A%2F%2Floinc.org%7C2345-7",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-lab-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=2345-7&date=2025-06-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-lab-other-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=2345-7&date=2025-06-11",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-not-reported",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=2160-0",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=x",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-two-kinds",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=8310-5,72166-2",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-two-kinds-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=8310-5,72166-2&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-lab-and-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=2345-7,x&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-vital-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=8310-5&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-empty",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?code=&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-observation-search-code-empty-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/Observation?category=&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-lab-search-date",
     "method": "GET",
     "path": "/apis/default/fhir/Observation?category=laboratory&date=2025-06-10",

@@ -609,7 +609,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       2026-12-22: 18 golden cases. Goal `target-date` and `description`
       (`FH7.326`), 2026-12-22: 17 golden cases. DiagnosticReport `code`
       (`FH7.327`), 2026-12-22: 16 golden cases. DocumentReference `type` for notes
-      (`FH7.328`), 2026-12-22: 12 golden cases. Decide (maintainer): a `type`
+      (`FH7.328`), 2026-12-22: 12 golden cases. Observation `code` without a
+      category, and a search naming nothing (`FH7.329`), 2026-12-22: 12 golden
+      cases. Decide (maintainer): a `type`
       that is not a note type goes, in OpenEMR, to
       `FhirPatientDocumentReferenceService`, which declares `type` a date
       parameter on the text of the document's category codes: `type=x` is a
