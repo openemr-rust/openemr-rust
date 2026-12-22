@@ -169,7 +169,7 @@ struct Search {
 
 /// Whether two texts are equal as MySQL compares them: in any case, without
 /// trailing spaces.
-fn same(a: &str, b: &str) -> bool {
+pub(crate) fn same(a: &str, b: &str) -> bool {
     a.trim_end().eq_ignore_ascii_case(b.trim_end())
 }
 

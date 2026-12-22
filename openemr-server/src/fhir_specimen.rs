@@ -11,8 +11,12 @@ use sqlx::PgConnection;
 
 use crate::fhir_allergy::a_coding;
 use crate::fhir_encounter::{Asking, given, instant};
+use crate::fhir_generic_write::openemr_code;
 use crate::fhir_immunization::ucum;
-use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
+use crate::fhir_report::{Code, same, token_codes};
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, date_time, full_uuid, not_a_uuid, refused,
+};
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-specimen";
 const SNOMED: &str = "http://snomed.info/sct";
@@ -115,10 +119,63 @@ fn resource(record: &Map<String, Value>, offset: &str) -> Value {
     out
 }
 
+/// The token parameters and the columns they compare (`FH7.330`).
+const TOKENS: [(&str, &str); 3] = [
+    ("identifier", "specimen_identifier"),
+    ("accession", "accession_identifier"),
+    ("type", "specimen_type_code"),
+];
+
+/// A search: by id, patient and change, and each token parameter's column
+/// with its codes.
+#[derive(Debug, Default)]
+struct Search {
+    by: ByPatient,
+    tokens: Vec<(&'static str, Vec<Code>)>,
+}
+
+/// The search of `pairs` (`FH7.118`, `FH7.330`).
+fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
+    let (mut rest, mut tokens, mut collected) = (Vec::new(), Vec::new(), Vec::new());
+    for (key, value) in pairs {
+        let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
+        if let Some((_, column)) = TOKENS.iter().find(|(name, _)| name == key) {
+            tokens.push((*column, token_codes(&values)));
+            continue;
+        }
+        match key.as_str() {
+            "collected" => collected.extend(date_time("collected", value)?),
+            // **As OpenEMR does**, `status` is passed over: a deleted
+            // specimen is never found.
+            "status" => {}
+            _ if key.contains(':') => return Err(Refused::NotBuilt),
+            _ => rest.push((key.clone(), value.clone())),
+        }
+    }
+    let mut by = by_patient_changed(&rest)?;
+    by.dated = collected;
+    Ok(Search { by, tokens })
+}
+
+/// Whether a stored value is one of `codes`, each typed by its system as
+/// `SearchFieldStatementResolver` types it, compared as MySQL compares text.
+fn matches(stored: Option<&str>, codes: &[Code]) -> bool {
+    let stored = stored.unwrap_or_default();
+    codes.iter().any(|(system, code)| {
+        same(
+            stored,
+            &openemr_code(system.as_deref().unwrap_or_default(), &json!(code)),
+        )
+    })
+}
+
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
-    mut search: ByPatient,
+    Search {
+        by: mut search,
+        tokens,
+    }: Search,
     asking: Asking<'_>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [Table::ProcedureSpecimens, Table::PatientData] {
@@ -128,7 +185,13 @@ async fn found(
         search.patients.push(vec![patient]);
     }
     let rows = fhir_specimens::search(conn, &search.ids, &search.patients).await?;
-    let rows = search.changed(conn, rows, "updated_at").await?;
+    let mut rows = search.changed(conn, rows, "updated_at").await?;
+    rows.retain(|row| {
+        tokens
+            .iter()
+            .all(|(column, codes)| matches(given(row, column), codes))
+    });
+    let rows = search.dated(conn, rows, "collected").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(search
         .page(rows)
@@ -150,7 +213,11 @@ pub(crate) async fn one(
     let Some(uuid) = full_uuid(id) else {
         return Ok(not_a_uuid());
     };
-    let mut resources = found(conn, ByPatient::one(uuid), asking).await?;
+    let by_id = Search {
+        by: ByPatient::one(uuid),
+        ..Search::default()
+    };
+    let mut resources = found(conn, by_id, asking).await?;
     Ok(resources.pop().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -171,7 +238,7 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let search = match by_patient_changed(&pairs) {
+    let search = match search(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
@@ -181,8 +248,29 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{quantity, snomed};
+    use super::{matches, quantity, search, snomed};
     use serde_json::json;
+
+    #[test]
+    fn a_token_is_the_whole_value_typed_by_its_system() {
+        let pairs = [
+            ("identifier".to_owned(), "x|syn-tube-1,other".to_owned()),
+            ("status".to_owned(), "entered-in-error".to_owned()),
+        ];
+        let found = search(&pairs).expect("built");
+        let (column, codes) = &found.tokens[0];
+        assert_eq!(*column, "specimen_identifier");
+        assert!(matches(Some("SYN-TUBE-1"), codes));
+        assert!(!matches(Some("SYN-TUBE"), codes));
+        let typed = [(
+            Some("http://snomed.info/sct".to_owned()),
+            "122555007".to_owned(),
+        )];
+        assert!(!matches(Some("122555007"), &typed));
+        assert!(!matches(None, &[]));
+        let modified = [("identifier:missing".to_owned(), "true".to_owned())];
+        assert!(search(&modified).is_err());
+    }
 
     #[test]
     fn only_a_number_is_called_snomed_and_words_are_text() {

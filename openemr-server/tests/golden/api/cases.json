@@ -10082,6 +10082,176 @@
     ]
   },
   {
+    "name": "api-fhir-specimen-search-identifier",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?identifier=SYN-TUBE-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-identifier-case",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?identifier=syn-tube-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-identifier-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?identifier=x%7CSYN-TUBE-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-identifier-start",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?identifier=SYN-TUBE",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-identifier-list",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?identifier=SYN-TUBE-1,x",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-identifier-empty",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?identifier=",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-identifier-not-accession",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?identifier=SYN-ACC-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-accession",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?accession=syn-acc-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-type",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?type=122555007",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-type-snomed",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?type=http%3A%2F%2Fsnomed.info%2Fsct%7C122555007",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-collected-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?collected=2025-06-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-collected-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?collected=lt2025-06-10T09:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-collected-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?collected=gt2025-06-10T09:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-status-entered-in-error",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?status=entered-in-error",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-status-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?status=x",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-patient-type",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?patient=00000000-0000-4000-8000-000000009801&type=122555007",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-specimen-search-identifier-twice",
+    "method": "GET",
+    "path": "/apis/default/fhir/Specimen?identifier=SYN-TUBE-1&identifier=x",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-service-request-full",
     "method": "GET",
     "path": "/apis/default/fhir/ServiceRequest/00000000-0000-4002-8000-000000009801",
