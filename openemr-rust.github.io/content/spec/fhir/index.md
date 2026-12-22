@@ -2559,8 +2559,16 @@ From `FhirSpecimenService` and OpenEMR's answers.
     is called SNOMED CT only when it is a number;
   - the specimen's own identifier has no `system`, where OpenEMR names the table
     of identifier types.
-- **FH7.121** `_lastUpdated` as `FH7.313`. **Not yet:** the `identifier`,
-  `accession`, `type`, `collected` and `status` parameters, modifiers: `501`.
+- **FH7.121** `_lastUpdated` as `FH7.313`; the other parameters as
+  `FH7.330`. **Not yet:** modifiers: `501`.
+- **FH7.330** As `FhirSpecimenService` defines them: `identifier`, `accession`
+  and `type` match a specimen whose identifier, accession number or type code
+  is one of the values whole, each typed by its system as `FH7.327` types a
+  laboratory code (a value with a system OpenEMR does not know is its code
+  alone), compared as MySQL compares text; an empty one finds nothing.
+  `collected` is a date and time on the collection time, as `FH7.325` reads
+  one. **As OpenEMR does**, `status` is passed over, so that a deleted specimen
+  is never found, whatever status is asked for.
 
 ## ServiceRequest
 
@@ -2769,6 +2777,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
 | FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |
 | FH7.328 | golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |
 | FH7.327 | golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |

@@ -65,7 +65,8 @@ with the application.
   16 golden cases, and `DocumentReference` takes `type` for clinical note
   documents, in 12. The `Observation` search takes a `code` without a
   category, asking only the kinds whose OpenEMR service supports it, and a
-  search naming nothing, in 12.
+  search naming nothing, in 12. The `Specimen` search takes `identifier`,
+  `accession`, `type` and `collected`, which it passed over before, in 17.
 - The FHIR capability statement names every search parameter built, not only
   the first of each resource, and a live test asks each of them (`FH7.25`).
 - 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore
