@@ -114,8 +114,8 @@ records what has been verified and how.
 Requests are sent to a real PHP OpenEMR 8.6.0 in a container, and its
 answers are recorded. The tests send the same requests to the Rust server
 and fail on any difference that is not written down with its reason.
-There are 1,757 recorded requests: 672 to the standard API, at least one
-for each of its 100 routes, and 1,085 to the FHIR API.
+There are 1,786 recorded requests: 672 to the standard API, at least one
+for each of its 100 routes, and 1,114 to the FHIR API.
 
 This shows agreement only for the requests that were recorded, using
 synthetic data. It is not proof that the two behave alike everywhere.

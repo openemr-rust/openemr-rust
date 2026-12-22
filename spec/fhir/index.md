@@ -1759,8 +1759,8 @@ From `FhirOrganizationService` and its `Organization/` services,
   provider (laboratory) with a name; or an address book entry of type
   `external_org` without a username, named by its organization or person.
   `GET /fhir/Organization/:uuid` answers one as `FH7.30`; `GET
-  /fhir/Organization` takes `_id` and `name` (a case-insensitive start), paged
-  by `_count` and `_offset`. A patient's token may read any (`FH7.3`).
+  /fhir/Organization` takes `_id`, `name` (a case-insensitive start) and those
+  of `FH7.323`, paged by `_count` and `_offset`. A patient's token may read any (`FH7.3`).
 - **FH7.79** The resource: `id`; `meta`; `active` (a facility always, an
   insurer unless marked inactive); the name, or data-absent; a narrative of
   it; the NPI, and a facility's CLIA number or an insurer's CMS ids; `type`
@@ -1771,8 +1771,20 @@ From `FhirOrganizationService` and its `Organization/` services,
   there is nothing; the narrative is escaped (`FH7.16`); an unknown parameter
   finds nothing and `_count` and `_offset` page, where OpenEMR ignores all
   three and answers every organization.
-- **FH7.81** `_lastUpdated` as `FH7.313`. **Not yet:** a search by e-mail,
-  telephone or address, modifiers: `501`.
+- **FH7.81** `_lastUpdated` as `FH7.313`; `email`, `phone`, `telecom` and the
+  address parameters as `FH7.323`. **Not yet:** modifiers: `501`.
+- **FH7.323** `email`, `phone` and `telecom` (either) are a whole value without
+  regard to case, a system before `|` ignored; `address`, `address-city`,
+  `address-postalcode` and `address-state` a case-insensitive start. **As
+  OpenEMR does**, each kind of organization takes only the parameters its
+  service has and passes over the rest, so that a search by one it lacks
+  answers every one of that kind: a facility the e-mail, telephone and its
+  street, postal code, city, state and country; an insurance company only
+  the address, its two lines, postal code, city, state and country; a
+  laboratory none of them; an address book entry the e-mail, telephone and
+  its two street lines, postal code, city and state
+  (`FhirOrganizationService` and the services it maps,
+  `MappedServiceTrait`).
 
 ## Location
 
@@ -1782,7 +1794,8 @@ OpenEMR's answers.
 - **FH7.82** A location is a patient's home, a facility, or a user's home, in
   that order, each with its own uuid in `uuid_mapping`, made where there is
   none. `GET /fhir/Location/:uuid` answers one as `FH7.30`; `GET
-  /fhir/Location` takes `_id` and `name`, paged by `_count` and `_offset`.
+  /fhir/Location` takes `_id`, `name` and those of `FH7.324`, paged by
+  `_count` and `_offset`.
 - **FH7.83** The resource: `id`; `meta`; `status` `active`; the facility's name,
   or "Home Address"; a facility's NPI and place of service; the physical
   address and telephone, fax, e-mail and web address; and the primary
@@ -1794,8 +1807,14 @@ OpenEMR's answers.
 - **FH7.85** **Differs from OpenEMR:** an address has no `period` (`FH7.80`);
   `_count` and `_offset` page. A read of a uuid that names no location is
   `404`, where OpenEMR answers `400`.
-- **FH7.86** `_lastUpdated` as `FH7.313`. **Not yet:** a search by address,
-  modifiers: `501`.
+- **FH7.86** `_lastUpdated` as `FH7.313`; the address parameters as
+  `FH7.324`. **Not yet:** modifiers: `501`.
+- **FH7.324** `address` is a case-insensitive start of the street, city, postal
+  code or state, and `address-city`, `address-postalcode` and `address-state`
+  of the one part, as `FhirLocationService` searches `LocationService`'s
+  locations; a user's second street line is not searched. **Differs from
+  OpenEMR:** a home whose address the caller may not see (`FH7.84`) is not
+  found by it; OpenEMR finds it and leaves the address out.
 
 ## Procedure
 
@@ -2707,6 +2726,8 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |
+| FH7.323 | golden cases `api-fhir-organization-search-email*`, `-phone*`, `-telecom*` and `-address-*`; `fhir_organization::tests` |
 | FH7.322 | golden cases `api-fhir-practitioner-post-telecom`, `api-fhir-practitioner-search-email*`, `-phone-*`, `-telecom-*`, `-address-*` and `api-fhir-person-search-email`, `-phone`, `-telecom`, `-address*`; `fhir_practitioner::tests` |
 | FH7.321 | golden cases `api-fhir-search-missing-*`; `fhir_search::tests` |
 | FH7.320 | golden cases `api-fhir-search-active-*` and `api-fhir-search-general-practitioner`; `fhir_capability::tests` |

@@ -26,6 +26,17 @@ struct Seen {
     user_homes: bool,
 }
 
+impl Seen {
+    /// Whether the address and numbers of a location of `place` are seen.
+    const fn shown(self, place: Place) -> bool {
+        match place {
+            Place::PatientHome => self.patient_homes,
+            Place::UserHome => self.user_homes,
+            Place::Facility => true,
+        }
+    }
+}
+
 /// The resource (`FH7.83`) of a location of the kind `place`; `contacts` says
 /// whether its address and numbers are sent.
 fn resource(place: Place, record: &Map<String, Value>, contacts: bool, offset: &str) -> Value {
@@ -98,12 +109,35 @@ fn contact(out: &mut Value, record: &Map<String, Value>) {
 struct Search {
     by: ByPatient,
     names: Vec<Vec<String>>,
+    /// The columns each address parameter searches and the starts wanted
+    /// (`FH7.324`).
+    parts: Vec<(&'static [&'static str], Vec<String>)>,
 }
+
+/// The columns of `LocationService`'s locations each address parameter
+/// searches (`FhirLocationService`).
+const ADDRESSES: [(&str, &[&str]); 4] = [
+    ("address", &["street", "city", "postal_code", "state"]),
+    ("address-city", &["city"]),
+    ("address-state", &["state"]),
+    ("address-postalcode", &["postal_code"]),
+];
 
 /// The search of the parameters `pairs` (`FH7.82`, `FH7.86`).
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
-    let (mut names, mut rest) = (Vec::new(), Vec::new());
+    let (mut names, mut rest, mut parts) = (Vec::new(), Vec::new(), Vec::new());
     for (key, value) in pairs {
+        if let Some((_, columns)) = ADDRESSES.iter().find(|(name, _)| name == key) {
+            let starts: Vec<String> = value
+                .split(',')
+                .filter(|v| !v.is_empty())
+                .map(str::to_lowercase)
+                .collect();
+            if !starts.is_empty() {
+                parts.push((*columns, starts));
+            }
+            continue;
+        }
         match key.as_str() {
             "name" => {
                 let starts: Vec<String> = value
@@ -115,16 +149,27 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                     names.push(starts);
                 }
             }
-            "address" | "address-city" | "address-postalcode" | "address-state" => {
+            _ if key.starts_with("name:") || key.starts_with("address") => {
                 return Err(Refused::NotBuilt);
             }
-            _ if key.starts_with("name:") => return Err(Refused::NotBuilt),
             _ => rest.push((key.clone(), value.clone())),
         }
     }
     Ok(Search {
         by: by_patient_changed(&rest)?,
         names,
+        parts,
+    })
+}
+
+/// Whether `row` meets every address parameter of `search`.
+fn meets(search: &Search, row: &Map<String, Value>) -> bool {
+    search.parts.iter().all(|(columns, starts)| {
+        columns.iter().any(|column| {
+            given(row, column)
+                .map(str::to_lowercase)
+                .is_some_and(|value| starts.iter().any(|s| value.starts_with(s)))
+        })
     })
 }
 
@@ -178,7 +223,9 @@ async fn found(
                 name.as_ref()
                     .is_some_and(|n| starts.iter().any(|s| n.starts_with(s)))
             });
-            if named {
+            // A home's address is searched only by one who may see it.
+            let addressed = search.parts.is_empty() || (seen.shown(place) && meets(&search, &row));
+            if named && addressed {
                 rows.push((place, row));
             }
         }
@@ -197,14 +244,7 @@ async fn found(
         .by
         .page(rows)
         .iter()
-        .map(|(place, row)| {
-            let contacts = match place {
-                Place::PatientHome => seen.patient_homes,
-                Place::UserHome => seen.user_homes,
-                Place::Facility => true,
-            };
-            managed(resource(*place, row, contacts, &offset), entity)
-        })
+        .map(|(place, row)| managed(resource(*place, row, seen.shown(*place), &offset), entity))
         .collect())
 }
 
@@ -233,7 +273,7 @@ pub(crate) async fn one(
     };
     let by_id = Search {
         by: ByPatient::one(uuid),
-        names: Vec::new(),
+        ..Search::default()
     };
     let mut resources = found(conn, by_id, asking).await?;
     Ok(resources.pop().map_or_else(
@@ -266,7 +306,7 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{Place, resource};
+    use super::{Place, meets, resource, search};
     use serde_json::json;
 
     #[test]
@@ -287,5 +327,23 @@ mod tests {
             "",
         );
         assert_eq!(office["type"][0]["coding"][0]["display"], "Office");
+    }
+
+    #[test]
+    fn an_address_is_found_by_the_start_of_a_part() {
+        let row = json!({"street": "9 Synthetic Row", "city": "Testville", "postal_code": "04321"});
+        let row = row.as_object().expect("object");
+        let finds = |key: &str, value: &str| {
+            meets(
+                &search(&[(key.to_owned(), value.to_owned())]).expect("built"),
+                row,
+            )
+        };
+        assert!(finds("address", "9 synth"), "FH7.324");
+        assert!(finds("address", "043"));
+        assert!(!finds("address", "row"));
+        assert!(finds("address-city", "x,test"));
+        assert!(!finds("address-state", "test"));
+        assert!(search(&[("address:contains".to_owned(), "x".to_owned())]).is_err());
     }
 }

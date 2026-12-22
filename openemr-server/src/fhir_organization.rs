@@ -134,12 +134,94 @@ fn resource(source: Source, record: &Map<String, Value>, offset: &str) -> Value 
 struct Search {
     by: ByPatient,
     names: Vec<Vec<String>>,
+    /// Each telecom or address parameter, its values (`FH7.323`).
+    parts: Vec<(&'static str, Vec<String>)>,
+}
+
+/// The telecom and address parameters, and whether each is a token (a whole
+/// value) rather than a string (its start).
+const PARTS: [(&str, bool); 7] = [
+    ("email", true),
+    ("phone", true),
+    ("telecom", true),
+    ("address", false),
+    ("address-city", false),
+    ("address-postalcode", false),
+    ("address-state", false),
+];
+
+/// The columns of `source` that `parameter` searches, from each service's
+/// search definitions; `None` where the service has no such parameter and
+/// so drops it (`MappedServiceTrait::searchAllServicesWithSupportedFields`).
+fn columns(source: Source, parameter: &str) -> Option<&'static [&'static str]> {
+    let telecom = !matches!(source, Source::Insurer | Source::Laboratory);
+    Some(match parameter {
+        "email" if telecom => &["email"],
+        "phone" if telecom => &["phone"],
+        "telecom" if telecom => &["email", "phone"],
+        "address" => match source {
+            Source::Facility => &["line1", "postal_code", "city", "state", "country"],
+            Source::Insurer => &["line1", "line2", "postal_code", "city", "state", "country"],
+            Source::AddressBook => &["line1", "line2", "postal_code", "city", "state"],
+            Source::Laboratory => return None,
+        },
+        _ if source == Source::Laboratory => return None,
+        "address-city" => &["city"],
+        "address-postalcode" => &["postal_code"],
+        "address-state" => &["state"],
+        _ => return None,
+    })
+}
+
+/// Whether `row` of `source` meets every telecom and address parameter its
+/// service has.
+fn meets(search: &Search, source: Source, row: &Map<String, Value>) -> bool {
+    search.parts.iter().all(|(parameter, values)| {
+        let Some(columns) = columns(source, parameter) else {
+            return true;
+        };
+        let whole = PARTS
+            .iter()
+            .any(|(name, token)| name == parameter && *token);
+        columns.iter().any(|column| {
+            given(row, column)
+                .map(str::to_lowercase)
+                .is_some_and(|value| {
+                    values.iter().any(|v| {
+                        if whole {
+                            value == *v
+                        } else {
+                            value.starts_with(v)
+                        }
+                    })
+                })
+        })
+    })
 }
 
 /// The search of the parameters `pairs` (`FH7.78`, `FH7.81`).
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
-    let (mut names, mut rest) = (Vec::new(), Vec::new());
+    let (mut names, mut rest, mut parts) = (Vec::new(), Vec::new(), Vec::new());
     for (key, value) in pairs {
+        if let Some((parameter, token)) = PARTS.iter().find(|(name, _)| name == key) {
+            let values: Vec<String> = value
+                .split(',')
+                .filter(|v| !v.is_empty())
+                .map(|v| {
+                    // A token's system before `|` is not compared.
+                    let v = if *token {
+                        v.split_once('|').map_or(v, |(_, code)| code)
+                    } else {
+                        v
+                    };
+                    v.to_lowercase()
+                })
+                .collect();
+            if !values.is_empty() {
+                parts.push((*parameter, values));
+            }
+            continue;
+        }
         match key.as_str() {
             "name" => {
                 let starts: Vec<String> = value
@@ -151,15 +233,20 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                     names.push(starts);
                 }
             }
-            "email" | "phone" | "telecom" | "address" | "address-city" | "address-postalcode"
-            | "address-state" => return Err(Refused::NotBuilt),
-            _ if key.starts_with("name:") => return Err(Refused::NotBuilt),
+            _ if key.starts_with("name:")
+                || PARTS
+                    .iter()
+                    .any(|(name, _)| key.starts_with(&format!("{name}:"))) =>
+            {
+                return Err(Refused::NotBuilt);
+            }
             _ => rest.push((key.clone(), value.clone())),
         }
     }
     Ok(Search {
         by: by_patient_changed(&rest)?,
         names,
+        parts,
     })
 }
 
@@ -181,7 +268,7 @@ async fn found(conn: &mut PgConnection, search: Search) -> Result<Vec<Value>, op
                 name.as_ref()
                     .is_some_and(|n| starts.iter().any(|s| n.starts_with(s)))
             });
-            if named {
+            if named && meets(&search, source, &row) {
                 rows.push((source, row));
             }
         }
@@ -213,7 +300,7 @@ pub(crate) async fn one(conn: &mut PgConnection, id: &str) -> Result<Response, o
     };
     let by_id = Search {
         by: ByPatient::one(uuid),
-        names: Vec::new(),
+        ..Search::default()
     };
     let mut resources = found(conn, by_id).await?;
     Ok(resources.pop().map_or_else(
@@ -245,7 +332,7 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{Source, resource};
+    use super::{Source, meets, resource, search};
     use serde_json::json;
 
     #[test]
@@ -261,5 +348,27 @@ mod tests {
         let lone = json!({"name": "B", "country": "US"});
         let lone = resource(Source::Insurer, lone.as_object().expect("object"), "+00:00");
         assert!(lone.get("address").is_none());
+    }
+
+    #[test]
+    fn each_kind_takes_only_the_parameters_its_service_has() {
+        let row = json!({"email": "A@Example.org", "line2": "Unit 3", "city": "Testville"});
+        let row = row.as_object().expect("object");
+        let finds = |key: &str, value: &str, source: Source| {
+            let search = search(&[(key.to_owned(), value.to_owned())]).expect("built");
+            meets(&search, source, row)
+        };
+        assert!(
+            finds("email", "mailto|a@example.org", Source::Facility),
+            "FH7.323"
+        );
+        assert!(!finds("email", "a@example", Source::Facility));
+        // An insurer and a laboratory have no e-mail to search, so pass it over.
+        assert!(finds("email", "nobody@example.org", Source::Insurer));
+        assert!(finds("address", "nowhere", Source::Laboratory));
+        assert!(finds("address", "unit", Source::Insurer));
+        assert!(!finds("address", "unit", Source::Facility));
+        assert!(finds("address-city", "TEST", Source::AddressBook));
+        assert!(search(&[("address:exact".to_owned(), "x".to_owned())]).is_err());
     }
 }

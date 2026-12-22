@@ -26150,5 +26150,324 @@
       "/entry/*/resource",
       "/entry/*/fullUrl"
     ]
+  },
+  {
+    "name": "api-fhir-organization-search-email",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?email=c@x.example",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-email-case-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?email=mailto|C@X.EXAMPLE",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-email-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?email=nobody@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-phone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?phone=555-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-telecom",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?telecom=555-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-telecom-email",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?telecom=c@x.example",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-street",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address=1%20a",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-city",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address=hill",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-second-line",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address=unit",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-country",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address=us",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-city-only",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address-city=cy",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-state",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address-state=st",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-postalcode",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address-postalcode=902",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-postalcode-facility",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address-postalcode=12345",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-and-name",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address-city=cy&name=fhir",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-email-and-name",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?email=c@x.example&name=synthetic",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-phone-either",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?phone=nobody,555-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-organization-search-address-both",
+    "method": "GET",
+    "path": "/apis/default/fhir/Organization?address-city=cy&address-city=hill",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-city",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address-city=dorville",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-street",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address=9%20vendor",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-second-line",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address=unit",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-postalcode",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address=0707",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-state",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address-state=VD",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-postalcode-only",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address-postalcode=04321",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-city-start",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address=telt",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-facility",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address-city=cy",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-and-name",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address-city=dorv&name=home",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address-state=zz",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-location-search-address-either",
+    "method": "GET",
+    "path": "/apis/default/fhir/Location?address-city=dorville,telton",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
   }
 ]

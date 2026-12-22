@@ -588,5 +588,12 @@
       "spec": "FH7.322",
       "reason": "OpenEMR finds no one for an empty value; this server passes it over, as for the other parameters (FH7.322)."
     }
+  ],
+  "api-fhir-organization-search-address-both": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here the second city; this server holds both, so finds only what every one of them meets (FH7.21)."
+    }
   ]
 }
