@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`; `QuestionnaireResponse`, with those of `FH7.193`; `ValueSet`, with those of `FH7.196`. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`; `QuestionnaireResponse`, with those of `FH7.193`; `ValueSet`, with those of `FH7.196`; and each with every search parameter its section has built since, `_lastUpdated` among them where `FH7.312`–`FH7.317` take it. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -1724,8 +1724,8 @@ From `FhirPractitionerService`, `PractitionerService::search`,
   username) or is an address book entry of type `spe`, `ord_lab` or
   `external_provider`. `GET /fhir/Practitioner/:uuid` answers one as
   `FH7.30`; `GET /fhir/Practitioner` takes `_id`, `name`, `family` and `given`
-  (each a case-insensitive start) and `active`, in `users` id order, paged by
-  `_count` and `_offset`.
+  (each a case-insensitive start), `active` and those of `FH7.322`, in
+  `users` id order, paged by `_count` and `_offset`.
 - **FH7.74** The resource: `id`; `meta`; `active`; the official name (title as
   prefix), or data-absent; a narrative of the first and last names; the NPI;
   the address; and the home, work and mobile telephone and e-mail.
@@ -1736,8 +1736,18 @@ From `FhirPractitionerService`, `PractitionerService::search`,
 - **FH7.76** **Differs from OpenEMR:** `active=true` and `active=false` select by
   it (OpenEMR finds no one for either), and the narrative is escaped
   (`FH7.16`).
-- **FH7.77** `_lastUpdated` as `FH7.313`. **Not yet:** a staff search by
-  e-mail, telephone or address, modifiers: `501`.
+- **FH7.77** `_lastUpdated` as `FH7.313`; `email`, `phone`, `telecom` and the
+  address parameters as `FH7.322`. **Not yet:** modifiers: `501`.
+- **FH7.322** A staff search by `email` finds the users with that e-mail,
+  `phone` the work, home or mobile telephone, and `telecom` any of these, each
+  the whole value without regard to case, a system before `|` ignored;
+  `address` those whose street, second street line, postal code, city or state
+  starts with it (a write keeps an address's lines together in `street`,
+  `FH7.209`), and `address-city`, `address-postalcode` and `address-state` the
+  one part, from `FhirPractitionerService` and `FhirPersonService`. Values
+  joined by commas are any of them, and a parameter given twice holds both
+  (`FH7.21`). **Differs from OpenEMR:** an empty value is passed over, as for
+  the other parameters; OpenEMR finds no one.
 
 ## Organization
 
@@ -1749,8 +1759,8 @@ From `FhirOrganizationService` and its `Organization/` services,
   provider (laboratory) with a name; or an address book entry of type
   `external_org` without a username, named by its organization or person.
   `GET /fhir/Organization/:uuid` answers one as `FH7.30`; `GET
-  /fhir/Organization` takes `_id` and `name` (a case-insensitive start), paged
-  by `_count` and `_offset`. A patient's token may read any (`FH7.3`).
+  /fhir/Organization` takes `_id`, `name` (a case-insensitive start) and those
+  of `FH7.323`, paged by `_count` and `_offset`. A patient's token may read any (`FH7.3`).
 - **FH7.79** The resource: `id`; `meta`; `active` (a facility always, an
   insurer unless marked inactive); the name, or data-absent; a narrative of
   it; the NPI, and a facility's CLIA number or an insurer's CMS ids; `type`
@@ -1761,8 +1771,20 @@ From `FhirOrganizationService` and its `Organization/` services,
   there is nothing; the narrative is escaped (`FH7.16`); an unknown parameter
   finds nothing and `_count` and `_offset` page, where OpenEMR ignores all
   three and answers every organization.
-- **FH7.81** `_lastUpdated` as `FH7.313`. **Not yet:** a search by e-mail,
-  telephone or address, modifiers: `501`.
+- **FH7.81** `_lastUpdated` as `FH7.313`; `email`, `phone`, `telecom` and the
+  address parameters as `FH7.323`. **Not yet:** modifiers: `501`.
+- **FH7.323** `email`, `phone` and `telecom` (either) are a whole value without
+  regard to case, a system before `|` ignored; `address`, `address-city`,
+  `address-postalcode` and `address-state` a case-insensitive start. **As
+  OpenEMR does**, each kind of organization takes only the parameters its
+  service has and passes over the rest, so that a search by one it lacks
+  answers every one of that kind: a facility the e-mail, telephone and its
+  street, postal code, city, state and country; an insurance company only
+  the address, its two lines, postal code, city, state and country; a
+  laboratory none of them; an address book entry the e-mail, telephone and
+  its two street lines, postal code, city and state
+  (`FhirOrganizationService` and the services it maps,
+  `MappedServiceTrait`).
 
 ## Location
 
@@ -1772,7 +1794,8 @@ OpenEMR's answers.
 - **FH7.82** A location is a patient's home, a facility, or a user's home, in
   that order, each with its own uuid in `uuid_mapping`, made where there is
   none. `GET /fhir/Location/:uuid` answers one as `FH7.30`; `GET
-  /fhir/Location` takes `_id` and `name`, paged by `_count` and `_offset`.
+  /fhir/Location` takes `_id`, `name` and those of `FH7.324`, paged by
+  `_count` and `_offset`.
 - **FH7.83** The resource: `id`; `meta`; `status` `active`; the facility's name,
   or "Home Address"; a facility's NPI and place of service; the physical
   address and telephone, fax, e-mail and web address; and the primary
@@ -1784,8 +1807,14 @@ OpenEMR's answers.
 - **FH7.85** **Differs from OpenEMR:** an address has no `period` (`FH7.80`);
   `_count` and `_offset` page. A read of a uuid that names no location is
   `404`, where OpenEMR answers `400`.
-- **FH7.86** `_lastUpdated` as `FH7.313`. **Not yet:** a search by address,
-  modifiers: `501`.
+- **FH7.86** `_lastUpdated` as `FH7.313`; the address parameters as
+  `FH7.324`. **Not yet:** modifiers: `501`.
+- **FH7.324** `address` is a case-insensitive start of the street, city, postal
+  code or state, and `address-city`, `address-postalcode` and `address-state`
+  of the one part, as `FhirLocationService` searches `LocationService`'s
+  locations; a user's second street line is not searched. **Differs from
+  OpenEMR:** a home whose address the caller may not see (`FH7.84`) is not
+  found by it; OpenEMR finds it and leaves the address out.
 
 ## Procedure
 
@@ -2235,8 +2264,15 @@ the tasks it owns.
   `requester`, `owner` and `partOf`; `authoredOn`; `lastModified`; and the
   `input` and `output` in order, each by the kind of value it holds.
 - **FH7.186** **Differs from OpenEMR:** a code is not given itself as its
-  display. `_lastUpdated` as `FH7.313`. **Not yet:** `authored-on`: `501`.
-  Creating and updating: `FH7.301`–`FH7.306`.
+  display. `_lastUpdated` as `FH7.313`; `authored-on` as `FH7.325`. Creating
+  and updating: `FH7.301`–`FH7.306`.
+- **FH7.325** A task's `authored-on` (its `authored_on`) and a response's
+  `authored` (its `create_time`) are read and compared as `_lastUpdated` is
+  (`FH7.312`, `FH7.313`), as `FhirTaskService` and
+  `FhirQuestionnaireResponseService` define them: the prefixes, a period of a
+  year down to a fraction of a second, a zone moved to the server's time,
+  values joined by commas any of them, and a value that is no date `400`. A
+  record with no such time is not found. Modifiers: `501`.
 
 ## Media
 
@@ -2303,9 +2339,9 @@ From `FhirQuestionnaireResponseService`, `FhirQuestionnaireResponseFormService`,
   names the questionnaire by the id its own `Questionnaire` is read by (OpenEMR's
   names its text id); the practitioner who entered the response is its source
   (OpenEMR leaves it out); the visit is sent (OpenEMR's is lost); and an unknown
-  or malformed id is answered as JSON. `_lastUpdated` as `FH7.314`. **Not
-  yet:** `authored`, and creating and updating, including a patient app's held
-  writes.
+  or malformed id is answered as JSON. `_lastUpdated` as `FH7.314`;
+  `authored` as `FH7.325`. **Not yet:** creating and updating, including a
+  patient app's held writes.
 
 ## ValueSet
 
@@ -2361,8 +2397,17 @@ From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
   and repeats every line once for each such user; a measure without a
   description has none, where OpenEMR puts an extension where the text goes;
   and `_count` and `_offset` page.
-- **FH7.100** `_lastUpdated` as `FH7.313`. **Not yet:** `lifecycle-status`,
-  `target-date`, `description`, modifiers: `501`.
+- **FH7.100** `_lastUpdated` as `FH7.313`; `target-date` and `description` as
+  `FH7.326`. **Not yet:** `lifecycle-status` (it compares the stored status,
+  not the one sent; `tasks.md`), modifiers: `501`.
+- **FH7.326** As `FhirGoalService` defines them, each compared on a goal's
+  lines before they make the goal, so that one holds only its lines that
+  meet them: `target-date` is a line's end date (`date_end`, not the date its
+  target is sent with), a date with the prefixes and periods of `FH7.19`, a
+  time of day passed over and a value that is no date `400`, a line with no
+  end not found; `description` is a line's stored code, `SNOMED-CT:229065009`,
+  or a system and code that OpenEMR's code types turn into one, each whole
+  without regard to case, values joined by commas any of them.
 
 ## CarePlan
 
@@ -2697,6 +2742,11 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.326 | golden cases `api-fhir-goal-search-target-*` and `api-fhir-goal-search-description-*` |
+| FH7.325 | golden cases `api-fhir-task-search-authored-*` and `api-fhir-questionnaire-response-search-authored-*`; `fhir_search::tests` |
+| FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |
+| FH7.323 | golden cases `api-fhir-organization-search-email*`, `-phone*`, `-telecom*` and `-address-*`; `fhir_organization::tests` |
+| FH7.322 | golden cases `api-fhir-practitioner-post-telecom`, `api-fhir-practitioner-search-email*`, `-phone-*`, `-telecom-*`, `-address-*` and `api-fhir-person-search-email`, `-phone`, `-telecom`, `-address*`; `fhir_practitioner::tests` |
 | FH7.321 | golden cases `api-fhir-search-missing-*`; `fhir_search::tests` |
 | FH7.320 | golden cases `api-fhir-search-active-*` and `api-fhir-search-general-practitioner`; `fhir_capability::tests` |
 | FH7.319 | golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
@@ -2776,7 +2826,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | FH7.118–FH7.121 | golden cases `api-fhir-specimen-*`; `openemr-server` live `tests/oauth.rs` `fhir_specimens_are_ones_own`; `fhir_specimen::tests` |
 | FH7.122–FH7.127 | golden cases `api-fhir-service-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_service_requests_are_limited` and `fhir_referrals_say_what_became_of_them`; `fhir_service_request::tests`, `fhir_service_request::referral::tests` |
 | FH7.26–FH7.29 | `openemr-server` live `tests/oauth.rs` `a_patient_token_reaches_only_its_patient`; OpenEMR's own answers probed by hand 2026-12-07, not recorded as golden cases |
-| FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`; `fhir_capability::tests` |
+| FH7.23–FH7.25 | `openemr-server` live `tests/oauth.rs` `fhir_describes_what_is_built`, `fhir_every_search_parameter_claimed_is_answered`; `fhir_capability::tests` |
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |
 | FH7.12–FH7.16 | golden cases `api-fhir-patient-*` (recorded from OpenEMR); `fhir_patient::tests` |
 | FH7.4, FH7.7–FH7.10 | golden cases `api-fhir-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_requests_pass_the_same_gate`; `fhir::tests` |

@@ -600,7 +600,16 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       golden cases and unit tests. `email`, `phone`, `telecom` and the address parameters
       (`FH7.319`), 2026-12-21: 18 golden cases. `active` and
       `generalPractitioner` (`FH7.320`), 2026-12-21: 7 golden cases. `:missing` (`FH7.321`), 2026-12-21: 14 golden
-      cases. OpenEMR's allergy search has no order (`FH7.47`). Owed: other
+      cases. The practitioner and person telecom and address searches
+      (`FH7.322`), the organization ones (`FH7.323`, each kind passing over a
+      parameter its service lacks, as OpenEMR does) and the location address
+      searches (`FH7.324`), 2026-12-22: 64 golden cases; the capability
+      statement names every parameter built, checked by a live test
+      (`FH7.25`). Task `authored-on` and response `authored` (`FH7.325`),
+      2026-12-22: 18 golden cases. Goal `target-date` and `description`
+      (`FH7.326`), 2026-12-22: 17 golden cases. Not built, for the decision below: Goal
+      `lifecycle-status` compares the stored `plan_status`, not the status the
+      goal is sent with, as `ServiceRequest` `status` does. OpenEMR's allergy search has no order (`FH7.47`). Owed: other
       modifiers of the patient tokens and dates (`FH7.22`). Probed
       2026-12-21, not built: OpenEMR's `Condition` search by `code`,
       `clinical-status`, `verification-status` or `onset-date` finds no one
