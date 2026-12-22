@@ -53,6 +53,8 @@ with the application.
   39 golden cases.
 - The FHIR patient search takes `_sort`, as OpenEMR orders it; the other
   searches ignore it, as OpenEMR does. 10 golden cases.
+- The FHIR `Practitioner` and `Person` searches take `email`, `phone`,
+  `telecom` and the address parameters, in 35 golden cases.
 - The FHIR capability statement names every search parameter built, not only
   the first of each resource, and a live test asks each of them (`FH7.25`).
 - 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore

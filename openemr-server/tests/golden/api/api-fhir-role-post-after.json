@@ -64,6 +64,13 @@
               "reference": "<varies>",
               "type": "Location"
             }
+          ],
+          "telecom": [
+            {
+              "system": "phone",
+              "value": "555-0132",
+              "use": "work"
+            }
           ]
         }
       }

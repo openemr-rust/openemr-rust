@@ -8478,8 +8478,8 @@ async fn golden_uuids(
 const GOLDEN_FIXTURES_GONE: &str = "DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
            (SELECT uuid FROM users WHERE id BETWEEN 9601 AND 9604); \
          DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
-           (SELECT uuid FROM users WHERE lname = 'Postgold'); \
-         DELETE FROM users WHERE lname = 'Postgold'; \
+           (SELECT uuid FROM users WHERE lname IN ('Postgold', 'Telegold')); \
+         DELETE FROM users WHERE lname IN ('Postgold', 'Telegold'); \
          DELETE FROM users WHERE id BETWEEN 9601 AND 9604; \
          DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid IN \
            (SELECT uuid FROM facility WHERE id > 3); \

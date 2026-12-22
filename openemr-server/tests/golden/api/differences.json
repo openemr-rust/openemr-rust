@@ -574,5 +574,19 @@
       "spec": "FH7.310",
       "reason": "OpenEMR keeps the first _count entries of each part it answers in (problems, then health concerns); this server pages the whole answer (FH7.310, FH7.311)."
     }
+  ],
+  "api-fhir-role-post-after": [
+    {
+      "part": "body",
+      "spec": "FH7.177",
+      "reason": "OpenEMR sends a user's e-mail only when the user also has a fax number; this server sends it whether or not (FH7.177)."
+    }
+  ],
+  "api-fhir-practitioner-search-email-empty": [
+    {
+      "part": "body",
+      "spec": "FH7.322",
+      "reason": "OpenEMR finds no one for an empty value; this server passes it over, as for the other parameters (FH7.322)."
+    }
   ]
 }

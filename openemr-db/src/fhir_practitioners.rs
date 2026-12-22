@@ -9,7 +9,7 @@ use crate::fhir_conditions::within;
 use crate::records::objects;
 
 const SELECT: &str = "SELECT u.uuid::text AS uuid, u.active::text AS active, u.title, u.fname, \
-    u.mname, u.lname, u.npi, u.street, u.zip, u.city, u.state, u.country_code, u.phone, \
+    u.mname, u.lname, u.npi, u.street, u.streetb, u.zip, u.city, u.state, u.country_code, u.phone, \
     u.phonew1, u.phonecell, u.email, \
     to_char(u.last_updated, 'YYYY-MM-DD HH24:MI:SS') AS last_updated \
   FROM users u";

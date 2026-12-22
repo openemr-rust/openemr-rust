@@ -142,8 +142,19 @@ fn resource(record: &Map<String, Value>, offset: &str) -> Value {
 pub(crate) struct Search {
     pub(crate) by: ByPatient,
     pub(crate) names: Vec<(&'static [&'static str], Vec<String>)>,
+    /// The columns each `email`, `phone` or `telecom` searches, and the
+    /// whole values wanted (`FH7.322`).
+    pub(crate) tokens: Vec<(&'static [&'static str], Vec<String>)>,
     pub(crate) active: Vec<Vec<bool>>,
 }
+
+/// The columns of a user each telecom parameter searches
+/// (`FhirPractitionerService`, `FhirPersonService`).
+const TELECOMS: [(&str, &[&str]); 3] = [
+    ("email", &["email"]),
+    ("phone", &["phonew1", "phone", "phonecell"]),
+    ("telecom", &["email", "phone", "phonew1", "phonecell"]),
+];
 
 /// The search of the parameters `pairs` (`FH7.73`, `FH7.77`); `directory` is
 /// a patient's view, where other parameters are ignored (`FH7.75`).
@@ -160,6 +171,32 @@ pub(crate) fn search(pairs: &[(String, String)], directory: bool) -> Result<Sear
             "name" => &["title", "fname", "mname", "lname"],
             "family" => &["lname"],
             "given" => &["fname", "mname"],
+            _ if directory && !matches!(key.as_str(), "active" | "_id" | "_count" | "_offset") => {
+                continue;
+            }
+            "address" => &["street", "streetb", "zip", "city", "state"],
+            "address-city" => &["city"],
+            "address-postalcode" => &["zip"],
+            "address-state" => &["state"],
+            "email" | "phone" | "telecom" => {
+                let columns = TELECOMS
+                    .iter()
+                    .find(|(name, _)| name == key)
+                    .map_or(&[][..], |(_, columns)| columns);
+                if !values.is_empty() {
+                    // A system before `|` is not compared.
+                    let codes = values
+                        .iter()
+                        .map(|v| {
+                            v.split_once('|')
+                                .map_or(v.as_str(), |(_, code)| code)
+                                .to_owned()
+                        })
+                        .collect();
+                    search.tokens.push((columns, codes));
+                }
+                continue;
+            }
             "active" => {
                 if !values.is_empty() {
                     search
@@ -172,9 +209,6 @@ pub(crate) fn search(pairs: &[(String, String)], directory: bool) -> Result<Sear
                 rest.push((key.clone(), value.clone()));
                 continue;
             }
-            _ if directory => continue,
-            "email" | "phone" | "telecom" | "address" | "address-city" | "address-postalcode"
-            | "address-state" => return Err(Refused::NotBuilt),
             _ if key.contains(':') => return Err(Refused::NotBuilt),
             _ => {
                 rest.push((key.clone(), value.clone()));
@@ -192,6 +226,13 @@ pub(crate) fn search(pairs: &[(String, String)], directory: bool) -> Result<Sear
 pub(crate) fn meets(search: &Search, record: &Map<String, Value>) -> bool {
     let active = record.get("active").and_then(Value::as_str) == Some("1");
     search.active.iter().all(|set| set.contains(&active))
+        && search.tokens.iter().all(|(columns, codes)| {
+            columns.iter().any(|column| {
+                given(record, column)
+                    .map(str::to_lowercase)
+                    .is_some_and(|value| codes.contains(&value))
+            })
+        })
         && search.names.iter().all(|(columns, starts)| {
             columns.iter().any(|column| {
                 given(record, column)
@@ -297,9 +338,42 @@ mod tests {
     #[test]
     fn a_patient_cannot_search_by_what_it_cannot_see() {
         let pairs = [("email".to_owned(), "x".to_owned())];
-        assert_eq!(search(&pairs, false), Err(Refused::NotBuilt));
         let seen = search(&pairs, true).expect("ignored");
         let record = json!({"active": "1"});
         assert!(meets(&seen, record.as_object().expect("object")));
+        assert!(!meets(
+            &search(&pairs, false).expect("staff"),
+            record.as_object().expect("object")
+        ));
+    }
+
+    #[test]
+    fn telecom_is_the_whole_value_and_an_address_its_start() {
+        let record = json!({
+            "active": "1", "email": "Synthetic@Example.org", "phonecell": "555-0100",
+            "street": "1 Synthetic Way", "streetb": "Unit 2", "city": "Testville",
+        });
+        let record = record.as_object().expect("object");
+        let finds = |key: &str, value: &str| {
+            meets(
+                &search(&[(key.to_owned(), value.to_owned())], false).expect("built"),
+                record,
+            )
+        };
+        assert!(finds("email", "synthetic@example.org"), "FH7.322");
+        assert!(finds("email", "mailto|SYNTHETIC@example.org"));
+        assert!(!finds("email", "synthetic"));
+        assert!(finds("phone", "555-0100"));
+        assert!(finds("telecom", "x,555-0100"));
+        assert!(!finds("phone", "synthetic@example.org"));
+        assert!(finds("address", "unit"));
+        assert!(finds("address", "1 synth"));
+        assert!(!finds("address", "way"));
+        assert!(finds("address-city", "test"));
+        assert!(!finds("address-state", "test"));
+        assert_eq!(
+            search(&[("email:exact".to_owned(), "x".to_owned())], false),
+            Err(Refused::NotBuilt)
+        );
     }
 }

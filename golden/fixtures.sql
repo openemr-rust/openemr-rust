@@ -8,10 +8,15 @@ VALUES
   (9602, '', 0, 'Spec', 'Ialist', '', '1999999992', 0, 1, 'spe', NULL, '', '207Q00000X'),
   (9603, '', 0, 'Ven', 'Dor', '', '1888888881', 0, 1, 'vendor', NULL, '', '207Q00000X'),
   (9604, 'gold_nonpi', 1, 'No', 'Npi', '', '', 0, 1, '', NULL, '', '207Q00000X');
+-- The vendor's ways to be reached, which the telecom and address searches find.
+UPDATE users SET email = 'Ven.Dor@example.org', phone = '555-0131', phonew1 = '555-0132',
+  phonecell = '555-0133', street = '9 Vendor Row', streetb = 'Unit 4', city = 'Dorville',
+  state = 'VD', zip = '04321'
+WHERE id = 9603;
 DELETE FROM facility WHERE id > 3;
 INSERT INTO facility (id, name, phone, fax, street, city, state, postal_code, country_code, federal_ein, email, facility_npi, color)
 VALUES (9701, 'Golden Fixture Clinic', '555-0100', '555-0101', '1 Main St', 'Lakeside', 'CA', '90210', 'US', '12-3456789', 'clinic@example.org', '1234567893', '#FFCC00');
-DELETE FROM users WHERE lname = 'Postgold';
+DELETE FROM users WHERE lname IN ('Postgold', 'Telegold');
 DELETE FROM facility_user_ids WHERE id BETWEEN 9801 AND 9809 OR facility_id = 9701;
 INSERT INTO facility_user_ids (id, uid, facility_id, field_id, field_value, date_created, last_updated)
 VALUES

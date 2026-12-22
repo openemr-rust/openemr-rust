@@ -10838,7 +10838,8 @@
       "/entry/*/resource/agent/1/who/reference",
       "/entry/*/resource/agent/0/who/reference",
       "/entry/*/resource/recorded",
-      "/entry/0/resource/meta"
+      "/entry/0/resource/meta",
+      "/entry/*/resource/address/*/period/start"
     ]
   },
   {
@@ -25712,6 +25713,442 @@
     "varies": [
       "/meta/lastUpdated",
       "/lastModified"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-post-telecom",
+    "method": "POST",
+    "path": "/apis/default/fhir/Practitioner",
+    "auth": "staff",
+    "json": {
+      "resourceType": "Practitioner",
+      "name": [
+        {
+          "use": "official",
+          "family": "Telegold",
+          "given": [
+            "Wire"
+          ]
+        }
+      ],
+      "identifier": [
+        {
+          "system": "http://hl7.org/fhir/sid/us-npi",
+          "value": "1234567893"
+        }
+      ],
+      "telecom": [
+        {
+          "system": "phone",
+          "value": "555-0141",
+          "use": "home"
+        },
+        {
+          "system": "phone",
+          "value": "555-0142",
+          "use": "work"
+        },
+        {
+          "system": "phone",
+          "value": "555-0143",
+          "use": "mobile"
+        },
+        {
+          "system": "email",
+          "value": "Tele.Gold@example.org",
+          "use": "work"
+        }
+      ],
+      "address": [
+        {
+          "line": [
+            "7 Wire St",
+            "Floor 3"
+          ],
+          "city": "Telton",
+          "state": "TG",
+          "postalCode": "07070"
+        }
+      ],
+      "active": true
+    },
+    "varies": [
+      "/id",
+      "/uuid"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-email",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?email=tele.gold@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-email-case",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?email=TELE.GOLD@EXAMPLE.ORG",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-email-start",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?email=tele.gold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-email-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?email=mailto|Tele.Gold@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-email-either",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?email=nobody@example.org,tele.gold@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-email-both",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?email=tele.gold@example.org&email=nobody@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-phone-home",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?phone=555-0141",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-phone-work",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?phone=555-0142",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-phone-mobile",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?phone=555-0143",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-phone-start",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?phone=555-014",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-phone-digits",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?phone=5550141",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-telecom-email",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?telecom=tele.gold@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-telecom-phone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?telecom=555-0143",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-telecom-and-phone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?email=tele.gold@example.org&phone=555-0142",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-street",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address=7%20wire",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-second-line",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address=floor",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-zip",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address=0707",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-city",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address=telt",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-state",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address=tg",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-inside",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address=wire",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-city-only",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address-city=Telton",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-city-inside",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address-city=elton",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-postalcode",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address-postalcode=070",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-state-only",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address-state=tg",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-address-with-name",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?address-city=telton&family=telegold",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-email",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?email=ven.dor@example.org",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-phone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?phone=555-0133",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-telecom",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?telecom=555-0131",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-address",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?address=unit",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-address-city",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?address-city=dorv",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-address-postalcode",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?address-postalcode=04321",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-address-state",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?address-state=VD",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-person-search-address-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/Person?address-state=zz",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-practitioner-search-email-empty",
+    "method": "GET",
+    "path": "/apis/default/fhir/Practitioner?email=",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
     ]
   }
 ]

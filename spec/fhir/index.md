@@ -1724,8 +1724,8 @@ From `FhirPractitionerService`, `PractitionerService::search`,
   username) or is an address book entry of type `spe`, `ord_lab` or
   `external_provider`. `GET /fhir/Practitioner/:uuid` answers one as
   `FH7.30`; `GET /fhir/Practitioner` takes `_id`, `name`, `family` and `given`
-  (each a case-insensitive start) and `active`, in `users` id order, paged by
-  `_count` and `_offset`.
+  (each a case-insensitive start), `active` and those of `FH7.322`, in
+  `users` id order, paged by `_count` and `_offset`.
 - **FH7.74** The resource: `id`; `meta`; `active`; the official name (title as
   prefix), or data-absent; a narrative of the first and last names; the NPI;
   the address; and the home, work and mobile telephone and e-mail.
@@ -1736,8 +1736,18 @@ From `FhirPractitionerService`, `PractitionerService::search`,
 - **FH7.76** **Differs from OpenEMR:** `active=true` and `active=false` select by
   it (OpenEMR finds no one for either), and the narrative is escaped
   (`FH7.16`).
-- **FH7.77** `_lastUpdated` as `FH7.313`. **Not yet:** a staff search by
-  e-mail, telephone or address, modifiers: `501`.
+- **FH7.77** `_lastUpdated` as `FH7.313`; `email`, `phone`, `telecom` and the
+  address parameters as `FH7.322`. **Not yet:** modifiers: `501`.
+- **FH7.322** A staff search by `email` finds the users with that e-mail,
+  `phone` the work, home or mobile telephone, and `telecom` any of these, each
+  the whole value without regard to case, a system before `|` ignored;
+  `address` those whose street, second street line, postal code, city or state
+  starts with it (a write keeps an address's lines together in `street`,
+  `FH7.209`), and `address-city`, `address-postalcode` and `address-state` the
+  one part, from `FhirPractitionerService` and `FhirPersonService`. Values
+  joined by commas are any of them, and a parameter given twice holds both
+  (`FH7.21`). **Differs from OpenEMR:** an empty value is passed over, as for
+  the other parameters; OpenEMR finds no one.
 
 ## Organization
 
@@ -2697,6 +2707,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.322 | golden cases `api-fhir-practitioner-post-telecom`, `api-fhir-practitioner-search-email*`, `-phone-*`, `-telecom-*`, `-address-*` and `api-fhir-person-search-email`, `-phone`, `-telecom`, `-address*`; `fhir_practitioner::tests` |
 | FH7.321 | golden cases `api-fhir-search-missing-*`; `fhir_search::tests` |
 | FH7.320 | golden cases `api-fhir-search-active-*` and `api-fhir-search-general-practitioner`; `fhir_capability::tests` |
 | FH7.319 | golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
