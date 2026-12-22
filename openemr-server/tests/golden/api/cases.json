@@ -26667,5 +26667,192 @@
       "/entry/*/resource",
       "/entry/*/fullUrl"
     ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-year",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=2026",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=2026-01-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-from",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=ge2025",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-before",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=lt2026-01-02",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-start-not-end",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=2025-01-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-not-a-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=nope",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-time-of-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=2026-01-01T05:00:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-after-time",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=gt2026-01-01T00:00:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-not-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=ne2026-01-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-target-month",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?target-date=2026-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-description-stored",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?description=SNOMED-CT:229065009",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-description-bare-code",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?description=229065009",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-description-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?description=http://snomed.info/sct|229065009",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-description-case",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?description=snomed-ct:1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-description-either",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?description=SNOMED-CT:1,SNOMED-CT:229065009",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-description-other-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?description=http://loinc.org|1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-goal-search-description-twice",
+    "method": "GET",
+    "path": "/apis/default/fhir/Goal?description=SNOMED-CT:229065009&description=SNOMED-CT:1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
   }
 ]

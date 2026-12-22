@@ -602,5 +602,12 @@
       "spec": "FH7.21",
       "reason": "OpenEMR keeps the last of a parameter given twice, here le2025-03-04; this server holds both (FH7.21)."
     }
+  ],
+  "api-fhir-goal-search-description-twice": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here SNOMED-CT:1; this server holds both, and no goal line has both codes (FH7.21)."
+    }
   ]
 }

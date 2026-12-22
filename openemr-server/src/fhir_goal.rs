@@ -12,7 +12,10 @@ use uuid::Uuid;
 
 use crate::fhir_allergy::{a_coding, parsed};
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
-use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, refused};
+use crate::fhir_generic_write::openemr_code;
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, date_time, full_uuid, refused,
+};
 
 type Lines = Vec<Map<String, Value>>;
 
@@ -186,9 +189,57 @@ async fn resource(
 }
 
 /// The goals of the patients named, or the form `only`, that `asking` may see.
+/// The search of `pairs`: the shared parameters, with `target-date` among
+/// its periods, and each `description` given, the stored codes it names
+/// (`FH7.326`).
+fn goal_search(pairs: &[(String, String)]) -> Result<(ByPatient, Vec<Vec<String>>), Refused> {
+    let (mut rest, mut targets, mut codes) = (Vec::new(), Vec::new(), Vec::new());
+    for (key, value) in pairs {
+        match key.as_str() {
+            "lifecycle-status" => return Err(Refused::NotBuilt),
+            // A date: the time of day is not compared, and a day's period
+            // read as a date-time's is the same (`FhirGoalService`).
+            "target-date" => {
+                let days: Vec<&str> = value
+                    .split(',')
+                    .map(|v| v.split_once('T').map_or(v, |(day, _)| day))
+                    .collect();
+                targets.extend(date_time("target-date", &days.join(","))?);
+            }
+            "description" => {
+                let wanted: Vec<String> = value
+                    .split(',')
+                    .filter(|v| !v.is_empty())
+                    .map(|v| {
+                        v.split_once('|')
+                            .map_or_else(
+                                || v.to_owned(),
+                                |(system, code)| openemr_code(system, &json!(code)),
+                            )
+                            .to_lowercase()
+                    })
+                    .collect();
+                if !wanted.is_empty() {
+                    codes.push(wanted);
+                }
+            }
+            _ if ["lifecycle-status:", "target-date:", "description:"]
+                .iter()
+                .any(|name| key.starts_with(name)) =>
+            {
+                return Err(Refused::NotBuilt);
+            }
+            _ => rest.push((key.clone(), value.clone())),
+        }
+    }
+    let mut search = by_patient_changed(&rest)?;
+    search.dated = targets;
+    Ok((search, codes))
+}
+
 async fn found(
     conn: &mut PgConnection,
-    mut search: ByPatient,
+    (mut search, codes): (ByPatient, &[Vec<String>]),
     only: Option<(Uuid, &str)>,
     asking: Asking<'_>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
@@ -206,6 +257,13 @@ async fn found(
     let lines = fhir_care_plans::lines(conn, "goal", only, &search.patients).await?;
     // OpenEMR compares each line's date, before the lines make a goal.
     let lines = search.changed(conn, lines, "date").await?;
+    let mut lines = search.dated(conn, lines, "date_end").await?;
+    lines.retain(|line| {
+        let code = given(line, "code").map(str::to_lowercase);
+        codes
+            .iter()
+            .all(|any| code.as_ref().is_some_and(|c| any.contains(c)))
+    });
     let mut goals = Vec::new();
     let same = |a: &Map<String, Value>, b: &Map<String, Value>| {
         a.get("form_id") == b.get("form_id") && a.get("euuid") == b.get("euuid")
@@ -238,7 +296,7 @@ pub(crate) async fn one(
     asking: Asking<'_>,
 ) -> Result<Response, openemr_db::Error> {
     let resources = match parts(id) {
-        Some(key) => found(conn, ByPatient::default(), Some(key), asking).await?,
+        Some(key) => found(conn, (ByPatient::default(), &[]), Some(key), asking).await?,
         None => Vec::new(),
     };
     Ok(resources.into_iter().next().map_or_else(
@@ -267,27 +325,39 @@ pub(crate) async fn list(
         .find(|(key, value)| key == "_id" && !value.is_empty())
         .map(|(_, value)| value.clone());
     pairs.retain(|(key, _)| key != "_id");
-    if pairs
-        .iter()
-        .any(|(key, _)| ["lifecycle-status", "target-date", "description"].contains(&key.as_str()))
-    {
-        return Ok(refused(&crate::fhir_search::Refused::NotBuilt));
-    }
-    let search = match by_patient_changed(&pairs) {
+    let (search, codes) = match goal_search(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
     let resources = match named.as_deref().map(parts) {
-        Some(Some(key)) => found(conn, search, Some(key), asking).await?,
+        Some(Some(key)) => found(conn, (search, &codes), Some(key), asking).await?,
         Some(None) => Vec::new(),
-        None => found(conn, search, None, asking).await?,
+        None => found(conn, (search, &codes), None, asking).await?,
     };
     bundle(conn, site, "Goal", resources).await
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{lifecycle, parts};
+    use super::{goal_search, lifecycle, parts};
+
+    #[test]
+    fn a_target_is_a_day_and_a_description_a_stored_code() {
+        let pairs = |key: &str, value: &str| [(key.to_owned(), value.to_owned())];
+        let (search, codes) =
+            goal_search(&pairs("description", "http://snomed.info/sct|1,LOINC:2")).expect("built");
+        assert_eq!(
+            codes,
+            [vec!["snomed-ct:1".to_owned(), "loinc:2".to_owned()]],
+            "FH7.326"
+        );
+        assert_eq!(search.dated.len(), 0);
+        let (timed, _) = goal_search(&pairs("target-date", "ge2026-01-01T05:00:00")).expect("day");
+        let (day, _) = goal_search(&pairs("target-date", "ge2026-01-01")).expect("day");
+        assert_eq!(timed.dated, day.dated);
+        assert!(goal_search(&pairs("lifecycle-status", "active")).is_err());
+        assert!(goal_search(&pairs("target-date", "nope")).is_err());
+    }
 
     #[test]
     fn a_revoked_goal_is_not_active() {

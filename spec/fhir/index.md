@@ -2397,8 +2397,17 @@ From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
   and repeats every line once for each such user; a measure without a
   description has none, where OpenEMR puts an extension where the text goes;
   and `_count` and `_offset` page.
-- **FH7.100** `_lastUpdated` as `FH7.313`. **Not yet:** `lifecycle-status`,
-  `target-date`, `description`, modifiers: `501`.
+- **FH7.100** `_lastUpdated` as `FH7.313`; `target-date` and `description` as
+  `FH7.326`. **Not yet:** `lifecycle-status` (it compares the stored status,
+  not the one sent; `tasks.md`), modifiers: `501`.
+- **FH7.326** As `FhirGoalService` defines them, each compared on a goal's
+  lines before they make the goal, so that one holds only its lines that
+  meet them: `target-date` is a line's end date (`date_end`, not the date its
+  target is sent with), a date with the prefixes and periods of `FH7.19`, a
+  time of day passed over and a value that is no date `400`, a line with no
+  end not found; `description` is a line's stored code, `SNOMED-CT:229065009`,
+  or a system and code that OpenEMR's code types turn into one, each whole
+  without regard to case, values joined by commas any of them.
 
 ## CarePlan
 
@@ -2733,6 +2742,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.326 | golden cases `api-fhir-goal-search-target-*` and `api-fhir-goal-search-description-*` |
 | FH7.325 | golden cases `api-fhir-task-search-authored-*` and `api-fhir-questionnaire-response-search-authored-*`; `fhir_search::tests` |
 | FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |
 | FH7.323 | golden cases `api-fhir-organization-search-email*`, `-phone*`, `-telecom*` and `-address-*`; `fhir_organization::tests` |

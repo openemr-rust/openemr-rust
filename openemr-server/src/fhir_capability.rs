@@ -174,6 +174,8 @@ const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
             ("_id", "token"),
             ("patient", "reference"),
             ("_lastUpdated", "date"),
+            ("target-date", "date"),
+            ("description", "token"),
         ],
     ),
     (
