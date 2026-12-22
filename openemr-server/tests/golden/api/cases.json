@@ -10117,6 +10117,166 @@
     ]
   },
   {
+    "name": "api-fhir-report-search-code-panel",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=24331-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-loinc",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=http%3A%2F%2Floinc.org%7C24331-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-unknown",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=unknown",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-note",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=18748-4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-note-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=http%3A%2F%2Floinc.org%7C18748-4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-note-typed",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=LOINC%3A18748-4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-note-uncategorized",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=34109-9",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-routed-first",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=18748-4,24331-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-lab-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=LAB&code=24331-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-lab-category-note",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=LAB&code=18748-4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-note-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=LP29684-5&code=18748-4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-note-category-panel",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?category=LP29684-5&code=24331-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-other-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=http%3A%2F%2Fsnomed.info%2Fsct%7C24331-1",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-empty",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-unmatched",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=24331-1x",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-report-search-code-twice",
+    "method": "GET",
+    "path": "/apis/default/fhir/DiagnosticReport?code=24331-1&code=18748-4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-note-document-coded",
     "method": "GET",
     "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-e000-000000009804",

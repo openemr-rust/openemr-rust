@@ -166,6 +166,7 @@ const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
             ("date", "date"),
             ("category", "token"),
             ("_lastUpdated", "date"),
+            ("code", "token"),
         ],
     ),
     (

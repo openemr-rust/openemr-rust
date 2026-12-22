@@ -195,6 +195,9 @@ VALUES
 DELETE FROM procedure_providers WHERE ppid > 9800;
 INSERT INTO procedure_providers (ppid, name, npi, lab_director, date_created, last_updated)
 VALUES (9801, 'Synthetic Reference Lab', '1700000003', 9601, '2025-06-01 08:00:00', '2025-06-01 08:00:00');
+DELETE FROM procedure_type WHERE procedure_type_id > 9800;
+INSERT INTO procedure_type (procedure_type_id, parent, name, lab_id, procedure_code, procedure_type, standard_code)
+VALUES (9801, 0, 'Synthetic lipid panel', 9801, '24331-1', 'ord', '24331-1');
 DELETE FROM procedure_result WHERE procedure_result_id > 9800;
 DELETE FROM procedure_report WHERE procedure_report_id > 9800;
 DELETE FROM procedure_order_code WHERE procedure_order_id > 9800;

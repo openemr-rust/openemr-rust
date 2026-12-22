@@ -609,5 +609,12 @@
       "spec": "FH7.21",
       "reason": "OpenEMR keeps the last of a parameter given twice, here SNOMED-CT:1; this server holds both, and no goal line has both codes (FH7.21)."
     }
+  ],
+  "api-fhir-report-search-code-twice": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here 18748-4, a note type; this server holds both, and no report has both codes (FH7.21)."
+    }
   ]
 }

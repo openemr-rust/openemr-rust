@@ -17,6 +17,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
+use crate::fhir_generic_write::openemr_code;
 use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, on, refused,
 };
@@ -125,18 +126,56 @@ fn resource(
     out
 }
 
-/// A search: by id and patient, the categories, and the days.
+/// A code asked for: its system, if any, and the code.
+type Code = (Option<String>, String);
+
+/// A search: by id and patient, the categories, the codes and the days.
 #[derive(Debug, Default)]
 struct Search {
     by: ByPatient,
     /// The category codes asked for; none means every kind.
     categories: Vec<String>,
+    /// Each `code` parameter's codes, of which a report has one of every set.
+    codes: Vec<Vec<Code>>,
+    /// The first `code` parameter's code as `getServiceForCode` reads it,
+    /// after the last `|` and before any comma is split (`FH7.327`).
+    routed: Option<String>,
     days: Vec<Vec<(openemr_db::patients::Born, String, String)>>,
+}
+
+/// Whether two texts are equal as MySQL compares them: in any case, without
+/// trailing spaces.
+fn same(a: &str, b: &str) -> bool {
+    a.trim_end().eq_ignore_ascii_case(b.trim_end())
+}
+
+/// Whether a note's stored `code` is one of `codes`, each made LOINC as
+/// `FhirDiagnosticReportClinicalNotesService` makes it (`FH7.327`).
+fn note_has(stored: &str, codes: &[Code]) -> bool {
+    codes.iter().any(|(system, code)| {
+        let code = json!(format!("LOINC:{code}"));
+        same(stored, &openemr_code(system.as_deref().unwrap_or_default(), &code))
+    })
+}
+
+/// Whether a laboratory report's `standard_code` is one of `codes`: a LOINC
+/// code bare, another with its type, and `unknown` a report with none
+/// (`FH7.327`).
+fn panel_has(stored: Option<&str>, codes: &[Code]) -> bool {
+    if codes.iter().any(|(_, code)| code == "unknown") {
+        return stored.is_none_or(|s| s.trim().is_empty());
+    }
+    let stored = stored.unwrap_or_default();
+    codes.iter().any(|(system, code)| match system.as_deref() {
+        Some("http://loinc.org") | None => same(stored, code),
+        Some(system) => same(stored, &openemr_code(system, &json!(code))),
+    })
 }
 
 /// The search of the parameters `pairs` (`FH7.93`, `FH7.96`).
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
     let (mut days, mut rest, mut categories) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut codes, mut routed) = (Vec::new(), None);
     for (key, value) in pairs {
         let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
         match key.as_str() {
@@ -150,7 +189,21 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                     days.push(dates("date", &values)?);
                 }
             }
-            "code" => return Err(Refused::NotBuilt),
+            "code" => {
+                routed.get_or_insert_with(|| value.rsplit('|').next().unwrap_or(value).to_owned());
+                codes.push(
+                    values
+                        .iter()
+                        .map(|v| match v.split_once('|') {
+                            Some((system, rest)) => {
+                                let code = rest.rsplit('|').next().unwrap_or(rest);
+                                ((!system.is_empty()).then(|| system.to_owned()), code.to_owned())
+                            }
+                            None => (None, (*v).to_owned()),
+                        })
+                        .collect(),
+                );
+            }
             _ if key.contains(':') => return Err(Refused::NotBuilt),
             _ => rest.push((key.clone(), value.clone())),
         }
@@ -159,6 +212,8 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
     Ok(Search {
         by,
         categories,
+        codes,
+        routed,
         days,
     })
 }
@@ -230,7 +285,9 @@ async fn reports(
         for note in search.by.changed(conn, notes, "last_update").await? {
             let code = given(&note, "category_code").unwrap_or_default();
             let code = code.rsplit(':').next().unwrap_or(code);
+            let stored = given(&note, "code").unwrap_or_default();
             if (wanted.is_empty() || wanted.iter().any(|w| w == code))
+                && search.codes.iter().all(|codes| note_has(stored, codes))
                 && shown(conn, search, &note, "date", asking).await?
             {
                 reports.push(Found::Note(note));
@@ -242,6 +299,10 @@ async fn reports(
         let rows = search.by.changed(conn, rows, "report_date").await?;
         for rows in rows.chunk_by(|a, b| a.get("uuid") == b.get("uuid")) {
             if let Some(first) = rows.first()
+                && search
+                    .codes
+                    .iter()
+                    .all(|codes| panel_has(given(first, "standard_code"), codes))
                 && shown(conn, search, first, "report_date", asking).await?
             {
                 reports.push(Found::Laboratory(rows.to_vec()));
@@ -275,7 +336,24 @@ async fn found(
         search.by.patients.push(vec![patient]);
     }
     let noted = fhir_notes::report_categories(conn).await?;
-    let Some(kinds) = kinds(&search.categories, &noted) else {
+    // A code with no category is a note type's or a laboratory panel's, by
+    // the first code alone (`FH7.327`).
+    let routed = match (&search.routed, search.categories.is_empty()) {
+        (Some(code), true) => Some(fhir_notes::is_note_type(conn, code).await?),
+        _ => None,
+    };
+    let kinds = match routed {
+        Some(true) => Some(Kinds {
+            laboratory: false,
+            notes: Some(&[]),
+        }),
+        Some(false) => Some(Kinds {
+            laboratory: true,
+            notes: None,
+        }),
+        None => kinds(&search.categories, &noted),
+    };
+    let Some(kinds) = kinds else {
         return Ok(None);
     };
     let reports = reports(conn, &search, kinds, asking).await?;
@@ -347,8 +425,26 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{panel, status};
+    use super::{note_has, panel, panel_has, search, status};
     use serde_json::json;
+
+    #[test]
+    fn a_code_is_a_note_types_with_loinc_or_a_panels_bare() {
+        let pairs = [("code".to_owned(), "http://loinc.org|18748-4,24331-1".to_owned())];
+        let found = search(&pairs).expect("built");
+        assert_eq!(found.routed.as_deref(), Some("18748-4,24331-1"));
+        let codes = &found.codes[0];
+        assert!(note_has("loinc:18748-4 ", codes));
+        assert!(!note_has("18748-4", codes));
+        assert!(panel_has(Some("24331-1"), codes));
+        let other = [(Some("http://snomed.info/sct".to_owned()), "24331-1".to_owned())];
+        assert!(!panel_has(Some("24331-1"), &other));
+        let unknown = [(None, "unknown".to_owned())];
+        assert!(panel_has(None, &unknown));
+        assert!(panel_has(Some(" "), &unknown));
+        assert!(!panel_has(Some("24331-1"), &unknown));
+        assert!(!note_has("LOINC:18748-4", &[]));
+    }
 
     #[test]
     fn a_report_is_final_only_when_it_is() {

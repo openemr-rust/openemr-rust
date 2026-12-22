@@ -60,6 +60,9 @@ with the application.
 - The FHIR `Task` search takes `authored-on` and `QuestionnaireResponse`
   `authored`, read as `_lastUpdated` is, in 18 golden cases, and `Goal`
   `target-date` and `description`, in 17.
+- The FHIR `DiagnosticReport` search takes `code`, sent to the clinical note
+  reports or the laboratory ones by its first code as OpenEMR sends it, in
+  16 golden cases.
 - The FHIR capability statement names every search parameter built, not only
   the first of each resource, and a live test asks each of them (`FH7.25`).
 - 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore

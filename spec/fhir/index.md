@@ -1855,7 +1855,7 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
 
 - **FH7.93** A laboratory report is a report of an active order's code whose
   title is `laboratory_test`. `GET /fhir/DiagnosticReport/:uuid` answers one as
-  `FH7.30`; `GET /fhir/DiagnosticReport` takes `_id`, `category`, `patient` and `date`;
+  `FH7.30`; `GET /fhir/DiagnosticReport` takes `_id`, `category`, `code` (`FH7.327`), `patient` and `date`;
   `category=LAB` is these, and a search naming none is the clinical note
   reports (`FH7.128`) and then these, paged by `_count` and `_offset`. `FH7.32` and `FH7.33`
   apply.
@@ -1872,7 +1872,17 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
   its name (OpenEMR sends "unknown"); every report of an order is answered
   (OpenEMR keeps one of each order); and the laboratory is named even when its
   director has no NPI.
-- **FH7.96** `_lastUpdated` as `FH7.313`. **Not yet:** `code`, modifiers: `501`.
+- **FH7.96** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`.
+- **FH7.327** `code`, as `FhirDiagnosticReportService::getAll` and its two
+  services read it. With no `category`, the parameter's whole first value,
+  after its last `|` and before any comma is split, chooses the kind: a code
+  in the list `Clinical_Note_Type` (LOINC when it has no type) is the
+  clinical note reports, any other the laboratory reports. A note report
+  matches when its `code` is a value's code with `LOINC:` before it, typed by
+  the value's system; a laboratory report when its panel's `standard_code` is
+  the code (with the LOINC system or none) or the code typed by its system;
+  `unknown` is a panel with no standard code. Texts compare as MySQL's do,
+  in any case and without trailing spaces. An empty `code` finds nothing.
 
 ## DiagnosticReport: clinical notes
 
@@ -2742,6 +2752,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.327 | golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |
 | FH7.326 | golden cases `api-fhir-goal-search-target-*` and `api-fhir-goal-search-description-*` |
 | FH7.325 | golden cases `api-fhir-task-search-authored-*` and `api-fhir-questionnaire-response-search-authored-*`; `fhir_search::tests` |
 | FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |

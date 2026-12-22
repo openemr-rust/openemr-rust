@@ -48,6 +48,27 @@ pub async fn report_categories(conn: &mut PgConnection) -> Result<Vec<String>, E
         .collect())
 }
 
+/// Whether `code` is a note type's, as `ClinicalNotesService::isValidClinicalNoteCode`
+/// asks: LOINC when it has no type, compared as MySQL compares text.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn is_note_type(conn: &mut PgConnection, code: &str) -> Result<bool, Error> {
+    let code = if code.contains(':') {
+        code.to_owned()
+    } else {
+        format!("LOINC:{code}")
+    };
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM list_options WHERE list_id = 'Clinical_Note_Type' \
+           AND lower(rtrim(notes)) = lower(rtrim($1)))",
+    )
+    .bind(code)
+    .fetch_one(conn)
+    .await?)
+}
+
 /// Which notes.
 #[derive(Debug, Clone, Copy)]
 pub enum Kind {
