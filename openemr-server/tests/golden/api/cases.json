@@ -10337,6 +10337,126 @@
     ]
   },
   {
+    "name": "api-fhir-note-document-search-type-note",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=34109-9",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-system",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=http%3A%2F%2Floinc.org%7C34109-9",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-typed",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=LOINC%3A34109-9",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-a-report",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=18748-4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-none-written",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=11506-3",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=34109-9&patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=34109-9&date=2025-06-17",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?category=clinical-note&type=34109-9",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-category-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?category=clinical-note&type=x",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-category-directive",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?category=42348-3&type=34109-9",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-empty",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-note-document-search-type-twice",
+    "method": "GET",
+    "path": "/apis/default/fhir/DocumentReference?type=34109-9&type=18748-4",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-filed-text",
     "method": "GET",
     "path": "/apis/default/fhir/DocumentReference/00000000-0000-4002-f000-000000009801",

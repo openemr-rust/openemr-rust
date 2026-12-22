@@ -17,7 +17,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_report::note;
+use crate::fhir_report::{Code, note, note_has, routed_by, token_codes};
 use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, on, refused,
 };
@@ -103,11 +103,16 @@ enum Only {
     Directives,
 }
 
-/// A search: by id and patient, the one kind if one is named, and the days.
+/// A search: by id and patient, the one kind if one is named, the types and
+/// the days.
 #[derive(Debug, Default)]
 struct Search {
     by: ByPatient,
     only: Option<Only>,
+    /// Each `type` parameter's codes, of which a note has one of every set.
+    types: Vec<Vec<Code>>,
+    /// The first `type`'s code as `getServiceForCode` reads it (`FH7.328`).
+    routed: Option<String>,
     days: Vec<Vec<(openemr_db::patients::Born, String, String)>>,
 }
 
@@ -122,8 +127,8 @@ fn named(category: &str) -> Option<Only> {
 
 /// The search of the parameters `pairs` (`FH7.132`, `FH7.135`).
 fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
-    let (mut days, mut rest) = (Vec::new(), Vec::new());
-    let mut only = None;
+    let (mut days, mut rest, mut types) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut only, mut routed) = (None, None);
     for (key, value) in pairs {
         let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
         match key.as_str() {
@@ -139,13 +144,22 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                     days.push(dates("date", &values)?);
                 }
             }
-            "type" => return Err(Refused::NotBuilt),
+            "type" => {
+                routed.get_or_insert_with(|| routed_by(value));
+                types.push(token_codes(&values));
+            }
             _ if key.contains(':') => return Err(Refused::NotBuilt),
             _ => rest.push((key.clone(), value.clone())),
         }
     }
     let by = by_patient_changed(&rest)?;
-    Ok(Search { by, only, days })
+    Ok(Search {
+        by,
+        only,
+        types,
+        routed,
+        days,
+    })
 }
 
 /// Whether a record's date is on the days of the search.
@@ -157,13 +171,39 @@ fn on_the_days(search: &Search, record: &Map<String, Value>) -> bool {
         .all(|periods| day.is_some_and(|day| on(day, periods)))
 }
 
+/// What a search asks for, once its `type` has chosen a service.
+enum Asked {
+    /// The kind, or every kind.
+    Kind(Option<Only>),
+    /// Nothing can be found.
+    Nothing,
+    /// The filed documents by type, not built.
+    NotBuilt,
+}
+
+/// What `search` asks for, its `type` going to OpenEMR's service for the
+/// first code (`FH7.328`).
+async fn asked(conn: &mut PgConnection, search: &Search) -> Result<Asked, openemr_db::Error> {
+    let Some(code) = &search.routed else {
+        return Ok(Asked::Kind(search.only));
+    };
+    Ok(match search.only {
+        // The directives' service takes no `type`, and so finds nothing.
+        Some(Only::Directives) => Asked::Nothing,
+        Some(Only::Notes) => Asked::Kind(Some(Only::Notes)),
+        None if fhir_notes::is_note_type(conn, code).await? => Asked::Kind(Some(Only::Notes)),
+        None if search.types.iter().any(Vec::is_empty) => Asked::Nothing,
+        None => Asked::NotBuilt,
+    })
+}
+
 /// The resources of `search` that `asking` may see, one page of them: notes,
-/// then filed documents (`FH7.136`).
+/// then filed documents (`FH7.136`); none when it asks for what is not built.
 async fn found(
     conn: &mut PgConnection,
     mut search: Search,
     asking: Asking<'_>,
-) -> Result<Vec<Value>, openemr_db::Error> {
+) -> Result<Option<Vec<Value>>, openemr_db::Error> {
     for table in [
         Table::ClinicalNotes,
         Table::Documents,
@@ -177,17 +217,25 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.by.patients.push(vec![patient]);
     }
+    let only = match asked(conn, &search).await? {
+        Asked::Kind(only) => only,
+        Asked::Nothing => return Ok(Some(Vec::new())),
+        Asked::NotBuilt => return Ok(None),
+    };
     let (ids, patients) = (&search.by.ids, &search.by.patients);
     // Each with whether it is a filed document.
     let mut rows = Vec::new();
-    if search.only != Some(Only::Directives) {
+    if only != Some(Only::Directives) {
         for note in fhir_notes::search(conn, Kind::Documents, ids, patients).await? {
-            rows.push((false, note));
+            let code = given(&note, "code").unwrap_or_default();
+            if search.types.iter().all(|codes| note_has(code, codes)) {
+                rows.push((false, note));
+            }
         }
     }
-    if search.only != Some(Only::Notes) {
+    if only != Some(Only::Notes) {
         for file in fhir_files::search(conn, ids, patients).await? {
-            if search.only.is_none() || given(&file, "directive").is_some() {
+            if only.is_none() || given(&file, "directive").is_some() {
                 rows.push((true, file));
             }
         }
@@ -213,7 +261,7 @@ async fn found(
             resource(&record, &kind, entity, &offset)
         });
     }
-    Ok(resources)
+    Ok(Some(resources))
 }
 
 /// `GET /fhir/DocumentReference/:uuid` (`FH7.132`).
@@ -233,7 +281,7 @@ pub(crate) async fn one(
         by: ByPatient::one(uuid),
         ..Search::default()
     };
-    let mut resources = found(conn, by_id, asking).await?;
+    let mut resources = found(conn, by_id, asking).await?.unwrap_or_default();
     Ok(resources.pop().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -258,7 +306,9 @@ pub(crate) async fn list(
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
-    let resources = found(conn, search, asking).await?;
+    let Some(resources) = found(conn, search, asking).await? else {
+        return Ok(refused(&Refused::NotBuilt));
+    };
     bundle(conn, site, "DocumentReference", resources).await
 }
 
@@ -279,6 +329,6 @@ mod tests {
         assert!(of(&[]));
         assert!(of(&[("category", "http://loinc.org|42348-3")]));
         assert!(!of(&[("category", "clinical-note,42348-3")]));
-        assert!(!of(&[("category", "clinical-note"), ("type", "34109-9")]));
+        assert!(of(&[("category", "clinical-note"), ("type", "34109-9")]));
     }
 }

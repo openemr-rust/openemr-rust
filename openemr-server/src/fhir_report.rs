@@ -127,7 +127,28 @@ fn resource(
 }
 
 /// A code asked for: its system, if any, and the code.
-type Code = (Option<String>, String);
+pub(crate) type Code = (Option<String>, String);
+
+/// A token parameter's codes, each `system|code` split as
+/// `TokenSearchValue::buildFromFHIRString` splits it.
+pub(crate) fn token_codes(values: &[&str]) -> Vec<Code> {
+    values
+        .iter()
+        .map(|v| match v.split_once('|') {
+            Some((system, rest)) => {
+                let code = rest.rsplit('|').next().unwrap_or(rest);
+                ((!system.is_empty()).then(|| system.to_owned()), code.to_owned())
+            }
+            None => (None, (*v).to_owned()),
+        })
+        .collect()
+}
+
+/// The code by which `getServiceForCode` chooses a service: the whole value
+/// after its last `|`, its commas not split (`FH7.327`).
+pub(crate) fn routed_by(value: &str) -> String {
+    value.rsplit('|').next().unwrap_or(value).to_owned()
+}
 
 /// A search: by id and patient, the categories, the codes and the days.
 #[derive(Debug, Default)]
@@ -151,7 +172,7 @@ fn same(a: &str, b: &str) -> bool {
 
 /// Whether a note's stored `code` is one of `codes`, each made LOINC as
 /// `FhirDiagnosticReportClinicalNotesService` makes it (`FH7.327`).
-fn note_has(stored: &str, codes: &[Code]) -> bool {
+pub(crate) fn note_has(stored: &str, codes: &[Code]) -> bool {
     codes.iter().any(|(system, code)| {
         let code = json!(format!("LOINC:{code}"));
         same(stored, &openemr_code(system.as_deref().unwrap_or_default(), &code))
@@ -190,19 +211,8 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
                 }
             }
             "code" => {
-                routed.get_or_insert_with(|| value.rsplit('|').next().unwrap_or(value).to_owned());
-                codes.push(
-                    values
-                        .iter()
-                        .map(|v| match v.split_once('|') {
-                            Some((system, rest)) => {
-                                let code = rest.rsplit('|').next().unwrap_or(rest);
-                                ((!system.is_empty()).then(|| system.to_owned()), code.to_owned())
-                            }
-                            None => (None, (*v).to_owned()),
-                        })
-                        .collect(),
-                );
+                routed.get_or_insert_with(|| routed_by(value));
+                codes.push(token_codes(&values));
             }
             _ if key.contains(':') => return Err(Refused::NotBuilt),
             _ => rest.push((key.clone(), value.clone())),
