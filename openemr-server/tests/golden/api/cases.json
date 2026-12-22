@@ -26469,5 +26469,203 @@
       "/entry/*/resource",
       "/entry/*/fullUrl"
     ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=2025-03-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-from",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=ge2025-03-03",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-before-instant",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=lt2025-03-03T09:00:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-month",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=2025-03",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-minute",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=2025-03-01T09:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-after-zone",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=gt2025-03-04T08:00:00Z",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-not-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=ne2025-03-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-not-a-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=nope",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-either",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=2025-03-01,2025-03-05",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-twice",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=ge2025-03-02&authored-on=le2025-03-04",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-starts-after",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=sa2025-03-03",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-authored-and-status",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?authored-on=2025-03-01&status=requested",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-response-search-authored-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?authored=2025-05-01",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-response-search-authored-from",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?authored=ge2025-05-02",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-response-search-authored-before-instant",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?authored=lt2025-05-02T10:00:00",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-response-search-authored-month",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?authored=2025-05",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-response-search-authored-not-a-date",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?authored=nope",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
+  },
+  {
+    "name": "api-fhir-questionnaire-response-search-authored-none",
+    "method": "GET",
+    "path": "/apis/default/fhir/QuestionnaireResponse?authored=2024",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource",
+      "/entry/*/fullUrl"
+    ]
   }
 ]

@@ -10,7 +10,9 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_search::{Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{
+    Refused, bundle, by_patient_changed, date_time, full_uuid, not_a_uuid, refused,
+};
 
 fn reference(record: &Map<String, Value>, prefix: &str) -> Option<Value> {
     let kind = given(record, &format!("{prefix}_type"))?;
@@ -152,7 +154,7 @@ fn referenced(value: &str) -> Option<(Option<String>, uuid::Uuid)> {
 /// The search of `pairs` (`FH7.184`) and what it pages by.
 fn search(pairs: &[(String, String)]) -> Result<(Search, crate::fhir_search::ByPatient), Refused> {
     let mut wanted = Search::default();
-    let mut rest = Vec::new();
+    let (mut rest, mut authored) = (Vec::new(), Vec::new());
     for (key, value) in pairs {
         let values = || value.split(',').filter(|v| !v.is_empty());
         let reference = match key.as_str() {
@@ -171,7 +173,8 @@ fn search(pairs: &[(String, String)]) -> Result<(Search, crate::fhir_search::ByP
                     .collect(),
             ),
             "subject" => rest.push(("patient".to_owned(), value.clone())),
-            "authored-on" => return Err(Refused::NotBuilt),
+            "authored-on" => authored.extend(date_time("authored-on", value)?),
+            _ if key.starts_with("authored-on:") => return Err(Refused::NotBuilt),
             _ if reference.is_some() => {
                 let name = reference.unwrap_or_default();
                 wanted
@@ -181,7 +184,8 @@ fn search(pairs: &[(String, String)]) -> Result<(Search, crate::fhir_search::ByP
             _ => rest.push((key.clone(), value.clone())),
         }
     }
-    let by = by_patient_changed(&rest)?;
+    let mut by = by_patient_changed(&rest)?;
+    by.dated = authored;
     wanted.ids.clone_from(&by.ids);
     wanted.patients.clone_from(&by.patients);
     Ok((wanted, by))
@@ -200,6 +204,7 @@ async fn found(
     }
     let rows = fhir_tasks::search(conn, &wanted).await?;
     let rows = by.changed(conn, rows, "last_modified").await?;
+    let rows = by.dated(conn, rows, "authored_on").await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(by
         .page(rows)

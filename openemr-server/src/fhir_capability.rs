@@ -299,6 +299,7 @@ const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
             ("requester", "reference"),
             ("part-of", "reference"),
             ("_lastUpdated", "date"),
+            ("authored-on", "date"),
         ],
     ),
     (
@@ -307,6 +308,7 @@ const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
             ("_id", "token"),
             ("patient", "reference"),
             ("questionnaire", "reference"),
+            ("authored", "date"),
         ],
     ),
     ("ValueSet", &[("_id", "token"), ("_lastUpdated", "date")]),

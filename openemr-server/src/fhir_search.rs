@@ -519,6 +519,55 @@ pub(crate) struct ByPatient {
     pub(crate) offset: usize,
     /// Each `_lastUpdated` given, its periods (`FH7.313`).
     pub(crate) changed: Vec<Vec<(Born, String, String)>>,
+    /// Each time the resource's own date-time parameter, such as a task's
+    /// `authored-on`, is given, its periods (`FH7.325`).
+    pub(crate) dated: Vec<Periods>,
+}
+
+/// The `rows` whose time, as `stamp` reads it, meets every set of
+/// `periods` (one of each), as OpenEMR's SQL compares it: a row with none is
+/// not found (`FH7.313`, `FH7.325`).
+async fn within<T>(
+    conn: &mut PgConnection,
+    periods: &[Periods],
+    mut rows: Vec<T>,
+    stamp: impl Fn(&T) -> Option<&str>,
+) -> Result<Vec<T>, openemr_db::Error> {
+    if periods.is_empty() {
+        return Ok(rows);
+    }
+    let mut wanted = Vec::new();
+    for any in periods {
+        let mut local_periods = Vec::new();
+        for (how, first, last) in any {
+            local_periods.push((*how, local(conn, first).await?, local(conn, last).await?));
+        }
+        wanted.push(local_periods);
+    }
+    rows.retain(|row| {
+        let Some(at) = stamp(row).and_then(instant_of) else {
+            return false;
+        };
+        wanted
+            .iter()
+            .all(|any| any.iter().any(|(how, a, b)| meets(*how, &at, (a, b))))
+    });
+    Ok(rows)
+}
+
+/// The periods one date-time parameter asks for: how each compares, and its
+/// first and last instant.
+pub(crate) type Periods = Vec<(Born, String, String)>;
+
+/// The periods of a resource's own date-time parameter `name` given as
+/// `value` (`FH7.325`), each read as `_lastUpdated` is (`FH7.312`); `None`
+/// for an empty value.
+pub(crate) fn date_time(name: &'static str, value: &str) -> Result<Option<Periods>, Refused> {
+    let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
+    if values.is_empty() {
+        return Ok(None);
+    }
+    instants(name, &values).map(Some)
 }
 
 impl ByPatient {
@@ -556,29 +605,29 @@ impl ByPatient {
     pub(crate) async fn changed_by<T>(
         &self,
         conn: &mut PgConnection,
-        mut rows: Vec<T>,
+        rows: Vec<T>,
         stamp: impl Fn(&T) -> Option<&str>,
     ) -> Result<Vec<T>, openemr_db::Error> {
-        if self.changed.is_empty() {
-            return Ok(rows);
-        }
-        let mut wanted = Vec::new();
-        for any in &self.changed {
-            let mut periods = Vec::new();
-            for (how, first, last) in any {
-                periods.push((*how, local(conn, first).await?, local(conn, last).await?));
-            }
-            wanted.push(periods);
-        }
-        rows.retain(|row| {
-            let Some(at) = stamp(row).and_then(instant_of) else {
-                return false;
-            };
-            wanted
-                .iter()
-                .all(|any| any.iter().any(|(how, a, b)| meets(*how, &at, (a, b))))
-        });
-        Ok(rows)
+        within(conn, &self.changed, rows, stamp).await
+    }
+
+    /// The `rows` whose `column` meets every period of the resource's own
+    /// date-time parameter (`FH7.325`), compared as [`Self::changed`] compares
+    /// `_lastUpdated`.
+    ///
+    /// # Errors
+    ///
+    /// [`openemr_db::Error`] when the database fails.
+    pub(crate) async fn dated(
+        &self,
+        conn: &mut PgConnection,
+        rows: Vec<Map<String, Value>>,
+        column: &str,
+    ) -> Result<Vec<Map<String, Value>>, openemr_db::Error> {
+        within(conn, &self.dated, rows, |row| {
+            row.get(column).and_then(Value::as_str)
+        })
+        .await
     }
 
     /// The `_lastUpdated` periods moved to the server's time, so that
@@ -765,7 +814,9 @@ pub(crate) async fn bundle(
 
 #[cfg(test)]
 mod tests {
-    use super::{Refused, instant_of, instant_period, instants, meets, period, search, sort_order};
+    use super::{
+        Refused, date_time, instant_of, instant_period, instants, meets, period, search, sort_order,
+    };
     use openemr_db::patients::Born;
     use openemr_db::patients::Criterion;
 
@@ -773,6 +824,20 @@ mod tests {
         form_urlencoded::parse(query.as_bytes())
             .into_owned()
             .collect()
+    }
+
+    #[test]
+    fn a_date_time_parameter_is_read_as_last_updated_is() {
+        let periods = date_time("authored-on", "ge2025-03,2025-03-01T09:00")
+            .expect("dates")
+            .expect("given");
+        assert_eq!(periods.len(), 2, "FH7.325");
+        assert_eq!(periods[0].0, Born::From);
+        assert_eq!(date_time("authored-on", ""), Ok(None));
+        assert_eq!(
+            date_time("authored-on", "nope"),
+            Err(Refused::BadDate("authored-on"))
+        );
     }
 
     #[test]

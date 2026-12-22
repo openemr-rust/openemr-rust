@@ -11,7 +11,9 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, given, instant, may_see};
-use crate::fhir_search::{ByPatient, Refused, bundle, by_patient, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient, date_time, full_uuid, not_a_uuid, refused,
+};
 use crate::oauth::{SITE, Settings};
 
 /// A reference to a caregiver, which a response may name as its source.
@@ -79,13 +81,14 @@ type Wanted = (Search, ByPatient);
 /// The search of `pairs` (`FH7.193`).
 fn search(pairs: &[(String, String)]) -> Result<Wanted, Refused> {
     let mut wanted = Search::default();
-    let mut rest = Vec::new();
+    let (mut rest, mut authored) = (Vec::new(), Vec::new());
     for (key, value) in pairs {
         match key.as_str() {
             _ if value.is_empty() => {}
             // OpenEMR does not know `_lastUpdated` here and ignores it (`FH7.314`).
             _ if key == "_lastUpdated" || key.starts_with("_lastUpdated:") => {}
-            "authored" => return Err(Refused::NotBuilt),
+            "authored" => authored.extend(date_time("authored", value)?),
+            _ if key.starts_with("authored:") => return Err(Refused::NotBuilt),
             "questionnaire" => wanted.questionnaires.push(
                 value
                     .split(',')
@@ -95,7 +98,8 @@ fn search(pairs: &[(String, String)]) -> Result<Wanted, Refused> {
             _ => rest.push((key.clone(), value.clone())),
         }
     }
-    let by = by_patient(&rest)?;
+    let mut by = by_patient(&rest)?;
+    by.dated = authored;
     wanted.ids.clone_from(&by.ids);
     wanted.patients.clone_from(&by.patients);
     Ok((wanted, by))
@@ -119,6 +123,7 @@ async fn found(
         wanted.patients.push(vec![patient]);
     }
     let rows = fhir_responses::search(conn, &wanted).await?;
+    let rows = by.dated(conn, rows, "create_time").await?;
     let mut shown = Vec::new();
     for row in rows {
         // A visit's sensitivity hides what was answered during it.

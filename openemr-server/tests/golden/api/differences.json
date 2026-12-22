@@ -595,5 +595,12 @@
       "spec": "FH7.21",
       "reason": "OpenEMR keeps the last of a parameter given twice, here the second city; this server holds both, so finds only what every one of them meets (FH7.21)."
     }
+  ],
+  "api-fhir-task-search-authored-twice": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here le2025-03-04; this server holds both (FH7.21)."
+    }
   ]
 }

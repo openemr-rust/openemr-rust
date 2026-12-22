@@ -57,6 +57,8 @@ with the application.
   `phone`, `telecom` and the address parameters, and `Location` the address
   parameters, in 64 golden cases; each kind of organization passes over a
   parameter its OpenEMR service lacks, as OpenEMR does.
+- The FHIR `Task` search takes `authored-on` and `QuestionnaireResponse`
+  `authored`, read as `_lastUpdated` is, in 18 golden cases.
 - The FHIR capability statement names every search parameter built, not only
   the first of each resource, and a live test asks each of them (`FH7.25`).
 - 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore

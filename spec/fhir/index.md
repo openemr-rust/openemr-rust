@@ -2264,8 +2264,15 @@ the tasks it owns.
   `requester`, `owner` and `partOf`; `authoredOn`; `lastModified`; and the
   `input` and `output` in order, each by the kind of value it holds.
 - **FH7.186** **Differs from OpenEMR:** a code is not given itself as its
-  display. `_lastUpdated` as `FH7.313`. **Not yet:** `authored-on`: `501`.
-  Creating and updating: `FH7.301`–`FH7.306`.
+  display. `_lastUpdated` as `FH7.313`; `authored-on` as `FH7.325`. Creating
+  and updating: `FH7.301`–`FH7.306`.
+- **FH7.325** A task's `authored-on` (its `authored_on`) and a response's
+  `authored` (its `create_time`) are read and compared as `_lastUpdated` is
+  (`FH7.312`, `FH7.313`), as `FhirTaskService` and
+  `FhirQuestionnaireResponseService` define them: the prefixes, a period of a
+  year down to a fraction of a second, a zone moved to the server's time,
+  values joined by commas any of them, and a value that is no date `400`. A
+  record with no such time is not found. Modifiers: `501`.
 
 ## Media
 
@@ -2332,9 +2339,9 @@ From `FhirQuestionnaireResponseService`, `FhirQuestionnaireResponseFormService`,
   names the questionnaire by the id its own `Questionnaire` is read by (OpenEMR's
   names its text id); the practitioner who entered the response is its source
   (OpenEMR leaves it out); the visit is sent (OpenEMR's is lost); and an unknown
-  or malformed id is answered as JSON. `_lastUpdated` as `FH7.314`. **Not
-  yet:** `authored`, and creating and updating, including a patient app's held
-  writes.
+  or malformed id is answered as JSON. `_lastUpdated` as `FH7.314`;
+  `authored` as `FH7.325`. **Not yet:** creating and updating, including a
+  patient app's held writes.
 
 ## ValueSet
 
@@ -2726,6 +2733,7 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.325 | golden cases `api-fhir-task-search-authored-*` and `api-fhir-questionnaire-response-search-authored-*`; `fhir_search::tests` |
 | FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |
 | FH7.323 | golden cases `api-fhir-organization-search-email*`, `-phone*`, `-telecom*` and `-address-*`; `fhir_organization::tests` |
 | FH7.322 | golden cases `api-fhir-practitioner-post-telecom`, `api-fhir-practitioner-search-email*`, `-phone-*`, `-telecom-*`, `-address-*` and `api-fhir-person-search-email`, `-phone`, `-telecom`, `-address*`; `fhir_practitioner::tests` |
