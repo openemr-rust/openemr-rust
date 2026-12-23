@@ -87,7 +87,7 @@ interfaces change with it, so depend on them only at an exact version.
 
 ## Where things stand
 
-As of 15 December 2026, on `main`.
+As of 23 December 2026, on `main`.
 
 | Area | State |
 | --- | --- |

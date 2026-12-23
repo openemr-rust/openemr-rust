@@ -352,7 +352,7 @@
     {/snippet}
   </Listing>
   {#each KINDS as kind (kind.key)}
-    {@const list = lists[kind.key]}
+    {const list = $derived(lists[kind.key])}
     <Listing heading={i18n.xl(kind.heading)} {list}>
       {#snippet rows(list)}
         <ul>
@@ -374,7 +374,7 @@
         </ul>
       {/snippet}
     </Listing>
-    {@const naming = i18n.xl(changing[kind.key] ? kind.edit : kind.fresh)}
+    {const naming = $derived(i18n.xl(changing[kind.key] ? kind.edit : kind.fresh))}
     <h3>{naming}</h3>
     <Form label={naming} onsubmit={() => record(kind.key, kind.denied)}>
       <Field label={i18n.xl("Title")} inputId={`${kind.key}-title`} required>

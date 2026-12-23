@@ -52,14 +52,14 @@
 {:else if result?.kind === "unreachable"}
   <p role="alert">{i18n.xl("The service cannot be reached. Try again shortly.")}</p>
 {:else if result?.kind === "shown"}
-  {@const signIn = result.shown}
+  {const signIn = $derived(result.shown)}
   <p><strong>{signIn.client_name}</strong> {i18n.xl("is requesting access")}</p>
   {#if signIn.message}
     <ErrorMessage role="alert">{i18n.xl(signIn.message)}</ErrorMessage>
   {/if}
   {#if signIn.step === "code"}
     {#if signIn.u2f}
-      {@const key = signIn.u2f}
+      {const key = $derived(signIn.u2f)}
       <Form label={i18n.xl("Security key")} method="post" action={SIGN_IN_ACTION} onsubmit={(event: SubmitEvent) => useKey(event, key)}>
         <HiddenInput name="csrf_token_form" value={signIn.csrf_token} />
         <HiddenInput name="user_role" value="api" />

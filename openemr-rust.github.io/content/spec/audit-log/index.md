@@ -62,7 +62,8 @@ What OpenEMR 8.6.0 writes when it records an event, from
 - **AU5.19** The row MUST be written even if the caller leaves once the
   request is accepted. When it cannot be written, a `GET` is answered
   `500` and the data is not sent; another method's answer stands, its
-  change being made, and the failure goes to the service log.
+  change being made, and the failure goes to the service log. A request
+  whose work panics is answered `500` and its row written too.
 - **AU5.20** **Differs from OpenEMR:** the body of a refused request is not
   read (`AP6.95`), so not stored; `request_url` is the path and query as
   sent, where OpenEMR's has `dispatch.php` added and its query rewritten;

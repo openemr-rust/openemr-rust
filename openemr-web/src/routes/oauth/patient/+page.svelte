@@ -41,7 +41,7 @@
 {:else if result?.kind === "unreachable"}
   <p role="alert">{i18n.xl("The service cannot be reached. Try again shortly.")}</p>
 {:else if result?.kind === "shown"}
-  {@const selection = result.shown}
+  {const selection = $derived(result.shown)}
   {#if selection.message}
     <p role="alert">{i18n.xl(selection.message)}</p>
   {/if}
@@ -77,7 +77,7 @@
       </TableHead>
       <TableBody>
         {#each selection.patients as patient (patient.uuid)}
-          {@const name = [patient.fname, patient.mname, patient.lname].filter((part) => part !== "").join(" ")}
+          {const name = $derived([patient.fname, patient.mname, patient.lname].filter((part) => part !== "").join(" "))}
           <TableRow>
             <TableTD>{name}</TableTD>
             <TableTD>{patient.dob}</TableTD>

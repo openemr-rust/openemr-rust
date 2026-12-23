@@ -18,8 +18,8 @@ do next. The rest of this file is the full task list.
 ### Where things are
 
 - **Repository**: `~/git/openemr-rust/openemr-rust`, branch `main`, pushed
-  to all four remotes (`origin` has one fetch URL, GitHub, and push URLs for
-  GitHub, GitLab, Codeberg, Codefloe). Working tree clean.
+  to all three remotes (`origin` has one fetch URL, GitHub, and push URLs for
+  GitHub, GitLab, Codefloe). Working tree clean.
 - **CI**: green on `4be32b3`, [run 47570937331](https://github.com/openemr-rust/openemr-rust/actions/runs/47570937331): web success; rust success; deny success. GitHub Actions only;
   the other forges run no CI.
 - **Commits**: `ab74e12` plan, tasks, spec root; `4f80060` Lily under
@@ -115,16 +115,16 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
   goes in `sveltekit({...})` in `vite.config.ts`); `tsconfig.json` extends
   `$app/tsconfig`; `$lib` is gone, use `#lib` from `package.json`
   `imports` and import `.ts` files with their extension.
-- **TypeScript is pinned to 6**: 7.0 is outside svelte-check 4.7.9's peer
-  range.
+- **TypeScript is 7.1**: 7.0 was outside svelte-check 4.7.9's peer range;
+  4.8 accepts 7.1.
 - **The static build's fallback is `200.html`**, not `index.html`
   (adapter-static would overwrite the prerendered index).
 - **New queries need the cache**: after adding or changing a `query!`, run
-  `cargo sqlx prepare` in `openemr-db` with the database up, or CI fails.
+  `cargo sqlx prepare -- --all-targets` in `openemr-db` with the database up, or CI fails.
 - **Live tests share one database**: tests in one file run in parallel, so
   those that rewrite the same rows (`openemr-server/tests/oauth.rs`) take a
   shared lock.
-- **Pushing to Codeberg can hang** on SSH. If `git push` stalls, push each
+- **Pushing to a forge can hang** on SSH. If `git push` stalls, push each
   forge on its own with
   `GIT_SSH_COMMAND="ssh -o ConnectTimeout=20 -o ServerAliveInterval=10"`.
 - **`gh run list --commit` needs the full SHA**; a short one silently matches
@@ -185,7 +185,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       first published at 0.1.1 on 2026-12-16 at the maintainer's request; the
       fuzz crate stays unpublished. All seven at 0.1.2 the same day, at the
       maintainer's request (crate READMEs, examples in the API docs); at
-      0.1.3 on 2026-12-18 (FHIR Patient, Practitioner, Organization writes).
+      0.1.3 on 2026-12-18 (FHIR Patient, Practitioner, Organization writes);
+      at 0.1.4 on 2026-12-23 (the other FHIR writes, more FHIR searches, and
+      the fixes of the 2026-12-22 audit).
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
@@ -373,7 +375,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       the crate, with the version check (`MG3.2`) and the value rules
       (`MG3.7`–`MG3.12`), no I/O; then the MySQL reader (session, snapshot,
       version, charset check, rows read as stored), live against MariaDB
-      (local: `mariadb-install-db` and `mariadbd` under
+      (an account that may create databases; local: `mariadb-install-db` and `mariadbd` under
       `target/mariadb-test`, port 55430; CI: a `mariadb:11` service).
       Then the PostgreSQL writer (`jsonb_populate_recordset` batches, so
       each value passes its column type's input function; identities
@@ -386,7 +388,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`MG3.14`, OpenEMR's `path_depth` lookup, SHA-1 or SHA3-512), live.
       The importer streams each table in batches of 1000. The verifier streams
       too (an order-free digest per table, a second pass only where it
-      differs). Next: CouchDB documents. Driver: sqlx's
+      differs). 2026-12-23: a target changed since its migration is refused,
+      its seeded rows compared with `seeds::SEEDED`; a migration that changes
+      seeded rows needs that list made again (`tests/seeds.rs` prints it).
+      Next: CouchDB documents. Driver: sqlx's
       `mysql` feature at the workspace's sqlx version, without its `rsa`
       feature (`rsa` 0.10 is a release candidate with the Marvin timing
       advisory history); so the source connection uses TLS, which
@@ -579,6 +584,40 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       continues from it
       (facility, practitioner, user, list); golden cases with a PHP token
       (password grant on in `golden/configure.sh`).
+
+### From the audit of 2026-12-22
+
+The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
+[`spec/audit.md`](spec/audit.md). Still to do (`W-14`):
+
+- [x] **Limit a search's work by `_count`** (M, audit A-14). Done 2026-12-23:
+      an Encounter page reads no more than it takes to fill it, rows are no
+      longer compared pairwise, one Observation by id reads only its own
+      record, and a care plan only its patient's goals. Live tests
+      `fhir_encounters_are_limited`, `fhir_observation_entries_are_limited`.
+- [x] **Several ids in `_id`** (S, audit A-18) for `Goal` and `CarePlan`.
+      Done 2026-12-23, live test `fhir_goals_are_limited`. `MedicationRequest`
+      stays: OpenEMR refuses several ids without a patient
+      (`PrescriptionService::getAll`).
+- [ ] **Raise test coverage to 99%** (L): Rust is at 93.73%, the web app's
+      unit tests at 25.66% (audit A-16).
+- [~] **Mutation tests and coverage in CI; Dependabot** (S, audit A-17).
+      Written 2026-12-23 (`.github/workflows/quality.yml`, weekly, and
+      `.github/dependabot.yml`); neither has run yet. The mutation tests,
+      run by hand that day, missed 97 of 375 faults in `openemr-core` and 56
+      of 351 in `openemr-auth`; after new tests, 9 and 15. Of those 24, 19
+      change no answer and 5 are in random values the tests cannot judge.
+- [x] **Live tests that leave no rows** (S). Done 2026-12-23: the `oauth`
+      tests' harness takes away what a test wrote, so they pass again and
+      again on one database, and so do the `openemr-db` tests after them. A
+      test that panics still leaves its rows.
+- [x] **`parity-matrix.md`** (M). Done 2026-12-23:
+      `spec/parity-matrix.md`, checked against the specifications by
+      `the_parity_matrix_has_every_area`.
+- [ ] **Name a test for each requirement** (M). The matrix counts those
+      that no test or line of evidence names, most of them in OAuth 2.
+- [ ] **Decide (maintainer): custom columns, paging with `_revinclude`, and
+      the language of translated pages** (S). The options are in `W-15`.
 
 ## P2 — FHIR, clinical UI, billing
 

@@ -24,7 +24,7 @@
 {:else if result?.kind === "unreachable"}
   <p role="alert">{i18n.xl("The service cannot be reached. Try again shortly.")}</p>
 {:else if result?.kind === "shown"}
-  {@const consent = result.shown}
+  {const consent = $derived(result.shown)}
   <p><strong>{consent.client_name}</strong> {i18n.xl("is requesting access to your account")}</p>
   <p>{i18n.xl("Signed in as")} {consent.username}</p>
   <Form label={i18n.xl("Authorize")} method="post" action={CONSENT_ACTION} onsubmit={post}>
@@ -58,7 +58,7 @@
       <p><label><CheckboxInput name={`scope[${scope}]`} value={scope} label={scope} checked /> {scope}</label></p>
     {/each}
     {#if consent.offline_until !== null}
-      {@const offline = `${i18n.xl("Offline access until")} ${consent.offline_until}`}
+      {const offline = $derived(`${i18n.xl("Offline access until")} ${consent.offline_until}`)}
       <p><label><CheckboxInput name="scope[offline_access]" value="offline_access" label={offline} checked /> {offline}</label></p>
     {/if}
     <Button type="submit" name="proceed" value="1">{i18n.xl("Authorize")}</Button>

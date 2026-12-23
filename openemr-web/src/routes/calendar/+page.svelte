@@ -94,7 +94,7 @@
     {#if sideBySide}
       <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start">
         {#each byProvider(bookings) as group (group.provider)}
-          {@const name = group.provider || i18n.xl("No provider")}
+          {const name = $derived(group.provider || i18n.xl("No provider"))}
           <section aria-label={name}>
             <h3>{name}</h3>
             <Table label={`${i18n.xl("Appointments")} ${name}`}>

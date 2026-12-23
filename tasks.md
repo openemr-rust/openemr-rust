@@ -18,8 +18,8 @@ do next. The rest of this file is the full task list.
 ### Where things are
 
 - **Repository**: `~/git/openemr-rust/openemr-rust`, branch `main`, pushed
-  to all four remotes (`origin` has one fetch URL, GitHub, and push URLs for
-  GitHub, GitLab, Codeberg, Codefloe). Working tree clean.
+  to all three remotes (`origin` has one fetch URL, GitHub, and push URLs for
+  GitHub, GitLab, Codefloe). Working tree clean.
 - **CI**: green on `4be32b3`, [run 47570937331](https://github.com/openemr-rust/openemr-rust/actions/runs/47570937331): web success; rust success; deny success. GitHub Actions only;
   the other forges run no CI.
 - **Commits**: `ab74e12` plan, tasks, spec root; `4f80060` Lily under
@@ -124,7 +124,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
 - **Live tests share one database**: tests in one file run in parallel, so
   those that rewrite the same rows (`openemr-server/tests/oauth.rs`) take a
   shared lock.
-- **Pushing to Codeberg can hang** on SSH. If `git push` stalls, push each
+- **Pushing to a forge can hang** on SSH. If `git push` stalls, push each
   forge on its own with
   `GIT_SSH_COMMAND="ssh -o ConnectTimeout=20 -o ServerAliveInterval=10"`.
 - **`gh run list --commit` needs the full SHA**; a short one silently matches
@@ -185,7 +185,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       first published at 0.1.1 on 2026-12-16 at the maintainer's request; the
       fuzz crate stays unpublished. All seven at 0.1.2 the same day, at the
       maintainer's request (crate READMEs, examples in the API docs); at
-      0.1.3 on 2026-12-18 (FHIR Patient, Practitioner, Organization writes).
+      0.1.3 on 2026-12-18 (FHIR Patient, Practitioner, Organization writes);
+      at 0.1.4 on 2026-12-23 (the other FHIR writes, more FHIR searches, and
+      the fixes of the 2026-12-22 audit).
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same

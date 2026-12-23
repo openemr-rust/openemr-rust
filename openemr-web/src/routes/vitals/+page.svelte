@@ -53,7 +53,7 @@
   {:else if found && found.times.length === 0}
     <p>{i18n.xl("No vitals have been documented.")}</p>
   {:else if found}
-    {@const table = found}
+    {const table = $derived(found)}
     <p>
       {#each table.names as name (name)}
         <Button type="button" aria-pressed={graphed === name} onclick={() => (graphed = graphed === name ? null : name)}>
@@ -62,8 +62,8 @@
       {/each}
     </p>
     {#if graphed}
-      {@const series = seriesOf(table, graphed)}
-      {@const drawn = chartLines(series, WIDTH, HEIGHT, PAD)}
+      {const series = $derived(seriesOf(table, graphed))}
+      {const drawn = $derived(chartLines(series, WIDTH, HEIGHT, PAD))}
       <figure>
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%" style="max-width: 36rem" role="img" aria-label={`${graphed}: ${series.points.length} ${i18n.xl("readings")}, ${drawn.low} – ${drawn.high}`}>
           <line x1={PAD} y1={HEIGHT - PAD} x2={WIDTH - PAD} y2={HEIGHT - PAD} stroke="currentColor" stroke-width="1" />

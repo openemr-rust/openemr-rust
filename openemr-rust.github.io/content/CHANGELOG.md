@@ -8,6 +8,31 @@ with the application.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.4 — 2026-12-23
+
+- **An API write is all or nothing.** A write that fails or is refused leaves
+  the database as it was. Simultaneous requests no longer give a record two
+  ids or two patients one number, and an encounter keeps its number.
+- **The importer refuses what it would lose**: columns the schema does not
+  have, and tables missing from the source unless named with
+  `--allow-missing`. `verify` fails for the same reasons. An earlier import
+  is worth verifying again.
+- **The importer refuses a target somebody has changed**, also in the tables
+  the migrations fill, whose rows it would replace. An import that stops leaves
+  the next ids as they were. It now has to connect as the role that ran the
+  migrations.
+- An upload that fails late no longer leaves its file on disk.
+- A text longer than its column is a `400`, where it was a `500`.
+- **The web app** no longer writes a new patient over the one being edited, and
+  asks before unsaved text is left.
+- Security hardening of the sign-in, OAuth 2 and connection checks.
+- A FHIR search of `Goal` or `CarePlan` takes several ids in `_id`, and an
+  `Encounter` page reads no more than it needs.
+- `spec/parity-matrix.md`: how far each area is, and on what evidence.
+- A scope whose query has a second `?`, or a name with an unclosed `[`, is read
+  as OpenEMR reads it.
 - FHIR `Condition` create and update (`POST /fhir/Condition`,
   `PUT /fhir/Condition/:uuid`), the first write through OpenEMR's generic
   FHIR controller, in 29 golden cases.
@@ -79,7 +104,7 @@ with the application.
   `getrandom` 0.4, `sha3` 0.12, and every compatible release), except the
   Axa family, held where it still builds TLS on `ring` (see tasks.md);
   the web app's packages (Lily 0.23 and themes 0.16, TypeScript 7 with
-  the Svelte content mapper, Playwright 1.66, Vite 8.4.4), the site's, pnpm
+  the Svelte content mapper, Svelte 5.63, Playwright 1.66, Vite 8.4.5), the site's, pnpm
   12.30.1, and the CI actions.
 - The browser session holds no FHIR write scope (`AP6.129`).
 

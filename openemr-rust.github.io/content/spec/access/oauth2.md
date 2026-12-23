@@ -176,9 +176,17 @@ From `AuthorizationController::clientRegistration`, `ClientRepository`,
   be a non-empty string") that is an absolute URL with a scheme
   ("redirect_uri must be an absolute URL with a scheme"); an `http` or
   `https` entry MUST have a host ("web redirect_uri must have a non-empty
-  host"); any other scheme MUST contain a `.`, a reverse-domain private-use
+  host") and no user information or backslash ("web redirect_uri must not
+  contain user information or a backslash"; **differs from OpenEMR**, which
+  takes both, though parsers disagree on which host such a URI names); any
+  other scheme MUST contain a `.`, a reverse-domain private-use
   scheme (RFC 8252 §7.1; "redirect_uri scheme must be http, https, or a
   reverse-domain private-use scheme (RFC 8252 §7.1)").
+- **AC4.188** `client_name` MUST be given, not blank, and at most 80
+  characters, the length of its column ("client_name must be a non-empty
+  string", "client_name must be at most 80 characters"), each
+  `invalid_client_metadata`, after every other check. **Differs from
+  OpenEMR**, which fails with `server_error` when the row is not stored.
 - **AC4.88** `post_logout_redirect_uris`, when sent, is checked as
   `AC4.87` checks `redirect_uris`, with `invalid_client_metadata`.
   **Differs from OpenEMR**, whose check (`has(...) && !has(...)`) can never
@@ -241,7 +249,9 @@ league/oauth2-server 8's `AuthCodeGrant`.
   the code.
 - **AC4.96** `redirect_uri`, when sent, MUST equal one of the client's
   registered URIs, except that an `http` URI on `127.0.0.1` or `[::1]`
-  matches whatever its port (RFC 8252 §7.3); when not sent, the client
+  matches whatever its port (RFC 8252 §7.3): its whole authority is that
+  address and at most a `:` and a port of 0 to 65535, anything else being
+  compared as it is written; when not sent, the client
   MUST have exactly one, which is used. Otherwise `invalid_client`. A
   `redirect_uri` sent as an array is `invalid_request`.
 - **AC4.97** A `code_challenge` sent (even empty) with a
@@ -268,6 +278,11 @@ league/oauth2-server 8's `AuthCodeGrant`.
   so far is discarded. An unexpected failure is 500 with a fixed message.
   **Differs from OpenEMR**, which writes the exception's own message into
   the 500 body.
+- **AC4.187** A request to `authorize` starts anew: the user bound to an
+  earlier request in the same session, that request's patient, and a
+  sign-in waiting for its second factor are forgotten before anything is
+  checked, so each request has its own sign-in. **Differs from OpenEMR**,
+  whose session keeps the earlier user.
 
 ## Login
 
@@ -330,7 +345,14 @@ shown passes through `xl()` (`TR13`).
 - **AC4.104** The request is bound to the user only once the password and
   any second factor have both passed; an intermediate step (the code form,
   a wrong code, an error) leaves no identity on it. The password is then
-  discarded, and `persist_login` remembered for the consent step.
+  discarded, and `persist_login` remembered for the consent step. The
+  session gets a new id as the user is bound, so an id known before the
+  sign-in is of no use.
+- **AC4.190** The bound user MUST still be active, under the same name and
+  with the password hash they signed in with (as `AC4.63`), when the consent
+  is shown, when it is answered, and when a patient is chosen; otherwise the
+  request ends. A password change also revokes the user's codes not yet
+  redeemed. **Differs from OpenEMR**, where a password change ends neither.
 - **AC4.105** Patients (`portal-api`) sign in with portal credentials,
   which are specified with the patient portal (`PT12`). Until then a
   `portal-api` login is refused with the message of `AC4.102`. **Differs
@@ -459,17 +481,26 @@ and `JWTClientAuthenticationService`.
   not a JSON object or have an empty name, a header with `enc`, or an
   `iat`, `nbf` or `exp` that is neither a number nor a string PHP's
   `is_numeric` takes (so `"NaN"` and `"inf"` are malformed). Only a confidential client's assertion is checked, as
-  league checks only a confidential client's credentials. The key set is
-  read before the claims are checked, and the key after; redirects are
-  not followed, and a fetch has ten seconds. **Differs from OpenEMR:** a
+  league checks only a confidential client's credentials. The claims are
+  checked first, then the key set is read, then the key and signature are
+  checked, so an assertion refused for its claims causes no fetch (amended
+  2026-12-22: the key set was read first, and a refusal for the claims now
+  comes before one for the key). Redirects are not followed, and a fetch has
+  ten seconds. No database connection is held during a fetch; at most 16
+  fetches run at once and two for one client, a third being
+  `invalid_client`. A fetched key set is used again for five minutes when it
+  has the RSA key the header's `kid` names, so a key a client withdraws can
+  work that much longer. **Differs from OpenEMR:** it fetches every time,
+  before the claims; a
   missing `exp` is `invalid_client` (400), where OpenEMR fails with
   `server_error` when it records the `jti`; and the header's `kid`
   chooses the key, where OpenEMR's signer never sees the header and always
   takes the first RSA key.
 - **AC4.118** An accepted assertion's `jti` is recorded with the client and
   its `exp` (`jwt_grant_history`); a later assertion from the same client
-  with a recorded `jti` whose `exp` has not passed is refused (`AC4.117`).
-  A failure to record is `server_error`. **Differs from OpenEMR**, which
+  with a recorded `jti` that `AC4.117` could still accept (its `exp` and
+  the minute's drift not both passed) is refused, also when the two come
+  at once. A failure to record is `server_error`. **Differs from OpenEMR**, which
   looks the `jti` up across every client, so one client's `jti` can block
   another's, and compares the stored time with a Unix number in SQL (to
   confirm with the golden harness).
@@ -548,8 +579,9 @@ and `RefreshTokenGrant`.
   to this client, unexpired and unrevoked (`invalid_request` or
   `invalid_grant`). A `scope` sent with it MUST be within the scopes the
   token was issued with (`invalid_scope`); without one, those scopes are
-  kept. The new access token keeps the old one's context (the patient and
-  encounter of a SMART launch).
+  kept, less those the client's registration no longer grants (`AC4.159`;
+  **differs from OpenEMR**, which keeps them). The new access token keeps the
+  old one's context (the patient and encounter of a SMART launch).
 - **AC4.128** Refresh tokens rotate: each use revokes the refresh token
   and its access token, and issues a new refresh token, valid three months
   from then (`AC4.77`). A refresh token is stored (`api_refresh_token`)
@@ -559,7 +591,9 @@ and `RefreshTokenGrant`.
   As OpenEMR (`OEIdTokenResponse`), the new refresh token is sent only
   when `offline_access` is among the new scopes, and a refreshed ID token
   has no `nonce`. The old refresh token is revoked only if it still was
-  not, so of two uses at once only one succeeds. The client is checked
+  not, so of two uses at once only one succeeds; the revocation and the new
+  tokens are one transaction, so a failure leaves the old token usable. The
+  client is checked
   first: an assertion whatever the client, a secret only from a
   confidential one; then the refresh token ("Cannot decrypt the refresh
   token", "Token is not linked to client", "Token has expired", "Token
@@ -758,8 +792,8 @@ From `ScopeEntity`, `ScopePermissionObject` and
 - **AC4.153** A permission's query is its constraints, read as PHP's
   `parse_str` reads a query, so that a constraint OpenEMR stored means the
   same: `&`-separated, percent- and `+`-decoded, a repeated name keeping
-  its last value, `name[]` building a list, and `.` and spaces in a name
-  read as `_`. Two constraint sets are the same when they have the same
+  its last value, `name[]` building a list, and `.`, spaces and a `[`
+  that is never closed in a name read as `_`. A second `?` ends the query. Two constraint sets are the same when they have the same
   names and, per name, the same values in any order; a non-string value
   makes them never the same.
 - **AC4.154** A resource permission scope has context `patient`, `user` or
@@ -1044,4 +1078,11 @@ screens, which makes launch tokens), with the user interface (`UI8`).
 
 ## Evidence
 
-Not yet implemented; this pass is the specification.
+The tests are in `openemr-server`: the live tests of `tests/oauth.rs` and
+`tests/u2f.rs`, 26 golden cases recorded from OpenEMR
+(`tests/golden/oauth/`), and the unit tests of `registration`, `authorize`,
+`assertion` and `client_keys`; in `openemr-core`, `scope` and `consent`; and
+in the browser, `openemr-web/e2e/oauth.spec.ts`. Which requirement each covers
+is in the rows of [`index.md`](index.md), "Evidence", or in the test, which
+names it. Not every requirement is named by one:
+[`../parity-matrix.md`](../parity-matrix.md) counts them.

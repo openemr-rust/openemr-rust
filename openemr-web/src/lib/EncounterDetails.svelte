@@ -105,7 +105,7 @@
 {:else if encounter === "unavailable"}
   <p role="alert">{i18n.xl("The encounter could not be read.")}</p>
 {:else if encounter}
-  {@const current = encounter}
+  {const current = $derived(encounter)}
   <dl>
     <dt>{i18n.xl("Date")}</dt>
     <dd>{dayOf(current.date)}</dd>

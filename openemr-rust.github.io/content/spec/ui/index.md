@@ -27,7 +27,11 @@ System, only the specified API, WCAG 2.2 AA.
   dialog opens or closes.
 - **UI8.4** OpenEMR's themes (`light`, `manila`, the `color_*` variants and
   their `rtl_` forms) are replaced by Lily's tokens. Right-to-left languages
-  MUST still lay out correctly (`TR13`).
+  MUST still lay out correctly (`TR13`). **Not yet:** a translated page still
+  declares `lang="en"`, against `W0.40` (WCAG 3.1.1): `TR13.6` answers no
+  language code, and OpenEMR's own codes (`lang_languages.lang_code`) are not
+  all those `lang` takes ("se" is its Swedish, "el" its Latin American
+  Spanish).
 - **UI8.5** The calendar, the patient finder, and the encounter forms are the
   screens a clinician uses all day; each MUST be usable with the keyboard
   without the pointer, and each MUST show its first rows before the rest of
@@ -55,7 +59,8 @@ System, only the specified API, WCAG 2.2 AA.
   the patient has; an empty field is left out. The heading is the name as
   the finder shows it. Each row of the finder (`UI8.6`) links to it. An `id`
   that is not a uuid says "No patient was chosen" without calling the API;
-  a patient the API does not find says "No such patient"; `401` goes to sign
+  a patient the API does not find says "No such patient" (`400`), and one that
+  could not be read says so; `401` goes to sign
   in and `403` says the person may not view patients. The uuid is in the
   address because the page is a static build, so the address holds no
   names. Evidence: `src/lib/patient.test.ts`, `e2e/patients.spec.ts` (axe).
@@ -93,7 +98,7 @@ System, only the specified API, WCAG 2.2 AA.
   `/auth/session` just before, and only the parts that are not empty, trimmed
   (an empty part is absent, as the API takes it). A `400` shows the API's
   messages each as an alert; `403` says the person may not write notes;
-  `401` goes to sign in; an unreachable service says so. A saved note says
+  any other failure is as `UI8.47` says, the text kept. A saved note says
   "The note was saved.", empties the form, and shows in the list at once.
   The screen applies no length rule of its own: the API's (`AP6.57`) is the
   one. **Not yet:** editing a note (`PUT`, `AP6.58`), and writing vitals.
@@ -155,8 +160,8 @@ System, only the specified API, WCAG 2.2 AA.
   code. Only what was written goes, trimmed. The page applies no rule of its
   own beyond "required"; the API's messages (`400`) show as alerts. On
   success (`201`) it opens the new patient's demographics (`UI8.7`) by the
-  uuid the API returns; `403` says the person may not add patients; `401`
-  goes to sign in. **Not yet:** the rest of the registration form
+  uuid the API returns; `403` says the person may not change patients; any
+  other failure is as `UI8.47` says. **Not yet:** the rest of the registration form
   (`new_comprehensive.php`: insurance, employer, contacts, the layout-driven
   fields), duplicate checks (`new_search_popup.php`), and editing
   (`PUT`, `AP6.49`). Evidence: `src/lib/patient.test.ts`,
@@ -169,8 +174,19 @@ System, only the specified API, WCAG 2.2 AA.
   the demographics. The same fields and rules apply (the API's messages show
   as alerts; `403` says the person may not change patients). A field left
   empty is not sent, so it keeps its value: **the screen cannot clear a
-  field yet**. Evidence: `src/lib/patient.test.ts`, `e2e/patients.spec.ts` (a
-  patient entered, then its city changed, with axe-core).
+  field yet**. The form follows the address: when that goes from one
+  patient to a new patient (the "New Patient" link) or to another patient,
+  the form MUST start again from what the address names, and an answer about
+  a patient no longer named is not shown. While a named patient is read, and
+  when they cannot be read, there MUST be no form, so that nothing is saved
+  over the patient or entered as a duplicate: it says "No patient was
+  chosen" for an `id` that is not a uuid (calling nothing), "No such
+  patient" (`400`, `AP6.46`), that the person may not view patients
+  (`403`), or that the patient could not be read. Saving MUST go to the
+  patient the form was filled from. Evidence: `src/lib/patient.test.ts`
+  (the messages), `e2e/patients.spec.ts` (a patient entered, then its city
+  changed; "New Patient" pressed while editing; a late answer for the
+  patient before; each reason for no form; with axe-core).
 
 - **UI8.17** Each SOAP note of the encounter screen (`UI8.9`) has an **Edit
   note** button, which fills the form of `UI8.10` with the note's parts and
@@ -192,7 +208,8 @@ System, only the specified API, WCAG 2.2 AA.
   takes. Each goes through the session (`AP6.126`) with only what was
   written, trimmed. The page applies no rule of its own beyond "required":
   the API's messages (`400`) show as alerts in that form; `403` says the
-  person may not add entries of that kind; `401` goes to sign in. A saved
+  person may not add entries of that kind; any other failure is as
+  `UI8.47` says. A saved
   entry says so ("The medication was saved."), empties its form, and shows
   in its list at once. **Not yet:** choosing the diagnosis from the code
   sets (it is typed as `TYPE:CODE`, `AP6.64`), the other fields of
@@ -418,7 +435,9 @@ System, only the specified API, WCAG 2.2 AA.
   `AP6.117` ignores an empty one. `AP6.117` also changes only a field the
   transaction already has, so after saving the list is read again, and a
   field written that the saved row does not hold (date, reason, diagnosis
-  or risk level) is named as not changed; with none, the form closes. A
+  or risk level) is named as not changed; with none, the form closes. When
+  the list cannot be read again, or lacks the row, nothing is said to be
+  unchanged: the form says the change was saved but could not be read back. A
   refusal is shown as `UI8.18`'s. **Differs from OpenEMR:** OpenEMR's
   form (`interface/patient_file/transaction/add_transaction.php`) writes
   every field of the layout on a change, adding one the transaction lacks
@@ -435,7 +454,8 @@ System, only the specified API, WCAG 2.2 AA.
   again, with the user and group as `UI8.34` sends them. `AP6.55` drops
   the date without `encounters/date_a` and says nothing, so the encounter
   is read again, and a field sent that it does not hold is named as not
-  changed, with the date's reason. **Not yet:** the facility and provider,
+  changed, with the date's reason; when it cannot be read again, the screen
+  says that, and that the encounter was saved. **Not yet:** the facility and provider,
   whose lists wait on the decision recorded in `tasks.md`, and the other
   fields of OpenEMR's form (`interface/forms/newpatient/common.php`).
   Evidence: `src/lib/encounters.test.ts` (a date that did not take),
@@ -473,7 +493,8 @@ System, only the specified API, WCAG 2.2 AA.
   sends `PUT /api/transaction/:tid` (`AP6.117`) with `body`, trimmed;
   the field is required, as `AP6.117` ignores an empty value. The list
   is read again; details the saved row does not hold are named as not
-  changed, as `UI8.36` does, and otherwise the form closes. A refusal is
+  changed, or the change as not read back, as `UI8.36` does, and otherwise
+  the form closes. A refusal is
   shown as `UI8.18`'s. Evidence: `src/lib/transactions.test.ts`,
   `e2e/patients.spec.ts`.
 - **UI8.41** The calendar's **month view**
@@ -507,7 +528,10 @@ System, only the specified API, WCAG 2.2 AA.
   over time, oldest to newest left to right, each recorded time placed by
   its date between the first and the last (equal steps when a time cannot
   be read), with its lowest and highest values marked; blood pressure
-  draws two lines, systolic solid and diastolic dashed. The chart is an
+  draws two lines, systolic solid and diastolic dashed. A pressure with one
+  part not recorded (`UI8.38`'s "–") MUST have that part on neither line and
+  the other on its own, as OpenEMR's `library/ajax/graphs.php` keeps a
+  column for each; its title writes the missing part "–". The chart is an
   image named by the measurement, how many readings it holds and its
   range, and a caption gives its first and last times; the table stays
   as the chart's text. OpenEMR draws its graph of one measurement with
@@ -534,6 +558,46 @@ System, only the specified API, WCAG 2.2 AA.
   sign-out changes the answer; any failure hides it. The page still refuses
   anyone else (`AU5.14`). Evidence: `src/lib/auth.test.ts`,
   `e2e/audit.spec.ts`.
+- **UI8.46** **Typed text is not lost without asking.** A form that holds
+  text typed and not saved (other than what it started with, space around a
+  value aside) MUST NOT have it replaced by an **Edit** or **Change** button
+  of another entry (`UI8.17`, `UI8.19`, `UI8.36`, `UI8.40`), nor be left for
+  another address, until the person agrees to "You have unsaved changes. Do
+  you want to proceed without saving?", OpenEMR's words; declining keeps the
+  page and the text. Closing or reloading the browser's page asks in the
+  browser's own words. Nothing is asked when nothing is unsaved, after a save,
+  on Cancel, or when the address stays the same. It covers the forms of
+  `UI8.10`, `UI8.11`, `UI8.15`, `UI8.16`, `UI8.18`, `UI8.21`, `UI8.28`,
+  `UI8.31`, `UI8.36`, `UI8.37`, `UI8.39` and `UI8.40`. OpenEMR asks the
+  same when a tab or the chart is closed
+  (`interface/main/tabs/js/tabs_view_model.js`, `tabClose`,
+  `patientChartCanClose`) and when the browser leaves
+  (`interface/patient_file/summary/demographics_full.php`), for pages that
+  set `somethingChanged`; and, in other words, when an edited SOAP note is
+  cancelled or its tab closed
+  (`interface/forms/soap/templates/soap_form.twig`,
+  `src/Tabs/TabsWrapper.php`). **Differs from OpenEMR:** its vitals,
+  encounter and transaction forms do not ask, and these do; and Cancel here
+  gives the text up without asking, as the person has just said so.
+  Evidence: `src/lib/unsaved.test.ts`, `e2e/patients.spec.ts` (a note kept
+  from an Edit button, a link and the closing of the page, then given up).
+- **UI8.47** **What a change that did not land says.** Only a `401`, from
+  `/auth/session` or the route, MUST be read as signed out. A form with typed
+  text then stays, with its text, and says that the person is signed out,
+  that nothing was changed, and to sign in again in another window; a button
+  with nothing typed (a deletion, or stopping a prescription) goes to sign
+  in. When `/auth/session` fails otherwise, nothing is sent, and the message
+  is that the service cannot be reached. Once the change is sent, `404` (not
+  found), `409` (a conflict), `413` (too long) and any other `4xx` each say
+  that nothing was changed and why; a `5xx`, no answer, or a success that
+  does not say what it made says that the change may or may not have been
+  saved and to check before sending it again, since a second one could
+  repeat it. `400` and `403` are as each screen says. **Differs from
+  OpenEMR:** when its session has ended it goes to sign in without asking
+  about unsaved changes (`authLoginScreen` in `library/auth.inc.php` sets
+  `top.timed_out`); here the text stays on the screen. Evidence: `src/lib/api.test.ts`,
+  `src/lib/auth.test.ts`, `e2e/patients.spec.ts` (a note kept through a
+  `500` and a `401` of the session and a `500` of the route, then saved).
 
 ## Inventory
 
@@ -546,7 +610,7 @@ means none is written.
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Sign-in, password change, MFA | `login/login.php`, `main/pwd_expires_alert.php`, `usergroup/mfa_*.php` | OAuth 2 (`AC4`); no API yet for MFA enrolment |
+| Sign-in, password change, MFA | `login/login.php`, `main/pwd_expires_alert.php`, `usergroup/mfa_*.php` | `POST /auth/login`, `/auth/password` and `/auth/mfa` (`AC4`), enrolment included |
 | Main frame, tabs, menu | `main/tabs/main.php`, `main/tabs/menu_json.php`, `main/main_screen.php` | no API yet (the menu follows the user's ACL) |
 | About, product information | `main/about_page.php`, `main/main_info.php` | `GET /api/version`, `GET /api/product`; **built** (`UI8.33`) |
 | Dated reminders, own notes | `main/dated_reminders/`, `main/onotes/` | no API yet |
