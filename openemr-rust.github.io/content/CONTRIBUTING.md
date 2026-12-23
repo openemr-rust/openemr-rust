@@ -76,7 +76,11 @@ version ([`CHANGELOG.md`](CHANGELOG.md)):
 1. Set the new version in `[workspace.package]` and on the `openemr-*`
    entries of `[workspace.dependencies]` in the root `Cargo.toml`, and in
    `openemr/Cargo.toml`, which does not inherit it. Move the changelog's
-   Unreleased entries under the new version.
+   Unreleased entries under the new version. When
+   `cargo semver-checks --baseline-version <last>` finds a breaking change,
+   the middle number goes up (0.1.3 to 0.2.0): the published crates ask for
+   each other by compatible version, so a break in a patch release stops the
+   earlier ones from building.
 2. `SQLX_OFFLINE=true cargo publish --workspace --dry-run --allow-dirty`
    packages and builds each crate as crates.io will, in dependency order.
 3. Merge to `main` once CI passes, then

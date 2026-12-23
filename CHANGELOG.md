@@ -10,7 +10,10 @@ with the application.
 
 Nothing yet.
 
-## 0.1.4 — 2026-12-23
+## 0.2.0 — 2026-12-23
+
+Not compatible with 0.1.3: functions of `openemr-db` and `openemr-migrate`
+take other parameters.
 
 - **An API write is all or nothing.** A write that fails or is refused leaves
   the database as it was. Simultaneous requests no longer give a record two

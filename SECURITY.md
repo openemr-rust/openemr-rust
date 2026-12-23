@@ -43,7 +43,7 @@ keep:
 
 ## Supported versions
 
-The crates on crates.io are early releases of research work (0.1.x). Only
+The crates on crates.io are early releases of research work (0.x). Only
 the latest is supported, and fixes land on `main` first.
 
 ## Where the security posture is written down
