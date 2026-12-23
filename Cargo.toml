@@ -46,7 +46,7 @@ tempfile = "3"
 proptest = { version = "1", default-features = false, features = ["std"] }
 # Signed, encrypted sessions in PostgreSQL (AC4.42), from Axa's family.
 # Held at 0.3.2, the last on ring, for the same reason as Axa.
-axa-web-session = { version = "=0.3.2", features = ["postgres"] }
+axa-web-session = { version = "=0.3.5", features = ["postgres"] }
 serde = { version = "1", features = ["derive"] }
 base64 = "0.23"
 
