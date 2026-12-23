@@ -122,6 +122,9 @@ pub const KEYS: [(&str, &[&str]); 22] = [
     ("dsi_source_attributes", &[]),
 ];
 
+/// The longest `client_name`, the column's length.
+const MAX_CLIENT_NAME: usize = 80;
+
 /// The metadata OpenEMR stores `|`-joined and answers as arrays.
 pub const LIST_KEYS: [&str; 6] = [
     "contacts",
@@ -269,6 +272,8 @@ pub fn check(
     if let Some(logout) = data.get("post_logout_redirect_uris") {
         check_uris(logout, |m| Refusal::metadata(m))?;
     }
+    // Last, being this server's own check.
+    check_client_name(metadata.get("client_name"))?;
 
     Ok(Registration {
         confidential,
@@ -276,6 +281,20 @@ pub fn check(
         grant_types,
         metadata,
     })
+}
+
+/// `client_name`: given, and what its column holds (`AC4.188`).
+fn check_client_name(value: Option<&Value>) -> Result<(), Refusal> {
+    let name = value.and_then(php_string).unwrap_or_default();
+    if name.trim().is_empty() {
+        return Err(Refusal::metadata("client_name must be a non-empty string"));
+    }
+    if name.chars().count() > MAX_CLIENT_NAME {
+        return Err(Refusal::metadata(
+            "client_name must be at most 80 characters",
+        ));
+    }
+    Ok(())
 }
 
 /// `jwks`: an object, or a JSON string of one, with a `keys` list of
@@ -385,6 +404,11 @@ fn check_uris(value: &Value, refuse: impl Fn(&str) -> Refusal) -> Result<(), Ref
             if host(rest).is_none_or(str::is_empty) {
                 return Err(refuse("web redirect_uri must have a non-empty host"));
             }
+            if ambiguous(rest) {
+                return Err(refuse(
+                    "web redirect_uri must not contain user information or a backslash",
+                ));
+            }
         } else if !scheme.contains('.') {
             return Err(refuse(
                 "redirect_uri scheme must be http, https, or a reverse-domain private-use scheme (RFC 8252 §7.1)",
@@ -403,6 +427,14 @@ fn split_scheme(uri: &str) -> Option<(&str, &str)> {
     (first.is_ascii_alphabetic()
         && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')))
     .then_some((scheme, rest))
+}
+
+/// Whether the part after the scheme's `:` has user information or a
+/// backslash, which URI parsers read as different hosts (`AC4.87`).
+fn ambiguous(rest: &str) -> bool {
+    let after = rest.strip_prefix("//").unwrap_or(rest);
+    let end = after.find(['/', '?', '#']).unwrap_or(after.len());
+    after[..end].contains('@') || rest.contains('\\')
 }
 
 /// The host of the part after the scheme's `:`, when it has an authority.
@@ -545,6 +577,49 @@ mod tests {
         run(body).expect_err("refused").message
     }
 
+    /// `AC4.87`: a URI whose host parsers disagree on is refused.
+    #[test]
+    fn a_redirect_uri_names_one_host() {
+        for uri in [
+            "http://127.0.0.1:80@evil.example/cb",
+            "https://app.example@evil.example/cb",
+            "https://app.example\\@evil.example/cb",
+        ] {
+            assert_eq!(
+                message(
+                    &serde_json::json!({"client_name": "App", "scope": "openid", "redirect_uris": [uri]})
+                ),
+                "web redirect_uri must not contain user information or a backslash",
+                "{uri}"
+            );
+        }
+        let mail = serde_json::json!({"client_name": "App", "scope": "openid", "redirect_uris": ["https://app.example/cb?to=a@b.example"]});
+        assert!(run(&mail).is_ok(), "an @ after the host is only text");
+    }
+
+    /// `AC4.188`.
+    #[test]
+    fn a_client_has_a_name_its_column_holds() {
+        let named = |name: Value| serde_json::json!({"client_name": name, "scope": "openid", "redirect_uris": ["https://app.example/cb"]});
+        for name in [Value::Null, "".into(), "  ".into()] {
+            assert_eq!(
+                message(&named(name)),
+                "client_name must be a non-empty string"
+            );
+        }
+        assert_eq!(
+            message(
+                &serde_json::json!({"scope": "openid", "redirect_uris": ["https://app.example/cb"]})
+            ),
+            "client_name must be a non-empty string"
+        );
+        assert_eq!(
+            message(&named("n".repeat(81).into())),
+            "client_name must be at most 80 characters"
+        );
+        assert!(run(&named("\u{e9}".repeat(80).into())).is_ok());
+    }
+
     #[test]
     fn a_patient_app_registers() {
         let reg = run(&serde_json::json!({
@@ -657,7 +732,7 @@ mod tests {
 
     #[test]
     fn grant_types_are_resolved_as_openemr_does() {
-        let base = |grants: Value| serde_json::json!({"scope": "openid", "redirect_uris": ["https://a.example"], "grant_types": grants});
+        let base = |grants: Value| serde_json::json!({"client_name": "App", "scope": "openid", "redirect_uris": ["https://a.example"], "grant_types": grants});
         assert_eq!(
             run(&base(serde_json::json!(["password", "refresh_token"])))
                 .expect("ok")

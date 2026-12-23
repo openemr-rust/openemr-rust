@@ -3,6 +3,7 @@
 
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
+use std::collections::HashSet;
 use uuid::Uuid;
 
 use crate::Error;
@@ -78,7 +79,7 @@ pub enum Visit {
 }
 
 /// The encounters meeting every condition, newest encounter number first,
-/// each once.
+/// each once: all of them, or `window`'s so many after so many.
 ///
 /// # Errors
 ///
@@ -86,6 +87,7 @@ pub enum Visit {
 pub async fn search(
     conn: &mut PgConnection,
     criteria: &[Visit],
+    window: Option<(i64, i64)>,
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
     let mut conditions = vec!["fe.uuid IS NOT NULL".to_owned()];
@@ -103,7 +105,10 @@ pub async fn search(
             }
             Visit::Patients(ids) => {
                 for id in ids {
-                    any.push(format!("patient.uuid = ${}", bind(Bind::Uuid(*id))));
+                    any.push(format!(
+                        "fe.pid IN (SELECT pid FROM patient_data WHERE uuid = ${})",
+                        bind(Bind::Uuid(*id))
+                    ));
                 }
             }
             Visit::On(periods) => {
@@ -120,18 +125,20 @@ pub async fn search(
             format!("({})", any.join(" OR "))
         });
     }
-    let select = format!(
-        "{SELECT} WHERE {} ORDER BY fe.encounter DESC",
-        conditions.join(" AND ")
-    );
+    let mut wanted = conditions.join(" AND ");
+    if let Some((limit, offset)) = window {
+        wanted = format!(
+            "fe.id IN (SELECT fe.id FROM form_encounter fe WHERE {wanted} \
+               ORDER BY fe.encounter DESC, fe.id LIMIT {limit} OFFSET {offset})"
+        );
+    }
+    let select = format!("{SELECT} WHERE {wanted} ORDER BY fe.encounter DESC, fe.id");
     let mut rows = objects(conn, select, binds).await?;
     // A class code on several lists would repeat the row.
-    let mut seen = Vec::new();
+    let mut seen = HashSet::new();
     rows.retain(|row| {
-        let id = row.get("euuid").cloned();
-        let new = !seen.contains(&id);
-        seen.push(id);
-        new
+        let id = row.get("euuid").and_then(Value::as_str);
+        seen.insert(id.map(str::to_owned))
     });
     Ok(rows)
 }

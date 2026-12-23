@@ -1,11 +1,11 @@
 //! The consent choices against OpenEMR's own classes:
-//! `fixtures/consent_parity.json` holds what PHP 8.6 made of each case with
+//! `fixtures/consent_parity.json` holds what PHP 8.5 made of each case with
 //! OpenEMR 8.6.0's `ScopeConsentResolver` and `ScopePermissionParser`.
 
 use std::collections::BTreeMap;
 
 use openemr_core::consent::{
-    Answer, Card, cards, filter_to_registration, has_supported_constraint, resolve,
+    Answer, Card, action_label, cards, filter_to_registration, has_supported_constraint, resolve,
 };
 use openemr_core::scope::Groups;
 use serde_json::{Map, Value, json};
@@ -53,6 +53,22 @@ fn as_php(card: &Card) -> Value {
         "isUnrestricted": card.is_unrestricted,
         "requestedRestrictions": card.requested_restrictions,
     })
+}
+
+/// `ScopePermissionParser::ACTION_LABELS`.
+#[test]
+fn each_action_has_openemrs_label() {
+    assert_eq!(
+        ['c', 'r', 'u', 'd', 's', 'x'].map(action_label),
+        [
+            "Create",
+            "Read/View",
+            "Update/Modify",
+            "Delete",
+            "Search",
+            ""
+        ]
+    );
 }
 
 #[test]

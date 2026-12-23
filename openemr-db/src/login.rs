@@ -5,8 +5,50 @@
 use openemr_auth::login::{Action, Counter, Facts, Limits, Mode, Outcome, decide};
 use openemr_auth::{Policy, hash, verify};
 use sqlx::PgConnection;
+use std::sync::{LazyLock, Mutex, PoisonError};
+use tokio::sync::Semaphore;
 
 use crate::Error;
+
+/// How many passwords are hashed at once: one for each processor. Others
+/// wait, and the rest of the server goes on (`AC4.189`).
+static HASHING: LazyLock<Semaphore> = LazyLock::new(|| {
+    Semaphore::new(std::thread::available_parallelism().map_or(2, std::num::NonZero::get))
+});
+
+/// The hash that `PreventTimingAttack` checks against, and the policy it was
+/// made with.
+static DUMMY: Mutex<Option<(Policy, String)>> = Mutex::new(None);
+
+/// Do `work`, which hashes a password and takes as long as that takes, on a
+/// thread that serves no request (`AC4.189`).
+async fn hashing<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T, Error> {
+    let _turn = HASHING
+        .acquire()
+        .await
+        .map_err(|_| Error::Transport("cannot hash a password"))?;
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|_| Error::Transport("cannot hash a password"))
+}
+
+/// Check a password no one has, so that an unknown username takes as long as
+/// a wrong password (`AuthUtils::preventTimingAttack`). Its hash is made once
+/// for a policy: making it each time would take twice as long, and tell.
+fn dummy_check(policy: &Policy) {
+    let mut dummy = DUMMY.lock().unwrap_or_else(PoisonError::into_inner);
+    if dummy
+        .as_ref()
+        .is_none_or(|(made_with, _)| made_with != policy)
+    {
+        *dummy = hash(policy, "heyheyhey").ok().map(|made| (*policy, made));
+    }
+    let made = dummy.as_ref().map(|(_, made)| made.clone());
+    drop(dummy);
+    if let Some(made) = made {
+        let _ = verify("heyheyhey-not", &made);
+    }
+}
 
 /// The address OpenEMR records when none is known.
 const BLANK_ADDRESS: &str = "blank";
@@ -276,14 +318,9 @@ pub async fn attempt(
         .await?;
     }
     let facts = read_facts(conn, username, client, settings).await?;
-    let outcome = decide(
-        mode,
-        username,
-        password,
-        &facts,
-        &settings.limits,
-        &settings.policy,
-    );
+    let (name, typed) = (username.to_owned(), password.to_owned());
+    let (limits, policy) = (settings.limits, settings.policy);
+    let outcome = hashing(move || decide(mode, &name, &typed, &facts, &limits, &policy)).await?;
     for action in &outcome.actions {
         perform(conn, action, username, password, client, settings).await?;
     }
@@ -351,7 +388,9 @@ async fn perform(
         Action::NotifyUserBlock => notify_user(conn, username, settings).await?,
         Action::NotifyIpBlock => notify_ip(conn, client, settings).await?,
         Action::Rehash => {
-            let new_hash = hash(&settings.policy, password)
+            let (policy, typed) = (settings.policy, password.to_owned());
+            let new_hash = hashing(move || hash(&policy, &typed))
+                .await?
                 .map_err(|_| Error::Transport("cannot hash a password"))?;
             sqlx::query!(
                 "UPDATE users_secure SET password = $2 WHERE username = $1",
@@ -362,11 +401,8 @@ async fn perform(
             .await?;
         }
         Action::PreventTimingAttack => {
-            // OpenEMR verifies a dummy password against a hash made with the
-            // current policy (AuthUtils::preventTimingAttack).
-            if let Ok(dummy) = hash(&settings.policy, "heyheyhey") {
-                let _ = verify("heyheyhey", &dummy);
-            }
+            let policy = settings.policy;
+            hashing(move || dummy_check(&policy)).await?;
         }
         Action::Log {
             event,
@@ -473,6 +509,15 @@ async fn queue_notice(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_password_is_hashed_on_another_thread() {
+        let own = std::thread::current().id();
+        let used = hashing(|| std::thread::current().id())
+            .await
+            .expect("hashed");
+        assert_ne!(used, own);
+    }
 
     #[test]
     fn block_notices_read_as_openemrs() {

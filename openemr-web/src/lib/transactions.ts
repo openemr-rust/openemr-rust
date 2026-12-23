@@ -1,6 +1,6 @@
 // A patient's transactions (UI8.26): `GET /api/patient/:pid/transaction`
 // (AP6.115), whose `data` holds one element, the array of the rows.
-import { get, noneIfMissing, send, type Reply, type Sent } from "./api.ts";
+import { get, noneIfMissing, send, type Reply, type Sent, type Shown } from "./api.ts";
 
 /** A transaction as the list shows one (AP6.115; the members it shows). */
 export type Transaction = {
@@ -106,17 +106,32 @@ const SHOWN: [keyof ReferralDraft, keyof Transaction, string][] = [
   ["riskLevel", "refer_risk_level", "Risk Level"],
 ];
 
+/** The saved row in the list read again; `undefined` when the list could not be read or lacks it. */
+export const savedRow = (list: Shown<Transaction>, formId: number | null | undefined): Transaction | undefined =>
+  Array.isArray(list) ? list.find((t) => t.form_id === formId) : undefined;
+
 /**
  * The labels of the fields written that the saved row does not hold:
  * AP6.117 changes only a field the transaction already has, so one it
- * lacks is not added.
+ * lacks is not added. `null` when there is no row to compare with, which
+ * says nothing about what was changed.
  */
-export function notChanged(draft: ReferralDraft, saved: Transaction | undefined): string[] {
+export function notChanged(draft: ReferralDraft, saved: Transaction | undefined): string[] | null {
+  if (!saved) {
+    return null;
+  }
   return SHOWN.filter(([field, member]) => {
     const wanted = draft[field].trim();
-    return wanted !== "" && String(saved?.[member] ?? "").toLowerCase() !== wanted.toLowerCase();
+    return wanted !== "" && String(saved[member] ?? "").toLowerCase() !== wanted.toLowerCase();
   }).map(([, , label]) => label);
 }
+
+/** `notChanged` for another type's one field, its details (UI8.40). */
+export const detailsNotChanged = (details: string, saved: Transaction | undefined): string[] | null =>
+  saved ? ((saved.body ?? "") === details.trim() ? [] : ["Details"]) : null;
+
+/** What is said of a change saved whose row could not be read again. */
+export const UNCHECKED = "The change was saved, but could not be read back to check it.";
 
 /** The transaction types other than a referral, with OpenEMR's words; each layout has one field, its required "Details" (`sql/database.sql`). */
 export const OTHER_TYPES = [

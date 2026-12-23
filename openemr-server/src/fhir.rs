@@ -21,6 +21,7 @@ use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
 use crate::oauth::{Keys, SITE, Settings};
+use crate::work::{failed, settle, unpanicked};
 use crate::{
     fhir_allergy, fhir_appointment, fhir_binary, fhir_capability, fhir_care_plan, fhir_care_team,
     fhir_condition, fhir_context, fhir_coverage, fhir_device, fhir_dispense, fhir_document,
@@ -525,6 +526,12 @@ async fn answer(
     let Ok(mut conn) = ctx.db.acquire().await else {
         return (resource, server_error(), Bytes::new());
     };
+    // A user may read provenance by its route's ACL (`FH7.308`).
+    let provenance = revinclude.as_ref().is_some_and(|r| r.provenance)
+        && (context == "patient"
+            || api::allowed(&mut conn, &caller.username, "admin/super")
+                .await
+                .is_ok());
     let wanted = Wanted {
         route: (method, pattern),
         params: &params,
@@ -538,16 +545,16 @@ async fn answer(
     } else {
         for_staff(&mut conn, caller, (index, acl), wanted).await
     };
-    if let Some(asked) = revinclude.as_ref().filter(|r| r.provenance) {
+    if let Some(asked) = revinclude.as_ref().filter(|_| provenance) {
         answered = fhir_revinclude::include(&mut conn, kind, &asked.query, answered)
             .await
-            .unwrap_or_else(|_| server_error());
+            .unwrap_or_else(failed);
     }
     (resource, answered, Bytes::new())
 }
 
 /// Whether the writes of `pattern` are built.
-fn writes_built(pattern: &str) -> bool {
+pub(crate) fn writes_built(pattern: &str) -> bool {
     matches!(
         pattern,
         "/fhir/Patient"
@@ -621,7 +628,7 @@ async fn built_write(
     (headers, body): (&HeaderMap, Body),
 ) -> (Response, Bytes) {
     let checked = async {
-        let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
+        let mut conn = ctx.db.acquire().await.map_err(failed)?;
         api::allowed(&mut conn, &caller.username, acl).await
     };
     if let Err(refused) = checked.await {
@@ -635,70 +642,72 @@ async fn built_write(
         Ok(members) => members,
         Err(refused) => return (refused, read),
     };
-    let written = async {
-        let mut conn = ctx.db.acquire().await?;
+    let mut tx = match ctx.db.begin().await {
+        Ok(tx) => tx,
+        Err(error) => return (failed(error), read),
+    };
+    let written = unpanicked(async {
+        let conn = &mut *tx;
         let user = caller.username.as_str();
         match (pattern, params) {
-            ("/fhir/Patient", []) => fhir_patient_write::create(&mut conn, user, &members).await,
+            ("/fhir/Patient", []) => fhir_patient_write::create(conn, user, &members).await,
             ("/fhir/Patient/:uuid", [uuid]) => {
-                fhir_patient_write::update(&mut conn, user, uuid, &members).await
+                fhir_patient_write::update(conn, user, uuid, &members).await
             }
             ("/fhir/AllergyIntolerance", []) => {
-                fhir_allergy_write::create(&mut conn, user, &members).await
+                fhir_allergy_write::create(conn, user, &members).await
             }
-            ("/fhir/Condition", []) => fhir_condition_write::create(&mut conn, &members).await,
-            ("/fhir/Medication", []) => fhir_medication_write::create(&mut conn, &members).await,
+            ("/fhir/Condition", []) => fhir_condition_write::create(conn, &members).await,
+            ("/fhir/Medication", []) => fhir_medication_write::create(conn, &members).await,
             ("/fhir/Medication/:uuid", [uuid]) => {
-                fhir_medication_write::update(&mut conn, user, uuid, &members).await
+                fhir_medication_write::update(conn, user, uuid, &members).await
             }
-            ("/fhir/Person", []) => fhir_person_write::create(&mut conn, &members).await,
+            ("/fhir/Person", []) => fhir_person_write::create(conn, &members).await,
             ("/fhir/Person/:uuid", [uuid]) => {
-                fhir_person_write::update(&mut conn, user, uuid, &members).await
+                fhir_person_write::update(conn, user, uuid, &members).await
             }
-            ("/fhir/PractitionerRole", []) => fhir_role_write::create(&mut conn, &members).await,
+            ("/fhir/PractitionerRole", []) => fhir_role_write::create(conn, &members).await,
             ("/fhir/PractitionerRole/:uuid", [uuid]) => {
-                fhir_role_write::update(&mut conn, user, uuid, &members).await
+                fhir_role_write::update(conn, user, uuid, &members).await
             }
-            ("/fhir/CareTeam", []) => fhir_care_team_write::create(&mut conn, user, &members).await,
+            ("/fhir/CareTeam", []) => fhir_care_team_write::create(conn, user, &members).await,
             ("/fhir/CareTeam/:uuid", [uuid]) => {
-                fhir_care_team_write::update(&mut conn, user, uuid, &members).await
+                fhir_care_team_write::update(conn, user, uuid, &members).await
             }
-            ("/fhir/CarePlan", []) => fhir_care_plan_write::create(&mut conn, user, &members).await,
+            ("/fhir/CarePlan", []) => fhir_care_plan_write::create(conn, user, &members).await,
             ("/fhir/CarePlan/:uuid", [uuid]) => {
-                fhir_care_plan_write::update(&mut conn, user, uuid, &members).await
+                fhir_care_plan_write::update(conn, user, uuid, &members).await
             }
-            ("/fhir/Goal", []) => fhir_goal_write::create(&mut conn, user, &members).await,
+            ("/fhir/Goal", []) => fhir_goal_write::create(conn, user, &members).await,
             ("/fhir/Goal/:uuid", [uuid]) => {
-                fhir_goal_write::update(&mut conn, user, uuid, &members).await
+                fhir_goal_write::update(conn, user, uuid, &members).await
             }
             ("/fhir/Immunization", []) => {
-                fhir_immunization_write::create(&mut conn, user, &members).await
+                fhir_immunization_write::create(conn, user, &members).await
             }
             ("/fhir/Immunization/:uuid", [uuid]) => {
-                fhir_immunization_write::update(&mut conn, user, uuid, &members).await
+                fhir_immunization_write::update(conn, user, uuid, &members).await
             }
             ("/fhir/Condition/:uuid", [uuid]) => {
-                fhir_condition_write::update(&mut conn, uuid, &members).await
+                fhir_condition_write::update(conn, uuid, &members).await
             }
-            ("/fhir/Practitioner", []) => {
-                fhir_practitioner_write::create(&mut conn, &members).await
-            }
+            ("/fhir/Practitioner", []) => fhir_practitioner_write::create(conn, &members).await,
             ("/fhir/Practitioner/:uuid", [uuid]) => {
-                fhir_practitioner_write::update(&mut conn, user, uuid, &members).await
+                fhir_practitioner_write::update(conn, user, uuid, &members).await
             }
-            ("/fhir/Organization", []) => {
-                fhir_organization_write::create(&mut conn, &members).await
-            }
+            ("/fhir/Organization", []) => fhir_organization_write::create(conn, &members).await,
             ("/fhir/Organization/:uuid", [uuid]) => {
-                fhir_organization_write::update(&mut conn, uuid, &members).await
+                fhir_organization_write::update(conn, uuid, &members).await
             }
-            _ => later_write(&mut conn, user, (pattern, params), (headers, &members)).await,
+            _ => later_write(conn, user, (pattern, params), (headers, &members)).await,
         }
+    });
+    let answered = match written.await {
+        Some(Ok(answered)) => answered,
+        Some(Err(error)) => failed::<openemr_db::Error>(error),
+        None => server_error(),
     };
-    let answered = written
-        .await
-        .unwrap_or_else(|_: openemr_db::Error| server_error());
-    (answered, read)
+    (settle(tx, answered).await, read)
 }
 
 /// The writes built since the dispatch in [`built_write`] grew long.
@@ -882,13 +891,13 @@ pub(crate) async fn read_as_caller(
             }
         }
     };
-    let response = answered.map_err(|_| server_error())?;
+    let response = answered.map_err(failed)?;
     if response.status() != StatusCode::OK {
         return Ok(None);
     }
     let body = axum::body::to_bytes(response.into_body(), usize::MAX)
         .await
-        .map_err(|_| server_error())?;
+        .map_err(failed)?;
     Ok(serde_json::from_slice(&body).ok())
 }
 
@@ -918,7 +927,7 @@ async fn for_patient(conn: &mut PgConnection, caller: &Caller, wanted: Wanted<'_
             None => return not_implemented(),
         },
     };
-    answered.unwrap_or_else(|_| server_error())
+    answered.unwrap_or_else(failed)
 }
 
 /// The answer to a staff or system caller, once the ACL allows (`FH7.2`).
@@ -951,15 +960,15 @@ async fn for_staff(
             }
         },
     };
-    answered.unwrap_or_else(|_| server_error())
+    answered.unwrap_or_else(failed)
 }
 
 /// Whether the FHIR API is turned on (`FH7.6`).
 async fn enabled(ctx: &AppContext) -> Result<(), Response> {
-    let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
+    let mut conn = ctx.db.acquire().await.map_err(failed)?;
     let setting = global(&mut conn, "rest_fhir_api", "0")
         .await
-        .map_err(|_| server_error())?;
+        .map_err(failed)?;
     if php_bool(&setting) {
         Ok(())
     } else {
@@ -982,7 +991,7 @@ async fn operations(ctx: &AppContext, rest: &str) -> Response {
     };
     fhir_search::bundle(&mut conn, SITE, "OperationDefinition", Vec::new())
         .await
-        .unwrap_or_else(|_| server_error())
+        .unwrap_or_else(failed)
 }
 
 /// The answer of a public path (`FH7.7`): what the server says it can do
@@ -1071,16 +1080,17 @@ async fn dispatch(
     // A task of its own, so that a write is audited even when the caller has
     // gone (`AU5.19`).
     let work = tokio::spawn(async move {
-        let (resource, answered, read) = answer(
+        let (resource, answered, read) = unpanicked(Box::pin(answer(
             &ctx,
             (&caller, keys.site()),
             (parts.method.as_str(), &path, parts.uri.query()),
             (&parts.headers, body),
-        )
-        .await;
+        )))
+        .await
+        .unwrap_or_else(|| (String::new(), server_error(), Bytes::new()));
         api_log::record(&ctx.db, &caller.who(resource), &asked, &read, answered).await
     });
-    work.await.unwrap_or_else(|_| server_error())
+    work.await.unwrap_or_else(failed)
 }
 
 #[cfg(test)]

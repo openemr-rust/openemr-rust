@@ -34,17 +34,22 @@ const ORIENTATIONS: &str = "SELECT p.uuid::text AS uuid, p.uuid::text AS puuid, 
   LEFT JOIN users a ON a.id = p.providerid \
   WHERE p.uuid IS NOT NULL AND coalesce(p.sexual_orientation, '') <> ''";
 
-/// The occupations of the patients in every set of `patients`, by row.
+/// The occupations in every set of `ids` of the patients in every set of
+/// `patients`, by row.
 ///
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the query fails.
 pub async fn occupations(
     conn: &mut PgConnection,
+    ids: &[Vec<Uuid>],
     patients: &[Vec<Uuid>],
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
     let mut query = OCCUPATIONS.to_owned();
+    for set in ids {
+        within(&mut query, &mut binds, &["x.uuid"], set);
+    }
     for set in patients {
         within(&mut query, &mut binds, &["p.uuid"], set);
     }
@@ -85,18 +90,22 @@ const PREGNANCIES: &str = "SELECT x.uuid::text AS uuid, p.uuid::text AS puuid, \
   WHERE x.uuid IS NOT NULL \
     AND (coalesce(x.pregnancy_status, '') <> '' OR coalesce(x.pregnancy_intent, '') <> '')";
 
-/// The screening histories that say anything of pregnancy, of the patients in
-/// every set of `patients`, by row.
+/// The screening histories that say anything of pregnancy, in every set of
+/// `histories` and of the patients in every set of `patients`, by row.
 ///
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the query fails.
 pub async fn pregnancies(
     conn: &mut PgConnection,
+    histories: &[Vec<Uuid>],
     patients: &[Vec<Uuid>],
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
     let mut query = PREGNANCIES.to_owned();
+    for set in histories {
+        within(&mut query, &mut binds, &["x.uuid"], set);
+    }
     for set in patients {
         within(&mut query, &mut binds, &["p.uuid"], set);
     }

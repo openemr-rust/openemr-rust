@@ -34,6 +34,7 @@ use uuid::Uuid;
 use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, SignedIn, client_of, require_csrf};
 use crate::oauth::{Keys, SITE};
+use crate::work::{failed, settle, unpanicked};
 use axa_web_session::Session;
 use axa_web_session::SessionPgPool;
 use axum::extract::FromRequestParts as _;
@@ -432,6 +433,7 @@ async fn dispatch(
         };
         let (body, answer) = match body {
             Ok(body) => {
+                let run = std::sync::OnceLock::new();
                 let call = Call {
                     method: &asked.method,
                     path: &path,
@@ -441,21 +443,47 @@ async fn dispatch(
                     username: &caller.username,
                     content_type: asked.content_type.as_deref(),
                     site_keys: keys.site(),
-                    pool: &ctx.db,
+                    run: &run,
                 };
-                let answer = match ctx.db.acquire().await {
-                    Ok(mut conn) => route(&mut conn, &caller, &call)
-                        .await
-                        .unwrap_or_else(|refused| refused),
-                    Err(_) => server_error(),
-                };
+                let answer = unpanicked(perform(&ctx.db, &caller, &call))
+                    .await
+                    .unwrap_or_else(server_error);
                 (body, answer)
             }
             Err(refused) => (axum::body::Bytes::new(), refused),
         };
         api_log::record(&ctx.db, &who, &asked, &body, answer).await
     });
-    work.await.unwrap_or_else(|_| server_error())
+    work.await.unwrap_or_else(failed)
+}
+
+/// The answer to `call`. A write is one transaction, kept only when it
+/// answers a success (`AP6.132`); a service run starts once the request's
+/// own connection is given back (`AP6.120`).
+async fn perform(pool: &sqlx::PgPool, caller: &Caller, call: &Call<'_>) -> Response {
+    if call.method == Method::GET {
+        return match pool.acquire().await {
+            Ok(mut conn) => route(&mut conn, caller, call)
+                .await
+                .unwrap_or_else(|refused| refused),
+            Err(error) => failed(error),
+        };
+    }
+    let answer = match pool.begin().await {
+        Ok(mut tx) => {
+            let answer = route(&mut tx, caller, call)
+                .await
+                .unwrap_or_else(|refused| refused);
+            settle(tx, answer).await
+        }
+        Err(error) => failed(error),
+    };
+    match call.run.get() {
+        Some(run) if answer.status().is_success() => api_services::start(pool, call.site_keys, run)
+            .await
+            .unwrap_or_else(failed),
+        _ => answer,
+    }
 }
 
 /// The caller, when the API is on and the bearer check passes.
@@ -467,10 +495,8 @@ async fn accept(
     ip: &str,
     session: Option<Caller>,
 ) -> Result<Caller, Response> {
-    let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
-    let rest_api = global(&mut conn, "rest_api", "0")
-        .await
-        .map_err(|_| server_error())?;
+    let mut conn = ctx.db.acquire().await.map_err(failed)?;
+    let rest_api = global(&mut conn, "rest_api", "0").await.map_err(failed)?;
     if !php_bool(&rest_api) {
         return Err(failure(StatusCode::NOT_FOUND, "Route not found", 0));
     }
@@ -529,10 +555,10 @@ pub(crate) async fn session_caller(
         return Err(failure(StatusCode::FORBIDDEN, CSRF, 0));
     }
     let denied = || failure(StatusCode::UNAUTHORIZED, DENIED, 0);
-    let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
+    let mut conn = ctx.db.acquire().await.map_err(failed)?;
     let (user_id, uuid, active) = api_access::staff_by_name(&mut conn, &user.username)
         .await
-        .map_err(|_| server_error())?
+        .map_err(failed)?
         .ok_or_else(denied)?;
     if !active || user.username == "oe-system" {
         return Err(denied());
@@ -557,8 +583,8 @@ pub(crate) async fn bearer(
     path: &str,
     ip: &str,
 ) -> Result<Caller, Response> {
-    let signing = keys.get(ctx).await.map_err(|_| server_error())?;
-    let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
+    let signing = keys.get(ctx).await.map_err(failed)?;
+    let mut conn = ctx.db.acquire().await.map_err(failed)?;
     let request = Bearer {
         header: headers
             .get(header::AUTHORIZATION)
@@ -606,7 +632,7 @@ async fn route(
     call: &Call<'_>,
 ) -> Result<Response, Response> {
     let (method, path) = (call.method, call.path);
-    let db = |_| server_error();
+    let db = failed;
     match (method.as_str(), path) {
         ("GET", "/api/version") => return version(conn).await,
         ("GET", "/api/product") => {
@@ -638,7 +664,7 @@ pub(crate) async fn allowed(
     username: &str,
     acl: &str,
 ) -> Result<(), Response> {
-    let db = |_| server_error();
+    let db = failed;
     for check in acl.split(';').filter(|c| !c.is_empty()) {
         let mut parts = check.splitn(3, '/');
         let (section, value) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
@@ -673,7 +699,7 @@ async fn answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     let (method, path) = (call.method, call.path);
-    let db = |_| server_error();
+    let db = failed;
     match pattern {
         "/api/list/:list_name" => list(conn, params[0]).await,
         "/api/visit_category" => api_appointments::visit_categories(conn, call.username)
@@ -779,7 +805,7 @@ async fn encounter_answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     let (method, path) = (call.method, call.path);
-    let db = |_| server_error();
+    let db = failed;
     match pattern {
         "/api/patient/:puuid/encounter" if method == Method::GET => {
             let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
@@ -869,7 +895,7 @@ async fn issue_answer(
         ("DELETE", Some(id)) => api_issues::delete(conn, kind, pid, id).await,
         _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
-    .map_err(|_| server_error())
+    .map_err(failed)
 }
 
 /// The answer of a drug route (`AP6.79`, `AP6.80`), as [`answer`].
@@ -878,7 +904,7 @@ async fn drug_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     if let Some(uuid) = params.first() {
         return api_drugs::one(conn, uuid).await.map_err(db);
     }
@@ -895,7 +921,7 @@ async fn prescription_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     let user = call.username;
     match (call.method.as_str(), params.first()) {
         ("GET", Some(uuid)) => api_prescriptions::one(conn, user, uuid).await,
@@ -916,7 +942,7 @@ async fn procedure_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     if let Some(uuid) = params.first() {
         return api_procedures::one(conn, uuid).await.map_err(db);
     }
@@ -944,9 +970,9 @@ async fn document_answer(
     } else if let [pid, did] = params {
         api_documents::one(conn, call.site_keys, call.username, (pid, did)).await
     } else {
-        api_documents::list(conn, params[0], call.query).await
+        api_documents::list(conn, call.username, params[0], call.query).await
     };
-    answer.map_err(|_| server_error())
+    answer.map_err(failed)
 }
 
 /// The answer of an insurance company route (`AP6.87`–`AP6.91`), as
@@ -958,7 +984,7 @@ async fn insurance_answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     use api_insurance_companies as companies;
-    let db = |_| server_error();
+    let db = failed;
     if pattern == "/api/insurance_type" {
         return companies::types(conn).await.map_err(db);
     }
@@ -981,7 +1007,7 @@ async fn employer_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
     let base = format!("{site_address}/apis/{}{}", call.site, call.path);
     api_employers::list(conn, &base, params[0], call.query)
@@ -1004,7 +1030,7 @@ async fn policy_answer(
         } else {
             api_reopen::list(conn, params[0], params[1]).await
         };
-        return answered.map_err(|_| server_error());
+        return answered.map_err(failed);
     }
     if pattern.ends_with("/$swap-insurance") {
         return policies::swap(conn, params[0], call.query).await;
@@ -1014,7 +1040,7 @@ async fn policy_answer(
         ("PUT", [puuid, uuid]) => policies::update(conn, puuid, uuid, call.body).await,
         ("POST", [puuid]) => policies::create(conn, puuid, call.body).await,
         _ => {
-            let db = |_| server_error();
+            let db = failed;
             let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
             let base = format!("{site_address}/apis/{}{}", call.site, call.path);
             policies::list(conn, &base, params[0], call.query).await
@@ -1032,12 +1058,18 @@ async fn service_answer(
 ) -> Result<Response, Response> {
     use api_services as services;
     let answered = match (call.method.as_str(), params) {
-        ("POST", [name]) => services::run(conn, call.pool, call.site_keys, name, call.body).await,
-        ("POST", _) => services::run_due(call.pool, call.site_keys).await,
+        ("POST", _) => match services::wanted(conn, params.first().copied(), call.body).await {
+            Ok(Ok(run)) => {
+                let _ = call.run.set(run);
+                Ok(StatusCode::OK.into_response())
+            }
+            Ok(Err(refused)) => Ok(refused),
+            Err(error) => Err(error),
+        },
         _ if pattern.ends_with("/:name") => services::one(conn, params[0]).await,
         _ => services::list(conn).await,
     };
-    answered.map_err(|_| server_error())
+    answered.map_err(failed)
 }
 
 /// The answer of a message or transaction route (`AP6.113`–`AP6.117`), as
@@ -1060,7 +1092,7 @@ async fn note_answer(
     if call.method == Method::PUT {
         return notes::change_transaction(conn, params[0], call.body).await;
     }
-    let db = |_| server_error();
+    let db = failed;
     let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
     let path = format!("/apis/{}{}", call.site, call.path);
     let links = notes::Links {
@@ -1082,7 +1114,7 @@ async fn immunization_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     if let Some(uuid) = params.first() {
         return api_immunizations::one(conn, uuid).await.map_err(db);
     }
@@ -1117,7 +1149,7 @@ async fn appointment_answer(
         }
         _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
-    .map_err(|_| server_error())
+    .map_err(failed)
 }
 
 /// The answer of a medical problem or allergy route (`AP6.62`–`AP6.70`), as
@@ -1129,7 +1161,7 @@ async fn problem_answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     let (method, path) = (call.method, call.path);
-    let db = |_| server_error();
+    let db = failed;
     let issue = if pattern.contains("/allergy") {
         Issue::Allergy
     } else {
@@ -1160,7 +1192,7 @@ async fn problem_answer(
 async fn list(conn: &mut PgConnection, name: &str) -> Result<Response, Response> {
     let options = openemr_db::lists::options(conn, name)
         .await
-        .map_err(|_| server_error())?;
+        .map_err(failed)?;
     if options.is_empty() {
         return Ok(no_result());
     }
@@ -1183,10 +1215,7 @@ fn no_result() -> Response {
 
 /// `GET /api/version` (`AP6.22`).
 async fn version(conn: &mut PgConnection) -> Result<Response, Response> {
-    let Some(v) = api_access::version(conn)
-        .await
-        .map_err(|_| server_error())?
-    else {
+    let Some(v) = api_access::version(conn).await.map_err(failed)? else {
         return Err(failure(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Missing version entry in database",
@@ -1298,8 +1327,8 @@ struct Call<'a> {
     content_type: Option<&'a str>,
     /// The site's keys and directory.
     site_keys: &'a SiteKeys,
-    /// The database pool, for work that outlives the request.
-    pool: &'a sqlx::PgPool,
+    /// The service run asked for, started after the request's transaction.
+    run: &'a std::sync::OnceLock<api_services::Run>,
 }
 
 /// The token's user and scopes, once the bearer check passes.
@@ -1449,7 +1478,7 @@ async fn authorize(
     keys: &OauthKeys,
     request: &Bearer<'_>,
 ) -> Result<Caller, Response> {
-    let db = |_| server_error();
+    let db = failed;
     let denied = |code| failure(StatusCode::UNAUTHORIZED, DENIED, code);
     let jwt = request.header.map(bearer_token).ok_or_else(|| denied(0))?;
     let claims = bearer_claims(keys, jwt, unix_now()).ok_or_else(|| denied(0))?;
@@ -1531,7 +1560,7 @@ async fn current(
     client_id: &str,
     user: &str,
 ) -> Result<(), Response> {
-    let db = |_| server_error();
+    let db = failed;
     let ip = request.ip;
     let (success, comments) = match api_access::expired(conn, token_id, client_id, user)
         .await

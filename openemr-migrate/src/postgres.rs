@@ -14,8 +14,59 @@ use sqlx::{AssertSqlSafe, PgConnection};
 
 use crate::convert::{Date, Target, Time};
 
-/// Rows per statement.
+/// Rows per statement, at most (`MG3.18`).
 pub const BATCH: usize = 1000;
+
+/// Bytes of values per statement, at most (`MG3.18`), counted by
+/// [`row_size`]. PostgreSQL holds no `jsonb` array above 268435455 bytes;
+/// this is far enough below that the count need not be exact.
+pub const BATCH_BYTES: usize = 32 * 1024 * 1024;
+
+/// About the bytes `row` takes in the statement: its values as text (a
+/// binary value twice its length, as hex), and a few more for each value's
+/// column name and punctuation.
+#[must_use]
+pub fn row_size(row: &[Target]) -> usize {
+    row.iter()
+        .map(|value| {
+            32 + match value {
+                Target::Text(s) | Target::Numeric(s) | Target::Float(s) => s.len(),
+                Target::Bytes(b) => 2 * b.len(),
+                _ => 0,
+            }
+        })
+        .sum()
+}
+
+/// The rows of one statement: no more than [`BATCH`], and no more than
+/// [`BATCH_BYTES`] unless one row alone is larger.
+#[derive(Debug, Default)]
+pub struct Batch {
+    rows: Vec<Vec<Target>>,
+    bytes: usize,
+}
+
+impl Batch {
+    /// Add `row`. When the batch has no room for it, the batch's rows are
+    /// first taken out and returned, to be written.
+    #[must_use]
+    pub fn push(&mut self, row: Vec<Target>) -> Option<Vec<Vec<Target>>> {
+        let size = row_size(&row);
+        let full = !self.rows.is_empty()
+            && (self.rows.len() >= BATCH || self.bytes.saturating_add(size) > BATCH_BYTES);
+        let taken = full.then(|| self.take());
+        self.bytes = self.bytes.saturating_add(size);
+        self.rows.push(row);
+        taken
+    }
+
+    /// Take the rows out, leaving the batch empty.
+    #[must_use]
+    pub fn take(&mut self) -> Vec<Vec<Target>> {
+        self.bytes = 0;
+        std::mem::take(&mut self.rows)
+    }
+}
 
 /// A name as the schema writes it (`SC2.4`): lower case, quoted.
 #[must_use]
@@ -82,7 +133,8 @@ pub fn insert_sql(table: &Table) -> String {
     )
 }
 
-/// Write `rows` of `table` in batches of [`BATCH`].
+/// Write `rows` of `table` in one statement; [`Batch`] keeps them to a size
+/// PostgreSQL takes.
 ///
 /// # Errors
 ///
@@ -93,32 +145,30 @@ pub async fn insert(
     table: &Table,
     rows: &[Vec<Target>],
 ) -> Result<u64, sqlx::Error> {
-    let sql = insert_sql(table);
+    if rows.is_empty() {
+        return Ok(0);
+    }
     let names: Vec<String> = table
         .columns
         .iter()
         .map(|c| c.name.to_ascii_lowercase())
         .collect();
-    let mut written = 0;
-    for batch in rows.chunks(BATCH) {
-        let array: Vec<Value> = batch
-            .iter()
-            .map(|row| {
-                let object: Map<String, Value> = names
-                    .iter()
-                    .cloned()
-                    .zip(row.iter().map(json_value))
-                    .collect();
-                Value::Object(object)
-            })
-            .collect();
-        written += sqlx::query(AssertSqlSafe(sql.clone()))
-            .bind(Value::Array(array))
-            .execute(&mut *conn)
-            .await?
-            .rows_affected();
-    }
-    Ok(written)
+    let array: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            let object: Map<String, Value> = names
+                .iter()
+                .cloned()
+                .zip(row.iter().map(json_value))
+                .collect();
+            Value::Object(object)
+        })
+        .collect();
+    let done = sqlx::query(AssertSqlSafe(insert_sql(table)))
+        .bind(Value::Array(array))
+        .execute(&mut *conn)
+        .await?;
+    Ok(done.rows_affected())
 }
 
 /// `MG3.5`: empty `table` in the run's transaction before its rows are
@@ -194,6 +244,35 @@ mod tests {
         );
         assert_eq!(json_value(&Target::Int(i64::MIN)), json!(i64::MIN));
         assert_eq!(json_value(&Target::Null), Value::Null);
+    }
+
+    /// The number of rows in each statement when `rows` are written.
+    fn statements(rows: impl Iterator<Item = Vec<Target>>) -> Vec<usize> {
+        let mut batch = Batch::default();
+        let mut sizes: Vec<usize> = rows
+            .filter_map(|row| batch.push(row))
+            .map(|taken| taken.len())
+            .collect();
+        sizes.push(batch.take().len());
+        sizes
+    }
+
+    #[test]
+    fn a_batch_is_bounded_by_rows_and_by_bytes() {
+        let small = |n| std::iter::repeat_n(vec![Target::Int(1)], n);
+        assert_eq!(statements(small(2 * BATCH + 1)), [BATCH, BATCH, 1]);
+        // 10 MiB of text: three fit in 32 MiB, four do not.
+        let text = vec![Target::Text("x".repeat(10 << 20))];
+        assert_eq!(statements(std::iter::repeat_n(text.clone(), 7)), [3, 3, 1]);
+        // The same bytes in a binary column are twice as long in hex.
+        let bytes = vec![Target::Bytes(vec![0; 10 << 20])];
+        assert_eq!(statements(std::iter::repeat_n(bytes, 3)), [1, 1, 1]);
+        // A row larger than the bound goes alone.
+        let huge = vec![Target::Text("x".repeat(BATCH_BYTES))];
+        assert_eq!(
+            statements([text.clone(), huge, text].into_iter()),
+            [1, 1, 1]
+        );
     }
 
     #[test]

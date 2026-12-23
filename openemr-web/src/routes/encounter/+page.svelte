@@ -8,13 +8,17 @@
   import { Button, ErrorMessage, Field, Form, TextAreaInput, TextInput } from "@lilydesignsystem/svelte-headless";
   import { addSoapNote, addVitals, ENTERED, shown, updateSoapNote, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
   import { UUID } from "#lib/patient.ts";
+  import { differs, hold, mayReplace } from "#lib/unsaved.ts";
   import EncounterDetails from "#lib/EncounterDetails.svelte";
 
   let patient = $state("");
   let notes: Shown<SoapNote> = $state(null);
   let taken: Shown<Vitals> = $state(null);
   let message = $state("");
-  let draft = $state({ subjective: "", objective: "", assessment: "", plan: "" });
+  const blankNote = () => ({ subjective: "", objective: "", assessment: "", plan: "" });
+  let draft = $state(blankNote());
+  // What the note's form started with, to know what is typed and not saved (UI8.46).
+  let start = blankNote();
   let problems: string[] = $state([]);
   let saved = $state(false);
   // The note being changed, when one is (UI8.17).
@@ -33,6 +37,11 @@
     }
     return reply.kind === "forbidden" ? "denied" : reply.kind === "signed-out" ? "signed-out" : "unavailable";
   }
+
+  onMount(() => {
+    const release = [hold("note", () => differs(draft, start)), hold("vitals", () => differs(reading, blankVitals()))];
+    return () => release.forEach((free) => free());
+  });
 
   onMount(async () => {
     const query = page.url.searchParams;
@@ -68,14 +77,15 @@
       reading = blankVitals();
       readingSaved = true;
       await load();
-    } else if (sent.kind === "signed-out") {
-      await goto("/login");
     } else {
       readingProblems = refusalOf(sent, "You do not have permission to write vitals.");
     }
   }
 
   function change(note: SoapNote) {
+    if (!mayReplace("note", (question) => confirm(i18n.xl(question)))) {
+      return;
+    }
     changing = note.id;
     saved = false;
     problems = [];
@@ -85,11 +95,18 @@
       assessment: note.assessment ?? "",
       plan: note.plan ?? "",
     };
+    start = { ...draft };
+  }
+
+  /** Empty the note's form, for a new note. */
+  function clear() {
+    changing = null;
+    draft = blankNote();
+    start = blankNote();
   }
 
   function cancel() {
-    changing = null;
-    draft = { subjective: "", objective: "", assessment: "", plan: "" };
+    clear();
     problems = [];
   }
 
@@ -103,12 +120,9 @@
         : await updateSoapNote(identity.pid, identity.eid, changing, draft);
     saving = false;
     if (sent.kind === "done") {
-      draft = { subjective: "", objective: "", assessment: "", plan: "" };
-      changing = null;
+      clear();
       saved = true;
       await load();
-    } else if (sent.kind === "signed-out") {
-      await goto("/login");
     } else {
       problems = refusalOf(sent, "You do not have permission to write notes.");
     }

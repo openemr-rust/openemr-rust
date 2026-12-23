@@ -13,7 +13,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::fhir_search::{
-    Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, refused,
+    ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, refused,
 };
 
 /// Who is asking: a staff user, whose sensitivity ACLs apply, or a patient's
@@ -149,12 +149,19 @@ pub(crate) async fn may_see(
     }
 }
 
+/// How many encounters are read at once to fill a page, at least and at most.
+const READ: (i64, i64) = (100, 2000);
+
 /// The encounters meeting `criteria` that `asking` may see (`FH7.32`,
-/// `FH7.33`).
+/// `FH7.33`) and that changed when `changed` asks: `limit` of them after
+/// `skip`, or all when `limit` is 0. For a page, no more encounters are read
+/// than it takes to fill it.
 async fn visible(
     conn: &mut PgConnection,
     mut criteria: Vec<Visit>,
     asking: Asking<'_>,
+    changed: &ByPatient,
+    (limit, skip): (usize, usize),
 ) -> Result<Vec<Map<String, Value>>, openemr_db::Error> {
     for table in [
         Table::FormEncounter,
@@ -167,17 +174,45 @@ async fn visible(
     if let Asking::Patient(patient) = asking {
         criteria.push(Visit::Patients(vec![patient]));
     }
-    let mut rows = encounters::search(conn, &criteria).await?;
-    if let Asking::Staff(username) = asking {
-        let mut allowed = Vec::new();
-        for row in rows {
-            if may_see(conn, username, &row).await? {
-                allowed.push(row);
-            }
-        }
-        rows = allowed;
+    if limit == 0 {
+        let rows = encounters::search(conn, &criteria, None).await?;
+        let rows = allowed(conn, rows, asking).await?;
+        return changed.changed(conn, rows, "last_update").await;
     }
-    Ok(rows)
+    // The page is of what the caller may see, so pages have no holes.
+    let wanted = skip.saturating_add(limit);
+    let (least, most) = READ;
+    let mut size = i64::try_from(wanted).unwrap_or(most).clamp(least, most);
+    let (mut at, mut out) = (0, Vec::new());
+    while out.len() < wanted {
+        let rows = encounters::search(conn, &criteria, Some((size, at))).await?;
+        if rows.is_empty() {
+            break;
+        }
+        let rows = allowed(conn, rows, asking).await?;
+        out.extend(changed.changed(conn, rows, "last_update").await?);
+        at += size;
+        size = (size * 2).min(most);
+    }
+    Ok(out.into_iter().skip(skip).take(limit).collect())
+}
+
+/// Those of `rows` that `asking` may see (`FH7.33`).
+async fn allowed(
+    conn: &mut PgConnection,
+    rows: Vec<Map<String, Value>>,
+    asking: Asking<'_>,
+) -> Result<Vec<Map<String, Value>>, openemr_db::Error> {
+    let Asking::Staff(username) = asking else {
+        return Ok(rows);
+    };
+    let mut out = Vec::new();
+    for row in rows {
+        if may_see(conn, username, &row).await? {
+            out.push(row);
+        }
+    }
+    Ok(out)
 }
 
 /// `GET /fhir/Encounter/:uuid` (`FH7.30`).
@@ -193,7 +228,8 @@ pub(crate) async fn one(
     let Some(uuid) = full_uuid(id) else {
         return Ok(not_a_uuid());
     };
-    let rows = visible(conn, vec![Visit::Ids(vec![uuid])], asking).await?;
+    let by_id = vec![Visit::Ids(vec![uuid])];
+    let rows = visible(conn, by_id, asking, &ByPatient::default(), (0, 0)).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     Ok(rows.first().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
@@ -262,12 +298,7 @@ pub(crate) async fn list(
         (Ok(changed), Ok(search)) => (changed, search),
         (Err(why), _) | (_, Err(why)) => return Ok(refused(&why)),
     };
-    let rows = visible(conn, criteria, asking).await?;
-    let mut rows = changed.changed(conn, rows, "last_update").await?;
-    // The page is of what the caller may see, so pages have no holes.
-    if limit > 0 {
-        rows = rows.into_iter().skip(skip).take(limit).collect();
-    }
+    let rows = visible(conn, criteria, asking, &changed, (limit, skip)).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let resources = rows.iter().map(|r| resource(r, &offset)).collect();
     bundle(conn, site, "Encounter", resources).await

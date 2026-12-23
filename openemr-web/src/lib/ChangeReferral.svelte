@@ -4,12 +4,12 @@
   says which fields written did not take.
 -->
 <script lang="ts">
-  import { untrack } from "svelte";
-  import { goto } from "$app/navigation";
+  import { onMount, untrack } from "svelte";
   import { Button, ErrorMessage, Form } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
   import { refusalOf } from "#lib/api.ts";
-  import { changeReferral, notChanged, referralDraftOf, type Transaction } from "#lib/transactions.ts";
+  import { changeReferral, notChanged, referralDraftOf, UNCHECKED, type Transaction } from "#lib/transactions.ts";
+  import { differs, hold } from "#lib/unsaved.ts";
   import ReferralFields from "#lib/ReferralFields.svelte";
 
   let {
@@ -18,7 +18,7 @@
     oncancel,
   }: {
     transaction: Transaction;
-    /** Reads the list again and answers the saved row. */
+    /** Reads the list again and answers the saved row, if it could be read. */
     onsaved: () => Promise<Transaction | undefined>;
     oncancel: () => void;
   } = $props();
@@ -27,21 +27,29 @@
   let draft = $state(untrack(() => referralDraftOf(transaction)));
   let refusals: string[] = $state([]);
   let untaken: string[] = $state([]);
+  // Saved, but the row could not be read again to check it.
+  let unchecked = $state(false);
   let busy = $state(false);
+  // What the form started with, to know what is typed and not saved (UI8.46).
+  let start = untrack(() => referralDraftOf(transaction));
+  onMount(() => hold("transaction", () => differs(draft, start)));
 
   async function save() {
     busy = true;
     refusals = [];
     untaken = [];
+    unchecked = false;
     const sent = await changeReferral(transaction.form_id ?? 0, draft);
     if (sent.kind === "done") {
-      untaken = notChanged(draft, await onsaved());
+      const left = notChanged(draft, await onsaved());
       busy = false;
-      if (untaken.length === 0) {
+      unchecked = left === null;
+      untaken = left ?? [];
+      // A field not taken is still unsaved text.
+      start = untaken.length > 0 ? start : { ...draft };
+      if (!unchecked && untaken.length === 0) {
         oncancel();
       }
-    } else if (sent.kind === "signed-out") {
-      await goto("/login");
     } else {
       busy = false;
       refusals = refusalOf(sent, "You do not have permission to change transactions.");
@@ -61,6 +69,9 @@
       {i18n.xl("Not changed, as this referral has no such field:")}
       {untaken.map((label) => i18n.xl(label)).join(", ")}
     </ErrorMessage>
+  {/if}
+  {#if unchecked}
+    <p role="status">{i18n.xl(UNCHECKED)}</p>
   {/if}
   <Button type="submit" disabled={busy}>{i18n.xl("Save referral")}</Button>
   <Button type="button" onclick={oncancel}>{i18n.xl("Cancel")}</Button>

@@ -93,16 +93,24 @@ export async function vitalsHistory(patientUuid: string, fetcher: typeof fetch =
   return reply.kind === "done" ? { kind: "done", value: history((reply.value.entry ?? []).map((e) => e.resource)) } : reply;
 }
 
-/** One measurement over time (UI8.43): its numbers at each time, oldest first; blood pressure has two. */
-export type Series = { name: string; points: { date: string; numbers: number[] }[] };
+/** The parts of a value in their places, `null` for one not recorded. */
+type Numbers = (number | null)[];
 
-/** The numbers written in a value, "120/80 mm[Hg]" being 120 and 80. */
-export const numbersOf = (value: string): number[] =>
-  (value.split(" ")[0] ?? "")
-    .split("/")
-    .filter((part) => part.trim() !== "")
-    .map(Number)
-    .filter((n) => Number.isFinite(n));
+/** One measurement over time (UI8.43): its numbers at each time, oldest first; blood pressure has two, systolic first. */
+export type Series = { name: string; points: { date: string; numbers: Numbers }[] };
+
+/**
+ * The numbers written in a value, "120/80 mm[Hg]" being 120 and 80. Each
+ * keeps its place, "–/80" being `null` and 80, so that a diastolic alone is
+ * not taken for a systolic; a value with no number has none.
+ */
+export function numbersOf(value: string): Numbers {
+  const numbers = (value.split(" ")[0] ?? "").split("/").map((part) => {
+    const n = part.trim() === "" ? NaN : Number(part);
+    return Number.isFinite(n) ? n : null;
+  });
+  return numbers.some((n) => n !== null) ? numbers : [];
+}
 
 /** The measurement `name` of `history` over time, oldest first, without the times it has no number. */
 export function seriesOf(history: History, name: string): Series {
@@ -127,7 +135,7 @@ export function chartLines(
   height: number,
   pad: number,
 ): { lines: string[]; dots: Dot[]; low: number; high: number } {
-  const all = series.points.flatMap((p) => p.numbers);
+  const all = series.points.flatMap((p) => p.numbers).filter((n) => n !== null);
   if (all.length === 0) {
     return { lines: [], dots: [], low: 0, high: 0 };
   }
@@ -149,14 +157,16 @@ export function chartLines(
   const lineCount = Math.max(...series.points.map((p) => p.numbers.length));
   const lines = Array.from({ length: lineCount }, (_, k) =>
     series.points
-      .map((p, i) => [i, p.numbers[k]] as const)
-      .filter(([, n]) => n !== undefined)
-      .map(([i, n]) => `${x(i).toFixed(1)},${y(n as number).toFixed(1)}`)
+      .flatMap((p, i) => {
+        const n = p.numbers[k] ?? null;
+        return n === null ? [] : [`${x(i).toFixed(1)},${y(n).toFixed(1)}`];
+      })
       .join(" "),
   );
-  const dots = series.points.flatMap((p, i) =>
-    p.numbers.map((n) => ({ x: Number(x(i).toFixed(1)), y: Number(y(n).toFixed(1)), title: `${whenOf(p.date)}: ${p.numbers.join("/")}` })),
-  );
+  const dots = series.points.flatMap((p, i) => {
+    const title = `${whenOf(p.date)}: ${p.numbers.map((n) => n ?? "–").join("/")}`;
+    return p.numbers.filter((n) => n !== null).map((n) => ({ x: Number(x(i).toFixed(1)), y: Number(y(n).toFixed(1)), title }));
+  });
   return { lines, dots, low, high };
 }
 

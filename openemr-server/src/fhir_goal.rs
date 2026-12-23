@@ -4,8 +4,9 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
+use openemr_db::codes;
+use openemr_db::fhir_care_plans::{self, Form};
 use openemr_db::records::{self, Table};
-use openemr_db::{codes, fhir_care_plans};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -25,6 +26,14 @@ pub(crate) fn parts(id: &str) -> Option<(Uuid, &str)> {
     let digits = !form.is_empty() && form.bytes().all(|b| b.is_ascii_digit());
     let encounter = full_uuid(encounter)?;
     digits.then_some((encounter, form))
+}
+
+/// The forms an `_id` parameter names, commas between them.
+pub(crate) fn named(ids: &str) -> Vec<Form> {
+    ids.split(',')
+        .filter_map(parts)
+        .map(|(encounter, form)| (encounter, form.to_owned()))
+        .collect()
 }
 
 fn data_missing() -> Value {
@@ -188,7 +197,6 @@ async fn resource(
     Ok(out)
 }
 
-/// The goals of the patients named, or the form `only`, that `asking` may see.
 /// The search of `pairs`: the shared parameters, with `target-date` among
 /// its periods, and each `description` given, the stored codes it names
 /// (`FH7.326`).
@@ -237,10 +245,12 @@ fn goal_search(pairs: &[(String, String)]) -> Result<(ByPatient, Vec<Vec<String>
     Ok((search, codes))
 }
 
+/// The goals of `search`, of the forms in every set of `forms`, that
+/// `asking` may see.
 async fn found(
     conn: &mut PgConnection,
     (mut search, codes): (ByPatient, &[Vec<String>]),
-    only: Option<(Uuid, &str)>,
+    forms: &[Vec<Form>],
     asking: Asking<'_>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [Table::PatientData, Table::FormEncounter, Table::Users] {
@@ -249,12 +259,11 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.patients.push(vec![patient]);
     }
-    // An `_id` of this resource is no uuid, so any other search by it is one
-    // that finds nothing.
-    if !search.ids.is_empty() && only.is_none() {
+    // A parameter OpenEMR does not know finds nothing.
+    if !search.ids.is_empty() {
         return Ok(Vec::new());
     }
-    let lines = fhir_care_plans::lines(conn, "goal", only, &search.patients).await?;
+    let lines = fhir_care_plans::lines(conn, "goal", forms, &search.patients).await?;
     // OpenEMR compares each line's date, before the lines make a goal.
     let lines = search.changed(conn, lines, "date").await?;
     let mut lines = search.dated(conn, lines, "date_end").await?;
@@ -295,10 +304,11 @@ pub(crate) async fn one(
     id: &str,
     asking: Asking<'_>,
 ) -> Result<Response, openemr_db::Error> {
-    let resources = match parts(id) {
-        Some(key) => found(conn, (ByPatient::default(), &[]), Some(key), asking).await?,
-        None => Vec::new(),
-    };
+    let forms = [parts(id)
+        .map(|(e, form)| (e, form.to_owned()))
+        .into_iter()
+        .collect()];
+    let resources = found(conn, (ByPatient::default(), &[]), &forms, asking).await?;
     Ok(resources.into_iter().next().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -320,26 +330,23 @@ pub(crate) async fn list(
         form_urlencoded::parse(query.unwrap_or_default().as_bytes())
             .into_owned()
             .collect();
-    let named = pairs
+    let forms: Vec<Vec<Form>> = pairs
         .iter()
-        .find(|(key, value)| key == "_id" && !value.is_empty())
-        .map(|(_, value)| value.clone());
+        .filter(|(key, value)| key == "_id" && !value.is_empty())
+        .map(|(_, value)| named(value))
+        .collect();
     pairs.retain(|(key, _)| key != "_id");
     let (search, codes) = match goal_search(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
-    let resources = match named.as_deref().map(parts) {
-        Some(Some(key)) => found(conn, (search, &codes), Some(key), asking).await?,
-        Some(None) => Vec::new(),
-        None => found(conn, (search, &codes), None, asking).await?,
-    };
+    let resources = found(conn, (search, &codes), &forms, asking).await?;
     bundle(conn, site, "Goal", resources).await
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{goal_search, lifecycle, parts};
+    use super::{goal_search, lifecycle, named, parts};
 
     #[test]
     fn a_target_is_a_day_and_a_description_a_stored_code() {
@@ -374,5 +381,8 @@ mod tests {
         }
         assert!(parts(encounter).is_none());
         assert!(parts(&format!("{encounter}-SK-x")).is_none());
+        let several = named(&format!("{encounter}-SK-12,nope,{encounter}_13"));
+        let forms: Vec<&str> = several.iter().map(|(_, form)| form.as_str()).collect();
+        assert_eq!(forms, ["12", "13"]);
     }
 }

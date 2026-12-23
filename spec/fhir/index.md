@@ -127,7 +127,7 @@ OpenEMR's.
   `FH7.73`; `Organization`, with those of `FH7.78`; `Location`, with those of
   `FH7.82`; `Procedure`, with those of `FH7.87`; `DiagnosticReport`, with those
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
-  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`; `QuestionnaireResponse`, with those of `FH7.193`; `ValueSet`, with those of `FH7.196`; and each with every search parameter its section has built since, `_lastUpdated` among them where `FH7.312`–`FH7.317` take it. **Differs from OpenEMR**, whose
+  `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`; `QuestionnaireResponse`, with those of `FH7.193`; `ValueSet`, with those of `FH7.196`; and each with every search parameter its section has built since, `_lastUpdated` among them where `FH7.312`–`FH7.317` take it, and with `create` and `update` where those are built. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
   it `instantiates`, and `status` `active`.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
@@ -747,7 +747,9 @@ read and refused as `FH7.200` says.
   `organization` name by uuid, and the first coding's code of the first
   `code` and of the first `specialty`.
 - **FH7.252** Each code given must be an option of `us-core-provider-role` or
-  `us-core-provider-specialty`, without regard to case (`{"code":
+  `us-core-provider-specialty`, without regard to case, and is stored as the
+  list writes it (**differs from OpenEMR**, which stores it as sent and then
+  does not find it when read) (`{"code":
   "PractitionerRole.code is not an option of the us-core-provider-role
   list"}`). `POST` refuses, with `400` `{"validationErrors": …}`: no
   practitioner (`{"practitioner": "FHIR PractitionerRole requires a
@@ -2414,7 +2416,8 @@ From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
 - **FH7.97** A goal is the `goal` lines of one care plan form (`form_care_plan`)
   of an encounter, not deleted. Its id is the encounter's uuid, `-SK-` (`_`
   for a form of 2022-04-09 or before) and the form's number. `GET
-  /fhir/Goal/:uuid` answers one; `GET /fhir/Goal` takes `_id` and `patient`,
+  /fhir/Goal/:uuid` answers one; `GET /fhir/Goal` takes `_id` (ids joined by
+  commas are any of them) and `patient`,
   newest encounter first, paged by `_count` and `_offset`. `FH7.32` applies.
   Staff need `admin/super` (`FH7.1`), which holds every sensitivity, so a goal
   of a sensitive encounter is seen by whoever sees goals at all.
@@ -2449,7 +2452,7 @@ From `FhirCarePlanService`, `CarePlanService::search` and OpenEMR's answers.
 
 - **FH7.101** A care plan is the `plan_of_care` lines of one care plan form, its
   id as a goal's (`FH7.97`). `GET /fhir/CarePlan/:uuid` answers one; `GET
-  /fhir/CarePlan` takes `_id`, `patient` and `category` (only `assess-plan` finds
+  /fhir/CarePlan` takes `_id` (as a goal's), `patient` and `category` (only `assess-plan` finds
   any), paged by `_count` and `_offset`. `FH7.32` and `FH7.33` apply.
 - **FH7.102** The resource: `id`; `meta` with the US Core profile; a narrative
   and description of the lines' text (each line's description, even an empty

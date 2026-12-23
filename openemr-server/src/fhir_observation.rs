@@ -392,6 +392,26 @@ fn coded(search: &Search, code: &str) -> bool {
     search.codes.iter().all(|set| set.iter().any(|c| c == code))
 }
 
+/// The records of `source` whose observations `ids` first names, as one more
+/// set to be in; none when no id is named. A record whose observations have
+/// no id yet cannot be asked for by one.
+async fn sources(
+    conn: &mut PgConnection,
+    source: Source,
+    ids: &[Vec<Uuid>],
+) -> Result<Vec<Vec<Uuid>>, openemr_db::Error> {
+    let Some(ids) = ids.first() else {
+        return Ok(Vec::new());
+    };
+    let mut records = Vec::new();
+    for id in ids {
+        if let Some((record, _)) = fhir_vitals::observation(conn, source, *id).await? {
+            records.push(record);
+        }
+    }
+    Ok(vec![records])
+}
+
 /// The occupations of `search` (`FH7.148`).
 async fn worked(
     conn: &mut PgConnection,
@@ -402,7 +422,7 @@ async fn worked(
         return Ok(Vec::new());
     }
     let mut out = Vec::new();
-    for record in fhir_social::occupations(conn, &search.by.patients).await? {
+    for record in fhir_social::occupations(conn, &search.by.ids, &search.by.patients).await? {
         let id = given(&record, "uuid").and_then(full_uuid);
         let named = id.is_some_and(|id| search.by.ids.iter().all(|set| set.contains(&id)));
         if named && wanted(search, &record, ("date", "last_update")) {
@@ -420,7 +440,8 @@ async fn screened(
     offset: &str,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     let mut out = Vec::new();
-    for record in fhir_social::pregnancies(conn, &search.by.patients).await? {
+    let histories = sources(conn, Source::Screening, &search.by.ids).await?;
+    for record in fhir_social::pregnancies(conn, &histories, &search.by.patients).await? {
         let Some(history) = given(&record, "uuid").and_then(full_uuid) else {
             continue;
         };
@@ -480,7 +501,10 @@ async fn oriented(
         return Ok(Vec::new());
     }
     let mut out = Vec::new();
-    for record in fhir_social::orientations(conn, &search.by.patients).await? {
+    // The record is the patient.
+    let mut patients = sources(conn, Source::Patient, &search.by.ids).await?;
+    patients.extend_from_slice(&search.by.patients);
+    for record in fhir_social::orientations(conn, &patients).await? {
         let Some(patient) = given(&record, "uuid").and_then(full_uuid) else {
             continue;
         };

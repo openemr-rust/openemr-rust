@@ -36,6 +36,24 @@ pub struct Bound {
     pub group: String,
     /// `persist_login` was ticked (for the consent step).
     pub persist_login: bool,
+    /// `users_secure.password` when they signed in.
+    #[serde(default)]
+    pub password: String,
+}
+
+impl Bound {
+    /// Whether the user is still active and has the password they signed in
+    /// with (`AC4.190`).
+    pub(crate) async fn still_valid(
+        &self,
+        conn: &mut sqlx::PgConnection,
+    ) -> std::result::Result<bool, openemr_db::Error> {
+        let held = mfa::Account {
+            id: self.user_id,
+            password: self.password.clone(),
+        };
+        mfa::still_valid(conn, &self.username, &held).await
+    }
 }
 
 const REFUSED: &str = "Sorry, verify the information you have entered is correct";
@@ -241,6 +259,7 @@ pub async fn submit(
         username: username.to_owned(),
         group,
         persist_login: fields.contains_key("persist_login"),
+        password: account.password.clone(),
     };
     if !methods.is_empty() {
         return second_factor(&ctx, &session, &headers, &methods, bound, account.password).await;
@@ -280,8 +299,19 @@ async fn second_factor(
     Ok(show(session, None))
 }
 
-/// Bind the request to `bound` and go on (`AC4.104`, `AC4.106`).
+/// Drop the request's user, and a sign-in waiting for its second factor.
+pub(crate) fn forget(session: &Session<SessionPgPool>) {
+    for key in [BOUND_KEY, PENDING_KEY] {
+        if session.get::<serde_json::Value>(key).is_some() {
+            session.remove(key);
+        }
+    }
+}
+
+/// Bind the request to `bound` and go on (`AC4.104`, `AC4.106`), under a
+/// new session id, so that an id known before the sign-in is of no use.
 fn bind(session: &Session<SessionPgPool>, held: &Held, bound: Bound, base: &str) -> Response {
+    session.renew();
     session.set(BOUND_KEY, bound);
     let next = if held.scopes.iter().any(|s| s == "launch/patient") {
         "smart/patient-select"
@@ -381,6 +411,11 @@ async fn check_code(
     token: &str,
     client: &openemr_db::login::Client,
 ) -> std::result::Result<Checked, Box<dyn std::error::Error + Send + Sync>> {
+    // Made before the transaction, which may need them (`AC4.61`). The check
+    // itself says what fails.
+    if let Err(error) = keys.make_missing(&ctx.db).await {
+        tracing::error!(%error, "missing site keys were not made");
+    }
     let mut tx = ctx.db.begin().await?;
     let limits = settings(&mut tx).await?.limits;
     let bound = &pending.bound;

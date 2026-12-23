@@ -1,5 +1,6 @@
 // Calls to the standard API (AP6.124): the signed-in session's cookie, and on
 // a change the session's form token in `x-csrf-token` (AP6.126).
+import { signedIn } from "./auth.ts";
 
 /** The standard API's base path for the one site served (AP6.10). */
 export const BASE = "/apis/default/api";
@@ -59,17 +60,23 @@ export async function get<T>(
   return read<T>(response);
 }
 
-/** What a change came to. */
+/**
+ * What a change came to (UI8.47). `unreachable` is only when it was never
+ * sent; once sent, a lost answer is `unconfirmed` and an error `failed`.
+ */
 export type Sent =
   | { kind: "done"; status: number; body: unknown }
   | { kind: "signed-out" }
   | { kind: "forbidden" }
   | { kind: "refused"; messages: string[] }
+  | { kind: "failed"; status: number }
+  | { kind: "unconfirmed" }
   | { kind: "unreachable" };
 
 /**
  * Send a change to a route (AP6.126): the session's form token goes in
- * `x-csrf-token`, read from `/auth/session` just before.
+ * `x-csrf-token`, read from `/auth/session` just before. Only a `401` is
+ * signed out; any other failure to read the session sends nothing.
  */
 export async function send(
   method: "POST" | "PUT" | "DELETE",
@@ -77,21 +84,21 @@ export async function send(
   body: unknown,
   fetcher: typeof fetch = fetch,
 ): Promise<Sent> {
+  const content = JSON.stringify(body);
+  const who = await signedIn(fetcher);
+  if (who.kind !== "signed") {
+    return who;
+  }
   let response: Response;
   try {
-    const held = await fetcher("/auth/session", { credentials: "same-origin" });
-    if (!held.ok) {
-      return { kind: "signed-out" };
-    }
-    const { csrf_token } = (await held.json()) as { csrf_token: string };
     response = await fetcher(`${BASE}${path}`, {
       method,
-      headers: { "content-type": "application/json", accept: "application/json", "x-csrf-token": csrf_token },
-      body: JSON.stringify(body),
+      headers: { "content-type": "application/json", accept: "application/json", "x-csrf-token": who.signed.csrf_token },
+      body: content,
       credentials: "same-origin",
     });
   } catch {
-    return { kind: "unreachable" };
+    return { kind: "unconfirmed" };
   }
   if (response.status === 401) {
     return { kind: "signed-out" };
@@ -103,7 +110,7 @@ export async function send(
     return { kind: "refused", messages: await messages(response) };
   }
   if (!response.ok) {
-    return { kind: "unreachable" };
+    return { kind: "failed", status: response.status };
   }
   return { kind: "done", status: response.status, body: await response.json().catch(() => null) };
 }
@@ -125,12 +132,33 @@ async function messages(response: Response): Promise<string[]> {
   return found.length > 0 ? found : ["The request was refused."];
 }
 
-/** What a person is told when a change did not land (`denied` when not allowed). */
+/** What a person is told when a sent change may have been saved: a second one could repeat it. */
+const UNCONFIRMED = "The service did not confirm the change, so it may or may not have been saved. Check before sending it again.";
+
+/** Why the service made no change, by its status. */
+const FAILED: Record<number, string> = {
+  404: "Nothing was changed: the record was not found. It may have been deleted.",
+  409: "Nothing was changed: the change conflicts with what is stored. Read the page again first.",
+  413: "Nothing was changed: what was written is too long.",
+};
+
+/** What a person is told when a change did not land (UI8.47; `denied` when not allowed). */
 export function refusalOf(sent: Sent, denied: string): string[] {
-  if (sent.kind === "forbidden") {
-    return [denied];
+  switch (sent.kind) {
+    case "forbidden":
+      return [denied];
+    case "refused":
+      return sent.messages;
+    case "signed-out":
+      return ["You are signed out, so nothing was changed. Sign in again in another window, then try again here."];
+    case "unreachable":
+      return ["The service cannot be reached. Try again shortly."];
+    case "failed":
+      return [FAILED[sent.status] ?? (sent.status < 500 ? "Nothing was changed: the service refused the change." : UNCONFIRMED)];
+    default:
+      // No answer, or one that does not say what was made.
+      return [UNCONFIRMED];
   }
-  return sent.kind === "refused" ? sent.messages : ["The service cannot be reached. Try again shortly."];
 }
 
 /** A list route's reply, where `404` means none (AP6.56): an empty list. */

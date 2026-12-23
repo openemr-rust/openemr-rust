@@ -27,11 +27,11 @@ const ORDERS: &str = "SELECT o.procedure_order_id::text AS id, o.uuid::text AS u
   WHERE o.activity = 1 AND o.uuid IS NOT NULL";
 
 const TESTS: &str = "SELECT c.procedure_code, c.procedure_name, c.diagnoses \
-  FROM procedure_order_code c WHERE c.procedure_order_id::text = $1 \
+  FROM procedure_order_code c WHERE c.procedure_order_id = $1::bigint \
   ORDER BY c.procedure_order_seq";
 
 const SPECIMENS: &str = "SELECT s.uuid::text AS uuid FROM procedure_specimen s \
-  WHERE s.procedure_order_id::text = $1 AND coalesce(s.deleted, 0) = 0 \
+  WHERE s.procedure_order_id = $1::bigint AND coalesce(s.deleted, 0) = 0 \
     AND s.uuid IS NOT NULL \
   ORDER BY s.procedure_specimen_id";
 

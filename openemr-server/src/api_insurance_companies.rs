@@ -402,7 +402,7 @@ pub async fn update(
     companies::update(conn, id, &values).await?;
     if ADDRESS.iter().any(|key| fields.contains_key(*key)) {
         if !is_numeric(iid) {
-            return Ok(nothing());
+            return Ok(crate::work::kept(nothing()));
         }
         let address = merged_address(conn, id, &fields).await?;
         if !companies::update_addresses(conn, id, &address).await? {
@@ -414,7 +414,7 @@ pub async fn update(
     {
         // OpenEMR stores the number and then answers as if it had failed.
         companies::insert_work_phone(conn, id, &parts).await?;
-        return Ok(nothing());
+        return Ok(crate::work::kept(nothing()));
     }
     Ok(Json(json!({ "iid": iid })).into_response())
 }

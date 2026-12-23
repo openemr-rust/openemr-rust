@@ -40,7 +40,7 @@ RUSTFLAGS="-D warnings" cargo clippy --workspace --all-targets
 cargo doc --workspace --no-deps
 cargo test --workspace
 OPENEMR_TEST_DATABASE_URL=… cargo test --workspace -- --ignored
-(cd openemr-db && DATABASE_URL=… cargo sqlx prepare --check)
+(cd openemr-db && DATABASE_URL=… cargo sqlx prepare --check -- --all-targets)
 cargo deny check
 shellcheck --severity=warning examples/*.sh scripts/*.sh
 OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p openemr-server

@@ -415,6 +415,8 @@ pub(crate) async fn stored_change(
         facility.map_or(Value::Null, Value::String),
     );
     settle_taxonomy(conn, &mut data, number, pid).await?;
+    // The number names the visit in its forms, notes and charges.
+    data.remove("encounter");
     let columns = encounters::column_names(conn).await?;
     let Some(values) = column_values(&data, &columns, true) else {
         return Ok(Written::Failed);

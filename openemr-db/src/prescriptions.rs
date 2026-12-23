@@ -136,12 +136,19 @@ pub async fn rows(
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut conditions = Vec::new();
     let mut binds = Vec::new();
-    for (value, column) in [(search.patient, "puuid"), (search.uuid, "uuid")] {
+    // Compared as uuids in the tables, where an index serves them.
+    let mut named = Vec::new();
+    for (value, column) in [(search.patient, "pt.uuid"), (search.uuid, "c.uuid")] {
         if let Some(value) = value {
-            binds.push(Bind::Text(value.to_string()));
-            conditions.push(format!("f.{column} = ${}", binds.len()));
+            binds.push(Bind::Uuid(value));
+            named.push(format!("{column} = ${}", binds.len()));
         }
     }
+    let named = if named.is_empty() {
+        String::new()
+    } else {
+        format!(" WHERE {}", named.join(" AND "))
+    };
     for (column, value) in &search.equal {
         binds.push(Bind::Text(value.clone()));
         conditions.push(format!("f.\"{column}\"::text = ${}", binds.len()));
@@ -152,7 +159,7 @@ pub async fn rows(
         format!(" WHERE {}", conditions.join(" AND "))
     };
     let query = format!(
-        "SELECT * FROM (SELECT {ANSWERED} FROM ({COMBINED}) c {JOINS}) f{filter} \
+        "SELECT * FROM (SELECT {ANSWERED} FROM ({COMBINED}) c {JOINS}{named}) f{filter} \
           ORDER BY f.source_table, f.uuid"
     );
     objects(conn, query, binds).await

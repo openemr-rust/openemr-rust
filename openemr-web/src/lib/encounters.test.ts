@@ -116,7 +116,8 @@ describe("changing an encounter (UI8.37)", () => {
     const body = { reason: "New", date: "2025-05-07", pc_catid: "9" };
     expect(encounterNotChanged(body, { ...encounter, pc_catid: "9" })).toEqual(["Date of Service"]);
     expect(encounterNotChanged(body, { ...encounter, pc_catid: 9, date: "2025-05-07 00:00:00" })).toEqual([]);
-    expect(encounterNotChanged(body, null)).toEqual(["Date of Service", "Visit Category"]);
+    // Not read again, it says nothing of what was changed.
+    expect(encounterNotChanged(body, null)).toEqual([]);
   });
 
   it("puts the body with who changes it", async () => {

@@ -300,6 +300,15 @@ mod tests {
         data[36] = 10;
         forged.authenticator_data = URL_SAFE_NO_PAD.encode(data);
         assert_eq!(ok(&forged), Err(U2fError::Signature));
+        let mut short = assertion(APP_ID, APP_ID, "webauthn.get", 1, 9);
+        short.authenticator_data = URL_SAFE_NO_PAD.encode([0; 20]);
+        assert_eq!(ok(&short), Err(U2fError::Malformed));
+    }
+
+    #[test]
+    fn each_challenge_is_new() {
+        let (a, b) = (new_challenge(), new_challenge());
+        assert_ne!(a.expect("random"), b.expect("random"));
     }
 
     #[test]

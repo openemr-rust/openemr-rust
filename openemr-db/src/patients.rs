@@ -3,6 +3,7 @@
 
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::Error;
@@ -467,12 +468,13 @@ async fn patients(
         columns(conn, Table::PatientData).await?.join(", ")
     );
     let rows = objects(conn, select, vec![Bind::Ints(ids.to_vec())]).await?;
+    let by_id: HashMap<i64, &Map<String, Value>> = rows
+        .iter()
+        .filter_map(|r| Some((r.get("id")?.as_i64()?, r)))
+        .collect();
     let mut out = Vec::new();
     for id in ids {
-        let Some(row) = rows
-            .iter()
-            .find(|r| r.get("id").and_then(Value::as_i64) == Some(*id))
-        else {
+        let Some(&row) = by_id.get(id) else {
             continue;
         };
         let pid = row.get("pid").and_then(Value::as_i64).unwrap_or(0);
@@ -718,12 +720,14 @@ pub async fn now(conn: &mut PgConnection) -> Result<(String, String), Error> {
 }
 
 /// The next `pid` (`PatientService::getFreshPid`): one more than the
-/// largest, else `1`.
+/// largest, else `1`; the caller's until its transaction ends
+/// (`AP6.135`).
 ///
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the query fails.
 pub async fn fresh_pid(conn: &mut PgConnection) -> Result<i64, Error> {
+    crate::records::take_turn(conn, crate::records::Numbered::Patients).await?;
     let pid: Option<i64> = sqlx::query_scalar("SELECT max(pid) + 1 FROM patient_data")
         .fetch_one(&mut *conn)
         .await?;

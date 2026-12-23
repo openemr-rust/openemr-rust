@@ -33,8 +33,8 @@ const TRANSACTION_FIELDS: [(&str, &str); 11] = [
     ("refer_validThrough", "validThrough"),
 ];
 
-fn db(_: openemr_db::Error) -> Response {
-    server_error()
+fn db(error: openemr_db::Error) -> Response {
+    crate::work::failed(error)
 }
 
 /// The number MySQL reads from an id's `text`, when it is a whole one.

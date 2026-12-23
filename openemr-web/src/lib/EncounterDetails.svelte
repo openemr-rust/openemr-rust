@@ -9,7 +9,8 @@
   import { Button, DateInput, ErrorMessage, Field, Form, Select, TextInput } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
   import { refusalOf } from "#lib/api.ts";
-  import { session } from "#lib/auth.ts";
+  import { signedIn } from "#lib/auth.ts";
+  import { differs, hold } from "#lib/unsaved.ts";
   import {
     changeOfEncounter,
     dayOf,
@@ -20,7 +21,6 @@
     listVisitCategories,
     updateEncounter,
     type EncounterClass,
-    type Editor,
     type Encounter,
     type EncounterDraft,
     type VisitCategory,
@@ -30,7 +30,6 @@
 
   // Not read yet (`undefined`), none of that number (`null`), or why it cannot be shown.
   let encounter: Encounter | null | "denied" | "unavailable" | undefined = $state(undefined);
-  let editor: Editor | null = $state(null);
   let changing = $state(false);
   let before: EncounterDraft = $state({ pc_catid: "", class_code: "", date: "", reason: "" });
   let draft: EncounterDraft = $state({ pc_catid: "", class_code: "", date: "", reason: "" });
@@ -51,9 +50,10 @@
     return reply.kind === "done" ? reply.value : null;
   }
 
-  onMount(async () => {
-    const [, signed] = await Promise.all([load(), session()]);
-    editor = signed ? { username: signed.username, group: signed.group } : null;
+  onMount(() => {
+    void load();
+    // Typed text is not left without asking (UI8.46).
+    return hold("encounter", () => changing && differs(draft, before));
   });
 
   async function change(current: Encounter) {
@@ -70,21 +70,18 @@
   }
 
   async function save(current: Encounter) {
-    if (!editor) {
-      return;
-    }
     busy = true;
     refusals = [];
     untaken = [];
     const body = changeOfEncounter(before, draft);
-    const sent = await updateEncounter(patient, current.euuid, body, editor);
+    // Who changes it is sent with it (AP6.55).
+    const who = await signedIn();
+    const sent = who.kind === "signed" ? await updateEncounter(patient, current.euuid, body, who.signed) : who;
     if (sent.kind === "done") {
       untaken = encounterNotChanged(body, await load());
       busy = false;
       changing = untaken.length > 0;
       saved = true;
-    } else if (sent.kind === "signed-out") {
-      await goto("/login");
     } else {
       busy = false;
       refusals = refusalOf(sent, "You do not have permission to change encounters.");
@@ -100,6 +97,9 @@
 </script>
 
 <h2>{i18n.xl("Details")}</h2>
+{#if saved && untaken.length === 0}
+  <p role="status">{i18n.xl("The encounter was saved.")}</p>
+{/if}
 {#if encounter === "denied"}
   <p>{i18n.xl("You do not have permission to view encounters.")}</p>
 {:else if encounter === "unavailable"}
@@ -120,9 +120,6 @@
     <dt>{i18n.xl("Provider")}</dt>
     <dd>{current.provider_username ?? ""}</dd>
   </dl>
-  {#if saved && untaken.length === 0}
-    <p role="status">{i18n.xl("The encounter was saved.")}</p>
-  {/if}
   {#if changing}
     <Form label={i18n.xl("Change Encounter")} onsubmit={() => save(current)}>
       <Field label={i18n.xl("Date of Service")} inputId="enc-date">
@@ -161,7 +158,7 @@
           {/if}
         </ErrorMessage>
       {/if}
-      <Button type="submit" disabled={busy || !editor}>{i18n.xl("Save encounter")}</Button>
+      <Button type="submit" disabled={busy}>{i18n.xl("Save encounter")}</Button>
       <Button type="button" onclick={() => (changing = false)}>{i18n.xl("Cancel")}</Button>
     </Form>
   {:else}

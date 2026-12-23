@@ -49,6 +49,35 @@ implemented; this document fixes the surface every route shares.
 - **AP6.8** A route answered by `responseHandler` with no result answers
   `404` with an empty body.
 
+- **AP6.132** A request that changes data (any method but `GET`), here and
+  in the FHIR API, is one database transaction, kept only when its answer is
+  a success (a status below 400). A refusal or a failure at any step leaves
+  the database as it was, and the audit event (`AU5.19`) is written apart
+  from it, whatever the answer. Two answers are errors though all that was
+  asked is stored, and there it stays: an allergy's update whose record
+  cannot be written as JSON (`AP6.70`), and the `404`s of `AP6.91`.
+  **Differs from OpenEMR**, where each statement stands alone, so a failure
+  part way leaves what came before it.
+  A service run (`AP6.120`, `AP6.122`) commits its own work.
+- **AP6.133** The cause of a "Server Error" goes to the service log once,
+  with no value from the request or the database (`W0.30`): for a database
+  error its code, table and constraint, not its text. A panic is a "Server
+  Error" too, undoes the transaction, and is audited.
+- **AP6.134** A missing uuid (`AP6.33`) is given once. When two requests
+  find the same row without one, the first to lock the row gives it and the
+  other leaves it, so an id that has been answered stays valid, and
+  `uuid_registry` holds no uuid that no row has.
+
+- **AP6.135** A number OpenEMR takes as one more than the largest in use (a
+  patient's `pid`, an address's or telephone number's id) is taken in turn:
+  a second request waits for the first one's transaction to end. **Differs
+  from OpenEMR**, where the second fails on the number the first took.
+
+- **AP6.136** A text longer than its column, not refused by an earlier
+  check, is `400` naming how many characters the field takes, and nothing is
+  written. No text is cut. **Differs from OpenEMR**, where MySQL cuts it or
+  the request is a `500`.
+
 ## Bearer tokens
 
 From `SiteSetupListener`, `AuthorizationListener`,
@@ -373,6 +402,12 @@ From `PractitionerRestController::post` and `patch`,
   number with text); `email` ("Email", an email address). A required
   field's absence still names its key: "fname must be provided, but does
   not exist".
+  `username`, checked before the rest, is refused ("Username is invalid",
+  `Callback::INVALID_VALUE`) on a create when a user has it already, without
+  regard to case, and on an update unless it is the one the user has.
+  **Differs from OpenEMR**, which stores it: a username is how sign-in,
+  tokens and the ACL find a user, so changing one here gives its holder
+  another user's rights.
 - **AP6.42** `POST /api/practitioner` (ACL `admin/users`) checks the
   body (`AP6.41`), then inserts a `users` row of its fields, stored as
   `AP6.39`, with a new uuid recorded in `uuid_registry`, and answers
@@ -599,7 +634,9 @@ Particle validator (`Callback` passes only on `true`).
   `AP6.54` (against the given, else the stored, provider), and without
   one clears it when a given `provider_id` differs from the stored one (as
   integers); and updates the columns as `AP6.49` on the encounter's number
-  and the patient's `pid`. It answers `200` with the patient's encounter
+  and the patient's `pid`, a given `encounter` ignored (**differs from
+  OpenEMR**, which renumbers the encounter and leaves its forms, notes and
+  charges under the old number). It answers `200` with the patient's encounter
   `euuid` (`AP6.50`), or `data` `[]` when the encounter is another
   patient's. No column to set changes nothing (OpenEMR fails on its empty
   `SET`).
@@ -695,7 +732,8 @@ From `EncounterRestController::getVitals` and `getVital`,
   `Vitals`, the vitals id, the `pid`, the user and group, `authorized`
   1, `vitals`) and answers `201` with `{"vid": <id>, "fid": <form id>}`.
   Non-empty `details` are then `500` (`Insert failed. SQL error Column
-  'vitals_column' cannot be null …`), the vitals and form kept. Neither
+  'vitals_column' cannot be null …`), and nothing is stored (`AP6.132`;
+  **differs from OpenEMR**, which keeps the vitals and the form). Neither
   the patient nor the encounter need exist.
 - **AP6.61** `PUT /api/patient/:pid/encounter/:eid/vital/:vid` (ACL
   `encounters/notes`, `write`) checks as `AP6.60`; vitals `AP6.59`'s
@@ -1087,7 +1125,9 @@ uuid are given one first. Each route answers `400` ("Invalid pid" under
 - **AP6.93** `GET /api/patient/:pid/document` answers the patient's
   documents in the category, those deleted left out, each as `filename`,
   `hash`, `id`, `mimetype`, and `docdate`. A path `AP6.92` rejects, or no
-  document, is `404` with an empty body.
+  document, is `404` with an empty body. A document the user could not
+  download by `AP6.94`'s `aco_spec` is left out. **Differs from OpenEMR**,
+  which lists it.
 - **AP6.94** `GET /api/patient/:pid/document/:did` sends the file of the
   document whose id is the number `did` begins with. It is `403`
   `Access denied` unless the document is the patient's and the user passes
@@ -1222,7 +1262,10 @@ one. A **record** is every column of the row, `subscriber_DOB` so spelt.
   patient's latest policy of that `type`, if any, the policy's former type;
   it answers `{"src": record, "target": record or null}`. It is refused when
   the `type` already holds another policy with the source's `date`, or when
-  either record would not pass an update (`AP6.106`); an update that fails
+  either record would not pass an update (`AP6.106`). While the two trade
+  places one waits without its end date (**differs from OpenEMR**, where a
+  policy with an end date fails there, also when `type` is the one it has);
+  an update that fails
   midway is `500` "Failed to update insurance policy with uuid: <uuid>" and
   changes nothing. A `uuid` that is no UUID is `500` "Invalid UUID string:
   <it>".
@@ -1339,7 +1382,8 @@ A name matches without regard to case. A **lease** is live while
   for an inactive service, or one with interval 0 unless forced;
   `already_running` (`409`) while its lease is live; `not_due` (`409`)
   before `next_run`, unless forced; else `executed` (`200`), or `error`
-  (`500`). An unknown name is `404`, as above.
+  (`500`). An unknown name is `404`, as above. The request holds no
+  database connection while the run takes its own.
 - **AP6.121** A run takes a lease of twice the interval, at least 60 minutes
   and at most a day, sets `next_run` an interval ahead, and ends the lease
   when the work is done, whether it succeeded or not, even if the caller has
@@ -1587,5 +1631,8 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.124–AP6.129 | `openemr-server` live `tests/auth.rs` `sign_in_session_and_sign_out` (`assert_session_api`: read with the cookie, none without, a change needs the form token, the route runs with it, the ACL still refuses a facility write, an `Authorization` header keeps the cookie out) |
 | AP6.119–AP6.123 | golden cases `api-service-*` (each status, forcing, leases, the run of all that are due); `openemr-db` live `tests/background.rs` (what a run leaves on the row) |
 | AP6.113–AP6.118 | golden cases `api-message-*` and `api-transaction-*` (each validation message, each write and refusal, what the writes leave in a list, with the stated differences); `openemr-db` live `tests/notes.rs` (what a message write stores) |
+| AP6.41 | `openemr-server` live `a_practitioner_write_cannot_take_a_username` |
+| AP6.132, AP6.133, AP6.136 | `openemr-server` live `a_failed_write_leaves_the_database_as_it_was`; `work::tests` |
+| AP6.134, AP6.135 | `openemr-db` live `tests/together.rs` `a_missing_uuid_is_given_once`, `two_new_patients_get_two_numbers` |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |
 | AP6.9 | `openemr-schema` `tests/api_routes.rs` `the_route_table_lists_openemrs_routes`: the table's rows, methods, paths, and ACLs equal those read from OpenEMR 8.6.0's route file, when that file is present |

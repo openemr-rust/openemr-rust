@@ -30,7 +30,7 @@ const USERS: &str = concat!(
      LEFT JOIN facility f ON f.id = m.facility_id \
      LEFT JOIN list_options r ON r.list_id = 'care_team_roles' AND r.option_id = m.role \
      LEFT JOIN list_options y ON y.list_id = 'physician_type' AND y.option_id = u.physician_type \
-     WHERE m.care_team_id::text = $1 AND ",
+     WHERE m.care_team_id = $1::bigint AND ",
     current!(),
     " ORDER BY m.id"
 );
@@ -41,7 +41,7 @@ const PEOPLE: &str = concat!(
      JOIN contact c ON c.id = m.contact_id AND c.foreign_table_name = 'person' \
      JOIN person s ON s.id = c.foreign_id \
      LEFT JOIN list_options r ON r.list_id = 'care_team_roles' AND r.option_id = m.role \
-     WHERE m.care_team_id::text = $1 AND EXISTS (SELECT 1 FROM contact_relation x \
+     WHERE m.care_team_id = $1::bigint AND EXISTS (SELECT 1 FROM contact_relation x \
        WHERE x.target_table = 'person' AND x.target_id = s.id AND x.active = 1) AND ",
     current!(),
     " ORDER BY m.id"
@@ -50,7 +50,7 @@ const PEOPLE: &str = concat!(
 const FACILITIES: &str = concat!(
     "SELECT f.uuid::text AS uuid, f.facility_taxonomy AS taxonomy \
      FROM facility f WHERE f.id IN (SELECT m.facility_id FROM care_team_member m \
-       WHERE m.care_team_id::text = $1 AND ",
+       WHERE m.care_team_id = $1::bigint AND ",
     current!(),
     ") ORDER BY f.id"
 );

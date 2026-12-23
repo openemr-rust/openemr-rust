@@ -9,6 +9,7 @@ import {
   REFUSED,
   registrations,
   session,
+  signedIn,
   startTotp,
   allowed,
 } from "./auth.ts";
@@ -62,6 +63,13 @@ describe("session and logout", () => {
   it("reads the session or null", async () => {
     expect(await session(async () => json(200, signed))).toEqual(signed);
     expect(await session(async () => json(401, {}))).toBeNull();
+  });
+  it("is signed out only on a 401: any other failure says nothing of it (UI8.47)", async () => {
+    expect(await signedIn(async () => json(200, signed))).toEqual({ kind: "signed", signed });
+    expect(await signedIn(async () => json(401, {}))).toEqual({ kind: "signed-out" });
+    expect(await signedIn(async () => json(500, {}))).toEqual({ kind: "unreachable" });
+    expect(await signedIn(async () => new Response("<html>", { status: 200 }))).toEqual({ kind: "unreachable" });
+    expect(await signedIn(async () => { throw new TypeError("network"); })).toEqual({ kind: "unreachable" });
   });
   it("sends the token on logout", async () => {
     let token: string | null = null;

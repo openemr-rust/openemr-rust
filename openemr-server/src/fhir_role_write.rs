@@ -86,20 +86,21 @@ fn parsed(body: &Value, fhir: &str) -> Parsed {
     }
 }
 
-/// `validateSuppliedCodes` (`FH7.252`): a code its list lacks, refused.
+/// `validateSuppliedCodes` (`FH7.252`): a code its list lacks, refused; one
+/// it has in another case, as the list writes it, by which it is read back.
 async fn codes_refused(
     conn: &mut PgConnection,
-    parsed: &Parsed,
+    parsed: &mut Parsed,
 ) -> Result<Option<Response>, openemr_db::Error> {
     let checks = [
         (
-            parsed.role.as_deref(),
+            &mut parsed.role,
             "us-core-provider-role",
             "code",
             "PractitionerRole.code",
         ),
         (
-            parsed.specialty.as_deref(),
+            &mut parsed.specialty,
             "us-core-provider-specialty",
             "specialty",
             "PractitionerRole.specialty",
@@ -109,16 +110,17 @@ async fn codes_refused(
         let Some(code) = code else { continue };
         let known: Option<String> = sqlx::query_scalar(
             "SELECT option_id FROM list_options WHERE list_id = $1 \
-             AND option_id = $2 COLLATE openemr_ci LIMIT 1",
+             AND option_id = $2 COLLATE openemr_ci ORDER BY option_id <> $2 LIMIT 1",
         )
         .bind(list)
-        .bind(code)
+        .bind(code.as_str())
         .fetch_optional(&mut *conn)
         .await?;
-        if known.is_none() {
+        let Some(known) = known else {
             let text = format!("{label} is not an option of the {list} list");
             return Ok(Some(invalid(&json!({ field: text }))));
-        }
+        };
+        *code = known;
     }
     Ok(None)
 }
@@ -189,7 +191,7 @@ pub(crate) async fn create(
     conn: &mut PgConnection,
     body: &Map<String, Value>,
 ) -> Result<Response, openemr_db::Error> {
-    let parsed = match read(conn, body).await? {
+    let mut parsed = match read(conn, body).await? {
         Ok(parsed) => parsed,
         Err(refused) => return Ok(refused),
     };
@@ -217,7 +219,7 @@ pub(crate) async fn create(
         let text = "A resolvable organization (facility) reference is required";
         return Ok(invalid(&json!({ "organization": text })));
     }
-    if let Some(refused) = codes_refused(conn, &parsed).await? {
+    if let Some(refused) = codes_refused(conn, &mut parsed).await? {
         return Ok(refused);
     }
     let existing: Option<i64> = sqlx::query_scalar(
@@ -265,7 +267,7 @@ pub(crate) async fn update(
             return Ok(outcome(StatusCode::BAD_REQUEST, "error", "invalid", text));
         }
     }
-    let parsed = match read(conn, body).await? {
+    let mut parsed = match read(conn, body).await? {
         Ok(parsed) => parsed,
         Err(refused) => return Ok(refused),
     };
@@ -283,7 +285,7 @@ pub(crate) async fn update(
         return Ok(invalid(&json!({ "uuid": "PractitionerRole not found" })));
     };
     let (uid, facility) = (uid.unwrap_or_default(), facility.unwrap_or_default());
-    if let Some(refused) = codes_refused(conn, &parsed).await? {
+    if let Some(refused) = codes_refused(conn, &mut parsed).await? {
         return Ok(refused);
     }
     for (field, value) in [

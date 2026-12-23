@@ -3,17 +3,19 @@
   request, a legal or a billing note, AP6.116 with its type and details.
 -->
 <script lang="ts">
-  import { goto } from "$app/navigation";
+  import { onMount } from "svelte";
   import { Button, ErrorMessage, Field, Form, Select, TextAreaInput } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
   import { refusalOf } from "#lib/api.ts";
-  import { session } from "#lib/auth.ts";
+  import { signedIn } from "#lib/auth.ts";
+  import { hold } from "#lib/unsaved.ts";
   import { addOther, OTHER_TYPES } from "#lib/transactions.ts";
 
   let { pid, onsaved }: { pid: number; onsaved: () => Promise<void> } = $props();
 
   let type: string = $state(OTHER_TYPES[0][0]);
   let details = $state("");
+  onMount(() => hold("other-transaction", () => details.trim() !== ""));
   let refusals: string[] = $state([]);
   let saved = $state(false);
   let busy = $state(false);
@@ -23,20 +25,13 @@
     saved = false;
     refusals = [];
     // The user's own group, as OpenEMR's form files it (`authProvider`).
-    const signed = await session();
-    if (!signed) {
-      busy = false;
-      await goto("/login");
-      return;
-    }
-    const sent = await addOther(pid, type, details, signed.group);
+    const who = await signedIn();
+    const sent = who.kind === "signed" ? await addOther(pid, type, details, who.signed.group) : who;
     busy = false;
     if (sent.kind === "done") {
       details = "";
       saved = true;
       await onsaved();
-    } else if (sent.kind === "signed-out") {
-      await goto("/login");
     } else {
       refusals = refusalOf(sent, "You do not have permission to add transactions.");
     }

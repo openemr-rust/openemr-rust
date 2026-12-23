@@ -62,8 +62,8 @@ const COLUMNS: [(&str, &str); 28] = [
 
 type Answer = Result<Response, Response>;
 
-fn db(_: openemr_db::Error) -> Response {
-    server_error()
+fn db(error: openemr_db::Error) -> Response {
+    crate::work::failed(error)
 }
 
 /// The text PHP reads from the field `key`, empty when there is none.
@@ -712,11 +712,16 @@ async fn exchange(
     source: &mut Record,
     target: &mut Option<Record>,
 ) -> Result<bool, Response> {
-    let mut start = None;
+    let mut waits = None;
     if let Some(target) = target {
         // With one date for both, the target waits at a date no policy has.
         if target.get("date") == source.get("date") {
-            start = target.get("date").cloned().filter(|d| !d.is_null());
+            waits = target
+                .get("date")
+                .cloned()
+                .filter(|d| !d.is_null())
+                // Without its end, which would be before that date.
+                .map(|start| (start, target.insert("date_end".to_owned(), Value::Null)));
             target.insert("date".to_owned(), json!("9999-12-31"));
         }
         target.insert(
@@ -734,8 +739,9 @@ async fn exchange(
     let Some(target) = target else {
         return Ok(true);
     };
-    if let Some(start) = start {
+    if let Some((start, end)) = waits {
         target.insert("date".to_owned(), start);
+        target.insert("date_end".to_owned(), end.unwrap_or_default());
     }
     save(conn, target, pid).await
 }
@@ -756,7 +762,7 @@ pub async fn swap(conn: &mut PgConnection, puuid: &str, raw_query: Option<&str>)
             .map(|(_, v)| v.as_str())
     };
     let pid = patient(conn, puuid).await?;
-    let mut tx = conn.begin().await.map_err(|_| server_error())?;
+    let mut tx = conn.begin().await.map_err(crate::work::failed)?;
     let (kind, policy, mut from) = source(&mut tx, pid, value("type"), value("uuid")).await?;
     let latest = policies::latest(&mut tx, pid, &kind).await.map_err(db)?;
     let mut target = match latest.and_then(|(uuid, _)| uuid) {
@@ -783,7 +789,7 @@ pub async fn swap(conn: &mut PgConnection, puuid: &str, raw_query: Option<&str>)
             "Failed to update insurance policy with uuid: {policy}"
         )));
     }
-    tx.commit().await.map_err(|_| server_error())?;
+    tx.commit().await.map_err(crate::work::failed)?;
     Ok(found(json!({
         "src": from,
         "target": target,

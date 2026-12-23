@@ -43,7 +43,8 @@ keep:
 
 ## Supported versions
 
-None are released. Fixes land on `main`.
+The crates on crates.io are early releases of research work (0.1.x). Only
+the latest is supported, and fixes land on `main` first.
 
 ## Where the security posture is written down
 

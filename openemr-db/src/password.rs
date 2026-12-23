@@ -127,6 +127,11 @@ pub async fn change_own(
     };
     // Tokens name the user by uuid text (AC4.52).
     let user_id = uuid.to_string();
+    // A code not yet redeemed would still give tokens (AC4.190).
+    sqlx::query("UPDATE oauth_trusted_user SET code = NULL WHERE user_id = $1")
+        .bind(&user_id)
+        .execute(&mut *conn)
+        .await?;
     sqlx::query!(
         "UPDATE api_refresh_token SET revoked = 1 WHERE user_id = $1 AND revoked = 0",
         user_id

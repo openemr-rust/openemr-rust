@@ -7,6 +7,7 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
+use openemr_db::records::{Numbered, take_turn};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
@@ -253,6 +254,7 @@ async fn write_contact_points(
         .iter()
         .filter(|a| !a.line1.is_empty() || !a.city.is_empty())
     {
+        take_turn(conn, Numbered::Addresses).await?;
         let id: i64 = sqlx::query_scalar(
             "INSERT INTO addresses (id, line1, line2, city, state, zip, country) \
              VALUES ((SELECT coalesce(max(id), 0) + 1 FROM addresses), $1, $2, $3, $4, $5, $6) \

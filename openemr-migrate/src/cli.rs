@@ -1,8 +1,14 @@
 //! The command (`MG3.17`): one import, configured from the environment,
 //! its report on standard output.
 
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use openemr_schema::DATABASE_SQL;
+use sqlx::postgres::PgConnectOptions;
 use sqlx::{Connection as _, PgConnection};
 
+use crate::connection;
 use crate::run::{self, Error, Report};
 use crate::verify::Verification;
 
@@ -14,64 +20,47 @@ pub const SITE_DIR_VAR: &str = "OPENEMR_MIGRATE_SITE_DIR";
 /// The target's connection string (`postgres://`).
 pub const TARGET_VAR: &str = "OPENEMR_MIGRATE_TARGET_URL";
 
-use openemr_schema::DATABASE_SQL;
+/// How the command is called.
+pub const USAGE: &str = "usage: openemr-migrate [verify] [--allow-missing <table>]...";
 
-/// `scheme://user:password@host…` with the password replaced, for the
-/// report.
-#[must_use]
-pub fn redact(url: &str) -> String {
-    let Some((scheme, rest)) = url.split_once("://") else {
-        return url.to_owned();
-    };
-    let authority_end = rest.find(['/', '?']).unwrap_or(rest.len());
-    let Some(at) = rest[..authority_end].rfind('@') else {
-        return url.to_owned();
-    };
-    let user = rest[..at].split_once(':').map_or(&rest[..at], |(u, _)| u);
-    format!("{scheme}://{user}:***{}", &rest[at..])
+/// What the arguments ask for (`MG3.17`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Arguments {
+    /// Verify a copy, rather than make one.
+    pub verify: bool,
+    /// The schema tables, lower case, the source may lack (`MG3.5`).
+    pub allow_missing: BTreeSet<String>,
 }
 
-/// The connection's host is this machine: a loopback address, `localhost`,
-/// or none (a Unix socket).
-#[must_use]
-pub fn is_local(url: &str) -> bool {
-    let rest = url.split_once("://").map_or(url, |(_, r)| r);
-    let authority = &rest[..rest.find(['/', '?']).unwrap_or(rest.len())];
-    let host_port = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
-    let host = if let Some(bracketed) = host_port.strip_prefix('[') {
-        bracketed.split(']').next().unwrap_or_default()
-    } else {
-        host_port.split(':').next().unwrap_or_default()
-    };
-    matches!(host, "" | "localhost" | "127.0.0.1" | "::1")
-}
-
-/// `MG3.17`: a source on another machine is read over TLS whose
-/// certificate chain and host name are verified: exactly one `ssl-mode`,
-/// equal to `VERIFY_IDENTITY`.
+/// Read the arguments after the command's name.
 ///
 /// # Errors
 ///
-/// [`Error::Transport`] otherwise.
-pub fn check_source_transport(url: &str) -> Result<(), Error> {
-    if is_local(url) {
-        return Ok(());
+/// What to tell the operator: [`USAGE`], or that `--allow-missing` names no
+/// schema table.
+pub fn arguments(args: impl IntoIterator<Item = String>) -> Result<Arguments, String> {
+    let mut parsed = Arguments::default();
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "verify" if !parsed.verify => parsed.verify = true,
+            "--allow-missing" => {
+                let table = args.next().ok_or(USAGE)?;
+                parsed.allow_missing.insert(table.to_ascii_lowercase());
+            }
+            _ => return Err(USAGE.into()),
+        }
     }
-    let modes: Vec<&str> = url
-        .split_once('?')
-        .map_or("", |(_, q)| q)
-        .split('&')
-        .filter_map(|pair| pair.split_once('='))
-        .filter(|(k, _)| k.eq_ignore_ascii_case("ssl-mode") || k.eq_ignore_ascii_case("sslmode"))
-        .map(|(_, v)| v)
-        .collect();
-    if modes.len() == 1 && modes[0].eq_ignore_ascii_case("verify_identity") {
-        Ok(())
-    } else {
-        Err(Error::Transport(
-            "a source on another machine needs exactly one ssl-mode=VERIFY_IDENTITY (MG3.17)"
-                .into(),
-        ))
+    let tables = schema_tables().map_err(|e| e.to_string())?;
+    let unknown = parsed
+        .allow_missing
+        .iter()
+        .find(|name| !tables.iter().any(|t| t.name.eq_ignore_ascii_case(name)));
+    match unknown {
+        None => Ok(parsed),
+        Some(name) => Err(format!(
+            "--allow-missing: this schema has no table {name} (MG3.17)"
+        )),
     }
 }
 
@@ -116,13 +105,10 @@ async fn now(pg: &mut PgConnection) -> Result<String, sqlx::Error> {
     .await
 }
 
-/// The checks of `MG3.17` and `MG3.1`'s schema, then the target's
-/// connection.
-async fn open_target(source_url: &str, target_url: &str) -> Result<PgConnection, Error> {
-    check_source_transport(source_url)?;
-    openemr_db::check_transport(target_url, !is_local(target_url))
-        .map_err(|e| Error::Transport(e.to_string()))?;
-    let mut pg = PgConnection::connect(target_url).await?;
+/// The target's connection, once its server and schema pass `MG3.17` and
+/// `MG3.1`.
+async fn open_target(options: &PgConnectOptions) -> Result<PgConnection, Error> {
+    let mut pg = PgConnection::connect_with(options).await?;
     let version: i32 = sqlx::query_scalar("SELECT current_setting('server_version_num')::int4")
         .fetch_one(&mut pg)
         .await?;
@@ -136,20 +122,27 @@ fn schema_tables() -> Result<Vec<openemr_schema::Table>, Error> {
 }
 
 /// One import of `source_url` into `target_url`, with every check of
-/// `MG3.1`, `MG3.2` and `MG3.17` first.
+/// `MG3.1`, `MG3.2`, `MG3.5` and `MG3.17` first. The source may lack the
+/// tables in `allow_missing` (lower case).
 ///
 /// # Errors
 ///
 /// [`Error`] for anything that stops the run; the target is then left as
 /// it was.
-pub async fn import(source_url: &str, target_url: &str) -> Result<Report, Error> {
-    let mut pg = open_target(source_url, target_url).await?;
+pub async fn import(
+    source_url: &str,
+    target_url: &str,
+    allow_missing: &BTreeSet<String>,
+) -> Result<Report, Error> {
+    let source = connection::source(source_url)?;
+    let target = connection::target(target_url)?;
+    let mut pg = open_target(&target.options).await?;
     let tables = schema_tables()?;
     let seeded = run::seeded_tables(DATABASE_SQL).map_err(|e| Error::Schema(e.to_string()))?;
     let started = now(&mut pg).await?;
-    let mut report = run::run(source_url, &mut pg, &tables, &seeded).await?;
-    report.source = redact(source_url);
-    report.target = redact(target_url);
+    let mut report = run::run(&source.options, &mut pg, &tables, &seeded, allow_missing).await?;
+    report.source = source.label;
+    report.target = target.label;
     report.started = started;
     report.finished = now(&mut pg).await?;
     Ok(report)
@@ -161,68 +154,60 @@ pub async fn import(source_url: &str, target_url: &str) -> Result<Report, Error>
 /// # Errors
 ///
 /// [`Error`] when a check refuses or either side cannot be read; a
-/// difference is not an error but a [`Verification`] that has not passed.
+/// difference, or a table missing from the source and not in
+/// `allow_missing`, is not an error but a [`Verification`] that has not
+/// passed.
 pub async fn verify(
     source_url: &str,
     target_url: &str,
-    site_dir: &std::path::Path,
+    allow_missing: &BTreeSet<String>,
+    site_dir: &Path,
 ) -> Result<Verification, Error> {
-    let mut pg = open_target(source_url, target_url).await?;
-    crate::verify::verify(source_url, &mut pg, &schema_tables()?, site_dir).await
+    let source = connection::source(source_url)?;
+    let target = connection::target(target_url)?;
+    let mut pg = open_target(&target.options).await?;
+    crate::verify::verify(
+        &source.options,
+        &mut pg,
+        &schema_tables()?,
+        allow_missing,
+        site_dir,
+    )
+    .await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn passwords_are_left_out_of_the_report() {
-        assert_eq!(
-            redact("mysql://migrate:s3cr@t@db.example:3306/openemr"),
-            "mysql://migrate:***@db.example:3306/openemr"
-        );
-        assert_eq!(
-            redact("postgres://openemr@127.0.0.1/openemr"),
-            "postgres://openemr:***@127.0.0.1/openemr"
-        );
-        assert_eq!(
-            redact("postgres:///openemr?host=/tmp"),
-            "postgres:///openemr?host=/tmp"
-        );
+    fn read(args: &[&str]) -> Result<Arguments, String> {
+        arguments(args.iter().map(|&a| a.to_owned()))
     }
 
     #[test]
-    fn only_this_machine_is_local() {
-        for url in [
-            "mysql://u:p@127.0.0.1:3306/d",
-            "postgres://u@localhost/d",
-            "postgres://u@[::1]:5432/d",
-            "postgres:///d?host=/tmp",
+    fn the_arguments_are_a_verb_and_the_tables_allowed_to_be_missing() {
+        assert_eq!(read(&[]), Ok(Arguments::default()));
+        let both = Arguments {
+            verify: true,
+            allow_missing: ["log".to_owned(), "prescriptions".to_owned()].into(),
+        };
+        let one = ["--allow-missing", "log", "verify"];
+        let two = ["--allow-missing", "Prescriptions"];
+        assert_eq!(read(&[&one[..], &two[..]].concat()), Ok(both));
+        for bad in [
+            &["import"][..],
+            &["verify", "verify"],
+            &["--allow-missing"],
+            &["mysql://u:s3cret@localhost/d"],
         ] {
-            assert!(is_local(url), "{url}");
-        }
-        for url in [
-            "mysql://u:p@db.example/d",
-            "postgres://u@127.0.0.2/d",
-            "mysql://localhost.example/d",
-        ] {
-            assert!(!is_local(url), "{url}");
+            assert_eq!(read(bad), Err(USAGE.to_owned()), "{bad:?}");
         }
     }
 
     #[test]
-    fn a_remote_source_needs_verified_tls() {
-        assert!(
-            check_source_transport("mysql://u:p@db.example/d?ssl-mode=VERIFY_IDENTITY").is_ok()
-        );
-        assert!(check_source_transport("mysql://u:p@127.0.0.1/d").is_ok());
-        for url in [
-            "mysql://u:p@db.example/d",
-            "mysql://u:p@db.example/d?ssl-mode=REQUIRED",
-            "mysql://u:p@db.example/d?ssl-mode=VERIFY_CA",
-            "mysql://u:p@db.example/d?ssl-mode=VERIFY_IDENTITY&ssl-mode=DISABLED",
-        ] {
-            assert!(check_source_transport(url).is_err(), "{url}");
-        }
+    fn only_a_schema_table_can_be_allowed_to_be_missing() {
+        let error = read(&["--allow-missing", "log", "--allow-missing", "perscriptions"])
+            .expect_err("no such table");
+        assert!(error.contains("no table perscriptions"), "{error}");
     }
 }

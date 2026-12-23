@@ -1,23 +1,21 @@
 //! `openemr-migrate`: copy one OpenEMR 8.6.0 MySQL database into a newly
 //! migrated PostgreSQL database (`MG3`), or, as `openemr-migrate verify`,
-//! compare the two (`MG3.16`). Configured by `OPENEMR_MIGRATE_SOURCE_URL`
-//! and `OPENEMR_MIGRATE_TARGET_URL`, never by arguments, so passwords stay
-//! out of the process list (`MG3.17`).
+//! compare the two (`MG3.16`). The connections are configured by
+//! `OPENEMR_MIGRATE_SOURCE_URL` and `OPENEMR_MIGRATE_TARGET_URL`, never by
+//! arguments, so passwords stay out of the process list (`MG3.17`).
+//! `--allow-missing <table>`, repeatable, names a table the source may lack
+//! (`MG3.5`).
 
 use std::process::ExitCode;
 
 use openemr_migrate::cli;
 
-const USAGE: &str = "usage: openemr-migrate [verify]";
-
 #[tokio::main]
 async fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let verify = match args.as_slice() {
-        [] => false,
-        [one] if one == "verify" => true,
-        _ => {
-            eprintln!("{USAGE}");
+    let args = match cli::arguments(std::env::args().skip(1)) {
+        Ok(args) => args,
+        Err(message) => {
+            eprintln!("openemr-migrate: {message}");
             return ExitCode::from(2);
         }
     };
@@ -30,16 +28,17 @@ async fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let outcome = if verify {
+    let outcome = if args.verify {
         let Ok(site_dir) = std::env::var(cli::SITE_DIR_VAR) else {
             eprintln!("openemr-migrate: {} is not set (MG3.14)", cli::SITE_DIR_VAR);
             return ExitCode::from(2);
         };
-        cli::verify(&source, &target, std::path::Path::new(&site_dir))
+        let site_dir = std::path::Path::new(&site_dir);
+        cli::verify(&source, &target, &args.allow_missing, site_dir)
             .await
             .map(|v| (v.passed(), v.to_string()))
     } else {
-        cli::import(&source, &target)
+        cli::import(&source, &target, &args.allow_missing)
             .await
             .map(|r| (true, r.to_string()))
     };

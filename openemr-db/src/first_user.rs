@@ -145,6 +145,13 @@ pub async fn create(conn: &mut PgConnection, user: &FirstUser<'_>) -> Result<i32
     )
     .execute(&mut *conn)
     .await?;
+    // The ids are given, so the sequences do not know of them.
+    sqlx::query(
+        "SELECT setval(pg_get_serial_sequence('groups', 'id'), 1), \
+                setval(pg_get_serial_sequence('users', 'id'), 1)",
+    )
+    .execute(&mut *conn)
+    .await?;
     if let Some(secret) = user.totp_secret.filter(|s| !s.is_empty()) {
         // The installer encrypts it under the password hash, not the site's
         // keys; the first TOTP check moves it (AC4.69, AC4.70).

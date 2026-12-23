@@ -161,34 +161,61 @@ pub async fn run_if_due(
     })
 }
 
-/// `POST /api/background_service/:name/$run` (`AP6.120`).
-///
-/// The run is its own task, so that a caller who goes away does not leave
-/// the lease taken.
+/// A run asked for (`AP6.120`, `AP6.122`).
+#[derive(Debug)]
+pub enum Run {
+    /// One service, and whether it is forced.
+    One(Service, bool),
+    /// Every due service.
+    Due,
+}
+
+/// The run that `POST /api/background_service/:name/$run`, or without a
+/// name `POST /api/background_service/$run`, asks for; or its refusal.
 ///
 /// # Errors
 ///
 /// [`openemr_db::Error`] when the database fails.
-pub async fn run(
+pub async fn wanted(
     conn: &mut PgConnection,
-    pool: &PgPool,
-    site: &SiteKeys,
-    name: &str,
+    name: Option<&str>,
     body: &[u8],
-) -> Result<Response, openemr_db::Error> {
+) -> Result<Result<Run, Response>, openemr_db::Error> {
+    let Some(name) = name else {
+        return Ok(Ok(Run::Due));
+    };
     let data = if body.is_empty() {
         Value::Null
     } else if let Ok(data) = serde_json::from_slice(body) {
         data
     } else {
         let body = json!({"error": "Invalid JSON payload"});
-        return Ok((StatusCode::BAD_REQUEST, Json(body)).into_response());
+        return Ok(Err((StatusCode::BAD_REQUEST, Json(body)).into_response()));
     };
     let force = data.get("force") == Some(&Value::Bool(true));
-    let Some(service) = background::services(conn, Some(name)).await?.pop() else {
-        return Ok(not_found());
+    Ok(match background::services(conn, Some(name)).await?.pop() {
+        Some(service) => Ok(Run::One(service, force)),
+        None => Err(not_found()),
+    })
+}
+
+/// Do `run` and answer how it ended. It takes its own connections, so the
+/// caller must hold none (`AP6.120`), and is its own task, so that a caller
+/// who goes away does not leave the lease taken.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub async fn start(
+    pool: &PgPool,
+    site: &SiteKeys,
+    run: &Run,
+) -> Result<Response, openemr_db::Error> {
+    let Run::One(service, force) = run else {
+        return run_due(pool, site).await;
     };
-    let (pool, site, named) = (pool.clone(), site.clone(), service.name.clone());
+    let (pool, site, service, force) = (pool.clone(), site.clone(), service.clone(), *force);
+    let named = service.name.clone();
     let status = tokio::spawn(async move { run_one(&pool, &site, &service, force).await })
         .await
         .unwrap_or(Status::Error);
@@ -216,12 +243,8 @@ async fn run_all(
     Ok(results)
 }
 
-/// `POST /api/background_service/$run` (`AP6.122`).
-///
-/// # Errors
-///
-/// [`openemr_db::Error`] when the database fails.
-pub async fn run_due(pool: &PgPool, site: &SiteKeys) -> Result<Response, openemr_db::Error> {
+/// Every due service's run (`AP6.122`).
+async fn run_due(pool: &PgPool, site: &SiteKeys) -> Result<Response, openemr_db::Error> {
     let (pool, site) = (pool.clone(), site.clone());
     let results = tokio::spawn(async move { run_all(&pool, &site).await })
         .await

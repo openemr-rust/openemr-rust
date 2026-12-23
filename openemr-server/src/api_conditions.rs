@@ -241,7 +241,7 @@ async fn first(
     Ok(match found(conn, issue, search).await?.into_iter().next() {
         Some(Found {
             malformed: true, ..
-        }) => malformed(),
+        }) => crate::work::kept(malformed()),
         Some(Found { row, .. }) => processing(status, json!([]), row, json!([])),
         None => processing(none, json!([]), json!([]), json!([])),
     })

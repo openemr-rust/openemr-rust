@@ -8,7 +8,7 @@ use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
 
 use crate::Error;
-use crate::records::{Bind, Table, objects, stored};
+use crate::records::{Bind, Numbered, Table, objects, stored, take_turn};
 
 const SELECT: &str = "SELECT i.id, i.uuid::text AS uuid, i.name, i.attn, i.cms_id, \
        i.ins_type_code, i.x12_receiver_id, i.x12_default_partner_id, \
@@ -215,6 +215,7 @@ pub async fn insert_address(
     address: &Address,
 ) -> Result<(), Error> {
     let [line1, line2, city, state, zip, country] = &address.parts;
+    take_turn(conn, Numbered::Addresses).await?;
     sqlx::query(
         "INSERT INTO addresses \
            (id, line1, line2, city, state, zip, plus_four, country, foreign_id) \
@@ -246,6 +247,7 @@ pub async fn insert_work_phone(
     foreign_id: i64,
     [area, prefix, number]: &[String; 3],
 ) -> Result<(), Error> {
+    take_turn(conn, Numbered::PhoneNumbers).await?;
     sqlx::query(
         "INSERT INTO phone_numbers \
            (id, country_code, area_code, prefix, number, type, foreign_id) \

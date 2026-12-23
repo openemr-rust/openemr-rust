@@ -234,11 +234,15 @@ pub async fn record_api(conn: &mut PgConnection, entry: &Entry, api: &Api) -> Re
     record_with(conn, entry, Some(api)).await
 }
 
+/// The rows of one event, all or none: a `log` row without its checksum is
+/// one the tamper report (`AU5.8`) never looks at.
 async fn record_with(
     conn: &mut PgConnection,
     entry: &Entry,
     api: Option<&Api>,
 ) -> Result<i64, Error> {
+    let mut tx = conn.begin().await?;
+    let conn = &mut *tx;
     let id = sqlx::query_scalar!(
         r#"INSERT INTO log (date, event, category, "user", groupname, comments, user_notes, patient_id,
                             success, crt_user, log_from, menu_item_id, ccda_doc_id)
@@ -291,6 +295,7 @@ async fn record_with(
         .execute(&mut *conn)
         .await?;
     }
+    tx.commit().await?;
     Ok(id)
 }
 

@@ -46,6 +46,7 @@ pub mod audit;
 pub mod auth;
 pub mod authorize;
 mod care_plan_forms;
+mod client_keys;
 pub mod fhir;
 mod fhir_allergy;
 mod fhir_allergy_write;
@@ -125,6 +126,7 @@ pub mod oauth_token;
 pub mod registration;
 mod search_values;
 pub mod smart_style;
+mod work;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

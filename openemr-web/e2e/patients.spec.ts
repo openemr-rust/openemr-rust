@@ -624,3 +624,199 @@ test("a referral is changed, and a field it lacks is named as not changed (UI8.3
   await expect(transactions.getByRole("cell", { name: "Synthetic changed reason", exact: true })).toBeVisible();
   await expect(transactions.getByRole("cell", { name: "Synthetic angina", exact: true })).toHaveCount(0);
 });
+
+async function signIn(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(USERNAME);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
+}
+
+/** Follow a link to `href` within the app, with no new page load. */
+async function follow(page: Page, href: string) {
+  await page.evaluate((to) => {
+    const link = document.createElement("a");
+    link.href = to;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, href);
+}
+
+const FIRST = "9a0e0000-0000-4000-8000-000000009731";
+const SECOND = "9a0e0000-0000-4000-8000-000000009732";
+
+test("New Patient, pressed while a patient is edited, enters another and leaves the first (UI8.16)", async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/new-patient?id=${FIRST}`);
+  await expect(page.getByRole("heading", { name: "Edit Patient" })).toBeVisible();
+  await expect(page.getByLabel("Last Name")).toHaveValue("Zzfinder");
+  await page.getByRole("navigation").getByRole("link", { name: "New Patient" }).click();
+  await expect(page.getByRole("heading", { name: "New Patient" })).toBeVisible();
+  for (const label of ["First Name", "Last Name", "Sex", "Date of Birth", "City"]) {
+    await expect(page.getByLabel(label), label).toHaveValue("");
+  }
+  await page.getByLabel("First Name").fill("Separate");
+  await page.getByLabel("Last Name").fill("Zznewpatient");
+  await page.getByLabel("Sex").selectOption("Male");
+  await page.getByLabel("Date of Birth").fill("1988-08-08");
+  const [sent] = await Promise.all([
+    page.waitForRequest((request) => /\/api\/patient/.test(request.url()) && request.method() !== "GET"),
+    page.getByRole("button", { name: "Add Patient" }).click(),
+  ]);
+  expect(sent.method()).toBe("POST");
+  await expect(page.getByRole("heading", { name: "Zznewpatient, Separate" })).toBeVisible();
+  await page.goto(`/patient?id=${FIRST}`);
+  await expect(page.getByRole("heading", { name: "Zzfinder, Synthetic A" })).toBeVisible();
+});
+
+test("from one patient to another, a late answer is not shown and saving goes to the one shown (UI8.16)", async ({ page }) => {
+  await signIn(page);
+  // The first patient's answer is held until the second is shown.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`**/api/patient/${FIRST}`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`/new-patient?id=${FIRST}`);
+  await expect(page.getByRole("heading", { name: "Edit Patient" })).toBeVisible();
+  // While it is read there is no form to save.
+  await expect(page.getByRole("status")).toHaveText("Loading…");
+  await expect(page.getByRole("form")).toHaveCount(0);
+  expect(await violations(page), "loading").toEqual([]);
+  await follow(page, `/new-patient?id=${SECOND}`);
+  await expect(page.getByLabel("First Name")).toHaveValue("Another");
+  const late = page.waitForResponse(`**/api/patient/${FIRST}`);
+  release();
+  await late;
+  await expect(page.getByLabel("First Name")).toHaveValue("Another");
+  await page.getByLabel("City").fill("Valleyton");
+  const [sent] = await Promise.all([
+    page.waitForRequest((request) => request.method() === "PUT"),
+    page.getByRole("button", { name: "Save", exact: true }).click(),
+  ]);
+  expect(sent.url()).toContain(SECOND);
+  await expect(page.getByRole("heading", { name: "Zzfinder, Another" })).toBeVisible();
+  await expect(page.getByText("Valleyton")).toBeVisible();
+  // Between two loaded patients, the form is the second's.
+  await page.goto(`/new-patient?id=${SECOND}`);
+  await expect(page.getByLabel("City")).toHaveValue("Valleyton");
+  await follow(page, `/new-patient?id=${FIRST}`);
+  await expect(page.getByLabel("City")).toHaveValue("Lakeside");
+});
+
+test("a patient that cannot be loaded has no form, and says why (UI8.16)", async ({ page }) => {
+  await signIn(page);
+  const none = async (says: string) => {
+    await expect(page.getByRole("alert")).toHaveText(says);
+    await expect(page.getByRole("heading", { name: "Edit Patient" })).toBeVisible();
+    await expect(page.getByRole("form")).toHaveCount(0);
+    expect(await violations(page), says).toEqual([]);
+  };
+  await page.goto("/new-patient?id=9a0e0000-0000-4000-8000-00000000ffff");
+  await none("No such patient.");
+  await page.goto("/new-patient?id=not-a-uuid");
+  await none("No patient was chosen.");
+  let status = 403;
+  await page.route(`**/api/patient/${FIRST}`, (route) => route.fulfill({ status, json: {} }));
+  await page.goto(`/new-patient?id=${FIRST}`);
+  await none("You do not have permission to view patients.");
+  status = 500;
+  await page.goto(`/new-patient?id=${FIRST}`);
+  await none("The patient could not be read. Try again shortly.");
+  // From there, New Patient is a new patient's form.
+  await page.getByRole("navigation").getByRole("link", { name: "New Patient" }).click();
+  await expect(page.getByRole("button", { name: "Add Patient" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("a typed note outlives a failed session check and an ended session (UI8.47)", async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/encounter?patient=${FIRST}&pid=9731&eid=97410`);
+  const form = page.getByRole("form", { name: "New SOAP Note" });
+  await form.getByLabel("Subjective").fill("Synthetic typed at length");
+  let status = 500;
+  await page.route("**/auth/session", (route) => route.fulfill({ status, json: {} }));
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByRole("alert")).toHaveText("The service cannot be reached. Try again shortly.");
+  await expect(form.getByLabel("Subjective")).toHaveValue("Synthetic typed at length");
+  status = 401;
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByRole("alert")).toContainText("You are signed out, so nothing was changed.");
+  await expect(form.getByLabel("Subjective")).toHaveValue("Synthetic typed at length");
+  expect(await violations(page), "signed out with a note").toEqual([]);
+  // A service that fails after the change was sent does not invite a second one.
+  await page.unroute("**/auth/session");
+  await page.route("**/soap_note", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 500, json: {} }) : route.continue()));
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByRole("alert")).toContainText("may or may not have been saved");
+  await page.unroute("**/soap_note");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByText("The note was saved.")).toBeVisible();
+});
+
+test("typed text is not replaced or left without asking (UI8.46)", async ({ page }) => {
+  await signIn(page);
+  const asked: string[] = [];
+  let answer = false;
+  page.on("dialog", async (dialog) => {
+    asked.push(dialog.type() === "beforeunload" ? "beforeunload" : dialog.message());
+    await (answer ? dialog.accept() : dialog.dismiss());
+  });
+  const question = "You have unsaved changes. Do you want to proceed without saving?";
+  await page.goto(`/encounter?patient=${FIRST}&pid=9731&eid=97410`);
+  // Editing a stored note with nothing typed asks nothing.
+  const stored = page.getByRole("region", { name: /^SOAP Note/ }).first();
+  await stored.getByRole("button", { name: "Edit note" }).click();
+  await page.getByRole("form", { name: "Edit SOAP Note" }).getByRole("button", { name: "Cancel" }).click();
+  expect(asked).toEqual([]);
+  // With a new note begun, it asks, and declining keeps the text.
+  const form = page.getByRole("form", { name: "New SOAP Note" });
+  await form.getByLabel("Plan").fill("Synthetic unsaved plan");
+  await stored.getByRole("button", { name: "Edit note" }).click();
+  await expect.poll(() => asked).toEqual([question]);
+  await expect(form.getByLabel("Plan")).toHaveValue("Synthetic unsaved plan");
+  // So does a link, and the browser when the app itself is left.
+  await page.getByRole("navigation").getByRole("link", { name: "Calendar" }).click();
+  await expect.poll(() => asked).toEqual([question, question]);
+  await expect(page).toHaveURL(/\/encounter\?/);
+  await expect(form.getByLabel("Plan")).toHaveValue("Synthetic unsaved plan");
+  await page.close({ runBeforeUnload: true });
+  await expect.poll(() => asked.at(-1)).toBe("beforeunload");
+  expect(page.isClosed()).toBe(false);
+  // Accepted, the entry replaces the text, and the page is left.
+  answer = true;
+  await stored.getByRole("button", { name: "Edit note" }).click();
+  const editing = page.getByRole("form", { name: "Edit SOAP Note" });
+  await expect(editing.getByLabel("Plan")).not.toHaveValue("Synthetic unsaved plan");
+  await editing.getByLabel("Plan").fill("Synthetic other plan");
+  await page.getByRole("navigation").getByRole("link", { name: "Calendar" }).click();
+  await expect(page).toHaveURL(/\/calendar/);
+});
+
+test("a transaction saved but not read again is not said to be unchanged (UI8.36, UI8.40)", async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/patient?id=${FIRST}`);
+  const list = page.getByRole("table", { name: "Transactions" });
+  const breakList = () => page.route("**/api/patient/9731/transaction", (route) => route.fulfill({ status: 500, json: {} }));
+  await list.getByRole("button", { name: "Change Synthetic subpoena" }).click();
+  const legal = page.getByRole("form", { name: "Change Transaction" });
+  await legal.getByLabel("Details").fill("Synthetic summons");
+  await breakList();
+  await legal.getByRole("button", { name: "Save transaction" }).click();
+  const unchecked = "The change was saved, but could not be read back to check it.";
+  await expect(legal.getByRole("status")).toHaveText(unchecked);
+  await expect(legal.getByRole("alert")).toHaveCount(0);
+  await page.unroute("**/api/patient/9731/transaction");
+  await page.reload();
+  await expect(list.getByRole("cell", { name: "Synthetic summons", exact: true })).toBeVisible();
+  await list.getByRole("button", { name: "Change Synthetic changed reason" }).click();
+  const referral = page.getByRole("form", { name: "Change Referral" });
+  await referral.getByLabel("Reason").fill("Synthetic last reason");
+  await breakList();
+  await referral.getByRole("button", { name: "Save referral" }).click();
+  await expect(referral.getByRole("status")).toHaveText(unchecked);
+  await expect(referral.getByRole("alert")).toHaveCount(0);
+});

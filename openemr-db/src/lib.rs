@@ -182,7 +182,24 @@ pub fn check_transport(uri: &str, production_like: bool) -> Result<(), Error> {
         .map(|(_, value)| value)
         .collect();
     match modes.as_slice() {
-        [mode] if mode.eq_ignore_ascii_case("verify-full") => Ok(()),
+        // What the driver makes of the whole string decides: it knows other
+        // spellings of the parameter, and the last one wins.
+        [mode] if mode.eq_ignore_ascii_case("verify-full") => {
+            match uri.parse::<sqlx::postgres::PgConnectOptions>() {
+                Ok(options)
+                    if matches!(
+                        options.get_ssl_mode(),
+                        sqlx::postgres::PgSslMode::VerifyFull
+                    ) =>
+                {
+                    Ok(())
+                }
+                Ok(_) => Err(Error::Transport(
+                    "DB_URL must set sslmode=verify-full once, and nothing that replaces it (OS1.4)",
+                )),
+                Err(_) => Err(Error::Transport("DB_URL cannot be read")),
+            }
+        }
         [] => Err(Error::Transport(
             "DB_URL must set sslmode=verify-full in production (OS1.4); it sets no sslmode",
         )),
@@ -240,6 +257,10 @@ mod tests {
 
     #[test]
     fn a_transport_refusal_never_quotes_the_password() {
+        for replaced in ["ssl-mode=disable", "sslmod%65=disable"] {
+            let uri = format!("postgres://u:p@db.internal/o?sslmode=verify-full&{replaced}");
+            assert!(check_transport(&uri, true).is_err(), "{uri}");
+        }
         let error = check_transport("postgres://u:hunter2@db.internal/openemr", true).unwrap_err();
         assert!(!error.to_string().contains("hunter2"), "{error}");
     }

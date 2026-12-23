@@ -6,11 +6,12 @@ use std::fmt;
 
 use futures_util::TryStreamExt as _;
 use openemr_schema::Table;
-use sqlx::{AssertSqlSafe, Connection as _, PgConnection, Row as _};
+use sqlx::mysql::{MySqlConnectOptions, MySqlConnection};
+use sqlx::{AssertSqlSafe, Connection as _, PgConnection, PgTransaction};
 
 use crate::convert::{Counted, Refused, Source, convert};
 use crate::version::WrongVersion;
-use crate::{mysql, postgres, schema};
+use crate::{mysql, postgres, schema, shape};
 
 /// What stops a run (`MG3.4`). The target is left as it was.
 #[derive(Debug, thiserror::Error)]
@@ -44,6 +45,20 @@ pub enum Error {
     /// `MG3.5`: a source table this schema does not have.
     #[error("the source has table {0}, which this schema does not have (MG3.5)")]
     UnknownSourceTable(String),
+    /// `MG3.5`: source columns this schema does not have, each as
+    /// `table.column`.
+    #[error(
+        "the source has columns which this schema does not have, and which would be lost: {} (MG3.5)",
+        .0.join(", ")
+    )]
+    ExtraColumns(Vec<String>),
+    /// `MG3.5`: schema tables the source does not show, not allowed to be
+    /// missing.
+    #[error(
+        "the source does not have these tables, or its account may not read them: {}; grant SELECT on them, or name each with --allow-missing (MG3.5)",
+        .0.join(", ")
+    )]
+    MissingSourceTables(Vec<String>),
     /// `MG3.4`: a value no rule converts.
     #[error("{table}.{column}, row {key}: {reason}")]
     Refused {
@@ -85,8 +100,8 @@ pub struct Report {
     pub version: (i64, i64),
     /// Each copied table, by name.
     pub tables: BTreeMap<String, TableReport>,
-    /// Schema tables the source does not have, left as the migrations made
-    /// them (`MG3.5`).
+    /// Schema tables the source does not have, which the operator allowed,
+    /// left as the migrations made them (`MG3.5`).
     pub not_in_source: Vec<String>,
 }
 
@@ -136,21 +151,6 @@ pub fn seeded_tables(database_sql: &str) -> Result<BTreeSet<String>, openemr_sch
         }
     }
     Ok(seeded)
-}
-
-/// The source's base tables, lower case.
-pub(crate) async fn source_tables(
-    conn: &mut sqlx::mysql::MySqlConnection,
-) -> Result<Vec<String>, mysql::Error> {
-    let rows = sqlx::query(
-        "SELECT CAST(table_name AS BINARY) FROM information_schema.tables
-          WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' ORDER BY table_name",
-    )
-    .fetch_all(&mut *conn)
-    .await?;
-    rows.into_iter()
-        .map(|r| Ok(String::from_utf8_lossy(&r.try_get::<Vec<u8>, _>(0)?).to_ascii_lowercase()))
-        .collect()
 }
 
 /// `MG3.1`: every schema table the migrations do not seed is empty.
@@ -232,84 +232,93 @@ fn row_key(table: &Table, row: &[Source], position: usize) -> String {
         .join(", ")
 }
 
-/// Run one import: the source at `mysql_url` into `pg`, for the schema
-/// `tables`, of which `seeded` are the tables the migrations seed.
+/// Copy `table` in the run's transaction: emptied, then streamed, one
+/// [`postgres::Batch`] in memory at a time (`MG3.18`).
+async fn copy_table(
+    source: &mut MySqlConnection,
+    tx: &mut PgTransaction<'_>,
+    table: &Table,
+    name: &str,
+) -> Result<TableReport, Error> {
+    let columns = schema::columns(table).map_err(|e| Error::Schema(e.to_string()))?;
+    let kinds: Vec<_> = columns.iter().map(|c| c.kind.clone()).collect();
+    let mut part = TableReport::default();
+    postgres::empty(&mut *tx, table).await?;
+    let sql = mysql::select_sql(table, &kinds);
+    let mut stream = sqlx::query(AssertSqlSafe(sql)).fetch(source);
+    let mut batch = postgres::Batch::default();
+    let mut position = 0;
+    let in_table = |e: mysql::Error| Error::SourceTable(name.to_owned(), e);
+    while let Some(fetched) = stream.try_next().await.map_err(|e| in_table(e.into()))? {
+        let row = mysql::decode(&fetched, table, &kinds).map_err(in_table)?;
+        let mut converted = Vec::with_capacity(row.len());
+        for ((value, column), definition) in row.iter().zip(&columns).zip(&table.columns) {
+            let (target, counted) =
+                convert(column, value.clone()).map_err(|reason| Error::Refused {
+                    table: name.to_owned(),
+                    column: definition.name.to_ascii_lowercase(),
+                    key: row_key(table, &row, position),
+                    reason,
+                })?;
+            let tally = match counted {
+                Some(Counted::ZeroDate) => Some(&mut part.zero_dates),
+                Some(Counted::ZeroUuid) => Some(&mut part.zero_uuids),
+                None => None,
+            };
+            if let Some(tally) = tally {
+                *tally
+                    .entry(definition.name.to_ascii_lowercase())
+                    .or_default() += 1;
+            }
+            converted.push(target);
+        }
+        position += 1;
+        if let Some(full) = batch.push(converted) {
+            part.rows += postgres::insert(&mut *tx, table, &full).await?;
+        }
+    }
+    drop(stream);
+    part.rows += postgres::insert(&mut *tx, table, &batch.take()).await?;
+    postgres::move_identities(&mut *tx, table).await?;
+    Ok(part)
+}
+
+/// Run one import: the source at `from` into `pg`, for the schema
+/// `tables`, of which `seeded` are the tables the migrations seed and
+/// `allow_missing` those (lower case) the source may lack (`MG3.5`).
 ///
 /// # Errors
 ///
 /// [`Error`] for anything that stops the run; nothing is then written.
 pub async fn run(
-    mysql_url: &str,
+    from: &MySqlConnectOptions,
     pg: &mut PgConnection,
     tables: &[Table],
     seeded: &BTreeSet<String>,
+    allow_missing: &BTreeSet<String>,
 ) -> Result<Report, Error> {
-    let mut source = mysql::connect(mysql_url).await?;
+    let mut source = mysql::connect_with(from).await?;
     mysql::snapshot(&mut source).await?;
     let version = mysql::version(&mut source).await?;
     crate::version::check(version.0, version.1)?;
-    mysql::check_charsets(&mut source, tables).await?;
-    let present = source_tables(&mut source).await?;
-    let known: BTreeSet<String> = tables.iter().map(|t| t.name.to_ascii_lowercase()).collect();
-    if let Some(unknown) = present.iter().find(|t| !known.contains(*t)) {
-        return Err(Error::UnknownSourceTable(unknown.clone()));
+    let shape = shape::read(&mut source, tables, allow_missing).await?;
+    if !shape.missing.is_empty() {
+        return Err(Error::MissingSourceTables(shape.missing));
     }
+    mysql::check_charsets(&mut source, tables).await?;
     let mut report = Report {
         version,
+        not_in_source: shape.allowed,
         ..Report::default()
     };
     let mut tx = pg.begin().await?;
     check_target(&mut tx, tables, seeded).await?;
     for table in tables {
         let name = table.name.to_ascii_lowercase();
-        if !present.contains(&name) {
-            report.not_in_source.push(name);
-            continue;
+        if shape.present.contains(&name) {
+            let part = copy_table(&mut source, &mut tx, table, &name).await?;
+            report.tables.insert(name, part);
         }
-        let columns = schema::columns(table).map_err(|e| Error::Schema(e.to_string()))?;
-        let kinds: Vec<_> = columns.iter().map(|c| c.kind.clone()).collect();
-        let mut part = TableReport::default();
-        postgres::empty(&mut tx, table).await?;
-        // Streamed: one batch in memory at a time.
-        let sql = mysql::select_sql(table, &kinds);
-        let mut stream = sqlx::query(AssertSqlSafe(sql)).fetch(&mut source);
-        let mut batch = Vec::with_capacity(postgres::BATCH);
-        let mut position = 0;
-        let in_table = |e: mysql::Error| Error::SourceTable(name.clone(), e);
-        while let Some(fetched) = stream.try_next().await.map_err(|e| in_table(e.into()))? {
-            let row = mysql::decode(&fetched, table, &kinds).map_err(in_table)?;
-            let mut converted = Vec::with_capacity(row.len());
-            for ((value, column), definition) in row.iter().zip(&columns).zip(&table.columns) {
-                let (target, counted) =
-                    convert(column, value.clone()).map_err(|reason| Error::Refused {
-                        table: name.clone(),
-                        column: definition.name.to_ascii_lowercase(),
-                        key: row_key(table, &row, position),
-                        reason,
-                    })?;
-                let tally = match counted {
-                    Some(Counted::ZeroDate) => Some(&mut part.zero_dates),
-                    Some(Counted::ZeroUuid) => Some(&mut part.zero_uuids),
-                    None => None,
-                };
-                if let Some(tally) = tally {
-                    *tally
-                        .entry(definition.name.to_ascii_lowercase())
-                        .or_default() += 1;
-                }
-                converted.push(target);
-            }
-            batch.push(converted);
-            position += 1;
-            if batch.len() == postgres::BATCH {
-                part.rows += postgres::insert(&mut tx, table, &batch).await?;
-                batch.clear();
-            }
-        }
-        drop(stream);
-        part.rows += postgres::insert(&mut tx, table, &batch).await?;
-        postgres::move_identities(&mut tx, table).await?;
-        report.tables.insert(name, part);
     }
     tx.commit().await?;
     Ok(report)

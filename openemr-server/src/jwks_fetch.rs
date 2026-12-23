@@ -150,6 +150,41 @@ async fn get(uri: &str, addresses: &[IpAddr]) -> Result<Vec<u8>, String> {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn a_key_set_that_cannot_be_had_says_why() {
+        let here = IpAddr::from([127, 0, 0, 1]);
+        assert_eq!(
+            fetch("http://keys.example/", &[here]).await,
+            Err("not an https URL".to_owned())
+        );
+        assert_eq!(
+            fetch("https://keys.example/", &[]).await,
+            Err("no address to connect to".to_owned())
+        );
+        // A server that does not speak TLS is given nothing and not believed.
+        let server = tokio::net::TcpListener::bind((here, 0))
+            .await
+            .expect("listen");
+        let port = server.local_addr().expect("address").port();
+        let answer = tokio::spawn(async move {
+            use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+            let (mut stream, _) = server.accept().await.expect("accept");
+            let mut hello = [0; 512];
+            let read = stream.read(&mut hello).await.expect("read");
+            let _ = stream
+                .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}")
+                .await;
+            hello[..read].to_vec()
+        });
+        let uri = format!("https://keys.example:{port}/secret-path");
+        assert!(fetch(&uri, &[here]).await.is_err());
+        let sent = answer.await.expect("answered");
+        assert_eq!(sent.first(), Some(&22), "a TLS handshake");
+        assert!(!sent.windows(11).any(|w| w == b"secret-path"));
+        // Nothing listens there now: the reason is the last address's.
+        assert!(fetch(&uri, &[here]).await.is_err());
+    }
+
     #[test]
     fn targets_are_read_from_https_urls() {
         assert_eq!(

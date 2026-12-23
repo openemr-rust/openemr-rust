@@ -20,7 +20,8 @@ column mapping is `SC2`'s; this document covers the values and the run.
 - **MG3.3** The importer reads with `time_zone = '+00:00'` and the
   connection character set `utf8mb4`, in one consistent snapshot
   (`START TRANSACTION WITH CONSISTENT SNAPSHOT`, repeatable read), so a
-  site that is still running yields a copy of one moment.
+  site that is still running yields a copy of one moment. A `float` is read
+  through `DOUBLE`, with every digit it has: MySQL alone writes six.
 - **MG3.4** Fail closed (`W0.23`): a value the rules below do not convert
   stops the run with the table, the column, the row's primary key (for a
   table without one, such as OpenEMR's `patient_data`, its identity
@@ -29,13 +30,35 @@ column mapping is `SC2`'s; this document covers the values and the run.
 - **MG3.5** Seeded rows: a table the migrations seed (`SC2.18`) is
   emptied, in the run's transaction, before its source rows are copied, so
   the target holds the site's rows, not `database.sql`'s. Each source
-  table's rows are copied in full; a source table this schema does not have
-  stops the run, naming it, and a target table the source does not have is
-  left as the migrations made it and named in the report (`MG3.15`).
+  table's rows are copied in full. Before any table is copied or compared,
+  the importer and the verifier read the source's tables and columns from
+  `information_schema`, and nothing that would be left behind passes
+  unseen:
+  - a source table this schema does not have stops the run, naming it;
+  - source columns this schema does not have stop the run, naming every one
+    as `table.column`, never a value. A site can have them: OpenEMR's
+    Layout Editor adds a `TEXT` column to `patient_data`, `history_data`
+    or a `lists_ippf_*` table for each field added to their layouts
+    (`interface/super/edit_layout.php`, `addOrDeleteColumn`);
+  - `information_schema` leaves out a column the source's account may not
+    read, so each table is also asked for all its columns, and one the
+    account may not read stops the run, naming the table;
+  - a schema table the source does not have, or that its account may not
+    read, which looks the same, stops the import and fails the verifier
+    (`MG3.16`), naming every one, unless the operator names it with
+    `--allow-missing` (`MG3.17`). An allowed one is left as the migrations
+    made it and named in the report (`MG3.15`); one that is in the source
+    after all is copied and compared as any other.
 - **MG3.6** After the copy, each identity column is set past the highest
   value copied into it (`SC2.9`). The sequence tables OpenEMR keeps
   itself (`sequences`, `gacl_*_seq`, `categories_seq`, `edi_sequences`)
   are copied as rows and kept as tables: OpenEMR's code advances them.
+- **MG3.18** Rows are written in statements of at most 1000 rows and at
+  most about 32 MiB of values, a binary value counted at the two
+  characters a byte its hex form takes; a row larger than that goes in a
+  statement of its own. Each statement carries its rows as one `jsonb`
+  array, whose elements PostgreSQL limits to 268435455 bytes together. A
+  single row above PostgreSQL's limit still stops the run (`MG3.4`).
 
 ## Values
 
@@ -114,29 +137,41 @@ column mapping is `SC2`'s; this document covers the values and the run.
   or text with its length), which does not depend on reading order; only a
   table whose sums or counts differ is read again, holding one hash and
   key per row, to name the rows that differ. Zero
-  differences is the only pass; anything else exits 1. A schema table the
-  source does not have is named and not compared.
+  differences, with no table missing, is the only pass; anything else
+  exits 1. Extra tables and columns in the source stop the verifier as they
+  stop the import (`MG3.5`). A schema table missing from the source is
+  named and not compared: it fails the verification, unless the operator
+  allowed it with `--allow-missing`.
 
 ## The command
 
 - **MG3.17** `openemr-migrate` reads the source's connection string from
   `OPENEMR_MIGRATE_SOURCE_URL` and the target's from
   `OPENEMR_MIGRATE_TARGET_URL`, never from its arguments, so passwords stay
-  out of the process list. Before it reads a row it MUST refuse: a source
+  out of the process list. Its arguments are `[verify]` and
+  `--allow-missing <table>`, repeatable, each naming a table the source may
+  lack (`MG3.5`); a name that is not a schema table, or any other
+  argument, is refused. Before it reads a row it MUST refuse: a source
   on another machine without exactly one `ssl-mode=VERIFY_IDENTITY`; a
   target on another machine without exactly one `sslmode=verify-full`
   (`OS1.4`); a target server older than PostgreSQL 19 (`OS1.1`); and a
   target whose applied migrations are not exactly this build's, by version
   and checksum (`MG3.1`). A local connection (loopback, `localhost`, or a
-  Unix socket) is exempt from the transport rules. The report (`MG3.15`)
-  goes to standard output with each password replaced by `***`, times in
-  UTC by the target's clock; a refusal goes to standard error. Exit status:
-  0 for a completed run, 1 for a refused or failed one, 2 when a variable
-  is missing.
+  Unix socket) is exempt from the transport rules. The rules are checked on
+  the options the database driver makes of each string, with the
+  parameters and `PG*` environment variables it also reads (`host`,
+  `hostaddr`, `socket`, either spelling of the TLS mode), and the same
+  options open the connection. A string the driver cannot read is refused
+  without being quoted. The report (`MG3.15`) goes to standard output,
+  times in UTC by the target's clock, and names each connection by its
+  user, place and database only, with `***` for the password; a refusal
+  goes to standard error. Exit status: 0 for a completed run, 1 for a
+  refused or failed one, 2 when a variable is missing or an argument is
+  refused.
 
 ## Not yet specified
 
-Documents in CouchDB;
+Carrying a site's custom columns (`MG3.5`) across; documents in CouchDB;
 MariaDB-specific types; the import of a database being written to while
 the verifier runs.
 
@@ -152,12 +187,14 @@ the verifier runs.
 | MG3.4–MG3.6, MG3.11 | `openemr-migrate` live `tests/copy_table.rs` `a_table_is_copied_value_for_value`: a MariaDB table read, converted, and written into the PostgreSQL table `openemr-schema` generates for it (session zone New York), then read back: text, bytes with `0x00`, UUID, leap day, a `timestamp` as the same instant, decimal, double, time, `NULL`s and counted conversions; the identity moved past the copied ids (next id 10); fails when the writer drops the `timestamptz` zone |
 | MG3.1, MG3.5 | `openemr-migrate` `run::tests::the_seeded_tables_are_found_in_database_sql`: the seeded tables are those `database.sql` inserts into, the `gacl_*` tables and `version` (`globals` is the installer's, so not seeded) |
 | MG3.4 | `run::tests::a_row_is_named_by_its_primary_key_or_position` |
-| MG3.1, MG3.4–MG3.6, MG3.10, MG3.15 | `openemr-migrate` live `tests/import_run.rs` `an_import_copies_the_site_or_nothing`: a MariaDB source made from `database.sql`'s own `version`, `list_options` and `patient_data` definitions, into a PostgreSQL database newly made by `openemr_db::MIGRATOR`. A `0x00` in `fname` stops the run naming `patient_data`, `fname`, row 41, and leaves the target as migrated (the seeded `list_options` rows still there); the fixed source copies: two `list_options` rows replace the seeded ones, the version row, the patient with its UUID and its zero `DOB` made `NULL` and counted in the report, the next patient id 42, `form_encounter` named as not in the source; a second run is refused as the target is no longer empty |
-| MG3.17 | `openemr-migrate` `cli::tests`: passwords left out of the report; only loopback, `localhost` and sockets are local; a remote source refused without exactly one `ssl-mode=VERIFY_IDENTITY` (none, `REQUIRED`, `VERIFY_CA`, a second mode). Live in `tests/import_run.rs`: the successful run is the command's `cli::import` (password redacted, UTC times); after one migration row is removed from the target, the import is refused for its schema |
+| MG3.1, MG3.4–MG3.6, MG3.10, MG3.15 | `openemr-migrate` live `tests/import_run.rs` `an_import_copies_the_site_or_nothing`: a MariaDB source made from `database.sql`'s own `version`, `list_options` and `patient_data` definitions, into a PostgreSQL database newly made by `openemr_db::MIGRATOR`. A `0x00` in `fname` stops the run naming `patient_data`, `fname`, row 41, and leaves the target as migrated (the seeded `list_options` rows still there); the fixed source copies: two `list_options` rows replace the seeded ones, the version row, the patient with its UUID and its zero `DOB` made `NULL` and counted in the report, the next patient id 42, `form_encounter`, allowed to be missing, named as not in the source; a second run is refused as the target is no longer empty |
+| MG3.5, MG3.16 (source shape) | `openemr-migrate` `shape::tests`: extra columns named with their table, compared without regard to case; a missing table allowed only by name. `verify::tests::a_missing_table_fails_unless_allowed_and_is_named`. Live `tests/source_shape.rs` `nothing_is_left_behind_unseen`, running the command: a custom column on `patient_data` and one on `prescriptions` stop the import and `verify` with status 1, both named, the stored value not printed; with `prescriptions` dropped, the import stops naming it and writes nothing; with `--allow-missing` it completes and `verify` passes, naming it; `verify` without the option fails. By hand only (it needs an account that can grant): a table and a column hidden from the source's account, each refused (MariaDB 11, 2026-12-22) |
+| MG3.18 | `openemr-migrate` `postgres::tests::a_batch_is_bounded_by_rows_and_by_bytes`. Live, in `tests/source_shape.rs`: 1000 `api_log` rows of 280,000 characters, more than one `jsonb` array holds, copied and verified |
+| MG3.17 | `openemr-migrate` `cli::tests`: the arguments, and a name that is no schema table refused. `connection::tests`: passwords left out of the report, from the authority or a parameter; an unreadable string not quoted; only loopback, `localhost` and sockets are local, by the `host`, `hostaddr` or `socket` the driver uses; another machine refused without exactly one `ssl-mode=VERIFY_IDENTITY` or `sslmode=verify-full` (none, a weaker mode, a second mode in either spelling). `tests/command.rs`, running the command: exit 2 for a bad argument or a missing variable; a target named by `host`, `PGHOST` or `PGHOSTADDR` held to verified TLS. Live in `tests/import_run.rs`: the successful run is the command's `cli::import` (password redacted, UTC times); after one migration row is removed from the target, the import is refused for its schema |
 | MG3.16 | `openemr-migrate` `verify::tests`: one canonical form per value (a year 99 date, bytes, a UTC timestamp, `1e20` equal to `1e+20`); a changed row named by key on each side; a table without a key compared as a multiset. Live in `tests/import_run.rs`: the imported copy verifies; one name changed in the target fails it, `patient_data` row 41 listed on both sides, `list_options` still matching |
 | MG3.14 | `openemr-migrate` `files::tests`: files found as OpenEMR finds them (`path_depth` 0, 1 and 2, a URL moved from another host, the last `://`, `..` and an empty name refused); SHA-1 or SHA3-512 by the stored length (digests of `hello`). Live in `tests/import_run.rs`: four `documents` rows copied, then verified against a site directory: two files digested (SHA-1, and SHA3-512 at `path_depth` 2), one encrypted counted, one deleted not looked for; a changed file and a removed one fail, listed as documents 1 and 2, while every table still matches |
-| MG3.4, MG3.5 (streaming) | live `tests/import_run.rs`: 2502 `list_options` rows copied in batches of 1000 as they are read, the last partial batch included; fails when the final batch is not written |
+| MG3.4, MG3.5 (streaming) | live `tests/import_run.rs`: 2502 `list_options` rows copied in statements of at most 1000 (`MG3.18`) as they are read, the last partial batch included; fails when the final batch is not written |
 | MG3.16 (streaming) | `verify::tests::the_digest_ignores_order_but_not_multiplicity`: order ignored, a repeated row counted, `NULL` distinct from `''`, values not run together, the carry across limbs; live, the changed `patient_data` row is still named 41 on each side, by the second pass |
-| MG3 (whole) | `openemr-migrate` live `tests/fixture_import.rs` `openemr_s_own_database_imports_and_verifies`: OpenEMR 8.6.0's `database.sql` (every table and seed row) and `example_patient_data.sql` (14 patients) loaded into MariaDB as the installer loads them, the version row set as `Installer::add_version_info` sets it, then imported by the command into a newly migrated database and verified: more than 250 tables copied, every one matching. It found that MySQL's `SERIAL` (`bigint unsigned`, not written so) was read as signed |
+| MG3 (whole) | `openemr-migrate` live `tests/fixture_import.rs` `openemr_s_own_database_imports_and_verifies`: OpenEMR 8.6.0's `database.sql` (every table and seed row) and `example_patient_data.sql` (14 patients) loaded into MariaDB as the installer loads them, the version row set as `Installer::add_version_info` sets it, then imported by the command, with no table allowed to be missing, into a newly migrated database and verified: more than 250 tables copied, every one matching. It found that MySQL's `SERIAL` (`bigint unsigned`, not written so) was read as signed |
 
 Not yet done: documents in CouchDB; a de-identified real database.

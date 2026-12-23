@@ -271,6 +271,10 @@ fn days_in(year: u32, month: u32) -> u32 {
 
 /// `checkdate` and `createFromFormat('!Y-m-d\\TH:i:s[.u]P')` with no warning.
 fn instant(value: &str) -> Option<Instant> {
+    // Every form is ASCII, and the slices below count bytes.
+    if !value.is_ascii() {
+        return None;
+    }
     let date = |text: &str, flexible: bool| {
         let mut parts = text.split('-');
         let (y, m, d) = (parts.next()?, parts.next()?, parts.next()?);
@@ -327,12 +331,11 @@ fn deceased_invalid(body: &Value) -> bool {
     let Some(Value::String(value)) = set(Some(body), "deceasedDateTime") else {
         return false;
     };
-    let year_month = value.len() >= 4
-        && value[..4].bytes().all(|b| b.is_ascii_digit())
-        && (value.len() == 4
-            || (value.len() == 7
-                && value.as_bytes()[4] == b'-'
-                && value[5..].bytes().all(|b| b.is_ascii_digit())));
+    let bytes = value.as_bytes();
+    let year_month = bytes.len() >= 4
+        && bytes[..4].iter().all(u8::is_ascii_digit)
+        && (bytes.len() == 4
+            || (bytes.len() == 7 && bytes[4] == b'-' && bytes[5..].iter().all(u8::is_ascii_digit)));
     !year_month && instant(value).is_none()
 }
 
@@ -625,6 +628,24 @@ mod tests {
 
     fn object(value: &Value) -> serde_json::Map<String, Value> {
         value.as_object().cloned().unwrap_or_default()
+    }
+
+    /// `FH7.203`: a date is text from the request, in any characters.
+    #[test]
+    fn a_date_that_is_not_ascii_is_refused() {
+        for value in [
+            "abc\u{e9}",
+            "2020-05-06T07:08:09+1\u{e9}2",
+            "\u{e9}\u{e9}",
+            "202\u{e9}-05",
+        ] {
+            assert!(instant(value).is_none(), "{value}");
+            assert!(
+                deceased_invalid(&json!({"deceasedDateTime": value})),
+                "{value}"
+            );
+        }
+        assert!(!deceased_invalid(&json!({"deceasedDateTime": "2020-05"})));
     }
 
     #[test]

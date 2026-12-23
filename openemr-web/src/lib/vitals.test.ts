@@ -119,7 +119,10 @@ describe("the graph of one measurement (UI8.43)", () => {
     expect(numbersOf("120/80 mm[Hg]")).toEqual([120, 80]);
     expect(numbersOf("98.6 [degF]")).toEqual([98.6]);
     expect(numbersOf("")).toEqual([]);
-    expect(numbersOf("118/– mm[Hg]")).toEqual([118]);
+    // A part not recorded keeps its place, so the other is not taken for it.
+    expect(numbersOf("118/– mm[Hg]")).toEqual([118, null]);
+    expect(numbersOf("–/80 mm[Hg]")).toEqual([null, 80]);
+    expect(numbersOf("–/– mm[Hg]")).toEqual([]);
   });
 
   it("takes one measurement oldest first, without the times it was not taken", () => {
@@ -149,6 +152,26 @@ describe("the graph of one measurement (UI8.43)", () => {
     const pressure = chartLines(seriesOf(table, "Blood pressure panel"), 200, 100, 10).dots;
     expect(pressure.map((d) => d.title)).toEqual([`${whenOf(at)}: 120/80`, `${whenOf(at)}: 120/80`]);
     expect(pressure.map((d) => d.y)).toEqual([10, 90]);
+  });
+
+  it("draws a diastolic recorded alone on the diastolic line, not as a systolic", () => {
+    const day = (n: number) => `2025-01-0${n}T00:00:00Z`;
+    const name = "Blood pressure panel";
+    const readings = history([pressure("a", day(1), 120, 80), pressure("b", day(2), undefined, 80), pressure("c", day(3), 118, 76)]);
+    const drawn = chartLines(seriesOf(readings, name), 200, 108, 10);
+    // From 76 to 120 in 88 units, two a point: the systolic goes from 120 to 118 with no fall to 80.
+    expect(drawn.lines).toEqual(["10.0,10.0 190.0,14.0", "10.0,90.0 100.0,90.0 190.0,98.0"]);
+    expect(drawn.dots.map((d) => [d.y, d.title])).toEqual([
+      [10, "2025-01-01 00:00: 120/80"],
+      [90, "2025-01-01 00:00: 120/80"],
+      [90, "2025-01-02 00:00: –/80"],
+      [14, "2025-01-03 00:00: 118/76"],
+      [98, "2025-01-03 00:00: 118/76"],
+    ]);
+    expect([drawn.low, drawn.high]).toEqual([76, 120]);
+    // With no systolic at all, the first line is empty and the second still the diastolic's.
+    const alone = chartLines(seriesOf(history([pressure("b", day(2), undefined, 80)]), name), 200, 108, 10);
+    expect(alone.lines).toEqual(["", "100.0,98.0"]);
   });
 
   it("spaces the points by their dates", () => {

@@ -340,7 +340,14 @@ fn permissions(permission: &str, query: &str) -> Result<(Permissions, Constraint
     };
     p.v1_write = p.create && p.update && p.delete;
     p.v1_read = p.read && p.search;
-    Ok((p, parse_str(query)))
+    // OpenEMR splits at every `?` and reads the second part alone.
+    let query = query.split('?').next().unwrap_or_default();
+    let constraints = if php_empty(query) {
+        Constraints::new()
+    } else {
+        parse_str(query)
+    };
+    Ok((p, constraints))
 }
 
 /// Letters of `cruds`, each at most once, in that order (empty passes, as
@@ -392,13 +399,16 @@ pub fn parse_str(query: &str) -> Constraints {
         let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
         let name = url_decode(name);
         let value = url_decode(value);
-        let (base, brackets) = match name.find('[') {
-            Some(i) if i > 0 && name[i..].contains(']') => (&name[..i], Some(&name[i..])),
-            _ => (name.as_str(), None),
-        };
-        if base.is_empty() {
+        let bracket = name.find('[');
+        if name.is_empty() || bracket == Some(0) {
             continue;
         }
+        // A `[` that is never closed is a character PHP replaces.
+        let (base, brackets) = match bracket {
+            Some(i) if name[i..].contains(']') => (name[..i].to_owned(), Some(&name[i..])),
+            Some(_) => (name.replacen('[', "_", 1), None),
+            None => (name.clone(), None),
+        };
         let base: String = base
             .chars()
             .map(|c| if c == '.' || c == ' ' { '_' } else { c })
@@ -409,7 +419,10 @@ pub fn parse_str(query: &str) -> Constraints {
             }
             Some("[]") => match out.get_mut(&base) {
                 Some(ConstraintValue::List(list)) => list.push(value),
-                Some(other) => *other = ConstraintValue::Other,
+                Some(other @ ConstraintValue::One(_)) => {
+                    *other = ConstraintValue::List(vec![value]);
+                }
+                Some(ConstraintValue::Other) => {}
                 None => {
                     out.insert(base, ConstraintValue::List(vec![value]));
                 }

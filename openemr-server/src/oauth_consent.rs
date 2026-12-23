@@ -194,6 +194,10 @@ async fn waiting(
         return Ok(None);
     };
     let mut conn = ctx.db.acquire().await?;
+    if !bound.still_valid(&mut conn).await.map_err(Error::wrap)? {
+        end(session);
+        return Ok(None);
+    }
     let client = oauth_clients::scope_and_enabled(&mut conn, &held.client_id)
         .await
         .map_err(Error::wrap)?;
@@ -402,6 +406,11 @@ pub async fn submit(
         end(&session);
         return Ok(failed());
     };
+    if !bound.still_valid(&mut conn).await.map_err(Error::wrap)? {
+        tracing::warn!("OAuth 2 consent refused: the user's account changed since sign-in");
+        end(&session);
+        return Ok(failed());
+    }
     let requested = offered(&held.scopes, &registered);
     let granted = consent::resolve(&requested, &consent::cards(&requested), &plain, &grants);
     let issued = match issue(

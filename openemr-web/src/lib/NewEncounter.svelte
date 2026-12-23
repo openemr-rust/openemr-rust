@@ -10,6 +10,7 @@
   import { refusalOf, shown, type Shown } from "#lib/api.ts";
   import { addEncounter, blankEncounter, createdNumber, listClasses, listVisitCategories, type EncounterClass, type VisitCategory } from "#lib/encounters.ts";
   import { encounterPage } from "#lib/notes.ts";
+  import { differs, hold } from "#lib/unsaved.ts";
 
   let { patient }: { patient: { uuid: string; pid: number } } = $props();
 
@@ -18,6 +19,8 @@
   let draft = $state(blankEncounter());
   let refusals: string[] = $state([]);
   let busy = $state(false);
+  // Typed text is not left without asking (UI8.46).
+  onMount(() => hold("new-encounter", () => differs(draft, blankEncounter())));
 
   onMount(async () => {
     const [offered, kinds] = await Promise.all([listVisitCategories(), listClasses()]);
@@ -32,9 +35,8 @@
     busy = false;
     const number = createdNumber(sent);
     if (number !== null) {
+      draft = blankEncounter();
       await goto(encounterPage(patient.uuid, patient.pid, number));
-    } else if (sent.kind === "signed-out") {
-      await goto("/login");
     } else {
       refusals = refusalOf(sent, "You do not have permission to open encounters.");
     }

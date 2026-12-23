@@ -430,7 +430,12 @@ pub(crate) async fn update(
         return Ok(refused);
     }
     let stored_record = match Uuid::try_parse(id).ok().filter(|_| uuid_text(id)) {
-        Some(uuid) => policies::record(conn, uuid).await?,
+        Some(uuid) => {
+            // Every column is written back, so no other change may come
+            // between this read and that write (`FH7.279`).
+            policies::lock(conn, uuid).await?;
+            policies::record(conn, uuid).await?
+        }
         None => None,
     };
     let Some(mut fields) = stored_record else {

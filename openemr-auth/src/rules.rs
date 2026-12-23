@@ -144,7 +144,10 @@ mod tests {
             Err(Rejection::TooLong)
         );
         assert_eq!(check_form(&rules, "abcdefgh1!"), Err(Rejection::Weak));
+        assert_eq!(check_form(&rules, "Abcdefgh12"), Err(Rejection::Weak));
         assert_eq!(check_form(&rules, "Abcdefgh1!"), Ok(()));
+        let longest = format!("aB3!{}", "x".repeat(68));
+        assert_eq!(check_form(&rules, &longest), Ok(()), "72 bytes");
         assert_eq!(
             check_form(&rules, "Abcdefgh1\u{e9}"),
             Ok(()),
@@ -157,6 +160,62 @@ mod tests {
             history: 0,
         };
         assert_eq!(check_form(&off, "a"), Ok(()));
+    }
+
+    /// The current password and as many earlier ones as `password_history`
+    /// says, five at most (`AuthUtils::updatePassword`).
+    #[test]
+    fn earlier_passwords_are_refused_as_far_back_as_the_rules_say() {
+        let policy = crate::Policy::from_globals(|name| match name {
+            "gbl_auth_hash_algo" => Some("BCRYPT"),
+            "gbl_auth_bcrypt_hash_cost" => Some("4"),
+            _ => None,
+        });
+        let [now, one, two, four] = ["now", "one", "two", "four"]
+            .map(|password| crate::hash(&policy, password).expect("hash"));
+        let remembered = [Some(one.as_str()), Some(two.as_str()), None, Some(&four)];
+        let refused = |history: i64| {
+            let rules = Rules {
+                history,
+                ..Rules::default()
+            };
+            ["now", "one", "two", "four", "new"]
+                .map(|password| reused(&rules, password, &now, remembered))
+        };
+        assert_eq!(refused(-1), [false; 5]);
+        assert_eq!(refused(0), [false; 5], "the check is off");
+        assert_eq!(refused(1), [true, false, false, false, false]);
+        assert_eq!(refused(2), [true, true, false, false, false]);
+        assert_eq!(refused(4), [true, true, true, false, false]);
+        assert_eq!(refused(5), [true, true, true, true, false]);
+        assert_eq!(refused(9), [true, true, true, true, false]);
+        assert!(!reused(
+            &Rules::default(),
+            "now",
+            "",
+            [Some(""), None, None, None]
+        ));
+    }
+
+    #[test]
+    fn each_refusal_has_openemrs_log_text() {
+        assert_eq!(
+            [
+                Rejection::Empty,
+                Rejection::TooShort,
+                Rejection::TooLong,
+                Rejection::Weak,
+                Rejection::Reused,
+            ]
+            .map(Rejection::log_text),
+            [
+                "Empty password",
+                "Password not long enough",
+                "Password too long",
+                "Password not strong enough",
+                "Reuse of previous passwords not allowed",
+            ]
+        );
     }
 
     #[test]

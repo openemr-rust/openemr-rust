@@ -71,7 +71,12 @@ pub async fn orders(
             // The order keeps its first code and takes each later report.
             Some(last) if last.get("uuid") == row.get("uuid") => {
                 if row.get("report_id").is_some_and(|r| !r.is_null()) {
-                    for key in ["report_id", "report_date", "report_notes", "unfinished"] {
+                    // One unfinished report leaves the order so.
+                    if row.get("unfinished").is_some_and(|u| !u.is_null()) {
+                        let unfinished = row["unfinished"].clone();
+                        last.insert("unfinished".to_owned(), unfinished);
+                    }
+                    for key in ["report_id", "report_date", "report_notes"] {
                         let value = row.get(key).cloned().unwrap_or(Value::Null);
                         last.insert(key.to_owned(), value);
                     }

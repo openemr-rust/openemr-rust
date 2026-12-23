@@ -198,6 +198,7 @@ mod tests {
         assert_eq!(matched_step(secret, &code(&key, step - 2), now), 0);
         assert_eq!(matched_step(secret, &code(&key, step + 2), now), 0);
         assert_eq!(matched_step(secret, "", now), 0);
+        assert_eq!(matched_step("", &code(b"", step), now), 0, "no secret");
         assert_eq!(matched_step(secret, "0", now), 0);
         assert_eq!(matched_step("", &code(&key, step), now), 0);
         assert_eq!(

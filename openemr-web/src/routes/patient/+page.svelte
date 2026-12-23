@@ -3,7 +3,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { i18n } from "#lib/i18n.svelte.ts";
-  import { addressLines, editPage, readPatient, UUID, type Patient } from "#lib/patient.ts";
+  import { addressLines, editPage, readPatient, unreadOf, UUID, type Patient } from "#lib/patient.ts";
   import { displayName } from "#lib/patients.ts";
   import { dayOf, listEncounters, type Encounter } from "#lib/encounters.ts";
   import { addAllergy, listAllergies, removeAllergy, type Allergy } from "#lib/allergies.ts";
@@ -15,20 +15,20 @@
   import { listImmunizations, type Dose } from "#lib/immunizations.ts";
   import { listLabResults, type LabResult } from "#lib/labs.ts";
   import { latestVitals, vitalsPage, whenOf, type Reading } from "#lib/vitals.ts";
-  import { isOther, listTransactions, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
+  import { isOther, listTransactions, savedRow, typeOf as transactionType, type Transaction } from "#lib/transactions.ts";
   import ChangeDetails from "#lib/ChangeDetails.svelte";
   import NewReferral from "#lib/NewReferral.svelte";
   import NewTransaction from "#lib/NewTransaction.svelte";
   import ChangeReferral from "#lib/ChangeReferral.svelte";
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
   import { refusalOf, shown, type Shown } from "#lib/api.ts";
+  import { differs, hold, mayReplace, type Ask } from "#lib/unsaved.ts";
   import Listing from "#lib/Listing.svelte";
   import NewEncounter from "#lib/NewEncounter.svelte";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
 
   let patient: Patient | null = $state(null);
   let message = $state("");
-  let forbidden = $state(false);
   // null: not read yet; "denied": the user may not see encounters.
   type Listing = Shown<Issue>;
   // The four lists of UI8.12, each with the words of its form (UI8.18).
@@ -51,11 +51,20 @@
   // The transaction whose change form is open (UI8.36, UI8.40).
   let referralChanging: Transaction | null = $state(null);
 
-  /** Reads the transactions again, and answers the one being changed. */
+  const ask: Ask = (question) => confirm(i18n.xl(question));
+
+  /** Opens a transaction's change form, asking first when it replaces one with unsaved text (UI8.46). */
+  function changeTransaction(transaction: Transaction) {
+    if (referralChanging?.form_id !== transaction.form_id && mayReplace("transaction", ask)) {
+      referralChanging = transaction;
+    }
+  }
+
+  /** Reads the transactions again, and answers the one being changed, if it could be read. */
   async function rereadChanged(): Promise<Transaction | undefined> {
     const changed = referralChanging?.form_id;
     transactions = shown(await listTransactions(patient?.pid ?? 0));
-    return Array.isArray(transactions) ? transactions.find((t) => t.form_id === changed) : undefined;
+    return savedRow(transactions, changed);
   }
   let employers: Shown<Employer> = $state(null);
   let doses: Shown<Dose> = $state(null);
@@ -92,12 +101,8 @@
       ]);
     } else if (reply.kind === "signed-out") {
       await goto("/login");
-    } else if (reply.kind === "forbidden") {
-      forbidden = true;
-    } else if (reply.kind === "refused") {
-      message = "No such patient.";
     } else {
-      message = "The service cannot be reached. Try again shortly.";
+      message = unreadOf(reply);
     }
   });
 
@@ -112,6 +117,13 @@
 
   // The entries being written, one form for each list (UI8.18).
   let drafts = $state(each(blankProblem));
+  // What each form started with, to know what is typed and not saved (UI8.46).
+  const starts = each(blankProblem);
+  onMount(() => {
+    const held = KINDS.map(({ key }) => hold(key, () => differs(drafts[key], starts[key])));
+    held.push(hold("allergy", () => differs(allergen, blankProblem())));
+    return () => held.forEach((free) => free());
+  });
   let refusals: Record<Key, string[]> = $state(each(() => []));
   let recorded: Record<Key, boolean> = $state(each(() => false));
   let recording: Record<Key, boolean> = $state(each(() => false));
@@ -119,8 +131,12 @@
   let changing: Record<Key, Issue | null> = $state(each(() => null));
 
   function change(key: Key, issue: Issue) {
+    if (!mayReplace(key, ask)) {
+      return;
+    }
     changing[key] = issue;
     drafts[key] = draftOf(issue);
+    starts[key] = draftOf(issue);
     recorded[key] = false;
     refusals[key] = [];
   }
@@ -176,7 +192,7 @@
       }
       const again = await listAllergies(patient.uuid);
       allergies = shown(again);
-    } else if (sent.kind === "signed-out") {
+    } else if (sent.kind === "signed-out" && remove !== null) {
       await goto("/login");
     } else {
       allergyRefusals = refusalOf(sent, "You do not have permission to change allergies.");
@@ -226,6 +242,7 @@
   function cancel(key: Key) {
     changing[key] = null;
     drafts[key] = blankProblem();
+    starts[key] = blankProblem();
     refusals[key] = [];
   }
 
@@ -248,11 +265,10 @@
     recording[key] = false;
     if (sent.kind === "done") {
       drafts[key] = blankProblem();
+      starts[key] = blankProblem();
       changing[key] = null;
       recorded[key] = true;
       await read(key);
-    } else if (sent.kind === "signed-out") {
-      await goto("/login");
     } else {
       refusals[key] = refusalOf(sent, denied);
     }
@@ -271,9 +287,7 @@
 
 <h1>{patient ? displayName(patient) : i18n.xl("Demographics")}</h1>
 <p><a href="/patients">{i18n.xl("Patient Finder")}</a></p>
-{#if forbidden}
-  <p role="alert">{i18n.xl("You do not have permission to view patients.")}</p>
-{:else if message}
+{#if message}
   <p role="alert">{i18n.xl(message)}</p>
 {:else if patient}
   <p><a href={editPage(patient.uuid)}>{i18n.xl("Edit")}</a></p>
@@ -597,7 +611,7 @@
               <td>{transaction.refer_risk_level ?? ""}</td>
               <td>
                 {#if (transaction.title === "LBTref" || isOther(transaction)) && transaction.form_id !== null}
-                  <Button type="button" aria-label={`${i18n.xl("Change")} ${transaction.body ?? ""}`} onclick={() => (referralChanging = transaction)}>{i18n.xl("Change")}</Button>
+                  <Button type="button" aria-label={`${i18n.xl("Change")} ${transaction.body ?? ""}`} onclick={() => changeTransaction(transaction)}>{i18n.xl("Change")}</Button>
                 {/if}
               </td>
             </tr>

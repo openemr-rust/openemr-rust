@@ -4,6 +4,8 @@
 //! installer loads them, then copied into a newly migrated PostgreSQL
 //! database by the command's import, then verified.
 
+use std::collections::BTreeSet;
+
 use sqlx::Connection as _;
 
 const DATABASE_SQL: &str = include_str!("../../openemr-schema/upstream/database.sql");
@@ -71,7 +73,9 @@ async fn openemr_s_own_database_imports_and_verifies() {
         .expect("target");
     openemr_db::MIGRATOR.run(&mut pg).await.expect("migrate");
 
-    let report = openemr_migrate::cli::import(&my_url, &target_url)
+    // MG3.5: a whole OpenEMR database needs no table allowed missing.
+    let none_missing = BTreeSet::new();
+    let report = openemr_migrate::cli::import(&my_url, &target_url, &none_missing)
         .await
         .expect("import");
     assert_eq!(report.tables["patient_data"].rows, 14);
@@ -89,7 +93,7 @@ async fn openemr_s_own_database_imports_and_verifies() {
 
     let site = std::env::temp_dir().join(format!("mg3_fixture_site_{}", std::process::id()));
     std::fs::create_dir_all(&site).expect("site");
-    let verified = openemr_migrate::cli::verify(&my_url, &target_url, &site)
+    let verified = openemr_migrate::cli::verify(&my_url, &target_url, &none_missing, &site)
         .await
         .expect("verify");
     assert!(verified.passed(), "{verified}");

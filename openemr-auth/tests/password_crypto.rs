@@ -59,5 +59,10 @@ fn wrong_passwords_changes_and_old_versions_are_refused() {
     assert_eq!(decrypt(&changed, HASH), Err(CryptoError::Authentication));
     assert_eq!(decrypt("001AAAA", HASH), Err(CryptoError::Unsupported(1)));
     assert_eq!(decrypt("007AAAA", HASH), Err(CryptoError::Malformed));
+    // 50 bytes are too few for version 3 (64), and 100 for version 7 (112).
+    let v3 = format!("003{}AAA=", "A".repeat(64));
+    assert_eq!(decrypt(&v3, HASH), Err(CryptoError::Malformed));
+    let v7 = format!("007{}AA==", "A".repeat(132));
+    assert_eq!(decrypt(&v7, HASH), Err(CryptoError::Malformed));
     assert_eq!(decrypt("plain", HASH), Err(CryptoError::NotStandard));
 }

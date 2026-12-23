@@ -11,8 +11,9 @@ governs.
   regenerate `openemr-db/.sqlx/` after changing a query.
 - Clippy runs `pedantic`, whose `too_many_lines` stops a function at 100
   lines; split a long function rather than allow the lint.
-- The live tests (`#[ignore]`) need `OPENEMR_TEST_DATABASE_URL` and run
-  with `--test-threads=1`. A panicked live test can leave rows behind;
+- The live tests (`#[ignore]`) need `OPENEMR_TEST_DATABASE_URL`. CI runs
+  them in parallel, so tests that share rows take a lock; add
+  `--test-threads=1` only to find which test fails. A panicked live test can leave rows behind;
   clean them before the next run, or later tests fail for unrelated
   reasons.
 - `golden_record` needs `OPENEMR_GOLDEN_URL` and the containers in

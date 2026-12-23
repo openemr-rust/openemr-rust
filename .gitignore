@@ -1,4 +1,5 @@
 /target
+/mutants.out*
 **/*.rs.bk
 .env
 .DS_Store

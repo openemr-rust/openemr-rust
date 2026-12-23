@@ -142,7 +142,7 @@ pub async fn oauth(State(ctx): State<AppContext>, request: Request, next: Next) 
         let answer = next.run(request).await;
         record(&ctx.db, &Who::default(), &asked, &body, answer).await
     });
-    work.await.unwrap_or_else(|_| server_error())
+    work.await.unwrap_or_else(crate::work::failed)
 }
 
 /// Write the request's event and give back its answer; a `GET` whose event

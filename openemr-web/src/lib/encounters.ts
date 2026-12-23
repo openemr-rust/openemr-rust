@@ -141,10 +141,11 @@ const ENCOUNTER_LABELS: Record<string, string> = { date: "Date of Service", pc_c
 /**
  * The labels of the fields sent that the encounter read again does not
  * hold: AP6.55 drops the date without `encounters/date_a`, and says nothing.
+ * None when it could not be read again: that says nothing about the change.
  */
 export function encounterNotChanged(body: Record<string, string>, saved: Encounter | null): string[] {
   if (!saved) {
-    return Object.keys(body).filter((key) => key in ENCOUNTER_LABELS).map((key) => ENCOUNTER_LABELS[key] ?? key);
+    return [];
   }
   const now = draftOfEncounter(saved);
   return Object.entries(body)

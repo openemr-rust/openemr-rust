@@ -21,13 +21,13 @@ pub async fn rows(
     id: Option<f64>,
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let select = columns(conn, Table::Lists).await?;
-    let mut binds = vec![Bind::Float(pid), Bind::Text(kind.to_owned())];
+    let mut binds = vec![Bind::id(pid), Bind::Text(kind.to_owned())];
     let mut sql = format!(
         "SELECT {} FROM lists t WHERE t.pid = $1 AND t.type = $2",
         select.join(", ")
     );
     if let Some(id) = id {
-        binds.push(Bind::Float(id));
+        binds.push(Bind::id(id));
         sql.push_str(" AND t.id = $3");
     }
     sql.push_str(" ORDER BY t.date DESC NULLS LAST, t.id DESC");

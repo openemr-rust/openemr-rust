@@ -525,6 +525,11 @@ async fn second_factor(
     if answer.u2f.is_none() && answer.code.trim().is_empty() {
         return Err(code_refused());
     }
+    // Made before the transaction, which may need them (`AC4.61`). The check
+    // itself says what fails.
+    if let Err(error) = keys.make_missing(&ctx.db).await {
+        tracing::error!(%error, "missing site keys were not made");
+    }
     let mut tx = ctx.db.begin().await?;
     let settings = settings(&mut tx).await.map_err(Error::wrap)?;
     let held = Account {

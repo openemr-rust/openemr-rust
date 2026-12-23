@@ -8,6 +8,22 @@ with the application.
 
 ## Unreleased
 
+- **An API write is all or nothing.** A write that fails or is refused leaves
+  the database as it was. Simultaneous requests no longer give a record two
+  ids or two patients one number, and an encounter keeps its number.
+- **The importer refuses what it would lose**: columns the schema does not
+  have, and tables missing from the source unless named with
+  `--allow-missing`. `verify` fails for the same reasons. An earlier import
+  is worth verifying again.
+- A text longer than its column is a `400`, where it was a `500`.
+- **The web app** no longer writes a new patient over the one being edited, and
+  asks before unsaved text is left.
+- Security hardening of the sign-in, OAuth 2 and connection checks.
+- A FHIR search of `Goal` or `CarePlan` takes several ids in `_id`, and an
+  `Encounter` page reads no more than it needs.
+- `spec/parity-matrix.md`: how far each area is, and on what evidence.
+- A scope whose query has a second `?`, or a name with an unclosed `[`, is read
+  as OpenEMR reads it.
 - FHIR `Condition` create and update (`POST /fhir/Condition`,
   `PUT /fhir/Condition/:uuid`), the first write through OpenEMR's generic
   FHIR controller, in 29 golden cases.

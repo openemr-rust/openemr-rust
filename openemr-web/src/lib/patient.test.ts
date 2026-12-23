@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPatient, addressLines, createdUuid, editPage, formOf, newPatientBody, updatePatient, patientPage, readPatient, UUID } from "./patient.ts";
+import { addPatient, addressLines, blankPatient, createdUuid, editPage, formOf, newPatientBody, updatePatient, patientPage, readPatient, unreadOf, UUID } from "./patient.ts";
 
 describe("readPatient", () => {
   it("reads the record from data", async () => {
@@ -17,6 +17,24 @@ describe("readPatient", () => {
     expect((await readPatient("x", missing)).kind).toBe("refused");
     const out = async () => new Response("{}", { status: 401 });
     expect((await readPatient("x", out)).kind).toBe("signed-out");
+  });
+});
+
+describe("unreadOf (UI8.7, UI8.16)", () => {
+  it("tells no such patient from one that may not be seen or could not be read", () => {
+    const refused = (status: number) => unreadOf({ kind: "refused", status, message: "x" });
+    expect([refused(400), refused(404)]).toEqual(["No such patient.", "No such patient."]);
+    expect([refused(500), refused(503)]).toEqual(Array(2).fill("The patient could not be read. Try again shortly."));
+    expect(unreadOf({ kind: "forbidden" })).toBe("You do not have permission to view patients.");
+    expect(unreadOf({ kind: "unreachable" })).toBe("The service cannot be reached. Try again shortly.");
+  });
+});
+
+describe("blankPatient", () => {
+  it("is a new form each time, with every field of a filled one", () => {
+    expect(Object.keys(blankPatient())).toEqual(Object.keys(formOf({} as never)));
+    expect(newPatientBody(blankPatient())).toEqual({});
+    expect(blankPatient()).not.toBe(blankPatient());
   });
 });
 

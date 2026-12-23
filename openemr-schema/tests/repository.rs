@@ -311,6 +311,79 @@ fn claimed(claim: &str, prefix: &str) -> BTreeSet<u32> {
     ids
 }
 
+/// The areas (`## ` headings) of a spec document that define requirements,
+/// with how many.
+fn areas(text: &str) -> Vec<(String, usize)> {
+    let mut areas: Vec<(String, usize)> = Vec::new();
+    for line in text.lines() {
+        if let Some(name) = line.strip_prefix("## ") {
+            areas.push((name.to_owned(), 0));
+        } else if line.starts_with("- **")
+            && line.contains(|c: char| c.is_ascii_digit())
+            && line[4..].split("**").next().is_some_and(|id| {
+                id.split_once('.').is_some_and(|(prefix, n)| {
+                    prefix.starts_with(|c: char| c.is_ascii_uppercase())
+                        && n.bytes().all(|b| b.is_ascii_digit())
+                })
+            })
+            && let Some(area) = areas.last_mut()
+        {
+            area.1 += 1;
+        }
+    }
+    areas.retain(|(_, count)| *count > 0);
+    areas
+}
+
+/// `W0.12`: every area has a row, which counts its requirements.
+#[test]
+fn the_parity_matrix_has_every_area() {
+    let matrix = read("spec/parity-matrix.md");
+    let mut listed = BTreeSet::new();
+    let mut counts = std::collections::BTreeMap::new();
+    for part in matrix.split("\nFrom [`").skip(1) {
+        let (path, rows) = part.split_once('`').expect("a document's name");
+        listed.insert(path.to_owned());
+        let rows: Vec<Vec<&str>> = rows
+            .lines()
+            .take_while(|line| !line.starts_with("## "))
+            .filter(|line| line.contains(" of "))
+            .map(|line| line.trim_matches('|').split(" | ").map(str::trim).collect())
+            .collect();
+        let found: Vec<(String, usize)> = rows
+            .iter()
+            .map(|row| {
+                let count = row[2].rsplit(' ').next().and_then(|n| n.parse().ok());
+                (row[0].to_owned(), count.expect("a count"))
+            })
+            .collect();
+        assert_eq!(found, areas(&read(&format!("spec/{path}"))), "{path}");
+        for row in rows {
+            let all = |cell: &str| {
+                let (some, of) = cell.split_once(" of ").expect("n of m");
+                some == of
+            };
+            let level = match (all(row[3]), all(row[2])) {
+                (true, _) => "Parity-tested",
+                (_, true) => "Implemented",
+                _ => "Specified",
+            };
+            assert_eq!(row[4], level, "{path}: {}", row[0]);
+            *counts.entry(level).or_insert(0) += 1;
+        }
+    }
+    for (level, count) in counts {
+        let total = format!("\n| {level} | {count} |\n");
+        assert!(matrix.contains(&total), "{level}: {count}");
+    }
+    let documents: BTreeSet<String> = markdown_files()
+        .into_iter()
+        .filter_map(|path| path.strip_prefix("spec/").map(str::to_owned))
+        .filter(|path| path.contains('/') && !areas(&read(&format!("spec/{path}"))).is_empty())
+        .collect();
+    assert_eq!(listed, documents);
+}
+
 #[test]
 fn the_spec_register_matches_the_spec_files() {
     let index = read("spec/index.md");

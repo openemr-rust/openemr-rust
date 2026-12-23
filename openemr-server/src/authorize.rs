@@ -288,16 +288,22 @@ pub fn before_client<'a>(
         .ok_or_else(|| Refused::invalid_request("client_id", None))
 }
 
-/// Strip the port from an http URI's authority (`parseUrlAndRemovePort`).
-fn without_port(uri: &str) -> Option<String> {
+/// An http URI on a loopback address, without its port (`AC4.96`); `None`
+/// for any other. The whole authority must be the address and, at most, a
+/// port: a browser reads `http://127.0.0.1:1@host/` as a URI on `host`.
+fn loopback_without_port(uri: &str) -> Option<String> {
     let rest = uri.strip_prefix("http://")?;
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (authority, tail) = rest.split_at(end);
-    let host = if authority.starts_with('[') {
-        &authority[..=authority.find(']')?]
-    } else {
-        authority.rsplit_once(':').map_or(authority, |(h, _)| h)
-    };
+    let (host, after) = ["127.0.0.1", "[::1]"]
+        .into_iter()
+        .find_map(|host| Some((host, authority.strip_prefix(host)?)))?;
+    if !after.is_empty() {
+        let port = after.strip_prefix(':')?;
+        if !port.bytes().all(|b| b.is_ascii_digit()) || port.parse::<u16>().is_err() {
+            return None;
+        }
+    }
     Some(format!("http://{host}{tail}"))
 }
 
@@ -305,18 +311,10 @@ fn without_port(uri: &str) -> Option<String> {
 /// loopback URI (`127.0.0.1`, `[::1]`) matches whatever its port.
 #[must_use]
 pub fn redirect_matches(sent: &str, registered: &[String]) -> bool {
-    let loopback = without_port(sent)
-        .filter(|u| u.starts_with("http://127.0.0.1") || u.starts_with("http://[::1]"))
-        .filter(|u| {
-            let host_end = u["http://".len()..]
-                .find(['/', '?', '#'])
-                .map_or(u.len(), |i| i + "http://".len());
-            matches!(&u["http://".len()..host_end], "127.0.0.1" | "[::1]")
-        });
-    match loopback {
+    match loopback_without_port(sent) {
         Some(stripped) => registered
             .iter()
-            .any(|r| without_port(r).as_deref() == Some(stripped.as_str())),
+            .any(|r| loopback_without_port(r).as_deref() == Some(stripped.as_str())),
         None => registered.iter().any(|r| r == sent),
     }
 }
@@ -708,6 +706,28 @@ mod tests {
             with_client(&params(&[]), Some(&unknown_only), &known).is_ok(),
             "no known grant: authorization_code"
         );
+    }
+
+    /// `AC4.96`: only a loopback address and a port are a loopback URI.
+    #[test]
+    fn a_loopback_redirect_is_its_whole_authority() {
+        let registered = vec![
+            "http://127.0.0.1/cb".to_owned(),
+            "http://[::1]/cb".to_owned(),
+        ];
+        for sent in [
+            "http://127.0.0.1:80@evil.example/cb",
+            "http://127.0.0.1@evil.example/cb",
+            "http://[::1]:80@evil.example/cb",
+            "http://[::1]evil.example/cb",
+            "http://127.0.0.1.evil.example/cb",
+            "http://127.0.0.1:80\\@evil.example/cb",
+            "http://127.0.0.1:/cb",
+            "http://127.0.0.1:65536/cb",
+            "http://127.0.0.1:+80/cb",
+        ] {
+            assert!(!redirect_matches(sent, &registered), "{sent}");
+        }
     }
 
     #[test]

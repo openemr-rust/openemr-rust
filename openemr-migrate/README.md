@@ -16,6 +16,16 @@ openemr-migrate verify     # compare the two, row by row
 The connection strings come only from the environment, so passwords stay out
 of the process list.
 
+Nothing in the source is left behind unseen. A table or column this schema
+does not have, such as a custom field's, stops both commands and is named. A
+table of this schema that the source lacks, or its account may not read,
+stops the import and fails `verify`, unless you name it:
+
+```sh
+openemr-migrate --allow-missing erx_ttl_touch
+openemr-migrate verify --allow-missing erx_ttl_touch
+```
+
 [API documentation](https://docs.rs/openemr-migrate).
 
 ## Status

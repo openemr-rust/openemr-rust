@@ -112,6 +112,7 @@ async fn category(conn: &mut PgConnection, path: &str) -> Result<Result<Option<i
 /// A [`Failure`] when the database fails.
 pub async fn list(
     conn: &mut PgConnection,
+    username: &str,
     pid: &str,
     query: Option<&str>,
 ) -> Result<Response, Failure> {
@@ -123,6 +124,24 @@ pub async fn list(
         return Ok(nothing());
     };
     let rows = documents::list(conn, category, pid).await?;
+    // Which documents there are says as much as their names.
+    let mut visible = Vec::with_capacity(rows.len());
+    let mut allowed = std::collections::HashMap::new();
+    for row in rows {
+        let mut may = true;
+        for spec in documents::access_specs(conn, row.id).await? {
+            let known = match allowed.get(&spec) {
+                Some(&known) => known,
+                None => access::check_aco_spec(conn, username, &spec, &[]).await?,
+            };
+            allowed.insert(spec, known);
+            may &= known;
+        }
+        if may {
+            visible.push(row);
+        }
+    }
+    let rows = visible;
     if rows.is_empty() {
         return Ok(nothing());
     }

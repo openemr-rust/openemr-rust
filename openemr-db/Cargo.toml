@@ -25,6 +25,8 @@ serde.workspace = true
 serde_json.workspace = true
 # New site keys (AC4.61).
 getrandom = "0.4"
+# Password hashing off the threads that serve requests (AC4.189).
+tokio = { workspace = true, features = ["rt", "sync"] }
 
 [dev-dependencies]
 base64.workspace = true

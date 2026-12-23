@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listTransactions, typeOf, addReferral, blankReferral, referralBody } from "./transactions.ts";
-import { changeBody, changeReferral, notChanged, referralDraftOf } from "./transactions.ts";
+import { changeBody, changeReferral, detailsNotChanged, notChanged, referralDraftOf, savedRow } from "./transactions.ts";
 import { addOther, changeDetails, isOther, otherBody, OTHER_TYPES } from "./transactions.ts";
 
 describe("listTransactions", () => {
@@ -52,7 +52,16 @@ describe("changeReferral", () => {
     const draft = { ...referralDraftOf(row), referDiagnosis: "Synthetic angina", riskLevel: "HIGH" };
     expect(notChanged(draft, { ...row, refer_risk_level: "high" })).toEqual(["Diagnosis"]);
     expect(notChanged(referralDraftOf(row), row)).toEqual([]);
-    expect(notChanged(referralDraftOf(row), undefined)).toEqual(["Referral Date", "Reason", "Risk Level"]);
+  });
+
+  it("says nothing is unchanged when the saved row could not be read again", () => {
+    expect(notChanged(referralDraftOf(row), undefined)).toBeNull();
+    expect(detailsNotChanged("Synthetic", undefined)).toBeNull();
+    expect(savedRow([row], 7)).toEqual(row);
+    expect(savedRow([row], 8)).toBeUndefined();
+    expect(savedRow("unavailable", 7)).toBeUndefined();
+    expect(savedRow("denied", 7)).toBeUndefined();
+    expect(savedRow(null, 7)).toBeUndefined();
   });
 });
 
@@ -84,6 +93,13 @@ describe("changeDetails (UI8.40)", () => {
     expect((await changeDetails(8, " Synthetic ", fetcher)).kind).toBe("done");
     const [url, init] = calls.at(-1) ?? ["", undefined];
     expect([init?.method, url, init?.body]).toEqual(["PUT", "/apis/default/api/transaction/8", JSON.stringify({ body: "Synthetic" })]);
+  });
+
+  it("compares the details with the saved row's, trimmed", () => {
+    const row = { form_id: 8, title: "LBTlegal", body: "Synthetic", refer_date: null, refer_diag: null, refer_risk_level: null };
+    expect(detailsNotChanged(" Synthetic ", row)).toEqual([]);
+    expect(detailsNotChanged("Synthetic other", row)).toEqual(["Details"]);
+    expect(detailsNotChanged("Synthetic", { ...row, body: null })).toEqual(["Details"]);
   });
 
   it("knows the other types from a referral and an unknown type", () => {

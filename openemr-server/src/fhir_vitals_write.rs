@@ -408,6 +408,12 @@ async fn save(
     (pid, encounter): (i64, i64),
 ) -> Result<Saved, openemr_db::Error> {
     let mut tx = conn.begin().await?;
+    // One reading of an encounter at a time (`FH7.295`): measurements sent
+    // together would else each make a row, or miss a value just recorded.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('form_vitals', $1))")
+        .bind(encounter)
+        .execute(&mut *tx)
+        .await?;
     let existing: Option<(i64, Uuid)> = sqlx::query_as(
         "SELECT v.id::bigint, v.uuid FROM form_vitals v \
            JOIN forms f ON f.form_id = v.id AND f.formdir = 'vitals' \

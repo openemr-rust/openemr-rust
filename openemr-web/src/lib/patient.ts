@@ -32,6 +32,17 @@ export function readPatient(uuid: string, fetcher: typeof fetch = fetch): Promis
   return getOne<Patient>(`/patient/${encodeURIComponent(uuid)}`, fetcher);
 }
 
+/** Why a patient is not shown (UI8.7, UI8.16): there is none (`400`, AP6.46), it may not be seen, or it could not be read. */
+export function unreadOf(reply: Exclude<Reply<Patient>, { kind: "done" } | { kind: "signed-out" }>): string {
+  if (reply.kind === "forbidden") {
+    return "You do not have permission to view patients.";
+  }
+  if (reply.kind === "refused") {
+    return reply.status === 400 || reply.status === 404 ? "No such patient." : "The patient could not be read. Try again shortly.";
+  }
+  return "The service cannot be reached. Try again shortly.";
+}
+
 /** What a new patient is entered with (AP6.47: the first four are required). */
 export type NewPatient = {
   fname: string;
@@ -45,6 +56,20 @@ export type NewPatient = {
   state: string;
   postal_code: string;
 };
+
+/** The form with nothing written. */
+export const blankPatient = (): NewPatient => ({
+  fname: "",
+  lname: "",
+  sex: "",
+  DOB: "",
+  email: "",
+  phone_home: "",
+  street: "",
+  city: "",
+  state: "",
+  postal_code: "",
+});
 
 /** The values `sex` may be given, OpenEMR's `sex` list. */
 export const SEXES = ["Female", "Male", "UNK"] as const;

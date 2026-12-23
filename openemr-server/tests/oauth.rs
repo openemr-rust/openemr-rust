@@ -440,15 +440,19 @@ async fn clients_register_as_in_openemr() {
         "jwks_uri rejected at client registration: url host is a private-network address"
     );
 
-    // Without a name the insert fails: league's server_error.
+    // Without a name nothing could be stored (AC4.188).
     let (status, _, body) = post_json(
         &app,
         path,
         &serde_json::json!({"scope": "openid", "redirect_uris": ["https://a.example"]}),
     )
     .await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body["error"], "server_error");
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"], "invalid_client_metadata");
+    assert_eq!(
+        body["error_description"],
+        "client_name must be a non-empty string"
+    );
 
     for id in [&patient_id, &backend_id] {
         sqlx::query("DELETE FROM dsi_source_attributes WHERE client_id = $1")
@@ -581,6 +585,319 @@ async fn a_registration_is_read_and_its_token_rotated() {
     live.finish().await;
 }
 
+/// `AP6.132`: a write refused or failed part way changes nothing.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_failed_write_leaves_the_database_as_it_was() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(
+        &live,
+        "openid%20user%2FGoal.crus%20user%2FRelatedPerson.crus",
+    )
+    .await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    // The status is longer than its column, which only the insert finds,
+    // after the goal's old rows are deleted.
+    let goal = |status: &str| {
+        serde_json::json!({
+            "resourceType": "Goal",
+            "lifecycleStatus": status,
+            "description": { "text": "Zz walk" },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "startDate": "2025-03",
+            "extension": [{
+                "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+                "valueReference": { "reference": format!("Encounter/{VISIT}") },
+            }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Goal".to_owned(), goal("active")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let form = made["form_id"].as_i64().expect("form id");
+    let (status, _, body) = write("PUT", format!("/Goal/{id}"), goal(&"x".repeat(33))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "AP6.136: {body}");
+    assert!(body.to_string().contains("A text is too long"), "{body}");
+    let kept: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM form_care_plan WHERE id = $1 AND plan_status = 'active'",
+    )
+    .bind(form)
+    .fetch_one(&pool)
+    .await
+    .expect("count");
+    assert_eq!(kept, 1, "the goal is still there");
+
+    // The postal code is longer than its column, found after the person
+    // and the telephone are stored.
+    let kin = serde_json::json!({
+        "resourceType": "RelatedPerson",
+        "patient": { "reference": format!("Patient/{VERA}") },
+        "relationship": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode", "code": "MTH" }] }],
+        "name": [{ "family": "Zzhalf", "given": ["Ann"] }],
+        "telecom": [{ "value": "555-0001" }],
+        "address": [{ "line": ["1 Kin St"], "city": "Lakeside", "postalCode": "12345678901" }],
+    });
+    let (status, _, body) = write("POST", "/RelatedPerson".to_owned(), kin).await;
+    assert!(
+        status.is_client_error() || status.is_server_error(),
+        "{body}"
+    );
+    let people: i64 = sqlx::query_scalar("SELECT count(*) FROM person WHERE last_name = 'Zzhalf'")
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+    assert_eq!(people, 0, "no half-made person");
+
+    for sql in [
+        "DELETE FROM form_care_plan WHERE id = $1",
+        "DELETE FROM forms WHERE form_id = $1 AND formdir = 'care_plan'",
+    ] {
+        sqlx::query(sql)
+            .bind(form)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+/// `AP6.41`: a username is neither taken from another user nor changed.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_practitioner_write_cannot_take_a_username() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, token) = api_token(&live, "openid%20api%3Aoemr%20user%2Fpractitioner.write").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/api{path}"))
+            .header("authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let person = |username: &str| {
+        serde_json::json!({
+            "fname": "Zzname", "lname": "Test", "npi": "1234567893", "username": username,
+        })
+    };
+    let (status, _, made) = write("POST", "/practitioner".to_owned(), person("zz_own")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let uuid = made["data"]["uuid"].as_str().expect("uuid").to_owned();
+    for taken in ["ac4_oli", "AC4_OLI"] {
+        let (status, _, body) = write("POST", "/practitioner".to_owned(), person(taken)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert!(body["validationErrors"]["username"].is_object(), "{body}");
+    }
+    for other in ["ac4_oli", "zz_other", "ZZ_OWN", ""] {
+        let (status, _, body) = write("PUT", format!("/practitioner/{uuid}"), person(other)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{other}: {body}");
+    }
+    let (status, _, body) = write("PUT", format!("/practitioner/{uuid}"), person("zz_own")).await;
+    assert_eq!(status, StatusCode::OK, "their own: {body}");
+    let names: Vec<String> =
+        sqlx::query_scalar("SELECT username FROM users WHERE fname = 'Zzname' ORDER BY id")
+            .fetch_all(&pool)
+            .await
+            .expect("names");
+    assert_eq!(names, ["zz_own"]);
+    for sql in [
+        "DELETE FROM uuid_registry WHERE uuid = $1::uuid",
+        "DELETE FROM users WHERE uuid = $1::uuid",
+    ] {
+        sqlx::query(sql)
+            .bind(&uuid)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+/// `AC4.61`: a registration that is refused, as the first use of a new
+/// site, does not leave key files that no database key reads.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_refused_first_registration_leaves_the_site_usable() {
+    let live = Live::begin(&[("rest_api", "1"), ("site_addr_oath", "https://emr.example")]).await;
+    let register = |name: Option<&str>| {
+        let mut body = serde_json::json!({
+            "redirect_uris": ["https://app.example/cb"], "application_type": "private", "scope": "openid",
+        });
+        if let Some(name) = name {
+            body["client_name"] = name.into();
+        }
+        body
+    };
+    let path = "/oauth2/default/registration";
+    let (status, _, body) = post_json(&live.app, path, &register(None)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "AC4.188: {body}");
+    let (status, _, body) = post_json(&live.app, path, &register(Some("AC4 first"))).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    forget_client(&live.pool, body["client_id"].as_str().expect("id")).await;
+    live.finish().await;
+}
+
+/// `AC4.187`: a new request does not keep the user of the one before, and
+/// `AC4.104`: signing in changes the session's id.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn each_authorization_request_has_its_own_sign_in() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    login_fixture(&live.pool).await;
+    let (jar, token, id) = open_login(&live.app, "AC4 own sign-in").await;
+    let body = format!(
+        "csrf_token_form={}&username=ac4_oli&password=correct+horse&user_role=api",
+        form_encode_test(&token)
+    );
+    let bound = live
+        .app
+        .clone()
+        .oneshot(login_post(&jar, &body))
+        .await
+        .expect("response");
+    assert_eq!(bound.status(), StatusCode::SEE_OTHER);
+    let signed_in = merge_cookies(&jar, &bound);
+    assert_ne!(signed_in, jar, "a new session id");
+    let consent = |jar: String| {
+        let request = Request::get("/oauth2/default/consent/state")
+            .header("cookie", jar)
+            .body(Body::empty())
+            .expect("request");
+        live.app.clone().oneshot(request)
+    };
+    let shown = consent(signed_in.clone()).await.expect("response");
+    assert_eq!(shown.status(), StatusCode::OK);
+    let again = Request::get(format!("/oauth2/default/authorize?response_type=code&client_id={id}&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=st&scope=openid"))
+        .header("cookie", &signed_in)
+        .body(Body::empty())
+        .expect("request");
+    let again = live.app.clone().oneshot(again).await.expect("response");
+    assert_eq!(again.status(), StatusCode::TEMPORARY_REDIRECT);
+    let jar = merge_cookies(&signed_in, &again);
+    let shown = consent(jar).await.expect("response");
+    assert_ne!(shown.status(), StatusCode::OK, "no user to consent");
+    forget_client(&live.pool, &id).await;
+    live.finish().await;
+}
+
+/// `AC4.190`: consent is neither shown nor taken once the user who signed in
+/// has another password or is no longer active.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn consent_ends_when_the_account_changes() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let mut ids = Vec::new();
+    for change in [
+        "UPDATE users_secure SET password = 'changed' WHERE username = 'ac4_oli'",
+        "UPDATE users SET active = 0 WHERE username = 'ac4_oli'",
+    ] {
+        let (jar, token, id) = open_login(&app, "AC4 changed account").await;
+        let body = format!(
+            "csrf_token_form={}&username=ac4_oli&password=correct+horse&user_role=api",
+            form_encode_test(&token)
+        );
+        let signed = app
+            .clone()
+            .oneshot(login_post(&jar, &body))
+            .await
+            .expect("response");
+        assert_eq!(signed.status(), StatusCode::SEE_OTHER);
+        let jar = merge_cookies(&jar, &signed);
+        let shown = || {
+            let request = Request::get("/oauth2/default/consent/state")
+                .header("cookie", &jar)
+                .body(Body::empty())
+                .expect("request");
+            app.clone().oneshot(request)
+        };
+        let before = shown().await.expect("response");
+        assert_eq!(before.status(), StatusCode::OK, "shown before: {change}");
+        sqlx::raw_sql(change).execute(&pool).await.expect("changed");
+        let answer = format!(
+            "csrf_token_form={}&proceed=1&scope%5Bopenid%5D=openid",
+            form_encode_test(&token)
+        );
+        let refused = app
+            .clone()
+            .oneshot(consent_post(&jar, &answer))
+            .await
+            .expect("response");
+        let location = refused.headers().get("location");
+        assert!(
+            !location.is_some_and(|l| l.to_str().is_ok_and(|l| l.contains("code="))),
+            "{change}: {location:?}"
+        );
+        let codes: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM oauth_trusted_user WHERE client_id = $1")
+                .bind(&id)
+                .fetch_one(&pool)
+                .await
+                .expect("count");
+        assert_eq!(codes, 0, "{change}");
+        let after = shown().await.expect("response");
+        assert_ne!(after.status(), StatusCode::OK, "shown after: {change}");
+        ids.push(id);
+        login_fixture(&pool).await;
+    }
+    for id in &ids {
+        forget_client(&pool, id).await;
+    }
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
 /// A live router on a new site, with the OAuth 2 globals set; `finish`
 /// puts the globals back and removes the keys the site made.
 struct Live {
@@ -588,8 +905,67 @@ struct Live {
     app: axum::Router,
     saved: Vec<(String, i32, String)>,
     before: Vec<String>,
+    rows: Vec<Vec<String>>,
     site: tempfile::TempDir,
     _turn: tokio::sync::MutexGuard<'static, ()>,
+}
+
+/// The tables the tests write to, each with what names a row. Rows that
+/// were not there when a test began are taken away when it ends.
+const WRITTEN: [(&str, &str); 38] = [
+    ("log_comment_encrypt", "id"),
+    ("log", "id"),
+    ("api_log", "id"),
+    ("ip_tracking", "id"),
+    ("sessions", "id"),
+    ("session_tracker", "uuid"),
+    ("jwt_grant_history", "id"),
+    ("api_token", "id"),
+    ("api_refresh_token", "id"),
+    ("oauth_auth_code_revocations", "code_id"),
+    ("oauth_trusted_user", "id"),
+    ("oauth_clients", "client_id"),
+    ("uuid_mapping", "id"),
+    ("uuid_registry", "uuid"),
+    ("users", "id"),
+    ("groups", "id"),
+    ("facility_user_ids", "id"),
+    ("documents", "id"),
+    ("immunizations", "id"),
+    ("history_data", "id"),
+    ("forms", "id"),
+    ("form_care_plan", "id"),
+    ("drugs", "drug_id"),
+    ("procedure_type", "procedure_type_id"),
+    ("procedure_order_code", "procedure_order_id"),
+    ("procedure_order", "procedure_order_id"),
+    ("contact_address", "id"),
+    ("contact_telecom", "id"),
+    ("contact_relation", "id"),
+    ("contact", "id"),
+    ("person", "id"),
+    ("addresses", "id"),
+    ("phone_numbers", "id"),
+    ("task_input", "id"),
+    ("task_output", "id"),
+    ("task", "id"),
+    ("care_team_member", "id"),
+    ("care_teams", "id"),
+];
+
+/// What names each row of the `WRITTEN` tables now.
+async fn rows_now(pool: &sqlx::PgPool) -> Vec<Vec<String>> {
+    let mut all = Vec::new();
+    for (table, key) in WRITTEN {
+        let sql = format!("SELECT {key}::text FROM {table}");
+        all.push(
+            sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+                .fetch_all(pool)
+                .await
+                .expect(table),
+        );
+    }
+    all
 }
 
 impl Live {
@@ -613,6 +989,7 @@ impl Live {
             .fetch_all(&pool)
             .await
             .expect("keys before");
+        let rows = rows_now(&pool).await;
         let site = tempfile::tempdir().expect("site");
         let options = session_options(&|_| None, false, 7200).expect("options");
         let sessions = store(pool.clone(), options, SiteKeys::new(site.path()))
@@ -624,12 +1001,27 @@ impl Live {
             app,
             saved,
             before,
+            rows,
             site,
             _turn: turn,
         }
     }
 
+    /// Undo what `begin` set, and take away the keys and the `WRITTEN` rows
+    /// made since, so that the next run finds the database as this one did.
     async fn finish(self) {
+        sqlx::raw_sql(LOGIN_CLEANUP)
+            .execute(&self.pool)
+            .await
+            .expect("cleanup");
+        for ((table, key), before) in WRITTEN.into_iter().zip(&self.rows) {
+            let sql = format!("DELETE FROM {table} WHERE NOT ({key}::text = ANY($1))");
+            sqlx::query(sqlx::AssertSqlSafe(sql))
+                .bind(before.as_slice())
+                .execute(&self.pool)
+                .await
+                .expect(table);
+        }
         sqlx::query("DELETE FROM keys WHERE NOT (name = ANY($1))")
             .bind(self.before.as_slice())
             .execute(&self.pool)
@@ -2930,6 +3322,19 @@ async fn fhir_encounters_are_limited() {
     // Pages are of what is seen, with no hole (FH7.34).
     let second = format!("{all}&_count=1&_offset=1");
     assert_eq!(visits(&app, &staff, &second).await, ["c1"]);
+    // Nor when more are hidden, newer than these, than are read at once.
+    let many = "
+        INSERT INTO form_encounter (id, pid, encounter, uuid, date, sensitivity)
+        SELECT 947000 + n, 9470, 947000 + n, gen_random_uuid(), '2025-02-01', 'synthetic_secret'
+          FROM generate_series(1, 150) n;";
+    sqlx::raw_sql(many).execute(&pool).await.expect("many");
+    assert_eq!(visits(&app, &staff, &second).await, ["c1"]);
+    let past = format!("{all}&_count=5&_offset=1");
+    assert_eq!(visits(&app, &staff, &past).await, ["c1"]);
+    sqlx::raw_sql("DELETE FROM form_encounter WHERE id BETWEEN 947001 AND 947150")
+        .execute(&pool)
+        .await
+        .expect("fewer");
     let (_, body) = fhir_get(&app, &staff, &format!("/Encounter{all}")).await;
     assert_eq!(
         body["entry"][0]["resource"]["location"][0]["location"]["reference"],
@@ -3104,6 +3509,7 @@ async fn fhir_patients_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 /// `POST /fhir/Practitioner` (FH7.209, FH7.211): the fields stored and the
@@ -3166,6 +3572,7 @@ async fn fhir_practitioners_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3266,6 +3673,7 @@ async fn fhir_conditions_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3360,6 +3768,7 @@ async fn fhir_allergies_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3447,6 +3856,7 @@ async fn fhir_immunizations_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3527,6 +3937,7 @@ async fn fhir_goals_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3617,6 +4028,7 @@ async fn fhir_care_plans_are_written() {
             .await
             .expect("cleaned");
     }
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3699,6 +4111,7 @@ async fn fhir_care_teams_are_written() {
             .await
             .expect("cleaned");
     }
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3753,7 +4166,8 @@ async fn fhir_practitioner_roles_are_written() {
     let (status, _, again) =
         write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
-    // A role code is matched without regard to case, as MySQL compares.
+    // A role code is matched without regard to case, as MySQL compares, and
+    // stored as its list writes it, so that it is read back (FH7.252).
     let (status, _, changed) =
         write("PUT", format!("/PractitionerRole/{id}"), role("102l00000x")).await;
     assert_eq!(status, StatusCode::OK, "{changed}");
@@ -3768,13 +4182,14 @@ async fn fhir_practitioner_roles_are_written() {
         rows,
         vec![
             ("provider_id".to_owned(), "9450".to_owned()),
-            ("role_code".to_owned(), "102l00000x".to_owned()),
+            ("role_code".to_owned(), "102L00000X".to_owned()),
         ]
     );
     sqlx::query("DELETE FROM facility_user_ids WHERE uid = 9450 AND facility_id = 9470")
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3841,6 +4256,7 @@ async fn fhir_persons_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3907,6 +4323,7 @@ async fn fhir_medications_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -3972,6 +4389,7 @@ async fn fhir_devices_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -4051,6 +4469,7 @@ async fn fhir_tasks_are_written() {
     .execute(&pool)
     .await
     .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -4113,6 +4532,7 @@ async fn fhir_medication_requests_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -4182,6 +4602,7 @@ async fn fhir_vital_signs_are_written() {
     .execute(&pool)
     .await
     .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -4250,6 +4671,7 @@ async fn fhir_encounters_are_written() {
             .await
             .expect("cleaned");
     }
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -4325,6 +4747,7 @@ async fn fhir_service_requests_are_written() {
             .await
             .expect("cleaned");
     }
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -4402,6 +4825,7 @@ async fn fhir_coverages_are_written() {
     .execute(&pool)
     .await
     .expect("cleaned");
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -4478,6 +4902,7 @@ async fn fhir_appointments_are_written() {
             .await
             .expect("cleaned");
     }
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -4549,6 +4974,7 @@ async fn fhir_related_persons_are_written() {
             .await
             .expect("cleaned");
     }
+    live.finish().await;
 }
 
 #[tokio::test]
@@ -5247,6 +5673,26 @@ async fn fhir_goals_are_limited() {
         aims(&app, &staff, &all).await,
         ["Synthetic secret", "Synthetic open"]
     );
+
+    // Several ids find each form named, and a second `_id` holds too (FH7.97).
+    let open = "9a0e0000-0000-4000-8000-0000000000c1-SK";
+    let secret = "9a0e0000-0000-4000-8000-0000000000c2-SK";
+    for (kind, first, second) in [("", 9476, 9477), ("plan", 9473, 9474)] {
+        let both = format!("{kind}?_id={open}-{first},nope,{secret}-{second}");
+        assert_eq!(
+            aims(&app, &staff, &both).await,
+            ["Synthetic secret", "Synthetic open"]
+        );
+        // The numbers of two forms are not each other's encounter's.
+        let crossed = format!("{kind}?_id={open}-{second},{secret}-{first}");
+        assert_eq!(
+            aims(&app, &staff, &crossed).await,
+            Vec::<String>::new(),
+            "{crossed}"
+        );
+        let narrowed = format!("{both}&_id={open}-{first}");
+        assert_eq!(aims(&app, &staff, &narrowed).await, ["Synthetic open"]);
+    }
 
     let grants = ["Goal", "CarePlan"]
         .map(|r| {
@@ -6159,6 +6605,7 @@ async fn fhir_observation_entries_are_limited() {
     let search = format!("/Observation?code=82810-3&patient={VERA}");
     let (_, body) = fhir_get(&app, &staff, &search).await;
     assert_eq!(bundled(&body).len(), 1, "{body}");
+    found_by_id(&app, &staff, VERA).await;
     forget_staff(&pool, &id).await;
 
     forget_client(&pool, &client).await;
@@ -6166,6 +6613,18 @@ async fn fhir_observation_entries_are_limited() {
         sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
     }
     live.finish().await;
+}
+
+/// Each social history observation of `patient` is found by its id alone, and
+/// only it (`FH7.61`).
+async fn found_by_id(app: &axum::Router, token: &str, patient: &str) {
+    for code in ["11341-5", "76690-7", "82810-3"] {
+        let search = format!("/Observation?code={code}&patient={patient}");
+        let (_, body) = fhir_get(app, token, &search).await;
+        let id = bundled(&body)[0].to_owned();
+        let (_, body) = fhir_get(app, token, &format!("/Observation?_id={id}")).await;
+        assert_eq!(bundled(&body), [id.as_str()], "{code}: {body}");
+    }
 }
 
 const PRESSURES: &str = "

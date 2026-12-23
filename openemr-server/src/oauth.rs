@@ -399,6 +399,7 @@ async fn store(
         "predictive" => 2,
         _ => 0,
     };
+    site.make_missing(&ctx.db).await?;
     let mut tx = ctx.db.begin().await?;
     let setting = global(&mut tx, "database_encryption", "1").await?;
     let encrypt = !(setting.is_empty() || setting == "0");
@@ -786,9 +787,12 @@ async fn authorize(
         pairs.extend(form_urlencoded::parse(&body).into_owned());
     }
     let params = Params::new(pairs);
+    // A new request keeps nothing of the one before: not its user, nor a
+    // sign-in waiting for its second factor (`AC4.187`).
     if session.get::<Value>(HELD_KEY).is_some() {
         session.remove(HELD_KEY);
     }
+    crate::oauth_login::forget(&session);
     let address = &settings.site_address;
     let audiences = [
         format!("{address}/apis/{SITE}/fhir"),

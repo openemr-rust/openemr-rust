@@ -6,6 +6,18 @@
       "reason": "Every answer here is Cache-Control: no-store; OpenEMR sends no-cache, private (and max-age=0, private, must-revalidate on 401)."
     }
   ],
+  "api-insurance-policy-swap-same-type": [
+    {
+      "part": "status",
+      "spec": "AP6.107",
+      "reason": "The policy has an end date, before the date it waits at while the types change over, so OpenEMR's update of it fails; here it waits without its end date (audit W-13)."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.107",
+      "reason": "As above."
+    }
+  ],
   "api-list-unknown": [
     {
       "part": "header:content-type",

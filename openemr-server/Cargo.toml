@@ -31,7 +31,7 @@ tower-http.workspace = true
 # Reading an uploaded document (spec/api AP6.95): the parser axum uses,
 # already in the tree, and its input as a stream.
 multer = "3.1"
-futures-util = { version = "0.3", default-features = false }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # A document's stored digest (AP6.95).
 sha3 = "0.12"
 # Reading the authorization request's query and form (AC4.92).

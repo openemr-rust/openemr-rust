@@ -27,9 +27,12 @@ const SELECT: &str = "SELECT p.uuid::text AS puuid, e.uuid::text AS euuid, e.sen
     AND m.option_id = c.care_plan_type COLLATE openemr_ci \
   WHERE f.formdir = 'care_plan' AND f.deleted = 0 AND e.uuid IS NOT NULL";
 
+/// A care plan form: its encounter's uuid and its number.
+pub type Form = (Uuid, String);
+
 /// The lines of type `kind`, a form's together, newest encounter first: of
-/// the form `only` (an encounter's uuid and the form's number) when given,
-/// and of patients in every set of `patients`.
+/// forms in every set of `forms`, and of patients in every set of
+/// `patients`.
 ///
 /// # Errors
 ///
@@ -37,16 +40,22 @@ const SELECT: &str = "SELECT p.uuid::text AS puuid, e.uuid::text AS euuid, e.sen
 pub async fn lines(
     conn: &mut PgConnection,
     kind: &'static str,
-    only: Option<(Uuid, &str)>,
+    forms: &[Vec<Form>],
     patients: &[Vec<Uuid>],
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = vec![Bind::Text(kind.to_owned())];
     let mut query = format!("{SELECT} AND c.care_plan_type = $1");
-    if let Some((encounter, form)) = only {
-        within(&mut query, &mut binds, &["e.uuid"], &[encounter]);
-        binds.push(Bind::Text(form.to_owned()));
-        query.push_str(" AND f.form_id::text = $");
-        query.push_str(&binds.len().to_string());
+    for set in forms {
+        let mut any = vec!["FALSE".to_owned()];
+        for (encounter, form) in set {
+            binds.push(Bind::Uuid(*encounter));
+            binds.push(Bind::Text(form.clone()));
+            let n = binds.len();
+            any.push(format!("(e.uuid = ${} AND f.form_id::text = ${n})", n - 1));
+        }
+        query.push_str(" AND (");
+        query.push_str(&any.join(" OR "));
+        query.push(')');
     }
     for set in patients {
         within(&mut query, &mut binds, &["p.uuid"], set);

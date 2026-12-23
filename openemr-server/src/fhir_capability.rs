@@ -388,10 +388,25 @@ fn served(kind: &str, search: &[(&str, &str)]) -> Value {
         .iter()
         .map(|(name, kind)| json!({ "name": name, "type": kind }))
         .collect();
+    let route = format!("/fhir/{kind}");
+    let interactions = [
+        ("read", true),
+        ("search-type", true),
+        ("create", crate::fhir::writes_built(&route)),
+        (
+            "update",
+            crate::fhir::writes_built(&format!("{route}/:uuid")),
+        ),
+    ];
+    let interactions: Vec<Value> = interactions
+        .iter()
+        .filter(|(_, built)| *built)
+        .map(|(code, _)| json!({ "code": code }))
+        .collect();
     json!({
         "type": kind,
         "profile": format!("http://hl7.org/fhir/StructureDefinition/{kind}"),
-        "interaction": [{ "code": "read" }, { "code": "search-type" }],
+        "interaction": interactions,
         "searchParam": search,
     })
 }
@@ -492,5 +507,12 @@ mod tests {
             .expect("resources");
         assert_eq!(resources.len(), 33);
         assert_eq!(resources[0]["type"], "Patient");
+        let does = |kind: &str| {
+            let found = resources.iter().find(|r| r["type"] == kind);
+            found.expect(kind)["interaction"].to_string()
+        };
+        assert!(does("Patient").contains("create") && does("Patient").contains("update"));
+        assert!(!does("AllergyIntolerance").contains("update"));
+        assert!(!does("Location").contains("create"));
     }
 }

@@ -49,7 +49,12 @@ fn no_access(session: &Session<SessionPgPool>, held: &Held) -> Response {
     )
 }
 
+/// Whether the signed-in user is still who signed in (`AC4.190`) and has
+/// access to patients (`AC4.172`).
 async fn may_see_patients(conn: &mut PgConnection, bound: &Bound) -> Result<bool> {
+    if !bound.still_valid(conn).await.map_err(Error::wrap)? {
+        return Ok(false);
+    }
     openemr_db::access::check(conn, &bound.username, "patients", "demo", Wanted::Any)
         .await
         .map_err(Error::wrap)

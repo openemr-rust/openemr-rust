@@ -136,6 +136,36 @@ impl Assertion {
         Ok(())
     }
 
+    /// The checks that need no key: of the claims, for `client_id` and the
+    /// token URL `audience`, at `now` (`AC4.117`).
+    ///
+    /// # Errors
+    ///
+    /// The [`Rejection`].
+    pub fn claims_hold(&self, client_id: &str, audience: &str, now: f64) -> Result<(), Rejection> {
+        self.additional(client_id, now)?;
+        if self.valid_at(now) && self.audience_has(audience) {
+            Ok(())
+        } else {
+            Err(Rejection::Failed)
+        }
+    }
+
+    /// Whether the key set `text` has the RSA key the header names; false
+    /// when it names none.
+    #[must_use]
+    pub fn names_a_key_of(&self, text: &str) -> bool {
+        let Some(kid) = self.header.get("kid").and_then(Value::as_str) else {
+            return false;
+        };
+        key_set(text).is_ok_and(|keys| {
+            keys.iter().any(|key| {
+                key.get("kty").and_then(Value::as_str) == Some("RSA")
+                    && key.get("kid").and_then(Value::as_str) == Some(kid)
+            })
+        })
+    }
+
     fn audience_has(&self, url: &str) -> bool {
         match self.claims.get("aud") {
             Some(Value::String(aud)) => aud == url,
@@ -213,14 +243,14 @@ pub fn check(
     keys: &[Map<String, Value>],
     now: f64,
 ) -> Result<Accepted, Rejection> {
-    assertion.additional(client_id, now)?;
+    assertion.claims_hold(client_id, audience, now)?;
     let kid = assertion.header.get("kid").and_then(Value::as_str);
     let verifier = key_for(keys, kid)?;
     let signed = assertion.header.get("alg").and_then(Value::as_str) == Some("RS384")
         && verifier.verify_rs384(assertion.input.as_bytes(), &assertion.signature);
     let jti = assertion.text("jti").filter(|j| !j.is_empty());
     let exp = assertion.time("exp");
-    if !(assertion.valid_at(now) && signed && assertion.audience_has(audience)) {
+    if !signed {
         return Err(Rejection::Failed);
     }
     let (Some(jti), Some(exp)) = (jti, exp) else {
@@ -342,7 +372,21 @@ mod tests {
             Err(Rejection::Request("Missing jti claim"))
         );
         assert_eq!(
-            refused(serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j"})),
+            refused(serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j", "aud": "https://t"})),
+            Err(Rejection::Failed),
+            "no exp"
+        );
+        assert_eq!(
+            refused(
+                serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j", "exp": now + 60.0, "aud": "https://u"})
+            ),
+            Err(Rejection::Failed),
+            "another audience"
+        );
+        assert_eq!(
+            refused(
+                serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j", "exp": now + 60.0, "aud": "https://t"})
+            ),
             Err(Rejection::Client),
             "no key"
         );

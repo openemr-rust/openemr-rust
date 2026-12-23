@@ -4,16 +4,17 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
-use openemr_db::fhir_care_plans;
+use openemr_db::fhir_care_plans::{self, Form};
 use openemr_db::records::{self, Table};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
+use std::collections::BTreeSet;
 use uuid::Uuid;
 
 use crate::fhir_condition::system;
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
-use crate::fhir_goal::parts;
-use crate::fhir_search::{ByPatient, Refused, bundle, by_patient_changed, refused};
+use crate::fhir_goal::{named, parts};
+use crate::fhir_search::{ByPatient, Refused, bundle, by_patient_changed, full_uuid, refused};
 
 type Lines = Vec<Map<String, Value>>;
 
@@ -227,11 +228,12 @@ fn resource(lines: &Lines, goals: &[String], offset: &str) -> Value {
     out
 }
 
-/// The plans of the patients named, or the form `only`, that `asking` may see.
+/// The plans of `search`, of the forms in every set of `forms`, that
+/// `asking` may see.
 async fn found(
     conn: &mut PgConnection,
     mut search: ByPatient,
-    only: Option<(Uuid, &str)>,
+    forms: &[Vec<Form>],
     asking: Asking<'_>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [Table::PatientData, Table::FormEncounter, Table::Users] {
@@ -240,7 +242,7 @@ async fn found(
     if let Asking::Patient(patient) = asking {
         search.patients.push(vec![patient]);
     }
-    let lines = fhir_care_plans::lines(conn, "plan_of_care", only, &search.patients).await?;
+    let lines = fhir_care_plans::lines(conn, "plan_of_care", forms, &search.patients).await?;
     // OpenEMR compares each line's date, before the lines make a plan.
     let lines = search.changed(conn, lines, "date").await?;
     let mut plans = Vec::new();
@@ -253,10 +255,16 @@ async fn found(
         }
         plans.push(form.to_vec());
     }
-    let goals = fhir_care_plans::lines(conn, "goal", None, &search.patients).await?;
+    let plans = search.page(plans);
+    // Only the goals of the patients on this page are read.
+    let patients: BTreeSet<Uuid> = plans
+        .iter()
+        .filter_map(|form| given(form.first()?, "puuid").and_then(full_uuid))
+        .collect();
+    let patients = [patients.into_iter().collect()];
+    let goals = fhir_care_plans::lines(conn, "goal", &[], &patients).await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
-    Ok(search
-        .page(plans)
+    Ok(plans
         .iter()
         .map(|form| {
             let encounter = form.first().and_then(|line| line.get("euuid"));
@@ -281,10 +289,11 @@ pub(crate) async fn one(
     id: &str,
     asking: Asking<'_>,
 ) -> Result<Response, openemr_db::Error> {
-    let resources = match parts(id) {
-        Some(key) => found(conn, ByPatient::default(), Some(key), asking).await?,
-        None => Vec::new(),
-    };
+    let forms = [parts(id)
+        .map(|(e, form)| (e, form.to_owned()))
+        .into_iter()
+        .collect()];
+    let resources = found(conn, ByPatient::default(), &forms, asking).await?;
     Ok(resources.into_iter().next().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -302,12 +311,12 @@ pub(crate) async fn list(
     query: Option<&str>,
     asking: Asking<'_>,
 ) -> Result<Response, openemr_db::Error> {
-    let mut named = None;
+    let mut forms = Vec::new();
     let mut category = true;
     let mut rest = Vec::new();
     for (key, value) in form_urlencoded::parse(query.unwrap_or_default().as_bytes()).into_owned() {
         match key.as_str() {
-            "_id" if !value.is_empty() => named = Some(value),
+            "_id" if !value.is_empty() => forms.push(named(&value)),
             "category" if !value.is_empty() => {
                 category &= value
                     .split(',')
@@ -323,11 +332,10 @@ pub(crate) async fn list(
     };
     // A parameter OpenEMR does not know finds nothing.
     let nothing = !category || !search.ids.is_empty();
-    let resources = match named.as_deref().map(parts) {
-        _ if nothing => Vec::new(),
-        Some(Some(key)) => found(conn, search, Some(key), asking).await?,
-        Some(None) => Vec::new(),
-        None => found(conn, search, None, asking).await?,
+    let resources = if nothing {
+        Vec::new()
+    } else {
+        found(conn, search, &forms, asking).await?
     };
     bundle(conn, site, "CarePlan", resources).await
 }

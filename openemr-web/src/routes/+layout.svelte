@@ -2,9 +2,11 @@
   import "@lilydesignsystem/themes/light.css";
   import { Header, SkipLink } from "@lilydesignsystem/svelte-headless";
   import { onMount } from "svelte";
+  import { beforeNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import { i18n } from "#lib/i18n.svelte.ts";
   import { allowed } from "#lib/auth.ts";
+  import { guard } from "#lib/unsaved.ts";
 
   let { children } = $props();
 
@@ -15,6 +17,9 @@
   $effect(() => {
     document.documentElement.dir = i18n.direction;
   });
+
+  // Typed text that is not saved is not left without asking (UI8.46).
+  beforeNavigate((leaving) => guard(leaving, (question) => confirm(i18n.xl(question))));
 
   // The audit log tamper report is offered to whom OpenEMR's menu offers it,
   // `admin`/`super` (UI8.45); asked again on each page, as a sign-in or

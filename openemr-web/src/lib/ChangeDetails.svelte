@@ -3,12 +3,12 @@
   PUT with `body`, the one field those layouts have.
 -->
 <script lang="ts">
-  import { untrack } from "svelte";
-  import { goto } from "$app/navigation";
+  import { onMount, untrack } from "svelte";
   import { Button, ErrorMessage, Field, Form, TextAreaInput } from "@lilydesignsystem/svelte-headless";
   import { i18n } from "#lib/i18n.svelte.ts";
   import { refusalOf } from "#lib/api.ts";
-  import { changeDetails, typeOf, type Transaction } from "#lib/transactions.ts";
+  import { changeDetails, detailsNotChanged, typeOf, UNCHECKED, type Transaction } from "#lib/transactions.ts";
+  import { hold } from "#lib/unsaved.ts";
 
   let {
     transaction,
@@ -16,7 +16,7 @@
     oncancel,
   }: {
     transaction: Transaction;
-    /** Reads the list again and answers the saved row. */
+    /** Reads the list again and answers the saved row, if it could be read. */
     onsaved: () => Promise<Transaction | undefined>;
     oncancel: () => void;
   } = $props();
@@ -25,24 +25,31 @@
   let details = $state(untrack(() => transaction.body ?? ""));
   let refusals: string[] = $state([]);
   let untaken = $state(false);
+  // Saved, but the row could not be read again to check it.
+  let unchecked = $state(false);
   let busy = $state(false);
+  // What the form started with, to know what is typed and not saved (UI8.46).
+  let start = untrack(() => details);
+  onMount(() => hold("transaction", () => details.trim() !== start.trim()));
   const id = $derived(`change-tx-${transaction.form_id}`);
 
   async function save() {
     busy = true;
     refusals = [];
     untaken = false;
+    unchecked = false;
     const sent = await changeDetails(transaction.form_id ?? 0, details);
     if (sent.kind === "done") {
-      const saved = await onsaved();
-      busy = false;
       // AP6.117 changes only a field the transaction already has.
-      untaken = (saved?.body ?? "") !== details.trim();
-      if (!untaken) {
+      const left = detailsNotChanged(details, await onsaved());
+      busy = false;
+      unchecked = left === null;
+      untaken = left !== null && left.length > 0;
+      // A field not taken is still unsaved text.
+      start = untaken ? start : details;
+      if (!unchecked && !untaken) {
         oncancel();
       }
-    } else if (sent.kind === "signed-out") {
-      await goto("/login");
     } else {
       busy = false;
       refusals = refusalOf(sent, "You do not have permission to change transactions.");
@@ -60,6 +67,9 @@
   {/each}
   {#if untaken}
     <ErrorMessage role="alert">{i18n.xl("Not changed, as this transaction has no such field:")} {i18n.xl("Details")}</ErrorMessage>
+  {/if}
+  {#if unchecked}
+    <p role="status">{i18n.xl(UNCHECKED)}</p>
   {/if}
   <Button type="submit" disabled={busy}>{i18n.xl("Save transaction")}</Button>
   <Button type="button" onclick={oncancel}>{i18n.xl("Cancel")}</Button>

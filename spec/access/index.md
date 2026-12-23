@@ -220,6 +220,12 @@ order.
   always grows. A rehash writes a new hash under the current policy.
 - **AC4.40** `attempt` writes each audit row (`AU5`) and queues each block
   notice (`AC4.50`).
+- **AC4.189** A password is hashed on a thread that serves no request, at
+  most one for each processor at a time, so that sign-ins do not stop the
+  rest of the server. For an unknown username one check is made, against a
+  hash made once for the hash policy (`AC4.22`), so it takes as long as a
+  wrong password. **Differs from OpenEMR**, which makes that hash again each
+  time, and so takes twice as long for an unknown username.
 
 ## Signing in
 
@@ -373,7 +379,11 @@ TOTP secrets this way (`MfaUtils::checkTOTP`).
   random bytes; a drive key file holds it encrypted under the database
   keys of the same name, and those are made first when missing, as base64
   `keys` rows. When two processes make a key at once, the first stored
-  wins and is the one used. A new drive key file is readable by its owner
+  wins and is the one used. The drive key files are made before, never in,
+  a transaction that uses them, and written only once the database keys that
+  read them are committed: a file cannot be rolled back with its keys, and
+  one left without them reads nothing. A new drive key file is written whole
+  or not at all, and is readable by its owner
   only (`0600`): differs from OpenEMR, which leaves the mode to the
   process's umask, because the file is a key.
 
@@ -629,4 +639,10 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.58 | `openemr-auth` `totp::tests` (RFC 6238 appendix B SHA-1 vectors, `RobThree` base32 rules, window and latest step) |
 | AC4.58, AC4.59 | `openemr-db` live `totp_codes_are_checked_and_used_once_as_in_openemr` (undecryptable registration skipped, wrong code counted for user and address, replay and earlier-code refusal, block without counting, reset after the window, address limit) |
 | AC4.60 | `openemr-server` live `sign_in_session_and_sign_out` (`assert_mfa_sign_in`: challenge not a session, wrong id `401`, wrong code `422` and logged, right code signs in, replay `401`); `openemr-web` `auth.test.ts` ("second factor") and `pnpm check` |
+| AC4.61 | live `openemr-db` `tests/site_keys.rs` `missing_keys_are_made_as_openemr_makes_them` (none made inside a transaction), `tests/together.rs` `site_keys_outlive_a_rollback`; `openemr-server` live `a_refused_first_registration_leaves_the_site_usable` |
+| AC4.87, AC4.96, AC4.188 | `openemr-server` `a_redirect_uri_names_one_host`, `a_client_has_a_name_its_column_holds`, `a_loopback_redirect_is_its_whole_authority` |
+| AC4.117, AC4.118 | `openemr-server` `the_claims_are_checked_before_the_key` and the `client_keys` unit tests; live `openemr-db` `tests/together.rs` `an_assertion_is_used_once` |
+| AC4.187 | `openemr-server` live `each_authorization_request_has_its_own_sign_in` |
+| AC4.189 | `openemr-db` `a_password_is_hashed_on_another_thread` |
+| AC4.190 | `openemr-server` live `consent_ends_when_the_account_changes` |
 | AC4.9, AC4.10 | `openemr-schema` `anything_else_stops_generation`, `the_install_user_is_skipped_with_a_note` |

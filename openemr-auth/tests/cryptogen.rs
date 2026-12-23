@@ -72,6 +72,11 @@ fn a_changed_value_or_wrong_key_is_refused() {
         Err(CryptoError::Authentication)
     );
     assert_eq!(decrypt("007", &keys()), Err(CryptoError::Malformed));
+    // 40 bytes hold no whole MAC (48) and IV (16); 64 hold just those.
+    let short = format!("007{}AA==", "A".repeat(52));
+    assert_eq!(decrypt(&short, &keys()), Err(CryptoError::Malformed));
+    let bare = format!("007{}AA==", "A".repeat(84));
+    assert_eq!(decrypt(&bare, &keys()), Err(CryptoError::Authentication));
     assert_eq!(decrypt("", &keys()), Ok(Vec::new()));
 }
 
@@ -83,7 +88,17 @@ fn prefixes_read_as_keyversion_does() {
         decrypt("001AAAA", &keys()),
         Err(CryptoError::Unsupported(1))
     );
-    for clear in ["", "07", "008xyz", "000x", "JBSWY3DPEHPK3PXP", "-07x"] {
+    assert!(is_standard("007abc"));
+    for clear in [
+        "",
+        "07",
+        "008xyz",
+        "017abc",
+        "107abc",
+        "000x",
+        "JBSWY3DPEHPK3PXP",
+        "-07x",
+    ] {
         assert!(!is_standard(clear), "{clear}");
     }
     assert_eq!(format!("{:?}", keys()), "KeyPair(..)");
