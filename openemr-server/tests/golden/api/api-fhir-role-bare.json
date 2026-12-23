@@ -1,0 +1,29 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-f200-000000009804",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "PractitionerRole",
+    "practitioner": {
+      "reference": "<varies>",
+      "display": "No Npi"
+    },
+    "organization": {
+      "reference": "<varies>",
+      "display": "Renamed Clinic"
+    },
+    "location": [
+      {
+        "reference": "<varies>",
+        "type": "Location"
+      }
+    ]
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 6,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Questionnaire"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Questionnaire/00000000-0000-4000-f400-000000009801",
+        "resource": {
+          "id": "00000000-0000-4000-f400-000000009801",
+          "meta": "<varies>",
+          "resourceType": "Questionnaire",
+          "url": "http://example.org/Questionnaire/syn",
+          "title": "Synthetic Survey",
+          "status": "active",
+          "item": [
+            {
+              "linkId": "1",
+              "text": "First",
+              "type": "string"
+            },
+            {
+              "linkId": "2",
+              "text": "Group",
+              "type": "group",
+              "item": [
+                {
+                  "linkId": "2.1",
+                  "text": "Nested",
+                  "type": "boolean"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Questionnaire/Questionnaire-PSK-00000000-0000-4000-f400-000000009801",
+        "resource": {
+          "id": "Questionnaire-PSK-00000000-0000-4000-f400-000000009801",
+          "resourceType": "Provenance",
+          "target": [
+            {
+              "reference": "Questionnaire/00000000-0000-4000-f400-000000009801",
+              "type": "Questionnaire"
+            }
+          ],
+          "recorded": "<varies>",
+          "agent": [
+            {
+              "type": {
+                "coding": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                    "code": "author",
+                    "display": "Author"
+                  }
+                ]
+              },
+              "who": {
+                "reference": "<varies>",
+                "type": "Organization"
+              },
+              "onBehalfOf": {
+                "reference": "<varies>",
+                "type": "Organization"
+              }
+            },
+            {
+              "type": {
+                "coding": [
+                  {
+                    "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-provenance-participant-type",
+                    "code": "transmitter",
+                    "display": "Transmitter"
+                  }
+                ]
+              },
+              "who": {
+                "reference": "<varies>",
+                "type": "Organization"
+              },
+              "onBehalfOf": {
+                "reference": "<varies>",
+                "type": "Organization"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Questionnaire/00000000-0000-4000-f400-000000009802",
+        "resource": {
+          "id": "00000000-0000-4000-f400-000000009802",
+          "meta": "<varies>",
+          "resourceType": "Questionnaire"
+        }
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Questionnaire/Questionnaire-PSK-00000000-0000-4000-f400-000000009802",
+        "resource": {
+          "id": "Questionnaire-PSK-00000000-0000-4000-f400-000000009802",
+          "resourceType": "Provenance",
+          "target": [
+            {
+              "reference": "Questionnaire/00000000-0000-4000-f400-000000009802",
+              "type": "Questionnaire"
+            }
+          ],
+          "recorded": "<varies>",
+          "agent": [
+            {
+              "type": {
+                "coding": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                    "code": "author",
+                    "display": "Author"
+                  }
+                ]
+              },
+              "who": {
+                "reference": "<varies>",
+                "type": "Organization"
+              },
+              "onBehalfOf": {
+                "reference": "<varies>",
+                "type": "Organization"
+              }
+            },
+            {
+              "type": {
+                "coding": [
+                  {
+                    "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-provenance-participant-type",
+                    "code": "transmitter",
+                    "display": "Transmitter"
+                  }
+                ]
+              },
+              "who": {
+                "reference": "<varies>",
+                "type": "Organization"
+              },
+              "onBehalfOf": {
+                "reference": "<varies>",
+                "type": "Organization"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Questionnaire/00000000-0000-4000-f400-000000009803",
+        "resource": {
+          "id": "00000000-0000-4000-f400-000000009803",
+          "meta": "<varies>",
+          "resourceType": "Questionnaire",
+          "title": "Synthetic Retired",
+          "status": "retired"
+        }
+      },
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Questionnaire/Questionnaire-PSK-00000000-0000-4000-f400-000000009803",
+        "resource": {
+          "id": "Questionnaire-PSK-00000000-0000-4000-f400-000000009803",
+          "resourceType": "Provenance",
+          "target": [
+            {
+              "reference": "Questionnaire/00000000-0000-4000-f400-000000009803",
+              "type": "Questionnaire"
+            }
+          ],
+          "recorded": "<varies>",
+          "agent": [
+            {
+              "type": {
+                "coding": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                    "code": "author",
+                    "display": "Author"
+                  }
+                ]
+              },
+              "who": {
+                "reference": "<varies>",
+                "type": "Organization"
+              },
+              "onBehalfOf": {
+                "reference": "<varies>",
+                "type": "Organization"
+              }
+            },
+            {
+              "type": {
+                "coding": [
+                  {
+                    "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-provenance-participant-type",
+                    "code": "transmitter",
+                    "display": "Transmitter"
+                  }
+                ]
+              },
+              "who": {
+                "reference": "<varies>",
+                "type": "Organization"
+              },
+              "onBehalfOf": {
+                "reference": "<varies>",
+                "type": "Organization"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

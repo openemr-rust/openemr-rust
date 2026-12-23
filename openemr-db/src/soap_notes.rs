@@ -27,13 +27,13 @@ pub async fn notes(
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut select = format!(
         "SELECT {} FROM forms fo JOIN form_soap t ON t.id = fo.form_id \
-          WHERE fo.encounter = $1::float8 AND t.pid = $2::float8",
+          WHERE fo.formdir = 'soap' AND fo.encounter = $1 AND t.pid = $2",
         columns(conn, Table::FormSoap).await?.join(", ")
     );
-    let mut binds = vec![Bind::Float(eid), Bind::Float(pid)];
+    let mut binds = vec![Bind::id(eid), Bind::id(pid)];
     if let Some(sid) = sid {
-        select.push_str(" AND t.id = $3::float8");
-        binds.push(Bind::Float(sid));
+        select.push_str(" AND t.id = $3");
+        binds.push(Bind::id(sid));
     }
     select.push_str(" ORDER BY fo.id");
     objects(conn, select, binds).await

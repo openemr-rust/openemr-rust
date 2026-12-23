@@ -1,0 +1,208 @@
+//! What the work of every API request shares: a write is one transaction
+//! (`AP6.132`), a failure's cause is logged, and a panic is an answer.
+
+use axum::http::StatusCode;
+use axum::response::Response;
+use futures_util::FutureExt as _;
+use sqlx::{Postgres, Transaction};
+
+use crate::api::{failure, server_error};
+
+/// Why something failed, in words that hold no value from a request or a
+/// row: a database's own message can quote one (`W0.30`).
+pub(crate) trait Cause {
+    /// The cause.
+    fn cause(&self) -> String;
+
+    /// How many characters a column holds, when a text was longer.
+    fn too_long(&self) -> Option<String> {
+        None
+    }
+}
+
+impl Cause for sqlx::Error {
+    fn cause(&self) -> String {
+        match self {
+            Self::Database(error) => format!(
+                "database error {}, table {}, constraint {}",
+                error.code().unwrap_or_default(),
+                error.table().unwrap_or("-"),
+                error.constraint().unwrap_or("-"),
+            ),
+            Self::ColumnDecode { index, .. } => format!("column {index} could not be read"),
+            Self::Decode(_) => "a value could not be read".to_owned(),
+            Self::Encode(_) => "a value could not be sent".to_owned(),
+            other => other.to_string(),
+        }
+    }
+
+    fn too_long(&self) -> Option<String> {
+        let error = self.as_database_error()?;
+        (error.code()? == "22001").then(|| {
+            // "value too long for type character varying(255)"
+            let digits = error.message().rsplit('(').next().unwrap_or_default();
+            digits.chars().filter(char::is_ascii_digit).collect()
+        })
+    }
+}
+
+impl Cause for openemr_db::Error {
+    fn cause(&self) -> String {
+        match self {
+            Self::Sqlx(error) => error.cause(),
+            other => other.to_string(),
+        }
+    }
+
+    fn too_long(&self) -> Option<String> {
+        match self {
+            Self::Sqlx(error) => error.too_long(),
+            _ => None,
+        }
+    }
+}
+
+impl Cause for openemr_db::site_keys::KeyError {
+    fn cause(&self) -> String {
+        match self {
+            Self::Sqlx(error) => error.cause(),
+            // Its messages name a key's label, never its bytes.
+            other => other.to_string(),
+        }
+    }
+}
+
+impl Cause for crate::api_documents::Failure {
+    fn cause(&self) -> String {
+        match self {
+            Self::Db(error) => error.cause(),
+            Self::Sqlx(error) => error.cause(),
+            Self::Key(error) => error.cause(),
+            Self::File(kind) => format!("a document file could not be written: {kind}"),
+        }
+    }
+
+    fn too_long(&self) -> Option<String> {
+        match self {
+            Self::Db(error) => error.too_long(),
+            Self::Sqlx(error) => error.too_long(),
+            _ => None,
+        }
+    }
+}
+
+impl Cause for axum::Error {
+    fn cause(&self) -> String {
+        self.to_string()
+    }
+}
+
+impl Cause for axa::Error {
+    fn cause(&self) -> String {
+        self.to_string()
+    }
+}
+
+impl Cause for tokio::task::JoinError {
+    fn cause(&self) -> String {
+        // Its own text quotes the panic's message.
+        if self.is_panic() {
+            "the request's task panicked"
+        } else {
+            "the request's task was cancelled"
+        }
+        .to_owned()
+    }
+}
+
+/// OpenEMR's "Server Error", the cause logged (`AP6.133`); a text longer
+/// than its column is the request's own fault, and is told (`AP6.136`).
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "it is given to `map_err`, which passes the error itself"
+)]
+pub(crate) fn failed<E: Cause>(error: E) -> Response {
+    if let Some(most) = error.too_long() {
+        tracing::warn!(cause = %error.cause(), "a text was too long");
+        let message = format!("A text is too long: the field it is for takes {most} characters");
+        return failure(StatusCode::BAD_REQUEST, &message, 0);
+    }
+    tracing::error!(cause = %error.cause(), "request failed");
+    server_error()
+}
+
+/// On an answer that is an error though the write it answers is whole.
+#[derive(Debug, Clone, Copy)]
+struct Kept;
+
+/// `answer`, an error OpenEMR gives after it has stored all it was asked to
+/// (`AP6.67`, `AP6.91`): the write stays.
+pub(crate) fn kept(mut answer: Response) -> Response {
+    answer.extensions_mut().insert(Kept);
+    answer
+}
+
+/// Whether what was written for `answer` stays (`AP6.132`).
+fn stays(answer: &Response) -> bool {
+    let status = answer.status();
+    !(status.is_client_error() || status.is_server_error())
+        || answer.extensions().get::<Kept>().is_some()
+}
+
+/// End a write's transaction as its answer says (`AP6.132`): kept when the
+/// answer is a success, undone when it is a refusal or a failure.
+pub(crate) async fn settle(mut tx: Transaction<'_, Postgres>, answer: Response) -> Response {
+    if !stays(&answer) {
+        if let Err(error) = tx.rollback().await {
+            tracing::error!(cause = %error.cause(), "a refused write was not rolled back at once");
+        }
+        return answer;
+    }
+    // PostgreSQL answers the COMMIT of a transaction in which a statement
+    // failed by rolling it back, without an error; any statement tells.
+    if let Err(error) = sqlx::query("SELECT 1").execute(&mut *tx).await {
+        return failed(error);
+    }
+    match tx.commit().await {
+        Ok(()) => answer,
+        Err(error) => failed(error),
+    }
+}
+
+/// `work`, or `None` when it panicked: the request is then still answered
+/// and audited (`AU5.19`). A transaction it held is rolled back.
+pub(crate) async fn unpanicked<T>(work: impl Future<Output = T>) -> Option<T> {
+    let done = std::panic::AssertUnwindSafe(work).catch_unwind().await;
+    if done.is_err() {
+        tracing::error!("a request's work panicked");
+    }
+    done.ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cause_names_no_value() {
+        let error = sqlx::Error::Decode("Ada Lovelace".into());
+        assert!(!openemr_db::Error::Sqlx(error).cause().contains("Ada"));
+    }
+
+    #[test]
+    fn an_error_undoes_the_write_unless_it_was_whole() {
+        assert!(!stays(&server_error()));
+        assert!(!stays(&failure(StatusCode::BAD_REQUEST, "no", 0)));
+        assert!(stays(&kept(server_error())));
+        assert!(stays(&Response::default()));
+    }
+
+    #[tokio::test]
+    async fn a_panic_is_no_answer() {
+        assert_eq!(unpanicked(async { 1 }).await, Some(1));
+        let panics = async {
+            assert!(std::hint::black_box(false), "a test's own panic");
+        };
+        assert_eq!(unpanicked(panics).await, None);
+    }
+}

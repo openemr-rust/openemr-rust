@@ -3,10 +3,12 @@
 
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
+use std::collections::HashSet;
 use uuid::Uuid;
 
 use crate::Error;
 use crate::password::comb_uuid;
+use crate::patients::{Born, day_sql};
 use crate::records::{Bind, Table, objects, stored};
 
 /// `EncounterService::search`'s select, its joins flattened: a provider or
@@ -41,8 +43,7 @@ const SELECT: &str = "SELECT fe.encounter AS eid, fe.uuid::text AS euuid, \
   LEFT JOIN facility fac ON fac.id = fe.facility_id \
   LEFT JOIN uuid_mapping floc ON floc.target_uuid = fac.uuid AND floc.resource = 'Location' \
   LEFT JOIN list_options dl ON dl.list_id = 'discharge-disposition' \
-    AND dl.option_id = fe.discharge_disposition COLLATE openemr_ci \
-  WHERE patient.uuid = $1";
+    AND dl.option_id = fe.discharge_disposition COLLATE openemr_ci";
 
 /// The encounters of the patient `puuid`, only `euuid` when given, newest
 /// encounter number first.
@@ -56,13 +57,90 @@ pub async fn of_patient(
     euuid: Option<Uuid>,
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = vec![Bind::Uuid(puuid)];
-    let mut select = SELECT.to_owned();
+    let mut select = format!("{SELECT} WHERE patient.uuid = $1");
     if let Some(euuid) = euuid {
         select.push_str(" AND fe.uuid = $2");
         binds.push(Bind::Uuid(euuid));
     }
     select.push_str(" ORDER BY fe.encounter DESC");
     objects(conn, select, binds).await
+}
+
+/// One condition of an encounter search, true when any of its values holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Visit {
+    /// The encounter's uuid is one of these.
+    Ids(Vec<Uuid>),
+    /// The patient's uuid is one of these.
+    Patients(Vec<Uuid>),
+    /// The encounter's day meets any of these: how, and the period's first
+    /// and last day.
+    On(Vec<(Born, String, String)>),
+}
+
+/// The encounters meeting every condition, newest encounter number first,
+/// each once: all of them, or `window`'s so many after so many.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn search(
+    conn: &mut PgConnection,
+    criteria: &[Visit],
+    window: Option<(i64, i64)>,
+) -> Result<Vec<Map<String, Value>>, Error> {
+    let mut binds = Vec::new();
+    let mut conditions = vec!["fe.uuid IS NOT NULL".to_owned()];
+    for criterion in criteria {
+        let mut any = Vec::new();
+        let mut bind = |value: Bind| {
+            binds.push(value);
+            binds.len()
+        };
+        match criterion {
+            Visit::Ids(ids) => {
+                for id in ids {
+                    any.push(format!("fe.uuid = ${}", bind(Bind::Uuid(*id))));
+                }
+            }
+            Visit::Patients(ids) => {
+                for id in ids {
+                    any.push(format!(
+                        "fe.pid IN (SELECT pid FROM patient_data WHERE uuid = ${})",
+                        bind(Bind::Uuid(*id))
+                    ));
+                }
+            }
+            Visit::On(periods) => {
+                for (how, first, last) in periods {
+                    let a = bind(Bind::Text(first.clone()));
+                    let b = bind(Bind::Text(last.clone()));
+                    any.push(day_sql("fe.date::date", *how, (a, b)));
+                }
+            }
+        }
+        conditions.push(if any.is_empty() {
+            "FALSE".to_owned()
+        } else {
+            format!("({})", any.join(" OR "))
+        });
+    }
+    let mut wanted = conditions.join(" AND ");
+    if let Some((limit, offset)) = window {
+        wanted = format!(
+            "fe.id IN (SELECT fe.id FROM form_encounter fe WHERE {wanted} \
+               ORDER BY fe.encounter DESC, fe.id LIMIT {limit} OFFSET {offset})"
+        );
+    }
+    let select = format!("{SELECT} WHERE {wanted} ORDER BY fe.encounter DESC, fe.id");
+    let mut rows = objects(conn, select, binds).await?;
+    // A class code on several lists would repeat the row.
+    let mut seen = HashSet::new();
+    rows.retain(|row| {
+        let id = row.get("euuid").and_then(Value::as_str);
+        seen.insert(id.map(str::to_owned))
+    });
+    Ok(rows)
 }
 
 /// Whether a patient has the uuid `puuid`.

@@ -1,0 +1,20 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "city": {
+        "LengthBetween::TOO_SHORT": "city must be 2 characters or longer"
+      },
+      "state": {
+        "LengthBetween::TOO_SHORT": "state must be 2 characters or longer"
+      },
+      "postal_code": {
+        "LengthBetween::TOO_SHORT": "postal code must be 2 characters or longer"
+      }
+    }
+  }
+}

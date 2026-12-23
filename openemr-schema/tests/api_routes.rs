@@ -101,5 +101,6 @@ fn the_route_table_lists_openemrs_routes() {
     for (i, (ours, theirs)) in spec.iter().zip(&openemr).enumerate() {
         assert_eq!(ours, theirs, "row {}", i + 1);
     }
-    assert_eq!(spec.len(), openemr.len());
+    // The rows after OpenEMR's are the routes this rewrite adds (`AP6.131`).
+    assert_eq!(spec.len(), openemr.len() + 1);
 }

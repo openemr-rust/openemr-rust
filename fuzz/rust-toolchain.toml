@@ -1,0 +1,4 @@
+# libFuzzer's instrumentation needs nightly (W0.34); the application itself
+# builds on the stable toolchain pinned at the root.
+[toolchain]
+channel = "nightly"

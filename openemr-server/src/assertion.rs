@@ -41,20 +41,27 @@ pub enum Rejection {
     Failed,
 }
 
+/// A JSON object with no empty name (`guardAgainstEmptyStringKeys`).
 fn object(part: &str) -> Option<Map<String, Value>> {
     match serde_json::from_slice(&URL_SAFE_ANY_PAD.decode(part).ok()?).ok()? {
-        Value::Object(map) => Some(map),
+        Value::Object(map) if !map.contains_key("") => Some(map),
         _ => None,
     }
 }
 
-/// A date claim as lcobucci reads it: a number, or a numeric string.
+/// A date claim as lcobucci reads it (`convertDate`): a number, or a
+/// string PHP's `is_numeric` takes (its own whitespace around it), and
+/// finite, so `"NaN"` and `"inf"`, which Rust would parse, are refused.
 fn date(value: &Value) -> Option<f64> {
-    match value {
-        Value::Number(n) => n.as_f64(),
-        Value::String(s) => s.trim().parse().ok(),
-        _ => None,
-    }
+    let seconds = match value {
+        Value::Number(n) => n.as_f64()?,
+        Value::String(s) => s
+            .trim_matches([' ', '\t', '\n', '\r', '\u{b}', '\u{c}'])
+            .parse::<f64>()
+            .ok()?,
+        _ => return None,
+    };
+    seconds.is_finite().then_some(seconds)
 }
 
 /// Parse `jwt` (`Parser::parse`): three parts, a JSON object header
@@ -127,6 +134,36 @@ impl Assertion {
             return Err(Rejection::Request("Missing jti claim"));
         }
         Ok(())
+    }
+
+    /// The checks that need no key: of the claims, for `client_id` and the
+    /// token URL `audience`, at `now` (`AC4.117`).
+    ///
+    /// # Errors
+    ///
+    /// The [`Rejection`].
+    pub fn claims_hold(&self, client_id: &str, audience: &str, now: f64) -> Result<(), Rejection> {
+        self.additional(client_id, now)?;
+        if self.valid_at(now) && self.audience_has(audience) {
+            Ok(())
+        } else {
+            Err(Rejection::Failed)
+        }
+    }
+
+    /// Whether the key set `text` has the RSA key the header names; false
+    /// when it names none.
+    #[must_use]
+    pub fn names_a_key_of(&self, text: &str) -> bool {
+        let Some(kid) = self.header.get("kid").and_then(Value::as_str) else {
+            return false;
+        };
+        key_set(text).is_ok_and(|keys| {
+            keys.iter().any(|key| {
+                key.get("kty").and_then(Value::as_str) == Some("RSA")
+                    && key.get("kid").and_then(Value::as_str) == Some(kid)
+            })
+        })
     }
 
     fn audience_has(&self, url: &str) -> bool {
@@ -206,14 +243,14 @@ pub fn check(
     keys: &[Map<String, Value>],
     now: f64,
 ) -> Result<Accepted, Rejection> {
-    assertion.additional(client_id, now)?;
+    assertion.claims_hold(client_id, audience, now)?;
     let kid = assertion.header.get("kid").and_then(Value::as_str);
     let verifier = key_for(keys, kid)?;
     let signed = assertion.header.get("alg").and_then(Value::as_str) == Some("RS384")
         && verifier.verify_rs384(assertion.input.as_bytes(), &assertion.signature);
     let jti = assertion.text("jti").filter(|j| !j.is_empty());
     let exp = assertion.time("exp");
-    if !(assertion.valid_at(now) && signed && assertion.audience_has(audience)) {
+    if !signed {
         return Err(Rejection::Failed);
     }
     let (Some(jti), Some(exp)) = (jti, exp) else {
@@ -241,6 +278,40 @@ mod tests {
             part(&serde_json::json!({"alg": "RS384"})),
             part(claims)
         )
+    }
+
+    #[test]
+    fn dates_and_names_lcobucci_refuses_are_malformed() {
+        for date in [
+            "NaN",
+            "nan",
+            "inf",
+            "-Infinity",
+            "1e400",
+            "",
+            " ",
+            "\u{a0}5",
+        ] {
+            assert!(
+                parse(&jwt(&serde_json::json!({"exp": date}))).is_none(),
+                "{date:?}"
+            );
+        }
+        for date in [" 1700000000", "1700000000\n", "+5", ".5", "5.", "1e9"] {
+            assert!(
+                parse(&jwt(&serde_json::json!({"exp": date}))).is_some(),
+                "{date:?}"
+            );
+        }
+        assert!(parse(&jwt(&serde_json::json!({"": "x"}))).is_none());
+        assert!(
+            parse(&format!(
+                "{}.{}.",
+                part(&serde_json::json!({"alg": "RS384", "": 1})),
+                part(&serde_json::json!({}))
+            ))
+            .is_none()
+        );
     }
 
     #[test]
@@ -301,7 +372,21 @@ mod tests {
             Err(Rejection::Request("Missing jti claim"))
         );
         assert_eq!(
-            refused(serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j"})),
+            refused(serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j", "aud": "https://t"})),
+            Err(Rejection::Failed),
+            "no exp"
+        );
+        assert_eq!(
+            refused(
+                serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j", "exp": now + 60.0, "aud": "https://u"})
+            ),
+            Err(Rejection::Failed),
+            "another audience"
+        );
+        assert_eq!(
+            refused(
+                serde_json::json!({"sub": "c1", "iss": "c1", "jti": "j", "exp": now + 60.0, "aud": "https://t"})
+            ),
             Err(Rejection::Client),
             "no key"
         );
@@ -314,5 +399,54 @@ mod tests {
             key_set("{\"keys\": [{\"kty\": \"RSA\"}, 1]}").map(|k| k.len()),
             Ok(1)
         );
+    }
+}
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): an
+/// assertion comes from anyone who calls the token endpoint.
+#[cfg(test)]
+mod properties {
+    use super::{key_set, parse};
+    use base64::Engine as _;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use proptest::prelude::*;
+    use serde_json::json;
+
+    fn date() -> impl Strategy<Value = serde_json::Value> {
+        prop_oneof![
+            any::<i64>().prop_map(|n| json!(n)),
+            any::<f64>()
+                .prop_filter("JSON has finite numbers only", |f| f.is_finite())
+                .prop_map(|f| json!(f)),
+            "[ \\t+-]?([0-9]{0,12}(\\.[0-9]{0,6})?(e[0-9]{1,3})?|nan|inf|infinity|NaN)[ \\n]?"
+                .prop_map(|s| json!(s)),
+        ]
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn any_assertion_is_read_without_a_panic(jwt in ".{0,64}|[A-Za-z0-9_=-]{0,40}\\.[A-Za-z0-9_=-]{0,40}\\.[A-Za-z0-9_=-]{0,40}") {
+            if let Some(parsed) = parse(&jwt) {
+                let _ = parsed.subject();
+            }
+        }
+
+        #[test]
+        fn a_parsed_date_is_finite(exp in date(), iat in date()) {
+            let part = |v: serde_json::Value| URL_SAFE_NO_PAD.encode(v.to_string());
+            let jwt = format!("{}.{}.", part(json!({"alg": "RS384"})), part(json!({"exp": exp, "iat": iat})));
+            if let Some(parsed) = parse(&jwt) {
+                for name in ["exp", "iat"] {
+                    prop_assert!(parsed.time(name).is_some_and(f64::is_finite));
+                }
+            }
+        }
+
+        #[test]
+        fn any_key_set_is_read_without_a_panic(text in ".{0,64}|\\{\"keys\":\\[(\\{\"kty\":\"RSA\",\"n\":\"[A-Za-z0-9_-]{0,12}\",\"e\":\"AQAB\"\\},?){0,3}\\]\\}") {
+            let _ = key_set(&text);
+        }
     }
 }

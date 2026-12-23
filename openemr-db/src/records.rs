@@ -34,6 +34,16 @@ pub enum Table {
     Immunizations,
     /// `drugs`.
     Drugs,
+    /// `drug_sales`.
+    DrugSales,
+    /// `questionnaire_response`.
+    QuestionnaireResponse,
+    /// `questionnaire_repository`.
+    QuestionnaireRepository,
+    /// `task`.
+    Task,
+    /// `facility_user_ids`.
+    FacilityUserIds,
     /// `prescriptions`.
     Prescriptions,
     /// `procedure_order`.
@@ -52,6 +62,30 @@ pub enum Table {
     Documents,
     /// `insurance_data`.
     InsuranceData,
+    /// `issue_encounter`.
+    IssueEncounter,
+    /// `history_data`.
+    HistoryData,
+    /// `care_teams`.
+    CareTeams,
+    /// `person`.
+    Person,
+    /// `procedure_specimen`.
+    ProcedureSpecimens,
+    /// `transactions`.
+    Transactions,
+    /// `form_clinical_notes`.
+    ClinicalNotes,
+    /// `form_observation`.
+    FormObservation,
+    /// `patient_treatment_intervention_preferences`.
+    TreatmentPreferences,
+    /// `patient_care_experience_preferences`.
+    CarePreferences,
+    /// `employer_data`.
+    Employers,
+    /// `form_history_sdoh`.
+    ScreeningHistories,
 }
 
 impl Table {
@@ -70,6 +104,11 @@ impl Table {
             Self::Events => "openemr_postcalendar_events",
             Self::Immunizations => "immunizations",
             Self::Drugs => "drugs",
+            Self::DrugSales => "drug_sales",
+            Self::QuestionnaireResponse => "questionnaire_response",
+            Self::QuestionnaireRepository => "questionnaire_repository",
+            Self::Task => "task",
+            Self::FacilityUserIds => "facility_user_ids",
             Self::Prescriptions => "prescriptions",
             Self::ProcedureOrders => "procedure_order",
             Self::ProcedureCodes => "procedure_order_code",
@@ -79,8 +118,81 @@ impl Table {
             Self::InsuranceCompanies => "insurance_companies",
             Self::Documents => "documents",
             Self::InsuranceData => "insurance_data",
+            Self::IssueEncounter => "issue_encounter",
+            Self::HistoryData => "history_data",
+            Self::CareTeams => "care_teams",
+            Self::Person => "person",
+            Self::ProcedureSpecimens => "procedure_specimen",
+            Self::Transactions => "transactions",
+            Self::ClinicalNotes => "form_clinical_notes",
+            Self::FormObservation => "form_observation",
+            Self::TreatmentPreferences => "patient_treatment_intervention_preferences",
+            Self::CarePreferences => "patient_care_experience_preferences",
+            Self::Employers => "employer_data",
+            Self::ScreeningHistories => "form_history_sdoh",
         }
     }
+}
+
+/// A number OpenEMR takes as one more than the largest in use, which two
+/// requests must not take at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum Numbered {
+    /// `patient_data.pid`.
+    Patients = 1,
+    /// `addresses.id`.
+    Addresses = 2,
+    /// `phone_numbers.id`.
+    PhoneNumbers = 3,
+}
+
+/// Wait for a turn to number a new row of `what` (`AP6.135`). The turn lasts
+/// until the caller's transaction ends, so the next request sees its row;
+/// outside a transaction it orders nothing.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn take_turn(conn: &mut PgConnection, what: Numbered) -> Result<(), Error> {
+    // "OENM", so as not to meet another use of advisory locks.
+    sqlx::query("SELECT pg_advisory_xact_lock(1329942093, $1)")
+        .bind(what as i32)
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
+/// Whether a user has `username`, without regard to case as MySQL compares
+/// it.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn username_taken(conn: &mut PgConnection, username: &str) -> Result<bool, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM users WHERE username COLLATE openemr_ci = $1)",
+    )
+    .bind(username)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
+/// The username of the user with `uuid`; `None` when there is no such user.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn username_of(
+    conn: &mut PgConnection,
+    uuid: Uuid,
+) -> Result<Option<Option<String>>, Error> {
+    Ok(
+        sqlx::query_scalar("SELECT username FROM users WHERE uuid = $1 LIMIT 1")
+            .bind(uuid)
+            .fetch_optional(&mut *conn)
+            .await?,
+    )
 }
 
 /// Give every row of `table` without a uuid (null or all zeros) a new
@@ -95,10 +207,12 @@ pub async fn fill_missing_uuids(conn: &mut PgConnection, table: Table) -> Result
     let key = match table {
         Table::Events => "pc_eid",
         Table::Drugs => "drug_id",
+        Table::DrugSales => "sale_id",
         Table::ProcedureOrders => "procedure_order_id",
         Table::ProcedureReports => "procedure_report_id",
         Table::ProcedureResults => "procedure_result_id",
         Table::ProcedureProviders => "ppid",
+        Table::ProcedureSpecimens => "procedure_specimen_id",
         _ => "id",
     };
     // Safe: `name` and `key` are constants.
@@ -107,26 +221,34 @@ pub async fn fill_missing_uuids(conn: &mut PgConnection, table: Table) -> Result
     )))
     .fetch_all(&mut *conn)
     .await?;
-    for id in &ids {
-        let uuid = comb_uuid();
-        sqlx::query(
-            "INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created) \
-             VALUES ($1, $2, $3, '', '', 0, 0, CURRENT_TIMESTAMP(0))",
-        )
-        .bind(uuid)
-        .bind(name)
-        .bind(key)
-        .execute(&mut *conn)
-        .await?;
-        sqlx::query(AssertSqlSafe(format!(
-            "UPDATE {name} SET uuid = $1 WHERE {key} = $2"
-        )))
-        .bind(uuid)
-        .bind(*id)
-        .execute(&mut *conn)
-        .await?;
+    if ids.is_empty() {
+        return Ok(0);
     }
-    Ok(ids.len() as u64)
+    let uuids: Vec<Uuid> = ids.iter().map(|_| comb_uuid()).collect();
+    // One statement, and only rows still without a uuid once locked: another
+    // request filling the same rows leaves this one none, so the uuid a
+    // caller was given is never replaced, nor one registered for no row.
+    let filled = sqlx::query(AssertSqlSafe(format!(
+        "WITH missing AS MATERIALIZED (
+             SELECT {key} AS id FROM {name}
+              WHERE {key} = ANY($1)
+                AND (uuid IS NULL OR uuid = '00000000-0000-0000-0000-000000000000')
+              ORDER BY {key} FOR UPDATE),
+         filled AS (
+             UPDATE {name} t SET uuid = made.uuid
+               FROM missing JOIN unnest($1::bigint[], $2::uuid[]) AS made (id, uuid) USING (id)
+              WHERE t.{key} = missing.id
+             RETURNING t.uuid)
+         INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created)
+         SELECT uuid, $3, $4, '', '', 0, 0, CURRENT_TIMESTAMP(0) FROM filled"
+    )))
+    .bind(&ids)
+    .bind(&uuids)
+    .bind(name)
+    .bind(key)
+    .execute(&mut *conn)
+    .await?;
+    Ok(filled.rows_affected())
 }
 
 /// What to select: rows whose columns, as text, equal values exactly (case
@@ -152,6 +274,20 @@ pub(crate) enum Bind {
     Float(f64),
     /// Numbers, as an array.
     Ints(Vec<i64>),
+}
+
+impl Bind {
+    /// The id a number names: a whole number is compared as one, so an index
+    /// serves it; any other matches no row, as in MySQL.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "only a whole number that `f64` holds exactly is cast"
+    )]
+    pub(crate) fn id(number: f64) -> Self {
+        let whole = number.fract() == 0.0 && number.abs() < 9_007_199_254_740_992.0;
+        // No table has the other id.
+        Self::Int(if whole { number as i64 } else { i64::MIN })
+    }
 }
 
 /// The name OpenEMR's schema gives `column` of `table`, where it is not
@@ -278,7 +414,7 @@ const PRACTITIONER_BOOKS: &str = "'ord_lab', 'spe', 'external_provider'";
 
 /// The practitioners `filter` selects (`PractitionerService::search`,
 /// `AP6.34`): users with an `npi` and either a username or an address
-/// book type of [`PRACTITIONER_BOOKS`], with the titles of their address
+/// book type of `PRACTITIONER_BOOKS`, with the titles of their address
 /// book and physician types. An `npi` or `username` in `filter`, even
 /// empty, replaces that test with an exact match (the username's still
 /// or'd with the address book types).
@@ -359,7 +495,7 @@ const USER_COLUMNS: [&str; 31] = [
 ];
 
 /// The users `filter` selects, by `id` (`UserService::search`,
-/// `AP6.36`): [`USER_COLUMNS`], then `abook_title` (the title of the
+/// `AP6.36`): `USER_COLUMNS`, then `abook_title` (the title of the
 /// `abook_type` list's option for the user's `abook_type`) and
 /// `last_updated`.
 ///

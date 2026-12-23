@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-e000-000000009802",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-04-02T10:10:00+00:00"
+    },
+    "resourceType": "Immunization",
+    "status": "entered-in-error",
+    "patient": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801"
+    },
+    "primarySource": false
+  }
+}

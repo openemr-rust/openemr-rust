@@ -1,0 +1,13 @@
+{
+  "status": 201,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "pid": 9805,
+    "encounter": 98051,
+    "form_id": "<varies>",
+    "uuid": "<varies>"
+  }
+}

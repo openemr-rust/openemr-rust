@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Observation.code \"3150-0\" is not a vital sign OpenEMR can store"
+    }
+  }
+}

@@ -6,6 +6,18 @@
       "reason": "Every answer here is Cache-Control: no-store; OpenEMR sends no-cache, private (and max-age=0, private, must-revalidate on 401)."
     }
   ],
+  "api-insurance-policy-swap-same-type": [
+    {
+      "part": "status",
+      "spec": "AP6.107",
+      "reason": "The policy has an end date, before the date it waits at while the types change over, so OpenEMR's update of it fails; here it waits without its end date (audit W-13)."
+    },
+    {
+      "part": "body",
+      "spec": "AP6.107",
+      "reason": "As above."
+    }
+  ],
   "api-list-unknown": [
     {
       "part": "header:content-type",
@@ -102,6 +114,526 @@
       "part": "body",
       "spec": "AP6.72",
       "reason": "An empty begdate or enddate: OpenEMR binds the empty string to a DATETIME column and MySQL, not in strict mode, stores its zero date 0000-00-00 00:00:00; PostgreSQL has no zero date, so this server stores null."
+    }
+  ],
+  "api-fhir-filed-no-type": [
+    {
+      "part": "status",
+      "spec": "FH7.139",
+      "reason": "A document filed in no category: OpenEMR does not answer it; this server does."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.139",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-filed-deleted": [
+    {
+      "part": "status",
+      "spec": "FH7.139",
+      "reason": "A deleted document: OpenEMR answers it as entered-in-error, with a link that does not work; this server does not answer it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.139",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-filed-binary-text": [
+    {
+      "part": "header:pragma",
+      "spec": "FH7.139",
+      "reason": "The headers are those of the standard API download, which sends no Pragma."
+    }
+  ],
+  "api-fhir-filed-binary-unicode": [
+    {
+      "part": "header:pragma",
+      "spec": "FH7.139",
+      "reason": "As for api-fhir-filed-binary-text."
+    },
+    {
+      "part": "header:content-disposition",
+      "spec": "FH7.139",
+      "reason": "OpenEMR sends an empty Content-Disposition for a name with other than ASCII letters; this server names the file."
+    },
+    {
+      "part": "header:content-type",
+      "spec": "FH7.139",
+      "reason": "A file with no stored media type: OpenEMR sends none; this server says application/octet-stream."
+    }
+  ],
+  "api-fhir-form-observation-quantity": [
+    {
+      "part": "status",
+      "spec": "FH7.144",
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.144",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-form-observation-panel": [
+    {
+      "part": "status",
+      "spec": "FH7.144",
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.144",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-form-observation-part": [
+    {
+      "part": "status",
+      "spec": "FH7.144",
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.144",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-form-observation-coded": [
+    {
+      "part": "status",
+      "spec": "FH7.144",
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.144",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-preference-read": [
+    {
+      "part": "status",
+      "spec": "FH7.147",
+      "reason": "OpenEMR answers 404 when a preference is read by id; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.147",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-adi-observation-search": [
+    {
+      "part": "body",
+      "spec": "FH7.154",
+      "reason": "The do not resuscitate order, which OpenEMR leaves out; the kind from the category, not the file name; and the revision time, not the request time."
+    }
+  ],
+  "api-fhir-appointment-no-patient": [
+    {
+      "part": "status",
+      "spec": "FH7.164",
+      "reason": "A calendar entry with no patient: OpenEMR answers it as an appointment; this server does not."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.164",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-provenance-observation": [
+    {
+      "part": "status",
+      "spec": "FH7.168",
+      "reason": "The provenance of an observation OpenEMR cannot read by id (FH7.144): it answers 404; this server answers it."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.168",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-media-deleted": [
+    {
+      "part": "status",
+      "spec": "FH7.189",
+      "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139)."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.189",
+      "reason": "As for status."
+    }
+  ],
+  "api-fhir-media-search-all": [
+    {
+      "part": "body",
+      "spec": "FH7.189",
+      "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139)."
+    }
+  ],
+  "api-fhir-media-search-patient": [
+    {
+      "part": "body",
+      "spec": "FH7.189",
+      "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139)."
+    }
+  ],
+  "api-fhir-questionnaire-none": [
+    {
+      "part": "header:content-type",
+      "spec": "FH7.192",
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+    }
+  ],
+  "api-fhir-questionnaire-not-uuid": [
+    {
+      "part": "header:content-type",
+      "spec": "FH7.192",
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+    }
+  ],
+  "api-fhir-qresponse-none": [
+    {
+      "part": "header:content-type",
+      "spec": "FH7.195",
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+    }
+  ],
+  "api-fhir-qresponse-not-uuid": [
+    {
+      "part": "header:content-type",
+      "spec": "FH7.195",
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+    }
+  ],
+  "api-fhir-operation-bulk": [
+    {
+      "part": "status",
+      "spec": "FH7.199",
+      "reason": "OpenEMR defines $bulkdata-status; bulk data is not built here, so no operation is defined."
+    },
+    {
+      "part": "body",
+      "spec": "FH7.199",
+      "reason": "As for status."
+    }
+  ],
+  "api-soap-list": [
+    {
+      "part": "body",
+      "spec": "AP6.56",
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+    }
+  ],
+  "api-soap-list-text": [
+    {
+      "part": "body",
+      "spec": "AP6.56",
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+    }
+  ],
+  "api-soap-after-post": [
+    {
+      "part": "body",
+      "spec": "AP6.56",
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+    }
+  ],
+  "api-fhir-procedure-surgery": [
+    {
+      "part": "body",
+      "spec": "FH7.91",
+      "reason": "OpenEMR reports a surgery with no end date as in-progress, whatever its date; this server reports one that began before today as completed."
+    }
+  ],
+  "api-fhir-patient-post-practitioner": [
+    {
+      "part": "body",
+      "spec": "FH7.206",
+      "reason": "OpenEMR's TypeError message goes on to name the file and line on its server (\", called in /var/www/…\"); this server's ends before it."
+    }
+  ],
+  "api-fhir-practitioner-post-other-type": [
+    {
+      "part": "body",
+      "spec": "FH7.202",
+      "reason": "A Patient body sent to the Practitioner route is refused here as an unsupported resourceType; OpenEMR checks its members against Patient and then tries to make a practitioner of it."
+    }
+  ],
+  "api-fhir-organization-post-period-empty": [
+    {
+      "part": "body",
+      "spec": "FH7.206",
+      "reason": "OpenEMR's TypeError message goes on to name the file and line on its server; this server's ends before it."
+    }
+  ],
+  "api-fhir-immunization-post-recorded": [
+    {
+      "part": "body",
+      "spec": "FH7.232",
+      "reason": "OpenEMR's insert names create_date twice, so MySQL refuses it; PHP prints the SQL error text before the OperationOutcome. This server answers the same 500 OperationOutcome without the SQL text."
+    }
+  ],
+  "api-fhir-offset-allergy-intolerance": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-appointment": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-care-team": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-condition": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-coverage": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-device": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-diagnostic-report": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-document-reference": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-encounter": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-immunization": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-location": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-media": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset, so its page is the first; this server skips one (FH7.311), and does not answer the deleted document of the two (FH7.189)."
+    }
+  ],
+  "api-fhir-offset-medication": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-medication-dispense": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-organization": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-practitioner-role": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-procedure": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-questionnaire": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-questionnaire-response": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-related-person": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-offset-specimen": [
+    {
+      "part": "body",
+      "spec": "FH7.311",
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+    }
+  ],
+  "api-fhir-ids-media": [
+    {
+      "part": "body",
+      "spec": "FH7.189",
+      "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139)."
+    }
+  ],
+  "api-fhir-last-updated-value-set-since": [
+    {
+      "part": "body",
+      "spec": "FH7.198",
+      "reason": "OpenEMR answers the apps list, all of whose options are inactive; this server leaves inactive options out, and so a list with none active (FH7.198)."
+    }
+  ],
+  "api-fhir-last-updated-observation-before-2026": [
+    {
+      "part": "body",
+      "spec": "FH7.317",
+      "reason": "This server's averages are made when asked for and changed with their latest reading (FH7.157, FH7.317); OpenEMR's are stored when vitals are saved, so its were changed by the writes recorded before this case."
+    }
+  ],
+  "api-fhir-last-updated-observation-before-june": [
+    {
+      "part": "body",
+      "spec": "FH7.317",
+      "reason": "This server's averages are made when asked for and changed with their latest reading (FH7.157, FH7.317); OpenEMR's are stored when vitals are saved, so its were changed by the writes recorded before this case."
+    }
+  ],
+  "api-fhir-last-updated-observation-directive": [
+    {
+      "part": "body",
+      "spec": "FH7.71",
+      "reason": "OpenEMR answers a pack-years observation with no count recorded, the column as stored as its value; this server answers none without a count (FH7.71)."
+    }
+  ],
+  "api-fhir-last-updated-observation-social": [
+    {
+      "part": "body",
+      "spec": "FH7.71",
+      "reason": "OpenEMR answers a pack-years observation with no count recorded, the column as stored as its value; this server answers none without a count (FH7.71)."
+    }
+  ],
+  "api-fhir-last-updated-observation-directives-only": [
+    {
+      "part": "body",
+      "spec": "FH7.154",
+      "reason": "A do not resuscitate order is answered here; OpenEMR answers nothing for it (FH7.154)."
+    }
+  ],
+  "api-fhir-search-general-practitioner": [
+    {
+      "part": "body",
+      "spec": "FH7.320",
+      "reason": "OpenEMR compares the reference with the provider's uuid as stored, in bytes, and so finds no one; this server finds the practitioner's patients (FH7.320)."
+    }
+  ],
+  "api-fhir-revinclude-condition-count": [
+    {
+      "part": "body",
+      "spec": "FH7.310",
+      "reason": "OpenEMR keeps the first _count entries of each part it answers in (problems, then health concerns); this server pages the whole answer (FH7.310, FH7.311)."
+    }
+  ],
+  "api-fhir-role-post-after": [
+    {
+      "part": "body",
+      "spec": "FH7.177",
+      "reason": "OpenEMR sends a user's e-mail only when the user also has a fax number; this server sends it whether or not (FH7.177)."
+    }
+  ],
+  "api-fhir-practitioner-search-email-empty": [
+    {
+      "part": "body",
+      "spec": "FH7.322",
+      "reason": "OpenEMR finds no one for an empty value; this server passes it over, as for the other parameters (FH7.322)."
+    }
+  ],
+  "api-fhir-organization-search-address-both": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here the second city; this server holds both, so finds only what every one of them meets (FH7.21)."
+    }
+  ],
+  "api-fhir-task-search-authored-twice": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here le2025-03-04; this server holds both (FH7.21)."
+    }
+  ],
+  "api-fhir-goal-search-description-twice": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here SNOMED-CT:1; this server holds both, and no goal line has both codes (FH7.21)."
+    }
+  ],
+  "api-fhir-report-search-code-twice": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here 18748-4, a note type; this server holds both, and no report has both codes (FH7.21)."
+    }
+  ],
+  "api-fhir-coverage-search-type-twice": [
+    {
+      "part": "body",
+      "spec": "FH7.21",
+      "reason": "OpenEMR keeps the last of a parameter given twice, here secondary; this server holds both, and no policy is of both ranks (FH7.21)."
     }
   ]
 }

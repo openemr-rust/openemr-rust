@@ -1,0 +1,12 @@
+{
+  "status": 500,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "An error occurred",
+    "message": "OpenEMR\\Services\\FHIR\\UtilsService::getPeriodTimestamps(): Argument #1 ($period) must be of type ?OpenEMR\\FHIR\\R4\\FHIRElement\\FHIRPeriod, array given, called in /var/www/localhost/htdocs/openemr/src/Services/FHIR/Organization/FhirOrganizationFacilityService.php on line 263",
+    "code": 0
+  }
+}

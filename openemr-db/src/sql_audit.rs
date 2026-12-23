@@ -7,7 +7,6 @@ use sqlx::PgConnection;
 use crate::Error;
 use crate::access::global_is_true;
 use crate::audit::{Entry, record};
-use crate::login::global;
 
 /// OpenEMR's `EventCategory`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -398,10 +397,18 @@ impl AuditConfig {
     ///
     /// [`Error::Sqlx`] when a query fails.
     pub async fn load(conn: &mut PgConnection) -> Result<Self, Error> {
-        let flag =
-            async |conn: &mut PgConnection, name: &str, default: &str| -> Result<bool, Error> {
-                Ok(global_is_true(&global(conn, name, default).await?))
-            };
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT DISTINCT ON (gl_name) gl_name, gl_value FROM globals \
+              WHERE gl_name LIKE 'audit\\_events\\_%' \
+                 OR gl_name IN ('enable_auditlog', 'gbl_force_log_breakglass') \
+              ORDER BY gl_name, gl_index",
+        )
+        .fetch_all(&mut *conn)
+        .await?;
+        let flag = |name: &str, default: &str| {
+            let row = rows.iter().find(|(known, _)| known == name);
+            global_is_true(row.map_or(default, |(_, value)| value))
+        };
         let mut categories = Vec::new();
         for category in Category::ALL {
             let default = if category == Category::LabOrder {
@@ -409,15 +416,15 @@ impl AuditConfig {
             } else {
                 "1"
             };
-            if flag(conn, &format!("audit_events_{}", category.value()), default).await? {
+            if flag(&format!("audit_events_{}", category.value()), default) {
                 categories.push(category);
             }
         }
         Ok(Self {
-            enabled: flag(conn, "enable_auditlog", "1").await?,
-            force_breakglass: flag(conn, "gbl_force_log_breakglass", "1").await?,
-            query_events: flag(conn, "audit_events_query", "0").await?,
-            http_request_events: flag(conn, "audit_events_http-request", "1").await?,
+            enabled: flag("enable_auditlog", "1"),
+            force_breakglass: flag("gbl_force_log_breakglass", "1"),
+            query_events: flag("audit_events_query", "0"),
+            http_request_events: flag("audit_events_http-request", "1"),
             categories,
         })
     }

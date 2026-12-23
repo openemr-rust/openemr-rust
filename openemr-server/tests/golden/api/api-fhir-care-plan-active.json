@@ -1,0 +1,119 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-a000-000000009801-SK-9873",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-07-01T11:00:00+00:00",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan"
+      ]
+    },
+    "resourceType": "CarePlan",
+    "text": {
+      "status": "generated",
+      "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Take aspirin with food</p><p>Check &lt;glucose&gt;</p></div>"
+    },
+    "status": "active",
+    "intent": "plan",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/us/core/CodeSystem/careplan-category",
+            "code": "assess-plan"
+          }
+        ]
+      }
+    ],
+    "description": "Take aspirin with food\nCheck <glucose>",
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "period": {
+      "start": "2025-07-01T11:00:00+00:00"
+    },
+    "author": {
+      "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+      "type": "Practitioner"
+    },
+    "goal": [
+      {
+        "reference": "Goal/00000000-0000-4000-a000-000000009801-SK-9871",
+        "type": "Goal"
+      }
+    ],
+    "activity": [
+      {
+        "detail": {
+          "kind": "MedicationRequest",
+          "code": {
+            "coding": [
+              {
+                "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                "code": "1191",
+                "display": "Aspirin"
+              }
+            ],
+            "text": "Aspirin"
+          },
+          "status": "in-progress",
+          "scheduledPeriod": {
+            "start": "2025-07-01T11:00:00+00:00"
+          },
+          "scheduledString": "2025-07-15 00:00:00",
+          "performer": [
+            {
+              "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+              "type": "Practitioner"
+            }
+          ],
+          "description": "Take  aspirin\nwith food"
+        }
+      },
+      {
+        "detail": {
+          "kind": "ServiceRequest",
+          "code": {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "2345-7",
+                "display": "Glucose check"
+              }
+            ],
+            "text": "Glucose check"
+          },
+          "status": "in-progress",
+          "scheduledPeriod": {
+            "start": "2025-07-03T11:00:00+00:00"
+          },
+          "performer": [
+            {
+              "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+              "type": "Practitioner"
+            }
+          ],
+          "description": "Check <glucose>"
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10-cm",
+            "code": "I10",
+            "display": "Hypertension"
+          }
+        ],
+        "text": "Hypertension"
+      }
+    ]
+  }
+}

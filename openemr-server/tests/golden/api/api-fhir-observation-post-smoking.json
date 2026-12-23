@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Observation.code \"72166-2\" cannot be written: social history observations are a view over the patient history record; write them through that record"
+    }
+  }
+}

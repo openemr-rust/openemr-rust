@@ -1,0 +1,76 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4002-f000-000000009798",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference|3.1.1",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference|7.0.0",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference|8.0.0"
+      ]
+    },
+    "resourceType": "DocumentReference",
+    "identifier": [
+      {
+        "system": "urn:ietf:rfc:3986",
+        "value": "urn:uuid:00000000-0000-4002-f000-000000009798"
+      }
+    ],
+    "status": "current",
+    "type": {
+      "coding": [
+        {
+          "system": "http://loinc.org",
+          "code": "86533-7"
+        }
+      ]
+    },
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://loinc.org",
+            "code": "42348-3",
+            "display": "Advance healthcare directives"
+          }
+        ]
+      }
+    ],
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009803",
+      "type": "Patient"
+    },
+    "date": "2025-08-11T09:00:00+00:00",
+    "author": [
+      {
+        "reference": "<varies>",
+        "type": "Organization"
+      }
+    ],
+    "custodian": {
+      "reference": "<varies>",
+      "type": "Organization"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "text/plain",
+          "url": "https://emr.example/apis/default/fhir/Binary/00000000-0000-4002-f000-000000009798",
+          "title": "gold-living-will.txt"
+        },
+        "format": {
+          "system": "http://ihe.net/fhir/ValueSet/IHE.FormatCode.codesystem",
+          "code": "urn:ihe:iti:xds:2017:mimeTypeSufficient",
+          "display": "mimeType Sufficient"
+        }
+      }
+    ]
+  }
+}

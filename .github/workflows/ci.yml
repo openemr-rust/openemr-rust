@@ -16,6 +16,7 @@ env:
 jobs:
   rust:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     services:
       postgres:
         image: postgres:19
@@ -49,15 +50,18 @@ jobs:
       OPENEMR_TEST_DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
       OPENEMR_TEST_MYSQL_URL: mysql://migrate:migrate-pass@127.0.0.1:3306/openemr_src
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup show
       # openemr-auth's ignored test checks its hashes in PHP OpenEMR's
       # AuthHash (AC4.24).
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: "8.4"
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked
+      - run: cargo doc --workspace --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
       - run: cargo test --workspace --locked
       # A TLS PostgreSQL for the live TLS test (OS1.10).
       - run: scripts/tls-postgres.sh target/tls-postgres 55420
@@ -68,25 +72,37 @@ jobs:
       - run: cargo install sqlx-cli --version ^0.9 --no-default-features --features postgres --locked
       # The cache is openemr-db's own (openemr-db/.sqlx/), not the
       # workspace's: --workspace would look for one at the root.
-      - run: cargo sqlx prepare --check
+      - run: cargo sqlx prepare --check -- --all-targets
         working-directory: openemr-db
         env:
           SQLX_OFFLINE: "false"
           DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
 
+  # The oldest Rust the crates say they build with (Cargo.toml).
+  msrv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal
+          cargo "+$version" check --workspace --locked
+
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: openemr-web
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           # The pnpm version is in openemr-web's packageManager field; the
           # action reads the repository root unless told otherwise.
           package_json_file: openemr-web/package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: pnpm
@@ -96,9 +112,35 @@ jobs:
       - run: pnpm run test
       - run: pnpm run build
 
+  # The website builds from the documentation as it is in this commit.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: openemr-rust.github.io
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: openemr-rust.github.io/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: openemr-rust.github.io/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run sync
+      - run: pnpm run test
+      - run: pnpm run build
+      # Every page against WCAG 2.2 AA, in both themes (W0.40).
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:a11y
+
   # The pages in a browser against the real server and PostgreSQL (AC4.66).
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:19
@@ -119,12 +161,12 @@ jobs:
       run:
         working-directory: openemr-web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup show
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: openemr-web/package.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: pnpm
@@ -134,15 +176,79 @@ jobs:
       # Build the server first, so the test run's start-up wait is short.
       - run: cargo build -p openemr-server --locked
       - run: pnpm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces
           path: openemr-web/test-results/
           retention-days: 7
 
+  # Every example in examples/ run against the server on a fresh database.
+  examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: openemr
+          POSTGRES_PASSWORD: openemr
+          POSTGRES_DB: openemr
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U openemr"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - run: cargo build -p openemr-server --locked
+      - run: scripts/try-examples.sh
+        env:
+          OPENEMR_TEST_DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
+
+  # Every parser of outside input under libFuzzer (W0.34), briefly; on the
+  # nightly toolchain of fuzz/rust-toolchain.toml.
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # A lint new in nightly is not a fuzzing failure; clippy on stable checks.
+    env:
+      RUSTFLAGS: ""
+    defaults:
+      run:
+        working-directory: fuzz
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - run: cargo install cargo-fuzz --locked
+      - run: cargo fuzz build
+      - run: |
+          # Starting from the seeds in fuzz/seeds/, where a target has them.
+          for target in $(cargo fuzz list); do
+            mkdir -p "corpus/$target"
+            set -- "corpus/$target"
+            if [ -d "seeds/$target" ]; then set -- "$@" "seeds/$target"; fi
+            cargo fuzz run "$target" "$@" -- -max_total_time=30
+          done
+
+  # The shell scripts: the examples and the helpers in scripts/.
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck --severity=warning examples/*.sh scripts/*.sh
+
   deny:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+      # fuzz/ is its own workspace, with its own lock file (W0.37).
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          manifest-path: fuzz/Cargo.toml

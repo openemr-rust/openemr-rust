@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "description": "Goal.description is required (FHIR R4 1..1)"
+    }
+  }
+}

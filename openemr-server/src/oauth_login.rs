@@ -1,6 +1,6 @@
-//! The OAuth 2 login (`AC4.100`–`AC4.106`): a server-rendered form, as
-//! OpenEMR's `oauth2-login.html.twig`, so that a third-party app's sign-in
-//! needs no script and no other origin.
+//! The OAuth 2 login (`AC4.100`–`AC4.106`, `AC4.183`, `AC4.184`): the
+//! front end's sign-in page posts here, as OpenEMR's
+//! `oauth2-login.html.twig` posts to its controller (`W0.42`).
 
 use axa::AppContext;
 use axa::error::{Error, Result};
@@ -8,18 +8,19 @@ use axa_web_session::{Session, SessionPgPool};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{Html, IntoResponse as _, Response};
+use axum::response::{IntoResponse as _, Response};
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use openemr_auth::login::Mode;
+use openemr_auth::u2f::Assertion;
 use openemr_db::login::{attempt, global, php_bool, settings};
 use openemr_db::mfa;
 use openemr_db::site_keys::SiteKeys;
-use openemr_db::translation::xl;
 use serde::{Deserialize, Serialize};
-use sqlx::PgConnection;
 
-use crate::auth::{Peer, client_of, session_language};
+use crate::auth::{Peer, U2fRequest, client_of, u2f_request};
 use crate::authorize::Held;
-use crate::oauth::{HELD_KEY, SITE, served};
+use crate::oauth::{HELD_KEY, served};
 
 /// The session key of the user the held request is bound to (`AC4.104`).
 pub const BOUND_KEY: &str = "openemr.oauth2_user";
@@ -35,148 +36,61 @@ pub struct Bound {
     pub group: String,
     /// `persist_login` was ticked (for the consent step).
     pub persist_login: bool,
+    /// `users_secure.password` when they signed in.
+    #[serde(default)]
+    pub password: String,
+}
+
+impl Bound {
+    /// Whether the user is still active and has the password they signed in
+    /// with (`AC4.190`).
+    pub(crate) async fn still_valid(
+        &self,
+        conn: &mut sqlx::PgConnection,
+    ) -> std::result::Result<bool, openemr_db::Error> {
+        let held = mfa::Account {
+            id: self.user_id,
+            password: self.password.clone(),
+        };
+        mfa::still_valid(conn, &self.username, &held).await
+    }
 }
 
 const REFUSED: &str = "Sorry, verify the information you have entered is correct";
 const BAD_CSRF: &str = "Sorry. Invalid CSRF!";
+const BAD_CODE: &str = "Sorry, Invalid code!";
 const FAILED: &str =
     "Sorry, an error occurred while processing your request. Please try again later.";
 
-/// Text for HTML: the five special characters escaped.
-pub(crate) fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#039;"),
-            c => out.push(c),
+/// The front end's sign-in page (`AC4.100`).
+const SIGN_IN_PAGE: &str = "/oauth/sign-in";
+
+/// The session key of a refusal the page has yet to show (`AC4.184`).
+const MESSAGE_KEY: &str = "openemr.oauth2_message";
+
+/// Back to the sign-in page, which shows `invalid` when set.
+fn show(session: &Session<SessionPgPool>, invalid: Option<&str>) -> Response {
+    match invalid {
+        Some(message) => session.set(MESSAGE_KEY, message.to_owned()),
+        None => {
+            session.remove(MESSAGE_KEY);
         }
     }
-    out
-}
-
-/// What the form shows.
-struct Page<'a> {
-    client_name: &'a str,
-    csrf: &'a str,
-    ask_email: bool,
-    patients: bool,
-    invalid: Option<String>,
-    username: &'a str,
-}
-
-/// The form (`AC4.100`), its text translated (`TR13`).
-async fn render(conn: &mut PgConnection, lang: i32, page: &Page<'_>) -> Result<String> {
-    let mut t = async |s: &str| -> Result<String> {
-        Ok(escape(&xl(conn, lang, s).await.map_err(Error::wrap)?))
-    };
-    let title = t("Sign in").await?;
-    let wants = t("is requesting access").await?;
-    let username = t("Username").await?;
-    let password = t("Password").await?;
-    let email = t("Email").await?;
-    let role = t("Sign in as").await?;
-    let staff = t("Staff").await?;
-    let patient = t("Patient").await?;
-    let remember = t("Remember me").await?;
-    let submit = t("Sign in").await?;
-    let invalid = match &page.invalid {
-        Some(message) => format!("<p role=\"alert\">{}</p>\n", escape(message)),
-        None => String::new(),
-    };
-    let email_field = if page.ask_email {
-        format!(
-            "<label>{email} <input type=\"email\" name=\"email\" autocomplete=\"email\" required></label>\n"
-        )
-    } else {
-        String::new()
-    };
-    let role_field = if page.patients {
-        format!(
-            "<fieldset><legend>{role}</legend>\n<label><input type=\"radio\" name=\"user_role\" value=\"api\" checked> {staff}</label>\n<label><input type=\"radio\" name=\"user_role\" value=\"portal-api\"> {patient}</label>\n</fieldset>\n"
-        )
-    } else {
-        "<input type=\"hidden\" name=\"user_role\" value=\"api\">\n".to_owned()
-    };
-    Ok(format!(
-        "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{title}</title></head>\n<body>\n<main>\n<h1>{title}</h1>\n<p><strong>{client}</strong> {wants}</p>\n{invalid}<form method=\"post\" action=\"/oauth2/{SITE}/login\">\n<input type=\"hidden\" name=\"csrf_token_form\" value=\"{csrf}\">\n<label>{username} <input name=\"username\" value=\"{user}\" autocomplete=\"username\" required></label>\n<label>{password} <input type=\"password\" name=\"password\" autocomplete=\"current-password\" required></label>\n{email_field}{role_field}<label><input type=\"checkbox\" name=\"persist_login\" value=\"1\"> {remember}</label>\n<button type=\"submit\">{submit}</button>\n</form>\n</main>\n</body>\n</html>\n",
-        client = escape(page.client_name),
-        csrf = escape(page.csrf),
-        user = escape(page.username),
-    ))
-}
-
-/// A page, never cached, framed by no one.
-pub(crate) fn html(status: StatusCode, body: String) -> Response {
     (
-        status,
+        StatusCode::SEE_OTHER,
         [
+            (header::LOCATION, SIGN_IN_PAGE),
             (header::CACHE_CONTROL, "no-store"),
-            (header::X_FRAME_OPTIONS, "DENY"),
-            (
-                header::CONTENT_SECURITY_POLICY,
-                "default-src 'none'; form-action 'self'; frame-ancestors 'none'",
-            ),
         ],
-        Html(body),
     )
         .into_response()
-}
-
-/// The 500 page when no request is held (`AC4.100`).
-fn nothing_held() -> Response {
-    html(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>500</title></head><body><h1>500 Internal Server Error</h1></body></html>\n".to_owned(),
-    )
-}
-
-/// The form for `held`, with `invalid` when set.
-async fn show(
-    ctx: &AppContext,
-    session: &Session<SessionPgPool>,
-    held: &Held,
-    invalid: Option<&str>,
-    username: &str,
-) -> Result<Response> {
-    let mut conn = ctx.db.acquire().await?;
-    let lang = session_language(session);
-    let ask_email = php_bool(
-        &global(&mut conn, "enforce_signin_email", "0")
-            .await
-            .map_err(Error::wrap)?,
-    );
-    let portal = global(&mut conn, "rest_portal_api", "0")
-        .await
-        .map_err(Error::wrap)?;
-    let fhir = global(&mut conn, "rest_fhir_api", "0")
-        .await
-        .map_err(Error::wrap)?;
-    let patients = !matches!(portal.as_str(), "" | "0") || !matches!(fhir.as_str(), "" | "0");
-    let invalid = match invalid {
-        Some(text) => Some(xl(&mut conn, lang, text).await.map_err(Error::wrap)?),
-        None => None,
-    };
-    let csrf = axa_web_session::csrf_token(session);
-    let page = Page {
-        client_name: &held.client_name,
-        csrf: &csrf,
-        ask_email,
-        patients,
-        invalid,
-        username,
-    };
-    Ok(html(StatusCode::OK, render(&mut conn, lang, &page).await?))
 }
 
 /// `GET provider/login` and `GET login` (`AC4.100`).
 ///
 /// # Errors
 ///
-/// A database failure.
+/// A database failure, or no request held.
 pub async fn form(
     State(ctx): State<AppContext>,
     Path(site): Path<String>,
@@ -185,10 +99,70 @@ pub async fn form(
     if let Err(refused) = served(&ctx, &site).await? {
         return Ok(refused);
     }
+    if session.get::<Held>(HELD_KEY).is_none() {
+        return Err(Error::InternalServerError);
+    }
+    Ok(show(&session, None))
+}
+
+/// What the sign-in page shows (`AC4.183`).
+#[derive(Debug, Serialize)]
+struct Shown {
+    client_name: String,
+    step: &'static str,
+    totp: bool,
+    u2f: Option<U2fRequest>,
+    csrf_token: String,
+    ask_email: bool,
+    patients: bool,
+    message: Option<String>,
+}
+
+/// `GET login/state` (`AC4.183`).
+///
+/// # Errors
+///
+/// A database failure, or no request held.
+pub async fn state(
+    State(ctx): State<AppContext>,
+    Path(site): Path<String>,
+    session: Session<SessionPgPool>,
+) -> Result<Response> {
+    if let Err(refused) = served(&ctx, &site).await? {
+        return Ok(refused);
+    }
     let Some(held) = session.get::<Held>(HELD_KEY) else {
-        return Ok(nothing_held());
+        return Err(Error::NotFound);
     };
-    show(&ctx, &session, &held, None, "").await
+    let mut conn = ctx.db.acquire().await?;
+    let mut setting = async |name: &str| -> Result<String> {
+        global(&mut conn, name, "0").await.map_err(Error::wrap)
+    };
+    let ask_email = php_bool(&setting("enforce_signin_email").await?);
+    let portal = setting("rest_portal_api").await?;
+    let fhir = setting("rest_fhir_api").await?;
+    let patients = !matches!(portal.as_str(), "" | "0") || !matches!(fhir.as_str(), "" | "0");
+    let message = session.get::<String>(MESSAGE_KEY);
+    session.remove(MESSAGE_KEY);
+    let pending = session.get::<Pending>(PENDING_KEY);
+    let step = if pending.is_some() {
+        "code"
+    } else {
+        "password"
+    };
+    let totp = pending.as_ref().is_some_and(|p| p.totp);
+    let u2f = pending.and_then(|p| p.u2f);
+    let shown = Shown {
+        client_name: held.client_name,
+        step,
+        totp,
+        u2f,
+        csrf_token: axa_web_session::csrf_token(&session),
+        ask_email,
+        patients,
+        message,
+    };
+    Ok(([(header::CACHE_CONTROL, "no-store")], axum::Json(shown)).into_response())
 }
 
 /// `POST login` (`AC4.100`–`AC4.106`).
@@ -210,7 +184,7 @@ pub async fn submit(
         Err(refused) => return Ok(refused),
     };
     let Some(held) = session.get::<Held>(HELD_KEY) else {
-        return Ok(nothing_held());
+        return Err(Error::InternalServerError);
     };
     if session.get::<Bound>(BOUND_KEY).is_some() {
         session.remove(BOUND_KEY);
@@ -236,21 +210,21 @@ pub async fn submit(
     }
     let (username, password) = (field("username"), field("password"));
     if username.is_empty() && password.is_empty() {
-        return show(&ctx, &session, &held, None, "").await;
+        return Ok(show(&session, None));
     }
     let Some(role) = fields.get("user_role") else {
-        return show(&ctx, &session, &held, Some(REFUSED), "").await;
+        return Ok(show(&session, Some(REFUSED)));
     };
     if role != "api" && role != "portal-api" {
-        return show(&ctx, &session, &held, Some(REFUSED), "").await;
+        return Ok(show(&session, Some(REFUSED)));
     }
     if !axa_web_session::csrf_verify(&session, field("csrf_token_form")) {
         tracing::warn!("OpenEMR CSRF token authentication error (OAuth 2 login)");
-        return show(&ctx, &session, &held, Some(BAD_CSRF), "").await;
+        return Ok(show(&session, Some(BAD_CSRF)));
     }
     if role == "portal-api" {
         // AC4.105: portal credentials come with the patient portal (PT12).
-        return show(&ctx, &session, &held, Some(REFUSED), "").await;
+        return Ok(show(&session, Some(REFUSED)));
     }
     let client = client_of(peer, &headers);
     let mut tx = ctx.db.begin().await?;
@@ -278,35 +252,66 @@ pub async fn submit(
     let (Some(group), Some(account)) =
         (outcome.group.filter(|_| outcome.failure.is_none()), account)
     else {
-        return show(&ctx, &session, &held, Some(REFUSED), "").await;
+        return Ok(show(&session, Some(REFUSED)));
     };
     let bound = Bound {
         user_id: account.id,
         username: username.to_owned(),
         group,
         persist_login: fields.contains_key("persist_login"),
+        password: account.password.clone(),
     };
     if !methods.is_empty() {
-        if !methods.iter().any(|m| m == "TOTP") {
-            // A security key needs a script in the page (AC4.67); this page
-            // has none, so a user with only keys cannot finish here.
-            return show(&ctx, &session, &held, Some(FAILED), "").await;
-        }
-        session.set(
-            PENDING_KEY,
-            Pending {
-                bound,
-                password: account.password,
-                held_at: unix_now(),
-            },
-        );
-        return show_code(&ctx, &session, &held, None).await;
+        return second_factor(&ctx, &session, &headers, &methods, bound, account.password).await;
     }
     Ok(bind(&session, &held, bound, &settings_here.base()))
 }
 
-/// Bind the request to `bound` and go on (`AC4.104`, `AC4.106`).
+/// Hold the login for its second factor, offering what the user has
+/// (`AC4.103`).
+async fn second_factor(
+    ctx: &AppContext,
+    session: &Session<SessionPgPool>,
+    headers: &HeaderMap,
+    methods: &[String],
+    bound: Bound,
+    password: String,
+) -> Result<Response> {
+    let totp = methods.iter().any(|m| m == "TOTP");
+    let u2f = if methods.iter().any(|m| m == "U2F") {
+        Some(u2f_request(ctx, headers, bound.user_id).await?)
+    } else {
+        None
+    };
+    if !totp && u2f.is_none() {
+        return Ok(show(session, Some(FAILED)));
+    }
+    session.set(
+        PENDING_KEY,
+        Pending {
+            bound,
+            password,
+            held_at: unix_now(),
+            totp,
+            u2f,
+        },
+    );
+    Ok(show(session, None))
+}
+
+/// Drop the request's user, and a sign-in waiting for its second factor.
+pub(crate) fn forget(session: &Session<SessionPgPool>) {
+    for key in [BOUND_KEY, PENDING_KEY] {
+        if session.get::<serde_json::Value>(key).is_some() {
+            session.remove(key);
+        }
+    }
+}
+
+/// Bind the request to `bound` and go on (`AC4.104`, `AC4.106`), under a
+/// new session id, so that an id known before the sign-in is of no use.
 fn bind(session: &Session<SessionPgPool>, held: &Held, bound: Bound, base: &str) -> Response {
+    session.renew();
     session.set(BOUND_KEY, bound);
     let next = if held.scopes.iter().any(|s| s == "launch/patient") {
         "smart/patient-select"
@@ -314,7 +319,7 @@ fn bind(session: &Session<SessionPgPool>, held: &Held, bound: Bound, base: &str)
         "scope-authorize-confirm"
     };
     (
-        StatusCode::TEMPORARY_REDIRECT,
+        StatusCode::SEE_OTHER,
         [(header::LOCATION, format!("{base}/{next}"))],
     )
         .into_response()
@@ -331,45 +336,16 @@ struct Pending {
     /// The password hash when the password passed, to notice a change.
     password: String,
     held_at: u64,
+    /// Whether the user has an authenticator app.
+    totp: bool,
+    /// The security key request given out, when the user has keys.
+    u2f: Option<U2fRequest>,
 }
 
 fn unix_now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
-}
-
-const BAD_CODE: &str = "Sorry, Invalid code!";
-
-/// The code form (`AC4.103`).
-async fn show_code(
-    ctx: &AppContext,
-    session: &Session<SessionPgPool>,
-    held: &Held,
-    invalid: Option<&str>,
-) -> Result<Response> {
-    let mut conn = ctx.db.acquire().await?;
-    let lang = session_language(session);
-    let mut t = async |s: &str| -> Result<String> {
-        Ok(escape(&xl(&mut conn, lang, s).await.map_err(Error::wrap)?))
-    };
-    let title = t("Sign in").await?;
-    let wants = t("is requesting access").await?;
-    let prompt = t("Enter the code from your authenticator app").await?;
-    let code = t("Code").await?;
-    let submit = t("Verify").await?;
-    let invalid = match invalid {
-        Some(text) => format!("<p role=\"alert\">{}</p>\n", t(text).await?),
-        None => String::new(),
-    };
-    let csrf = escape(&axa_web_session::csrf_token(session));
-    let client = escape(&held.client_name);
-    Ok(html(
-        StatusCode::OK,
-        format!(
-            "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{title}</title></head>\n<body>\n<main>\n<h1>{title}</h1>\n<p><strong>{client}</strong> {wants}</p>\n{invalid}<form method=\"post\" action=\"/oauth2/{SITE}/login\">\n<input type=\"hidden\" name=\"csrf_token_form\" value=\"{csrf}\">\n<input type=\"hidden\" name=\"user_role\" value=\"api\">\n<input type=\"hidden\" name=\"mfa_type\" value=\"TOTP\">\n<p>{prompt}</p>\n<label>{code} <input name=\"mfa_token\" inputmode=\"numeric\" autocomplete=\"one-time-code\" required></label>\n<button type=\"submit\">{submit}</button>\n</form>\n</main>\n</body>\n</html>\n"
-        ),
-    ))
 }
 
 /// The answer to the code form (`AC4.103`, `AC4.104`).
@@ -384,15 +360,15 @@ async fn code_step(
 ) -> Result<Response> {
     let field = |name: &str| fields.get(name).map_or("", String::as_str);
     let Some(pending) = session.get::<Pending>(PENDING_KEY) else {
-        return show(ctx, session, held, Some(REFUSED), "").await;
+        return Ok(show(session, Some(REFUSED)));
     };
     if !axa_web_session::csrf_verify(session, field("csrf_token_form")) {
         tracing::warn!("OpenEMR CSRF token authentication error (OAuth 2 login)");
-        return show_code(ctx, session, held, Some(BAD_CSRF)).await;
+        return Ok(show(session, Some(BAD_CSRF)));
     }
     if unix_now().saturating_sub(pending.held_at) > crate::auth::CHALLENGE_SECONDS {
         session.remove(PENDING_KEY);
-        return show(ctx, session, held, Some(REFUSED), "").await;
+        return Ok(show(session, Some(REFUSED)));
     }
     match check_code(
         ctx,
@@ -404,10 +380,10 @@ async fn code_step(
     )
     .await
     {
-        Ok(Checked::Wrong) => show_code(ctx, session, held, Some(BAD_CODE)).await,
+        Ok(Checked::Wrong) => Ok(show(session, Some(BAD_CODE))),
         Ok(Checked::Stale) => {
             session.remove(PENDING_KEY);
-            show(ctx, session, held, Some(REFUSED), "").await
+            Ok(show(session, Some(REFUSED)))
         }
         Ok(Checked::Passed) => {
             session.remove(PENDING_KEY);
@@ -415,7 +391,7 @@ async fn code_step(
         }
         Err(error) => {
             tracing::error!(%error, "OAuth 2 second factor failed");
-            show_code(ctx, session, held, Some(FAILED)).await
+            Ok(show(session, Some(FAILED)))
         }
     }
 }
@@ -435,20 +411,30 @@ async fn check_code(
     token: &str,
     client: &openemr_db::login::Client,
 ) -> std::result::Result<Checked, Box<dyn std::error::Error + Send + Sync>> {
+    // Made before the transaction, which may need them (`AC4.61`). The check
+    // itself says what fails.
+    if let Err(error) = keys.make_missing(&ctx.db).await {
+        tracing::error!(%error, "missing site keys were not made");
+    }
     let mut tx = ctx.db.begin().await?;
     let limits = settings(&mut tx).await?.limits;
     let bound = &pending.bound;
-    let passed = kind == "TOTP"
-        && mfa::check_totp(
-            &mut tx,
-            keys,
-            bound.user_id,
-            token,
-            client,
-            &limits,
-            unix_now(),
-        )
-        .await?;
+    let passed = match kind {
+        "TOTP" => {
+            mfa::check_totp(
+                &mut tx,
+                keys,
+                bound.user_id,
+                token,
+                client,
+                &limits,
+                unix_now(),
+            )
+            .await?
+        }
+        "U2F" => check_key(&mut tx, pending, token, client, &limits).await?,
+        _ => false,
+    };
     if !passed {
         let shown = match kind {
             "TOTP" | "U2F" => kind,
@@ -477,4 +463,33 @@ async fn check_code(
     } else {
         Checked::Stale
     })
+}
+
+/// Whether the security key's answer `token` is accepted (`AC4.67`); a
+/// refusal, a malformed answer included, counts against the MFA limits.
+async fn check_key(
+    conn: &mut sqlx::PgConnection,
+    pending: &Pending,
+    token: &str,
+    client: &openemr_db::login::Client,
+    limits: &openemr_auth::login::Limits,
+) -> std::result::Result<bool, Box<dyn std::error::Error + Send + Sync>> {
+    let bound = &pending.bound;
+    let (Some(request), Ok(assertion)) = (&pending.u2f, serde_json::from_str::<Assertion>(token))
+    else {
+        mfa::record_failure(conn, Some(&bound.username), &client.remote_addr, limits).await?;
+        return Ok(false);
+    };
+    let challenge = URL_SAFE_NO_PAD.decode(&request.challenge)?;
+    let checked = mfa::check_u2f(
+        conn,
+        bound.user_id,
+        &request.app_id,
+        &challenge,
+        &assertion,
+        client,
+        limits,
+    )
+    .await?;
+    Ok(checked.is_ok())
 }

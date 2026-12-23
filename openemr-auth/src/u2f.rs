@@ -300,6 +300,15 @@ mod tests {
         data[36] = 10;
         forged.authenticator_data = URL_SAFE_NO_PAD.encode(data);
         assert_eq!(ok(&forged), Err(U2fError::Signature));
+        let mut short = assertion(APP_ID, APP_ID, "webauthn.get", 1, 9);
+        short.authenticator_data = URL_SAFE_NO_PAD.encode([0; 20]);
+        assert_eq!(ok(&short), Err(U2fError::Malformed));
+    }
+
+    #[test]
+    fn each_challenge_is_new() {
+        let (a, b) = (new_challenge(), new_challenge());
+        assert_ne!(a.expect("random"), b.expect("random"));
     }
 
     #[test]
@@ -308,5 +317,39 @@ mod tests {
         let parsed: Registration = serde_json::from_str(stored).expect("json");
         assert_eq!(parsed.public_key, "BAb/x+==");
         assert_eq!(parsed.to_php_json(), stored);
+    }
+}
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a key's
+/// answer comes from the browser.
+#[cfg(test)]
+mod properties {
+    use super::{Assertion, Registration, verify};
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn a_made_up_answer_is_refused(
+            client in ".{0,40}|[A-Za-z0-9_-]{0,80}",
+            data in "[A-Za-z0-9_-]{0,80}",
+            signature in "[A-Za-z0-9_-]{0,100}",
+            public_key in "[A-Za-z0-9+/=]{0,90}",
+        ) {
+            let registration = Registration {
+                key_handle: "k".to_owned(),
+                public_key,
+                certificate: String::new(),
+                counter: -1,
+            };
+            let assertion = Assertion {
+                key_handle: "k".to_owned(),
+                client_data_json: client,
+                authenticator_data: data,
+                signature,
+            };
+            prop_assert!(verify(&registration, "https://emr.example", &[7; 32], &assertion).is_err());
+        }
     }
 }

@@ -18,7 +18,7 @@ use crate::api_validate::{
 
 /// Give uuids to the rows `AppointmentService` does when it is made
 /// (`AP6.73`).
-async fn prepare(conn: &mut PgConnection) -> Result<(), openemr_db::Error> {
+pub(crate) async fn prepare(conn: &mut PgConnection) -> Result<(), openemr_db::Error> {
     for table in [
         Table::Events,
         Table::PatientData,
@@ -65,10 +65,19 @@ fn as_text(row: Map<String, Value>) -> Value {
 pub async fn list(
     conn: &mut PgConnection,
     pid: Option<&str>,
+    query: Option<&str>,
 ) -> Result<Response, openemr_db::Error> {
+    let Ok(date) = day_asked(query) else {
+        return Ok((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "message": "date must be a day, written YYYY-MM-DD" })),
+        )
+            .into_response());
+    };
+    let date = date.as_deref();
     prepare(conn).await?;
     let rows: Vec<Value> = match pid.filter(|pid| *pid != "0") {
-        None => appointments::list(conn, None)
+        None => appointments::list(conn, None, date)
             .await?
             .into_iter()
             .map(as_text)
@@ -78,7 +87,7 @@ pub async fn list(
             if pid.is_empty() || pid == "0" {
                 Vec::new()
             } else {
-                appointments::list(conn, Some(&pid))
+                appointments::list(conn, Some(&pid), date)
                     .await?
                     .into_iter()
                     .map(Value::Object)
@@ -87,6 +96,60 @@ pub async fn list(
         }
     };
     Ok(Json(rows).into_response())
+}
+
+/// The day of the query's last `date` (`AP6.130`): none when it is absent
+/// or empty, `Err` when it is not a real day written `YYYY-MM-DD`.
+fn day_asked(query: Option<&str>) -> Result<Option<String>, ()> {
+    let Some(date) = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
+        .filter(|(name, _)| name == "date")
+        .last()
+        .map(|(_, value)| value.into_owned())
+        .filter(|value| !value.is_empty())
+    else {
+        return Ok(None);
+    };
+    let parts: Vec<&str> = date.split('-').collect();
+    let [year, month, day] = parts[..] else {
+        return Err(());
+    };
+    if year.len() != 4
+        || month.len() != 2
+        || day.len() != 2
+        || !(digits(year) && digits(month) && digits(day))
+    {
+        return Err(());
+    }
+    let (year, month, day): (u32, u32, u32) = (
+        year.parse().map_err(|_| ())?,
+        month.parse().map_err(|_| ())?,
+        day.parse().map_err(|_| ())?,
+    );
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return Err(()),
+    };
+    if year == 0 || day == 0 || day > days {
+        return Err(());
+    }
+    Ok(Some(date))
+}
+
+/// `GET /api/visit_category` (`AP6.131`): the categories `username` may
+/// give a new encounter, in a bare JSON array.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub async fn visit_categories(
+    conn: &mut PgConnection,
+    username: &str,
+) -> Result<Response, openemr_db::Error> {
+    Ok(Json(appointments::visit_categories(conn, username).await?).into_response())
 }
 
 /// `GET /api/appointment/:eid` (`AP6.74`).
@@ -163,7 +226,7 @@ pub async fn delete(
 
 /// `AppointmentService::validate`'s chains (`AP6.75`), with what its two
 /// callbacks found.
-fn chains(aid_is_user: bool, pid_is_patient: bool) -> Vec<Chain> {
+pub(crate) fn chains(aid_is_user: bool, pid_is_patient: bool) -> Vec<Chain> {
     let thrown = |passed, field: &str, kind: &str| {
         Rule::Thrown(
             passed,
@@ -209,12 +272,14 @@ fn clock(seconds: i64) -> String {
 }
 
 /// The row to insert from checked `data`.
-fn new_appointment(data: &Map<String, Value>) -> New {
+pub(crate) fn new_appointment(data: &Map<String, Value>) -> New {
     let text = |key: &str| data.get(key).and_then(php_string);
     let cut = |key: &str, max: usize| text(key).map(|t| t.chars().take(max).collect::<String>());
-    // MySQL rounds, and outside strict mode stops at the column's limit;
-    // a float cast to an integer in Rust saturates the same way.
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "MySQL rounds, and outside strict mode stops at the column's limit; \
+                  a float cast to an integer in Rust saturates the same way"
+    )]
     let number = |key: &str| mysql_number(&text(key).unwrap_or_default()).round() as i64;
     let small = |key: &str| {
         i16::try_from(number(key).clamp(i16::MIN.into(), i16::MAX.into())).unwrap_or_default()
@@ -223,8 +288,10 @@ fn new_appointment(data: &Map<String, Value>) -> New {
         i32::try_from(number(key).clamp(i32::MIN.into(), i32::MAX.into())).unwrap_or_default()
     };
     let start = seconds_of(&text("pc_startTime").unwrap_or_default());
-    // PHP's interval takes the whole seconds.
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "PHP's interval takes the whole seconds; the cast saturates as MySQL does"
+    )]
     let length = mysql_number(&text("pc_duration").unwrap_or_default()).trunc() as i64;
     New {
         pid: calendar_pid(&text("pid").unwrap_or_default()),

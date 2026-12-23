@@ -1,0 +1,21 @@
+{
+  "status": 201,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "<varies>",
+    "uuid": "<varies>",
+    "team_name": "",
+    "care_team_status": "active",
+    "date": "<varies>",
+    "pid": 9805,
+    "puuid": "00000000-0000-4000-8000-000000009805",
+    "care_team_status_title": "Active",
+    "cate_team_status_title": "",
+    "providers": [],
+    "facilities": [],
+    "contacts": []
+  }
+}

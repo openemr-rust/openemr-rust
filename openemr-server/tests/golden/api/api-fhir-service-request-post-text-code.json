@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "ServiceRequest.code requires a coding with a code; code.text alone cannot be stored"
+    }
+  }
+}

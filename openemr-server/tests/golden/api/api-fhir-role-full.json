@@ -1,0 +1,53 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-f200-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-01-03T11:00:00+00:00"
+    },
+    "resourceType": "PractitionerRole",
+    "practitioner": {
+      "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+      "display": "Gold Prac"
+    },
+    "organization": {
+      "reference": "<varies>",
+      "display": "Renamed Clinic"
+    },
+    "code": [
+      {
+        "coding": [
+          {
+            "system": "http://nucc.org/provider-taxonomy",
+            "code": "102L00000X",
+            "display": "Psychoanalyst"
+          }
+        ],
+        "text": "Psychoanalyst"
+      }
+    ],
+    "specialty": [
+      {
+        "coding": [
+          {
+            "system": "http://nucc.org/provider-taxonomy",
+            "code": "102L00000X",
+            "display": "Psychoanalyst"
+          }
+        ],
+        "text": "Psychoanalyst"
+      }
+    ],
+    "location": [
+      {
+        "reference": "<varies>",
+        "type": "Location"
+      }
+    ]
+  }
+}

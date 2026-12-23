@@ -1,0 +1,36 @@
+{
+  "status": 201,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "<varies>",
+    "uuid": "<varies>",
+    "team_name": "Zz team",
+    "care_team_status": "active",
+    "date": "<varies>",
+    "pid": 9805,
+    "puuid": "00000000-0000-4000-8000-000000009805",
+    "care_team_status_title": "Active",
+    "cate_team_status_title": "",
+    "providers": [
+      {
+        "provider_uuid": "00000000-0000-4001-8900-000000009601",
+        "provider_name": "Gold Prac",
+        "role": "physician",
+        "role_title": "Physician",
+        "physician_type": "attending_physician",
+        "physician_type_codes": "405279007",
+        "physician_type_title": "Attending physician",
+        "facility_uuid": null,
+        "facility_name": "",
+        "provider_since": null,
+        "status": "active",
+        "note": ""
+      }
+    ],
+    "facilities": [],
+    "contacts": []
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "encounter": "Observation.encounter must reference an Encounter; vitals are stored as an encounter form"
+    }
+  }
+}

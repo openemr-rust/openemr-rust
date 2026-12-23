@@ -104,6 +104,23 @@ async fn each_request_is_one_log_row_before_it_is_served() {
     .await;
     assert_eq!(rows(&pool, &marker).await.len(), 2);
 
+    // An authorization server's query may hold a token, so it is not kept.
+    let signed = format!("/oauth2/default/logout?id_token_hint={marker}");
+    send(
+        &app,
+        Request::get(&signed).body(Body::empty()).expect("logout"),
+    )
+    .await;
+    assert_eq!(rows(&pool, &marker).await.len(), 2, "AU5.22");
+    let last: String = sqlx::query_scalar(
+        "SELECT convert_from(decode(comments, 'base64'), 'UTF8') FROM log
+          WHERE event LIKE 'http-request-%' ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("last");
+    assert_eq!(last, "/oauth2/default/logout?[REDACTED]", "AU5.22");
+
     // Off when request events, or audit logging, are off.
     for name in ["audit_events_http-request", "enable_auditlog"] {
         sqlx::query("INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ($1, 0, '0')")

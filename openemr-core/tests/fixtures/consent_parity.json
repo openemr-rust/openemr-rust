@@ -682,5 +682,1960 @@
             true,
             true
         ]
+    },
+    {
+        "case": {
+            "requested": [
+                "patient/AllergyIntolerance.read",
+                "user/Appointment.write",
+                "system/Observation.cruds",
+                "patient/CarePlan.rs",
+                "user/CareTeam.read",
+                "system/Condition.write",
+                "patient/Device.cruds",
+                "user/DiagnosticReport.rs",
+                "system/DocumentReference.read",
+                "patient/Encounter.write",
+                "user/Goal.cruds",
+                "system/Immunization.rs",
+                "patient/MedicationRequest.read",
+                "user/Medication.write",
+                "system/Organization.cruds",
+                "patient/Patient.rs",
+                "user/Practitioner.read",
+                "system/PractitionerRole.write",
+                "patient/Procedure.cruds",
+                "user/Location.rs",
+                "system/Provenance.read",
+                "patient/ValueSet.write",
+                "user/allergy.cruds",
+                "system/appointment.rs",
+                "patient/background_service.read",
+                "user/dental_issue.write",
+                "system/document.cruds",
+                "patient/drug.rs",
+                "user/employer.read",
+                "system/encounter.write",
+                "patient/facility.cruds",
+                "user/immunization.rs",
+                "system/insurance.read",
+                "patient/insurance_company.write",
+                "user/insurance_type.cruds",
+                "system/list.rs",
+                "patient/medical_problem.read",
+                "user/medication.write",
+                "system/message.cruds",
+                "patient/patient.rs",
+                "user/practitioner.read",
+                "system/prescription.write",
+                "patient/procedure.cruds",
+                "user/product.rs",
+                "system/soap_note.read",
+                "patient/surgery.write",
+                "user/transaction.cruds",
+                "system/user.rs",
+                "patient/version.read",
+                "user/vital.write",
+                "user/Unheard.rs",
+                "system/Observation.rs"
+            ],
+            "registered": [
+                "patient/AllergyIntolerance.read",
+                "user/Appointment.write",
+                "system/Observation.cruds",
+                "patient/CarePlan.rs",
+                "user/CareTeam.read",
+                "system/Condition.write",
+                "patient/Device.cruds",
+                "user/DiagnosticReport.rs",
+                "system/DocumentReference.read",
+                "patient/Encounter.write",
+                "user/Goal.cruds",
+                "system/Immunization.rs",
+                "patient/MedicationRequest.read",
+                "user/Medication.write",
+                "system/Organization.cruds",
+                "patient/Patient.rs",
+                "user/Practitioner.read",
+                "system/PractitionerRole.write",
+                "patient/Procedure.cruds",
+                "user/Location.rs",
+                "system/Provenance.read",
+                "patient/ValueSet.write",
+                "user/allergy.cruds",
+                "system/appointment.rs",
+                "patient/background_service.read",
+                "user/dental_issue.write",
+                "system/document.cruds",
+                "patient/drug.rs",
+                "user/employer.read",
+                "system/encounter.write",
+                "patient/facility.cruds",
+                "user/immunization.rs",
+                "system/insurance.read",
+                "patient/insurance_company.write",
+                "user/insurance_type.cruds",
+                "system/list.rs",
+                "patient/medical_problem.read",
+                "user/medication.write",
+                "system/message.cruds",
+                "patient/patient.rs",
+                "user/practitioner.read",
+                "system/prescription.write",
+                "patient/procedure.cruds",
+                "user/product.rs",
+                "system/soap_note.read",
+                "patient/surgery.write",
+                "user/transaction.cruds",
+                "system/user.rs",
+                "patient/version.read",
+                "user/vital.write",
+                "user/Unheard.rs",
+                "system/Observation.rs"
+            ],
+            "plain": [],
+            "grants": []
+        },
+        "filtered": [
+            "patient/AllergyIntolerance.read",
+            "user/Appointment.write",
+            "system/Observation.cruds",
+            "patient/CarePlan.rs",
+            "user/CareTeam.read",
+            "system/Condition.write",
+            "patient/Device.cruds",
+            "user/DiagnosticReport.rs",
+            "system/DocumentReference.read",
+            "patient/Encounter.write",
+            "user/Goal.cruds",
+            "system/Immunization.rs",
+            "patient/MedicationRequest.read",
+            "user/Medication.write",
+            "system/Organization.cruds",
+            "patient/Patient.rs",
+            "user/Practitioner.read",
+            "system/PractitionerRole.write",
+            "patient/Procedure.cruds",
+            "user/Location.rs",
+            "system/Provenance.read",
+            "patient/ValueSet.write",
+            "user/allergy.cruds",
+            "system/appointment.rs",
+            "patient/background_service.read",
+            "user/dental_issue.write",
+            "system/document.cruds",
+            "patient/drug.rs",
+            "user/employer.read",
+            "system/encounter.write",
+            "patient/facility.cruds",
+            "user/immunization.rs",
+            "system/insurance.read",
+            "patient/insurance_company.write",
+            "user/insurance_type.cruds",
+            "system/list.rs",
+            "patient/medical_problem.read",
+            "user/medication.write",
+            "system/message.cruds",
+            "patient/patient.rs",
+            "user/practitioner.read",
+            "system/prescription.write",
+            "patient/procedure.cruds",
+            "user/product.rs",
+            "system/soap_note.read",
+            "patient/surgery.write",
+            "user/transaction.cruds",
+            "system/user.rs",
+            "patient/version.read",
+            "user/vital.write",
+            "user/Unheard.rs",
+            "system/Observation.rs"
+        ],
+        "cards": {
+            "patient-AllergyIntolerance": {
+                "name": "AllergyIntolerance",
+                "description": "allergies/adverse reactions",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-CarePlan": {
+                "name": "CarePlan",
+                "description": "care plan information including treatment information and notes",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-Device": {
+                "name": "Device",
+                "description": "implantable medical device records",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-Encounter": {
+                "name": "Encounter",
+                "description": "encounter information",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-MedicationRequest": {
+                "name": "MedicationRequest",
+                "description": "planned and prescribed medication history including self-reported medications",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-Patient": {
+                "name": "Patient",
+                "description": "patient basic demographics including names,communication preferences,race,ethnicity,birth sex,previous names and other administrative information",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-Procedure": {
+                "name": "Procedure",
+                "description": "procedures",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-ValueSet": {
+                "name": "ValueSet",
+                "description": "value set records",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-background_service": {
+                "name": "background_service",
+                "description": "background service entries (list, inspect, and execute scheduled jobs)",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-drug": {
+                "name": "drug",
+                "description": "drug information related to planned and prescribed medication history",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-facility": {
+                "name": "facility",
+                "description": "companies, facilities, insurances, and other organizations",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-insurance_company": {
+                "name": "insurance_company",
+                "description": "insurance company information including name, contact information, and address",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-medical_problem": {
+                "name": "medical_problem",
+                "description": "medical problems including health concerns, problems, and encounter diagnoses",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-patient": {
+                "name": "patient",
+                "description": "patient basic demographics including names,communication preferences,race,ethnicity,birth sex,previous names and other administrative information",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-procedure": {
+                "name": "procedure",
+                "description": "procedures",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-surgery": {
+                "name": "surgery",
+                "description": "surgery information including procedure, date, and location",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "patient-version": {
+                "name": "version",
+                "description": "version information including version number, release date, and release notes",
+                "context": "patient",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-Condition": {
+                "name": "Condition",
+                "description": "conditions including health concerns, problems, and encounter diagnoses. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": {
+                    "http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis": {
+                        "label": "Encounter Diagnoses",
+                        "value": "http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "u",
+                            "d"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item": {
+                        "label": "Problem List Items",
+                        "value": "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "u",
+                            "d"
+                        ]
+                    },
+                    "http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern": {
+                        "label": "Health Concerns",
+                        "value": "http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "u",
+                            "d"
+                        ]
+                    }
+                },
+                "hasRestrictions": true,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-DocumentReference": {
+                "name": "DocumentReference",
+                "description": "clinical and non-clinical documents. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-Immunization": {
+                "name": "Immunization",
+                "description": "immunization history. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-Observation": {
+                "name": "Observation",
+                "description": "observations including laboratory,vitals, and social history records. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": {
+                    "http://terminology.hl7.org/CodeSystem/observation-category|clinical-test": {
+                        "label": "Clinical Test",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|clinical-test",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "u",
+                            "d",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|laboratory": {
+                        "label": "Laboratory",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "u",
+                            "d",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|social-history": {
+                        "label": "Social History",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|social-history",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "u",
+                            "d",
+                            "s"
+                        ]
+                    },
+                    "http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh": {
+                        "label": "Social Determinants of Health (SDOH)",
+                        "value": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "u",
+                            "d",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|survey": {
+                        "label": "Survey",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|survey",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "u",
+                            "d",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/observation-category|vital-signs": {
+                        "label": "Vital Signs",
+                        "value": "http://terminology.hl7.org/CodeSystem/observation-category|vital-signs",
+                        "selected": true,
+                        "actions": [
+                            "c",
+                            "r",
+                            "u",
+                            "d",
+                            "s"
+                        ]
+                    }
+                },
+                "hasRestrictions": true,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-Organization": {
+                "name": "Organization",
+                "description": "companies, facilities, insurances, and other organizations. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-PractitionerRole": {
+                "name": "PractitionerRole",
+                "description": "practitioner role for a practitioner (including speciality, location, contact information). Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-Provenance": {
+                "name": "Provenance",
+                "description": "provenance information (including person(s) responsible for the information, author organizations, and transmitter organizations). Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-appointment": {
+                "name": "appointment",
+                "description": "appointments. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-document": {
+                "name": "document",
+                "description": "clinical and non-clinical documents. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-encounter": {
+                "name": "encounter",
+                "description": "encounter information. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-insurance": {
+                "name": "insurance",
+                "description": "insurance information including coverage, policy, and subscriber information. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-list": {
+                "name": "list",
+                "description": "lists including problem lists, medication lists, and allergy lists. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-message": {
+                "name": "message",
+                "description": "messages including patient messages, clinical messages, and administrative messages. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-prescription": {
+                "name": "prescription",
+                "description": "prescriptions including medication, dosage, and instructions. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-soap_note": {
+                "name": "soap_note",
+                "description": "SOAP notes including subjective, objective, assessment, and plan information. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "system-user": {
+                "name": "user",
+                "description": "user information including user name, email, and roles. Application is requesting access to all data in entire system for this resource",
+                "context": "system",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-Appointment": {
+                "name": "Appointment",
+                "description": "appointments. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-CareTeam": {
+                "name": "CareTeam",
+                "description": "care team information including practitioners, organizations, persons, and related individuals. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-DiagnosticReport": {
+                "name": "DiagnosticReport",
+                "description": "diagnostic reports including laboratory,cardiology,radiology, and pathology reports. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-Goal": {
+                "name": "Goal",
+                "description": "intended objective(s) for a patient, group, or organizational care. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-Location": {
+                "name": "Location",
+                "description": "locations associated with a patient, provider, or organization. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-Medication": {
+                "name": "Medication",
+                "description": "drug information related to planned and prescribed medication history. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-Practitioner": {
+                "name": "Practitioner",
+                "description": "practitioner role for a practitioner (including speciality, location, contact information). Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-Unheard": {
+                "name": "Unheard",
+                "description": "medical records for this resource type. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-allergy": {
+                "name": "allergy",
+                "description": "allergies/adverse reactions. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-dental_issue": {
+                "name": "dental_issue",
+                "description": "dental issues. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-employer": {
+                "name": "employer",
+                "description": "employer information. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-immunization": {
+                "name": "immunization",
+                "description": "immunization history. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-insurance_type": {
+                "name": "insurance_type",
+                "description": "insurance type information including name, contact information, and address. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-medication": {
+                "name": "medication",
+                "description": "drug information related to planned and prescribed medication history. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-practitioner": {
+                "name": "practitioner",
+                "description": "practitioner role for a practitioner (including speciality, location, contact information). Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-product": {
+                "name": "product",
+                "description": "product information including name, description, and manufacturer. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-transaction": {
+                "name": "transaction",
+                "description": "transactions including referrals, billing, legal, patient and physician requests. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            },
+            "user-vital": {
+                "name": "vital",
+                "description": "vital signs including height, weight, blood pressure, and heart rate. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            }
+        },
+        "granted": [],
+        "supported": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+        ]
+    },
+    {
+        "case": {
+            "requested": [
+                "patient/Condition.rs?",
+                "patient/Condition.rs?0",
+                "patient/Condition.rs?category=a%41",
+                "patient/Condition.rs?category=%4",
+                "patient/Condition.rs?category=%4g",
+                "patient/Condition.rs?category=a+b",
+                "patient/Condition.rs?category=x%4",
+                "patient/Condition.rs?%63ategory=c",
+                "patient/Condition.rs?category=%41%42z",
+                "patient/Observation.$",
+                "patient/Observation.$lastn",
+                "patient/Observation.x",
+                "patient/Observation.sr",
+                "patient/0.rs",
+                "patient/Goal",
+                "patient/.rs",
+                "user/Goal.write",
+                "other/Goal.rs"
+            ],
+            "registered": [
+                "patient/Condition.cruds",
+                "patient/Observation.cruds",
+                "patient/Observation.$lastn",
+                "patient/0.rs",
+                "patient/Goal",
+                "user/Goal.write",
+                "other/Goal.rs"
+            ],
+            "plain": [],
+            "grants": {
+                "patient-Condition": {
+                    "actions": [
+                        "r",
+                        "s"
+                    ],
+                    "categories": [
+                        "aA",
+                        "a b",
+                        "x%4"
+                    ]
+                },
+                "user-Goal": {
+                    "actions": [
+                        "c",
+                        "u"
+                    ]
+                }
+            }
+        },
+        "filtered": [
+            "patient/Condition.rs?",
+            "patient/Condition.rs?0",
+            "patient/Condition.rs?category=a%41",
+            "patient/Condition.rs?category=%4",
+            "patient/Condition.rs?category=%4g",
+            "patient/Condition.rs?category=a+b",
+            "patient/Condition.rs?category=x%4",
+            "patient/Condition.rs?%63ategory=c",
+            "patient/Condition.rs?category=%41%42z",
+            "patient/Observation.$lastn",
+            "patient/0.rs",
+            "user/Goal.write",
+            "other/Goal.rs"
+        ],
+        "cards": {
+            "patient-Condition": {
+                "name": "Condition",
+                "description": "conditions including health concerns, problems, and encounter diagnoses",
+                "context": "patient",
+                "version": "v2",
+                "actions": {
+                    "c": {
+                        "enabled": false
+                    },
+                    "r": {
+                        "enabled": true
+                    },
+                    "u": {
+                        "enabled": false
+                    },
+                    "d": {
+                        "enabled": false
+                    },
+                    "s": {
+                        "enabled": true
+                    }
+                },
+                "restrictions": {
+                    "aA": {
+                        "label": "aA",
+                        "value": "aA",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "%4": {
+                        "label": "%4",
+                        "value": "%4",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "%4g": {
+                        "label": "%4g",
+                        "value": "%4g",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "a b": {
+                        "label": "a b",
+                        "value": "a b",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "x%4": {
+                        "label": "x%4",
+                        "value": "x%4",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "c": {
+                        "label": "c",
+                        "value": "c",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "ABz": {
+                        "label": "ABz",
+                        "value": "ABz",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis": {
+                        "label": "Encounter Diagnoses",
+                        "value": "http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item": {
+                        "label": "Problem List Items",
+                        "value": "http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    },
+                    "http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern": {
+                        "label": "Health Concerns",
+                        "value": "http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern",
+                        "selected": true,
+                        "actions": [
+                            "r",
+                            "s"
+                        ]
+                    }
+                },
+                "hasRestrictions": true,
+                "isUnrestricted": false,
+                "requestedRestrictions": [
+                    "aA",
+                    "%4",
+                    "%4g",
+                    "a b",
+                    "x%4",
+                    "c",
+                    "ABz"
+                ]
+            },
+            "user-Goal": {
+                "name": "Goal",
+                "description": "intended objective(s) for a patient, group, or organizational care. Application is requesting access to all patient data for this resource you have access to",
+                "context": "user",
+                "version": "v1",
+                "actions": {
+                    "c": {
+                        "enabled": true
+                    },
+                    "r": {
+                        "enabled": false
+                    },
+                    "u": {
+                        "enabled": true
+                    },
+                    "d": {
+                        "enabled": true
+                    },
+                    "s": {
+                        "enabled": false
+                    }
+                },
+                "restrictions": [],
+                "hasRestrictions": false,
+                "isUnrestricted": true,
+                "requestedRestrictions": []
+            }
+        },
+        "granted": [
+            "patient/Condition.rs?category=a%41",
+            "patient/Condition.rs?category=a+b",
+            "patient/Condition.rs?category=x%4",
+            "user/Goal.cu"
+        ],
+        "supported": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+        ]
     }
 ]

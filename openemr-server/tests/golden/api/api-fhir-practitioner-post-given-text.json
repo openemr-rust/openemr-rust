@@ -1,0 +1,12 @@
+{
+  "status": 500,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "An error occurred",
+    "message": "\"given\" must be array of objects or null, string seen.",
+    "code": 0
+  }
+}

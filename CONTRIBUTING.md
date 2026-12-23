@@ -37,13 +37,53 @@ the database):
 ```sh
 cargo fmt --all --check
 RUSTFLAGS="-D warnings" cargo clippy --workspace --all-targets
+cargo doc --workspace --no-deps
 cargo test --workspace
-OPENEMR_TEST_DATABASE_URL=… cargo test --workspace -- --ignored --test-threads=1
+OPENEMR_TEST_DATABASE_URL=… cargo test --workspace -- --ignored
+(cd openemr-db && DATABASE_URL=… cargo sqlx prepare --check -- --all-targets)
 cargo deny check
-cd openemr-web && pnpm run check && pnpm run test
+shellcheck --severity=warning examples/*.sh scripts/*.sh
+OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p openemr-server
+(cd fuzz && for t in $(cargo fuzz list); do cargo fuzz run "$t" -- -max_total_time=30; done)
+(cd openemr-web && pnpm run check && pnpm run test && pnpm run build)
+(cd openemr-web && OPENEMR_TEST_DATABASE_URL=… pnpm run test:e2e)
+(cd openemr-rust.github.io && pnpm run sync && pnpm run test && pnpm run build && pnpm run test:a11y)
 ```
 
+CI runs the live tests in parallel, as above, so two that share rows
+fail there even when each passes alone; such a test takes a lock, as
+`openemr-server/tests/oauth.rs` does. Add `--test-threads=1` only to
+find which test it is.
+
 A live test MUST leave the database as it found it.
+
+The fuzz targets in `fuzz/` (`W0.34`) need the nightly toolchain, which
+`fuzz/rust-toolchain.toml` selects, and `cargo install cargo-fuzz`. A
+parser of outside input gets a target there, as well as its property
+tests. A crash leaves its input in `fuzz/artifacts/`; turn it into a unit
+test before fixing it. `fuzz/seeds/<target>/` holds a few well-formed
+inputs each target starts from (`cargo fuzz run <target> corpus/<target>
+seeds/<target>`); with them a FHIR search reaches in 30 seconds what it
+did not in five minutes without.
+
+## Releasing
+
+Only at the maintainer's request. Every crate is released together, at one
+version ([`CHANGELOG.md`](CHANGELOG.md)):
+
+1. Set the new version in `[workspace.package]` and on the `openemr-*`
+   entries of `[workspace.dependencies]` in the root `Cargo.toml`, and in
+   `openemr/Cargo.toml`, which does not inherit it. Move the changelog's
+   Unreleased entries under the new version.
+2. `SQLX_OFFLINE=true cargo publish --workspace --dry-run --allow-dirty`
+   packages and builds each crate as crates.io will, in dependency order.
+3. Merge to `main` once CI passes, then
+   `SQLX_OFFLINE=true cargo publish --workspace` from `main`. crates.io
+   accepts only a few new crates at once; a crate refused with
+   `429 Too Many Requests` is published alone with `-p` once the time it
+   names has passed. The fuzz crate is never published.
+4. Re-sync and publish the website: `cd openemr-rust.github.io && pnpm run
+   sync`, merge the change, then `scripts/publish-site.sh`.
 
 ## AI-assisted contributions
 

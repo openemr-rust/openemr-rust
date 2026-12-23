@@ -1,0 +1,147 @@
+# Changelog
+
+Releases of the Rust crates on [crates.io](https://crates.io/search?q=openemr).
+Every crate in the workspace is released together, at one version. The
+project is research work in progress (`W0.13`): a release marks a point in
+the history, not a supported version, and the libraries' interfaces change
+with the application.
+
+## Unreleased
+
+- **An API write is all or nothing.** A write that fails or is refused leaves
+  the database as it was. Simultaneous requests no longer give a record two
+  ids or two patients one number, and an encounter keeps its number.
+- **The importer refuses what it would lose**: columns the schema does not
+  have, and tables missing from the source unless named with
+  `--allow-missing`. `verify` fails for the same reasons. An earlier import
+  is worth verifying again.
+- A text longer than its column is a `400`, where it was a `500`.
+- **The web app** no longer writes a new patient over the one being edited, and
+  asks before unsaved text is left.
+- Security hardening of the sign-in, OAuth 2 and connection checks.
+- A FHIR search of `Goal` or `CarePlan` takes several ids in `_id`, and an
+  `Encounter` page reads no more than it needs.
+- `spec/parity-matrix.md`: how far each area is, and on what evidence.
+- A scope whose query has a second `?`, or a name with an unclosed `[`, is read
+  as OpenEMR reads it.
+- FHIR `Condition` create and update (`POST /fhir/Condition`,
+  `PUT /fhir/Condition/:uuid`), the first write through OpenEMR's generic
+  FHIR controller, in 29 golden cases.
+- FHIR `AllergyIntolerance` create, in 16 golden cases.
+- FHIR `Immunization` create and update, in 27 golden cases.
+- FHIR `Goal` create and update, in 22 golden cases.
+- FHIR `CarePlan` create and update, in 24 golden cases. A care plan line
+  with an empty description is read as OpenEMR reads it.
+- FHIR `CareTeam` create and update, in 16 golden cases.
+- FHIR `PractitionerRole` create and update, in 18 golden cases.
+- FHIR `Person` create and update, in 12 golden cases.
+- FHIR `Medication` create and update, in 14 golden cases.
+- FHIR `Device` create and update, in 15 golden cases; the device read sends
+  a stored year or month as it is, as OpenEMR does.
+- FHIR `RelatedPerson` create and update, in 20 golden cases.
+- FHIR `Appointment` create, in 19 golden cases.
+- FHIR `Coverage` create and update, in 25 golden cases.
+- FHIR `ServiceRequest` create and update (procedure orders), in 27 golden
+  cases.
+- The FHIR writes OpenEMR declines (`Group`, `Location`, `DiagnosticReport`,
+  `DocumentReference`, `MedicationDispense`, `Procedure`, `Provenance`)
+  answer its `405` and reason, in 14 golden cases.
+- FHIR `Encounter` create and update, in 20 golden cases.
+- FHIR `Observation` writes are routed as OpenEMR routes them and refused with
+  its reasons, in 19 golden cases, and vital signs are written, in 33 golden
+  cases.
+- FHIR `MedicationRequest` create and update, in 24 golden cases.
+- FHIR `Task` create and update, with `If-Match` versions and an `ETag`, in 36
+  golden cases.
+- FHIR searches take `_revinclude=Provenance:target`, each resource followed
+  by its provenance, in 13 golden cases; a task's provenance is read by id.
+- Thirty FHIR searches take `_lastUpdated`, as OpenEMR reads a date-time,
+  in 86 golden cases: `Patient`, `Encounter`, `AllergyIntolerance`,
+  `Immunization`, `Practitioner`, `CareTeam`, `RelatedPerson`, `Device`,
+  `Specimen`, `Coverage`, `Appointment`, `Medication`, `PractitionerRole`,
+  `Person`, `Task`, `Media`, `Goal`, `CarePlan`, `MedicationRequest`,
+  `ServiceRequest`, `Procedure`, `MedicationDispense`, `Condition`,
+  `DocumentReference`, `DiagnosticReport`, `Organization`, `Location`,
+  `ValueSet`, `Group` and `Observation`; `Questionnaire` and `QuestionnaireResponse` answer it as
+  OpenEMR does.
+- The FHIR patient search takes `email`, `phone`, `telecom`, the address
+  parameters, `active`, `generalPractitioner` and the `:missing` modifier, in
+  39 golden cases.
+- The FHIR patient search takes `_sort`, as OpenEMR orders it; the other
+  searches ignore it, as OpenEMR does. 10 golden cases.
+- The FHIR `Practitioner`, `Person` and `Organization` searches take `email`,
+  `phone`, `telecom` and the address parameters, and `Location` the address
+  parameters, in 64 golden cases; each kind of organization passes over a
+  parameter its OpenEMR service lacks, as OpenEMR does.
+- The FHIR `Task` search takes `authored-on` and `QuestionnaireResponse`
+  `authored`, read as `_lastUpdated` is, in 18 golden cases, and `Goal`
+  `target-date` and `description`, in 17.
+- The FHIR `DiagnosticReport` search takes `code`, sent to the clinical note
+  reports or the laboratory ones by its first code as OpenEMR sends it, in
+  16 golden cases, and `DocumentReference` takes `type` for clinical note
+  documents, in 12. The `Observation` search takes a `code` without a
+  category, asking only the kinds whose OpenEMR service supports it, and a
+  search naming nothing, in 12. The `Specimen` search takes `identifier`,
+  `accession`, `type` and `collected`, which found nothing before, in 17.
+- The FHIR `Coverage` search takes `payor` and `type`, in 11 golden cases.
+  The capability statement no longer names search parameters that are not
+  built (`ServiceRequest`'s, `Coverage` `status`, `MedicationDispense`
+  `status` and `type`); the service request ones answer `501`.
+- The FHIR capability statement names every search parameter built, not only
+  the first of each resource, and a live test asks each of them (`FH7.25`).
+- 26 golden cases record FHIR paging: OpenEMR's searches mostly ignore
+  `_offset`, so every page is the first; this server pages by it.
+- Dependencies updated: Rust crates to their latest (`base64` 0.23,
+  `getrandom` 0.4, `sha3` 0.12, and every compatible release), except the
+  Axa family, held where it still builds TLS on `ring` (see tasks.md);
+  the web app's packages (Lily 0.23 and themes 0.16, TypeScript 7 with
+  the Svelte content mapper, Playwright 1.66, Vite 8.4.4), the site's, pnpm
+  12.30.1, and the CI actions.
+- The browser session holds no FHIR write scope (`AP6.129`).
+
+## 0.1.3 — 2026-12-18
+
+- FHIR `Patient` create and update (`POST /fhir/Patient`,
+  `PUT /fhir/Patient/:uuid`), with OpenEMR's checks, recorded against
+  PHP OpenEMR in 28 golden cases.
+- FHIR `Practitioner` create and update, in 14 golden cases.
+- FHIR `Organization` create and update for facilities, in 10 golden cases.
+
+- Examples in the API docs for the migration's value rules and for the
+  paths the server keeps from the web build.
+- `CONTRIBUTING.md` says how a release is made.
+
+## 0.1.2 — 2026-12-16
+
+- Each crate has its own README, shown on its crates.io page.
+- The API documentation has examples, run as tests: passwords and their
+  rules, TOTP codes, access decisions, scopes, schema generation, and
+  preparing a database.
+
+## 0.1.1 — 2026-12-16
+
+The first release of the libraries and the service, published at the
+maintainer's request:
+[`openemr-core`](https://docs.rs/openemr-core),
+[`openemr-auth`](https://docs.rs/openemr-auth),
+[`openemr-schema`](https://docs.rs/openemr-schema),
+[`openemr-db`](https://docs.rs/openemr-db),
+[`openemr-migrate`](https://docs.rs/openemr-migrate) and
+[`openemr-server`](https://docs.rs/openemr-server).
+
+- `openemr` 0.1.1 (2026-12-15) brings the crate's README up to date: FHIR
+  read and search, the SMART launches, the clinical screens, and 1,068
+  requests recorded from PHP OpenEMR (672 standard API, 396 FHIR) that the
+  tests answer the same way.
+- `openemr-schema` exports `DATABASE_SQL`, OpenEMR 8.6.0's
+  `sql/database.sql`, so `openemr-migrate` no longer reads a file outside its
+  own package.
+- The fuzz crate (`fuzz/`) is not published.
+
+## 0.1.0 — 2026-12-07
+
+`openemr` only: the crate's README describes the project.
+
+## 0.0.1 — 2026-12-06
+
+`openemr` only: a placeholder holding the crate name.

@@ -118,6 +118,20 @@ pub async fn search(
     objects(conn, query, binds).await
 }
 
+/// Hold the policy `uuid` until the caller's transaction ends, so that what
+/// is read of it now is still so when it is written.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn lock(conn: &mut PgConnection, uuid: Uuid) -> Result<(), Error> {
+    sqlx::query("SELECT 1 FROM insurance_data WHERE uuid = $1 FOR UPDATE")
+        .bind(uuid)
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// The record of the policy `uuid`.
 ///
 /// # Errors

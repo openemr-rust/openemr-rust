@@ -10,8 +10,9 @@ use axum::extract::{Extension, Path, State};
 
 use crate::{
     api_appointments, api_conditions, api_documents, api_drugs, api_employers, api_encounters,
-    api_immunizations, api_insurance_companies, api_insurance_policies, api_issues, api_patients,
-    api_prescriptions, api_procedures, api_records, api_reopen, api_soap, api_vitals,
+    api_immunizations, api_insurance_companies, api_insurance_policies, api_issues, api_notes,
+    api_patients, api_prescriptions, api_procedures, api_records, api_reopen, api_services,
+    api_soap, api_vitals,
 };
 use axa::middleware::body_limit;
 use axum::http::{Method, StatusCode, header};
@@ -30,13 +31,18 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::auth::{Peer, client_of};
+use crate::api_log::{self, Asked, Who};
+use crate::auth::{Peer, SignedIn, client_of, require_csrf};
 use crate::oauth::{Keys, SITE};
+use crate::work::{failed, settle, unpanicked};
+use axa_web_session::Session;
+use axa_web_session::SessionPgPool;
+use axum::extract::FromRequestParts as _;
 
 /// The standard API's 100 routes in OpenEMR's order: method, path, and
 /// ACL checks (`AP6.9`): `section/value` or `section/value/r1,r2`, several
 /// joined by `;`, none empty.
-pub const ROUTES: [(&str, &str, &str); 100] = [
+pub const ROUTES: [(&str, &str, &str); 101] = [
     ("GET", "/api/facility", "admin/users"),
     ("GET", "/api/facility/:fuuid", "admin/users"),
     ("POST", "/api/facility", "admin/super"),
@@ -301,23 +307,33 @@ pub const ROUTES: [(&str, &str, &str); 100] = [
     ("GET", "/api/background_service/:name", "admin/super"),
     ("POST", "/api/background_service/:name/$run", "admin/super"),
     ("POST", "/api/background_service/$run", ""),
+    // Not in OpenEMR (`AP6.131`).
+    (
+        "GET",
+        "/api/visit_category",
+        "encounters/auth_a/write,addonly",
+    ),
 ];
 
 /// league's `access_denied` message (`AP6.12`).
 pub const DENIED: &str = "The resource owner or authorization server denied the request.";
 
-const SITE_ERROR: &str = "OpenEMR Error: api site error, so forced exit.  Please ensure that the site is set up correctly in the OpenEMR configuration.";
+pub(crate) const SITE_ERROR: &str = "OpenEMR Error: api site error, so forced exit.  Please ensure that the site is set up correctly in the OpenEMR configuration.";
 const NO_ATTRIBUTES: &str = "OpenEMR Error: userid or tokenid not available, so forced exit. Please ensure that the access token is valid and contains the necessary attributes.";
 const ADDRESS_BOOK: &str = "This client is limited to its own Tasks and referrals.";
 const NOT_TRUSTED: &str = "Refresh Token revoked or logged out";
 const EXPIRED: &str = "OpenEMR Error: API call failed due to invalid token or expired token.";
+/// The refusal of a session request that changes something without the form
+/// token (`AP6.126`).
+const CSRF: &str = "The form token is missing or wrong";
+
 const NO_PERMISSION: &str =
     "OpenEMR Error: API call failed due to insufficient permissions for the requested resource.";
 /// The clock skew a token's times are allowed (`AP6.12`).
 const LEEWAY: f64 = 60.0;
 
 /// The largest document upload: OpenEMR's image takes 30 MiB (`AP6.95`).
-const BODY_LIMIT: usize = 30 << 20;
+pub(crate) const BODY_LIMIT: usize = 30 << 20;
 
 /// The API's routes.
 #[must_use]
@@ -356,59 +372,248 @@ async fn dispatch(
     Path((site, rest)): Path<(String, String)>,
     keys: Option<Extension<Keys>>,
     Peer(peer): Peer,
-    parts: axum::http::request::Parts,
+    mut parts: axum::http::request::Parts,
     body: axum::body::Body,
 ) -> Response {
-    let (method, headers, query) = (&parts.method, &parts.headers, parts.uri.query());
     if !site_served(&site) {
         return failure(StatusCode::BAD_REQUEST, SITE_ERROR, 0);
     }
     let path = format!("/api/{rest}");
-    let outcome: Result<Response, Response> = async {
+    let asked = Asked {
+        method: parts.method.clone(),
+        url: parts
+            .uri
+            .path_and_query()
+            .map_or_default(|p| p.as_str().to_owned()),
+        ip: client_of(peer, &parts.headers).display(),
+        content_type: parts
+            .headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned),
+    };
+    let accepted = async {
         let Some(Extension(keys)) = keys else {
             return Err(server_error());
         };
-        let signing = keys.get(&ctx).await.map_err(|_| server_error())?;
-        let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
-        let rest_api = global(&mut conn, "rest_api", "0")
-            .await
-            .map_err(|_| server_error())?;
-        if !php_bool(&rest_api) {
-            return Err(failure(StatusCode::NOT_FOUND, "Route not found", 0));
-        }
-        let ip = client_of(peer, headers).remote_addr;
-        let request = Bearer {
-            header: headers
-                .get(header::AUTHORIZATION)
-                .map(|v| v.to_str().unwrap_or("")),
-            path: &format!("/{site}{path}"),
-            ip: &ip,
-        };
-        let caller = authorize(&mut conn, &signing, &request).await?;
+        let remote = client_of(peer, &parts.headers).remote_addr;
+        let session = session_caller(&ctx, &mut parts, session_scopes()).await?;
+        let caller = accept(
+            &ctx,
+            &keys,
+            &parts.headers,
+            &format!("/{site}{path}"),
+            &remote,
+            session,
+        )
+        .await?;
         // The body is read only for an accepted token (`AP6.95`), and with no
         // database connection held while the client sends it.
-        drop(conn);
-        let limit = body_allowed(method, &path, ctx.config.http.body_limit);
+        let limit = body_allowed(&parts.method, &path, ctx.config.http.body_limit);
         let body = axum::body::to_bytes(body, limit)
             .await
-            .map_err(|_| failure(StatusCode::PAYLOAD_TOO_LARGE, "Payload Too Large", 0))?;
-        let mut conn = ctx.db.acquire().await.map_err(|_| server_error())?;
-        let call = Call {
-            method,
-            path: &path,
-            site: &site,
-            query,
-            body: &body,
-            username: &caller.username,
-            content_type: headers
-                .get(header::CONTENT_TYPE)
-                .and_then(|v| v.to_str().ok()),
-            site_keys: keys.site(),
+            .map_err(|_| failure(StatusCode::PAYLOAD_TOO_LARGE, "Payload Too Large", 0));
+        Ok((keys, caller, body))
+    };
+    let (keys, caller, body) = match accepted.await {
+        Ok(accepted) => accepted,
+        Err(refused) => {
+            return api_log::record(&ctx.db, &Who::default(), &asked, &[], refused).await;
+        }
+    };
+    // A task of its own, so that what is done is audited even when the
+    // caller has gone (`AU5.19`).
+    let work = tokio::spawn(async move {
+        let who = Who {
+            user_id: caller.user_id,
+            username: caller.username.clone(),
+            group: caller.group.clone(),
+            client_id: caller.client_id.clone(),
+            resource: logged_resource(&caller.scopes, asked.method.as_str(), &path),
         };
-        route(&mut conn, &caller, &call).await
+        let (body, answer) = match body {
+            Ok(body) => {
+                let run = std::sync::OnceLock::new();
+                let call = Call {
+                    method: &asked.method,
+                    path: &path,
+                    site: &site,
+                    query: parts.uri.query(),
+                    body: &body,
+                    username: &caller.username,
+                    content_type: asked.content_type.as_deref(),
+                    site_keys: keys.site(),
+                    run: &run,
+                };
+                let answer = unpanicked(perform(&ctx.db, &caller, &call))
+                    .await
+                    .unwrap_or_else(server_error);
+                (body, answer)
+            }
+            Err(refused) => (axum::body::Bytes::new(), refused),
+        };
+        api_log::record(&ctx.db, &who, &asked, &body, answer).await
+    });
+    work.await.unwrap_or_else(failed)
+}
+
+/// The answer to `call`. A write is one transaction, kept only when it
+/// answers a success (`AP6.132`); a service run starts once the request's
+/// own connection is given back (`AP6.120`).
+async fn perform(pool: &sqlx::PgPool, caller: &Caller, call: &Call<'_>) -> Response {
+    if call.method == Method::GET {
+        return match pool.acquire().await {
+            Ok(mut conn) => route(&mut conn, caller, call)
+                .await
+                .unwrap_or_else(|refused| refused),
+            Err(error) => failed(error),
+        };
     }
-    .await;
-    outcome.unwrap_or_else(|refused| refused)
+    let answer = match pool.begin().await {
+        Ok(mut tx) => {
+            let answer = route(&mut tx, caller, call)
+                .await
+                .unwrap_or_else(|refused| refused);
+            settle(tx, answer).await
+        }
+        Err(error) => failed(error),
+    };
+    match call.run.get() {
+        Some(run) if answer.status().is_success() => api_services::start(pool, call.site_keys, run)
+            .await
+            .unwrap_or_else(failed),
+        _ => answer,
+    }
+}
+
+/// The caller, when the API is on and the bearer check passes.
+async fn accept(
+    ctx: &AppContext,
+    keys: &Keys,
+    headers: &axum::http::HeaderMap,
+    path: &str,
+    ip: &str,
+    session: Option<Caller>,
+) -> Result<Caller, Response> {
+    let mut conn = ctx.db.acquire().await.map_err(failed)?;
+    let rest_api = global(&mut conn, "rest_api", "0").await.map_err(failed)?;
+    if !php_bool(&rest_api) {
+        return Err(failure(StatusCode::NOT_FOUND, "Route not found", 0));
+    }
+    drop(conn);
+    if let Some(caller) = session {
+        return Ok(caller);
+    }
+    bearer(ctx, keys, headers, path, ip).await
+}
+
+/// Methods that change nothing, which need no form token (`AP6.126`).
+fn safe(method: &Method) -> bool {
+    matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS)
+}
+
+/// The scopes of a session caller (`AP6.127`): `api:oemr` and every
+/// `user/` scope any route needs, so that the ACL alone decides.
+fn session_scopes() -> &'static [String] {
+    static SCOPES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    SCOPES.get_or_init(|| {
+        let mut scopes = vec!["api:oemr".to_owned()];
+        for (_, pattern, _) in ROUTES {
+            for method in ["GET", "POST", "PUT", "DELETE"] {
+                for params in [&[""][..], &["x"][..]] {
+                    let scope = needed_scope(pattern, params, method)
+                        .identifier()
+                        .to_owned();
+                    if !scopes.contains(&scope) {
+                        scopes.push(scope);
+                    }
+                }
+            }
+        }
+        scopes
+    })
+}
+
+/// The caller of a request that carries no `Authorization` header but the
+/// cookie of a signed-in session (`AP6.124`–`AP6.129`); `None` for any
+/// other request, which goes on to the bearer check.
+pub(crate) async fn session_caller(
+    ctx: &AppContext,
+    parts: &mut axum::http::request::Parts,
+    scopes: &[String],
+) -> Result<Option<Caller>, Response> {
+    if parts.headers.contains_key(header::AUTHORIZATION) {
+        return Ok(None);
+    }
+    let Ok(session) = Session::<SessionPgPool>::from_request_parts(parts, ctx).await else {
+        return Ok(None);
+    };
+    let Ok(user) = SignedIn::from_request_parts(parts, ctx).await else {
+        return Ok(None);
+    };
+    if !safe(&parts.method) && require_csrf(&session, &parts.headers).is_err() {
+        return Err(failure(StatusCode::FORBIDDEN, CSRF, 0));
+    }
+    let denied = || failure(StatusCode::UNAUTHORIZED, DENIED, 0);
+    let mut conn = ctx.db.acquire().await.map_err(failed)?;
+    let (user_id, uuid, active) = api_access::staff_by_name(&mut conn, &user.username)
+        .await
+        .map_err(failed)?
+        .ok_or_else(denied)?;
+    if !active || user.username == "oe-system" {
+        return Err(denied());
+    }
+    Ok(Some(Caller {
+        user_id,
+        role: "users",
+        username: user.username,
+        group: user.group,
+        client_id: String::new(),
+        token_id: String::new(),
+        subject: uuid.map_or_default(|u| u.to_string()),
+        scopes: scopes.to_vec(),
+    }))
+}
+
+/// The caller of a request to `path`, when its bearer token passes.
+pub(crate) async fn bearer(
+    ctx: &AppContext,
+    keys: &Keys,
+    headers: &axum::http::HeaderMap,
+    path: &str,
+    ip: &str,
+) -> Result<Caller, Response> {
+    let signing = keys.get(ctx).await.map_err(failed)?;
+    let mut conn = ctx.db.acquire().await.map_err(failed)?;
+    let request = Bearer {
+        header: headers
+            .get(header::AUTHORIZATION)
+            .map(|v| v.to_str().unwrap_or("")),
+        path,
+        ip,
+    };
+    authorize(&mut conn, &signing, &request).await
+}
+
+/// The resource an accepted request's event names (`AU5.17`): the matched
+/// route's, empty when none matches or the scope check refuses.
+fn logged_resource(scopes: &[String], method: &str, path: &str) -> String {
+    match (method, path) {
+        ("GET", "/api/version") => return "version".to_owned(),
+        ("GET", "/api/product") => return "product".to_owned(),
+        _ => {}
+    }
+    let Some((index, params)) = resolve(method, path) else {
+        return String::new();
+    };
+    let needed = needed_scope(ROUTES[index].1, &params, method);
+    let resource = needed.resource().unwrap_or_default();
+    if patient_only(scopes, resource)
+        || !Groups::new(scopes.iter().map(String::as_str)).contains(&needed)
+    {
+        return String::new();
+    }
+    resource.to_owned()
 }
 
 /// The largest body for `method` and `path`: a document upload's own limit,
@@ -427,7 +632,7 @@ async fn route(
     call: &Call<'_>,
 ) -> Result<Response, Response> {
     let (method, path) = (call.method, call.path);
-    let db = |_| server_error();
+    let db = failed;
     match (method.as_str(), path) {
         ("GET", "/api/version") => return version(conn).await,
         ("GET", "/api/product") => {
@@ -449,6 +654,17 @@ async fn route(
     if !Groups::new(caller.scopes.iter().map(String::as_str)).contains(&needed) {
         return Err(unauthorized());
     }
+    allowed(conn, &caller.username, acl).await?;
+    answer(conn, call, pattern, &params).await
+}
+
+/// Each ACL check of `acl`, joined by `;`, for `username` (`AP6.27`).
+pub(crate) async fn allowed(
+    conn: &mut PgConnection,
+    username: &str,
+    acl: &str,
+) -> Result<(), Response> {
+    let db = failed;
     for check in acl.split(';').filter(|c| !c.is_empty()) {
         let mut parts = check.splitn(3, '/');
         let (section, value) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
@@ -460,7 +676,7 @@ async fn route(
         } else {
             Wanted::OneOf(&values)
         };
-        if !openemr_db::access::check(conn, &caller.username, section, value, wanted)
+        if !openemr_db::access::check(conn, username, section, value, wanted)
             .await
             .map_err(db)?
         {
@@ -471,7 +687,7 @@ async fn route(
             ));
         }
     }
-    answer(conn, call, pattern, &params).await
+    Ok(())
 }
 
 /// The answer of the route `pattern` with path parameters `params`, once
@@ -483,9 +699,12 @@ async fn answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     let (method, path) = (call.method, call.path);
-    let db = |_| server_error();
+    let db = failed;
     match pattern {
         "/api/list/:list_name" => list(conn, params[0]).await,
+        "/api/visit_category" => api_appointments::visit_categories(conn, call.username)
+            .await
+            .map_err(db),
         "/api/facility" if method == Method::POST => api_records::create_facility(conn, call.body)
             .await
             .map_err(db),
@@ -560,6 +779,9 @@ async fn answer(
         p if p.starts_with("/api/drug") => drug_answer(conn, call, params).await,
         p if p.contains("/document") => document_answer(conn, call, params).await,
         p if p.ends_with("/employer") => employer_answer(conn, call, params).await,
+        p if p.contains("/message") || p.contains("/transaction") => {
+            note_answer(conn, call, pattern, params).await
+        }
         p if p.contains("/insurance") && p.starts_with("/api/patient/") => {
             policy_answer(conn, call, pattern, params).await
         }
@@ -568,6 +790,9 @@ async fn answer(
         }
         p if p.starts_with("/api/prescription") => prescription_answer(conn, call, params).await,
         p if p.starts_with("/api/procedure") => procedure_answer(conn, call, params).await,
+        p if p.starts_with("/api/background_service") => {
+            service_answer(conn, call, pattern, params).await
+        }
         _ => Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
 }
@@ -580,7 +805,7 @@ async fn encounter_answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     let (method, path) = (call.method, call.path);
-    let db = |_| server_error();
+    let db = failed;
     match pattern {
         "/api/patient/:puuid/encounter" if method == Method::GET => {
             let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
@@ -670,7 +895,7 @@ async fn issue_answer(
         ("DELETE", Some(id)) => api_issues::delete(conn, kind, pid, id).await,
         _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
-    .map_err(|_| server_error())
+    .map_err(failed)
 }
 
 /// The answer of a drug route (`AP6.79`, `AP6.80`), as [`answer`].
@@ -679,7 +904,7 @@ async fn drug_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     if let Some(uuid) = params.first() {
         return api_drugs::one(conn, uuid).await.map_err(db);
     }
@@ -696,7 +921,7 @@ async fn prescription_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     let user = call.username;
     match (call.method.as_str(), params.first()) {
         ("GET", Some(uuid)) => api_prescriptions::one(conn, user, uuid).await,
@@ -717,7 +942,7 @@ async fn procedure_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     if let Some(uuid) = params.first() {
         return api_procedures::one(conn, uuid).await.map_err(db);
     }
@@ -745,9 +970,9 @@ async fn document_answer(
     } else if let [pid, did] = params {
         api_documents::one(conn, call.site_keys, call.username, (pid, did)).await
     } else {
-        api_documents::list(conn, params[0], call.query).await
+        api_documents::list(conn, call.username, params[0], call.query).await
     };
-    answer.map_err(|_| server_error())
+    answer.map_err(failed)
 }
 
 /// The answer of an insurance company route (`AP6.87`–`AP6.91`), as
@@ -759,7 +984,7 @@ async fn insurance_answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     use api_insurance_companies as companies;
-    let db = |_| server_error();
+    let db = failed;
     if pattern == "/api/insurance_type" {
         return companies::types(conn).await.map_err(db);
     }
@@ -782,7 +1007,7 @@ async fn employer_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
     let base = format!("{site_address}/apis/{}{}", call.site, call.path);
     api_employers::list(conn, &base, params[0], call.query)
@@ -805,7 +1030,7 @@ async fn policy_answer(
         } else {
             api_reopen::list(conn, params[0], params[1]).await
         };
-        return answered.map_err(|_| server_error());
+        return answered.map_err(failed);
     }
     if pattern.ends_with("/$swap-insurance") {
         return policies::swap(conn, params[0], call.query).await;
@@ -815,11 +1040,71 @@ async fn policy_answer(
         ("PUT", [puuid, uuid]) => policies::update(conn, puuid, uuid, call.body).await,
         ("POST", [puuid]) => policies::create(conn, puuid, call.body).await,
         _ => {
-            let db = |_| server_error();
+            let db = failed;
             let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
             let base = format!("{site_address}/apis/{}{}", call.site, call.path);
             policies::list(conn, &base, params[0], call.query).await
         }
+    }
+}
+
+/// The answer of a background service route (`AP6.119`–`AP6.122`), as
+/// [`answer`].
+async fn service_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    use api_services as services;
+    let answered = match (call.method.as_str(), params) {
+        ("POST", _) => match services::wanted(conn, params.first().copied(), call.body).await {
+            Ok(Ok(run)) => {
+                let _ = call.run.set(run);
+                Ok(StatusCode::OK.into_response())
+            }
+            Ok(Err(refused)) => Ok(refused),
+            Err(error) => Err(error),
+        },
+        _ if pattern.ends_with("/:name") => services::one(conn, params[0]).await,
+        _ => services::list(conn).await,
+    };
+    answered.map_err(failed)
+}
+
+/// The answer of a message or transaction route (`AP6.113`–`AP6.117`), as
+/// [`answer`].
+async fn note_answer(
+    conn: &mut PgConnection,
+    call: &Call<'_>,
+    pattern: &str,
+    params: &[&str],
+) -> Result<Response, Response> {
+    use api_notes as notes;
+    if pattern.contains("/message") {
+        return match (call.method.as_str(), params) {
+            ("POST", [pid]) => notes::add_message(conn, pid, call.body).await,
+            ("PUT", [pid, mid]) => notes::change_message(conn, pid, mid, call.body).await,
+            ("DELETE", [pid, mid]) => notes::delete_message(conn, pid, mid).await,
+            _ => Ok(failure(StatusCode::NOT_FOUND, "Route not found", 0)),
+        };
+    }
+    if call.method == Method::PUT {
+        return notes::change_transaction(conn, params[0], call.body).await;
+    }
+    let db = failed;
+    let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
+    let path = format!("/apis/{}{}", call.site, call.path);
+    let links = notes::Links {
+        site_address: &site_address,
+        site: call.site,
+        path: &path,
+        query: call.query,
+    };
+    if call.method == Method::POST {
+        notes::add_transaction(conn, (params[0], call.username), call.body, &links).await
+    } else {
+        notes::transactions(conn, params[0], &links).await
     }
 }
 
@@ -829,7 +1114,7 @@ async fn immunization_answer(
     call: &Call<'_>,
     params: &[&str],
 ) -> Result<Response, Response> {
-    let db = |_| server_error();
+    let db = failed;
     if let Some(uuid) = params.first() {
         return api_immunizations::one(conn, uuid).await.map_err(db);
     }
@@ -848,10 +1133,10 @@ async fn appointment_answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     match (call.method.as_str(), pattern) {
-        ("GET", "/api/appointment") => api_appointments::list(conn, None).await,
+        ("GET", "/api/appointment") => api_appointments::list(conn, None, call.query).await,
         ("GET", "/api/appointment/:eid") => api_appointments::one(conn, params[0]).await,
         ("GET", "/api/patient/:pid/appointment") => {
-            api_appointments::list(conn, Some(params[0])).await
+            api_appointments::list(conn, Some(params[0]), call.query).await
         }
         ("POST", "/api/patient/:pid/appointment") => {
             api_appointments::create(conn, call.username, params[0], call.body).await
@@ -864,7 +1149,7 @@ async fn appointment_answer(
         }
         _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),
     }
-    .map_err(|_| server_error())
+    .map_err(failed)
 }
 
 /// The answer of a medical problem or allergy route (`AP6.62`–`AP6.70`), as
@@ -876,7 +1161,7 @@ async fn problem_answer(
     params: &[&str],
 ) -> Result<Response, Response> {
     let (method, path) = (call.method, call.path);
-    let db = |_| server_error();
+    let db = failed;
     let issue = if pattern.contains("/allergy") {
         Issue::Allergy
     } else {
@@ -907,7 +1192,7 @@ async fn problem_answer(
 async fn list(conn: &mut PgConnection, name: &str) -> Result<Response, Response> {
     let options = openemr_db::lists::options(conn, name)
         .await
-        .map_err(|_| server_error())?;
+        .map_err(failed)?;
     if options.is_empty() {
         return Ok(no_result());
     }
@@ -930,10 +1215,7 @@ fn no_result() -> Response {
 
 /// `GET /api/version` (`AP6.22`).
 async fn version(conn: &mut PgConnection) -> Result<Response, Response> {
-    let Some(v) = api_access::version(conn)
-        .await
-        .map_err(|_| server_error())?
-    else {
+    let Some(v) = api_access::version(conn).await.map_err(failed)? else {
         return Err(failure(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Missing version entry in database",
@@ -1045,15 +1327,42 @@ struct Call<'a> {
     content_type: Option<&'a str>,
     /// The site's keys and directory.
     site_keys: &'a SiteKeys,
+    /// The service run asked for, started after the request's transaction.
+    run: &'a std::sync::OnceLock<api_services::Run>,
 }
 
 /// The token's user and scopes, once the bearer check passes.
 #[derive(Debug, Clone)]
-struct Caller {
+pub(crate) struct Caller {
+    /// `users.id`.
+    user_id: i64,
+    /// `users`, `system`, or `patient`.
+    pub(crate) role: &'static str,
     /// The staff user's username, for the ACL.
-    username: String,
+    pub(crate) username: String,
+    /// The user's group.
+    group: String,
+    /// The token's client.
+    client_id: String,
+    /// The token's id, `jti`.
+    pub(crate) token_id: String,
+    /// The token's user, `sub`: a uuid.
+    pub(crate) subject: String,
     /// The token's scopes.
-    scopes: Vec<String>,
+    pub(crate) scopes: Vec<String>,
+}
+
+impl Caller {
+    /// The caller as the audit event of a request for `resource` names them.
+    pub(crate) fn who(&self, resource: String) -> Who {
+        Who {
+            user_id: self.user_id,
+            username: self.username.clone(),
+            group: self.group.clone(),
+            client_id: self.client_id.clone(),
+            resource,
+        }
+    }
 }
 
 /// A request as the bearer check reads it.
@@ -1169,7 +1478,7 @@ async fn authorize(
     keys: &OauthKeys,
     request: &Bearer<'_>,
 ) -> Result<Caller, Response> {
-    let db = |_| server_error();
+    let db = failed;
     let denied = |code| failure(StatusCode::UNAUTHORIZED, DENIED, code);
     let jwt = request.header.map(bearer_token).ok_or_else(|| denied(0))?;
     let claims = bearer_claims(keys, jwt, unix_now()).ok_or_else(|| denied(0))?;
@@ -1219,16 +1528,26 @@ async fn authorize(
     }
     if let Account::Staff { username, .. } = &account
         && account.role() == "users"
-        && !api_access::has_group(conn, username).await.map_err(db)?
+        && api_access::group(conn, username)
+            .await
+            .map_err(db)?
+            .is_none()
     {
         return Err(failure(StatusCode::UNAUTHORIZED, "", 0));
     }
-    let username = match &account {
-        Account::Staff { username, .. } => username.clone(),
-        Account::Patient { .. } => String::new(),
+    let (user_id, username) = match &account {
+        Account::Staff { id, username, .. } => (*id, username.clone()),
+        Account::Patient { .. } => (0, String::new()),
     };
+    let group = api_access::group(conn, &username).await.map_err(db)?;
     Ok(Caller {
+        user_id,
+        role: account.role(),
         username,
+        group: group.unwrap_or_default(),
+        client_id,
+        token_id,
+        subject: user,
         scopes: scopes.iter().map(|s| (*s).to_owned()).collect(),
     })
 }
@@ -1241,7 +1560,7 @@ async fn current(
     client_id: &str,
     user: &str,
 ) -> Result<(), Response> {
-    let db = |_| server_error();
+    let db = failed;
     let ip = request.ip;
     let (success, comments) = match api_access::expired(conn, token_id, client_id, user)
         .await
@@ -1423,5 +1742,89 @@ mod tests {
             .map(|(m, p, a)| ((*m).to_owned(), (*p).to_owned(), (*a).to_owned()))
             .collect();
         assert_eq!(rows, ours);
+    }
+}
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a bearer
+/// token comes from anyone, and only one this server signed, in its time,
+/// may pass (`AP6.12`, `AC4.139`).
+#[cfg(test)]
+mod properties {
+    use super::bearer_claims;
+    use crate::oauth_introspect::verified;
+    use base64::Engine as _;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use openemr_auth::oauth_keys::{Signer, Verifier, new_key_pair};
+    use openemr_db::oauth_keys::OauthKeys;
+    use proptest::prelude::*;
+    use serde_json::{Value, json};
+    use std::sync::LazyLock;
+
+    const NOW: u64 = 1_800_000_000;
+
+    static KEYS: LazyLock<OauthKeys> = LazyLock::new(|| {
+        let (private, public) = new_key_pair("synthetic passphrase").expect("pair");
+        OauthKeys {
+            signer: Signer::from_encrypted_pem(&private, "synthetic passphrase").expect("signer"),
+            verifier: Verifier::from_pem(&public).expect("verifier"),
+            encryption_key: String::new(),
+        }
+    });
+
+    fn signed(header: &str, claims: &Value) -> String {
+        let head = URL_SAFE_NO_PAD.encode(header);
+        let payload = URL_SAFE_NO_PAD.encode(serde_json::to_vec(claims).expect("json"));
+        let input = format!("{head}.{payload}");
+        let signature = URL_SAFE_NO_PAD.encode(KEYS.signer.sign_rs256(input.as_bytes()));
+        format!("{input}.{signature}")
+    }
+
+    fn now() -> f64 {
+        f64::from(u32::try_from(NOW).expect("fits"))
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        #[test]
+        fn no_made_up_token_passes(token in ".{0,64}|[A-Za-z0-9_-]{0,40}\\.[A-Za-z0-9_-]{0,40}\\.[A-Za-z0-9_-]{0,40}") {
+            prop_assert!(bearer_claims(&KEYS, &token, now()).is_none());
+            prop_assert!(verified(&KEYS, &token, NOW).is_none());
+        }
+
+        #[test]
+        fn a_signed_token_passes_in_its_time(jti in "[a-f0-9]{8,40}", ahead in 61u64..100_000) {
+            let claims = json!({"jti": jti, "sub": "u", "iat": NOW, "exp": NOW + ahead});
+            let token = signed(r#"{"typ":"JWT","alg":"RS256"}"#, &claims);
+            let read = bearer_claims(&KEYS, &token, now()).expect("signed and current");
+            prop_assert_eq!(Value::Object(read), claims.clone());
+            prop_assert!(verified(&KEYS, &token, NOW).is_some());
+        }
+
+        #[test]
+        fn an_expired_token_is_refused(ago in 61u64..100_000) {
+            let claims = json!({"jti": "j", "sub": "u", "exp": NOW - ago});
+            let token = signed(r#"{"alg":"RS256"}"#, &claims);
+            prop_assert!(bearer_claims(&KEYS, &token, now()).is_none());
+            prop_assert!(verified(&KEYS, &token, NOW).is_none());
+        }
+
+        #[test]
+        fn any_change_to_a_signed_token_is_refused(at in any::<prop::sample::Index>(), to in "[A-Za-z0-9_.-]") {
+            let token = signed(r#"{"alg":"RS256"}"#, &json!({"jti": "j", "sub": "u", "exp": NOW + 3600}));
+            let i = at.index(token.len());
+            prop_assume!(token[i..=i] != to);
+            let changed = format!("{}{to}{}", &token[..i], &token[i + 1..]);
+            prop_assert!(bearer_claims(&KEYS, &changed, now()).is_none());
+            prop_assert!(verified(&KEYS, &changed, NOW).is_none());
+        }
+
+        #[test]
+        fn only_rs256_is_accepted(alg in "none|HS256|RS384|RS512|ES256|rs256|") {
+            let header = json!({"alg": alg}).to_string();
+            let token = signed(&header, &json!({"jti": "j", "sub": "u", "exp": NOW + 3600}));
+            prop_assert!(bearer_claims(&KEYS, &token, now()).is_none());
+            prop_assert!(verified(&KEYS, &token, NOW).is_none());
+        }
     }
 }

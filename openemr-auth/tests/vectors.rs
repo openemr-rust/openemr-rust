@@ -165,3 +165,20 @@ fn new_hashes_verify_in_php_openemr() {
         );
     }
 }
+
+/// 5000 rounds are crypt's own default, which a library may leave unsaid;
+/// OpenEMR always writes them, and reads them back (`AC4.23`, `AC4.24`).
+#[test]
+fn a_sha512_hash_names_its_rounds_even_when_they_are_the_default() {
+    let policy = openemr_auth::Policy::from_globals(|name| match name {
+        "gbl_auth_hash_algo" => Some("SHA512HASH"),
+        "gbl_auth_sha512_rounds" => Some("5000"),
+        _ => None,
+    });
+    let made = openemr_auth::hash(&policy, "correct horse").expect("hash");
+    assert!(made.starts_with("$6$rounds=5000$"), "{made}");
+    assert_eq!(made.split('$').count(), 5, "{made}");
+    assert!(openemr_auth::verify("correct horse", &made));
+    assert!(!openemr_auth::verify("wrong horse", &made));
+    assert!(!openemr_auth::needs_rehash(&policy, &made));
+}

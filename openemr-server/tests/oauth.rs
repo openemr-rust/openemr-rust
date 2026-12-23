@@ -7,13 +7,14 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use tower::ServiceExt as _;
 
-const NAMES: [&str; 6] = [
+const NAMES: [&str; 7] = [
     "rest_api",
     "rest_fhir_api",
     "rest_portal_api",
     "site_addr_oath",
     "oauth_password_grant",
     "rest_system_scopes_api",
+    "api_log_option",
 ];
 
 /// Every test here rewrites the same globals and site keys, so they take
@@ -439,15 +440,19 @@ async fn clients_register_as_in_openemr() {
         "jwks_uri rejected at client registration: url host is a private-network address"
     );
 
-    // Without a name the insert fails: league's server_error.
+    // Without a name nothing could be stored (AC4.188).
     let (status, _, body) = post_json(
         &app,
         path,
         &serde_json::json!({"scope": "openid", "redirect_uris": ["https://a.example"]}),
     )
     .await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body["error"], "server_error");
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"], "invalid_client_metadata");
+    assert_eq!(
+        body["error_description"],
+        "client_name must be a non-empty string"
+    );
 
     for id in [&patient_id, &backend_id] {
         sqlx::query("DELETE FROM dsi_source_attributes WHERE client_id = $1")
@@ -580,6 +585,319 @@ async fn a_registration_is_read_and_its_token_rotated() {
     live.finish().await;
 }
 
+/// `AP6.132`: a write refused or failed part way changes nothing.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_failed_write_leaves_the_database_as_it_was() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(
+        &live,
+        "openid%20user%2FGoal.crus%20user%2FRelatedPerson.crus",
+    )
+    .await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    // The status is longer than its column, which only the insert finds,
+    // after the goal's old rows are deleted.
+    let goal = |status: &str| {
+        serde_json::json!({
+            "resourceType": "Goal",
+            "lifecycleStatus": status,
+            "description": { "text": "Zz walk" },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "startDate": "2025-03",
+            "extension": [{
+                "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+                "valueReference": { "reference": format!("Encounter/{VISIT}") },
+            }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Goal".to_owned(), goal("active")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let form = made["form_id"].as_i64().expect("form id");
+    let (status, _, body) = write("PUT", format!("/Goal/{id}"), goal(&"x".repeat(33))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "AP6.136: {body}");
+    assert!(body.to_string().contains("A text is too long"), "{body}");
+    let kept: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM form_care_plan WHERE id = $1 AND plan_status = 'active'",
+    )
+    .bind(form)
+    .fetch_one(&pool)
+    .await
+    .expect("count");
+    assert_eq!(kept, 1, "the goal is still there");
+
+    // The postal code is longer than its column, found after the person
+    // and the telephone are stored.
+    let kin = serde_json::json!({
+        "resourceType": "RelatedPerson",
+        "patient": { "reference": format!("Patient/{VERA}") },
+        "relationship": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode", "code": "MTH" }] }],
+        "name": [{ "family": "Zzhalf", "given": ["Ann"] }],
+        "telecom": [{ "value": "555-0001" }],
+        "address": [{ "line": ["1 Kin St"], "city": "Lakeside", "postalCode": "12345678901" }],
+    });
+    let (status, _, body) = write("POST", "/RelatedPerson".to_owned(), kin).await;
+    assert!(
+        status.is_client_error() || status.is_server_error(),
+        "{body}"
+    );
+    let people: i64 = sqlx::query_scalar("SELECT count(*) FROM person WHERE last_name = 'Zzhalf'")
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+    assert_eq!(people, 0, "no half-made person");
+
+    for sql in [
+        "DELETE FROM form_care_plan WHERE id = $1",
+        "DELETE FROM forms WHERE form_id = $1 AND formdir = 'care_plan'",
+    ] {
+        sqlx::query(sql)
+            .bind(form)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+/// `AP6.41`: a username is neither taken from another user nor changed.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_practitioner_write_cannot_take_a_username() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, token) = api_token(&live, "openid%20api%3Aoemr%20user%2Fpractitioner.write").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/api{path}"))
+            .header("authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let person = |username: &str| {
+        serde_json::json!({
+            "fname": "Zzname", "lname": "Test", "npi": "1234567893", "username": username,
+        })
+    };
+    let (status, _, made) = write("POST", "/practitioner".to_owned(), person("zz_own")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let uuid = made["data"]["uuid"].as_str().expect("uuid").to_owned();
+    for taken in ["ac4_oli", "AC4_OLI"] {
+        let (status, _, body) = write("POST", "/practitioner".to_owned(), person(taken)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert!(body["validationErrors"]["username"].is_object(), "{body}");
+    }
+    for other in ["ac4_oli", "zz_other", "ZZ_OWN", ""] {
+        let (status, _, body) = write("PUT", format!("/practitioner/{uuid}"), person(other)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{other}: {body}");
+    }
+    let (status, _, body) = write("PUT", format!("/practitioner/{uuid}"), person("zz_own")).await;
+    assert_eq!(status, StatusCode::OK, "their own: {body}");
+    let names: Vec<String> =
+        sqlx::query_scalar("SELECT username FROM users WHERE fname = 'Zzname' ORDER BY id")
+            .fetch_all(&pool)
+            .await
+            .expect("names");
+    assert_eq!(names, ["zz_own"]);
+    for sql in [
+        "DELETE FROM uuid_registry WHERE uuid = $1::uuid",
+        "DELETE FROM users WHERE uuid = $1::uuid",
+    ] {
+        sqlx::query(sql)
+            .bind(&uuid)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+/// `AC4.61`: a registration that is refused, as the first use of a new
+/// site, does not leave key files that no database key reads.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_refused_first_registration_leaves_the_site_usable() {
+    let live = Live::begin(&[("rest_api", "1"), ("site_addr_oath", "https://emr.example")]).await;
+    let register = |name: Option<&str>| {
+        let mut body = serde_json::json!({
+            "redirect_uris": ["https://app.example/cb"], "application_type": "private", "scope": "openid",
+        });
+        if let Some(name) = name {
+            body["client_name"] = name.into();
+        }
+        body
+    };
+    let path = "/oauth2/default/registration";
+    let (status, _, body) = post_json(&live.app, path, &register(None)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "AC4.188: {body}");
+    let (status, _, body) = post_json(&live.app, path, &register(Some("AC4 first"))).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    forget_client(&live.pool, body["client_id"].as_str().expect("id")).await;
+    live.finish().await;
+}
+
+/// `AC4.187`: a new request does not keep the user of the one before, and
+/// `AC4.104`: signing in changes the session's id.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn each_authorization_request_has_its_own_sign_in() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    login_fixture(&live.pool).await;
+    let (jar, token, id) = open_login(&live.app, "AC4 own sign-in").await;
+    let body = format!(
+        "csrf_token_form={}&username=ac4_oli&password=correct+horse&user_role=api",
+        form_encode_test(&token)
+    );
+    let bound = live
+        .app
+        .clone()
+        .oneshot(login_post(&jar, &body))
+        .await
+        .expect("response");
+    assert_eq!(bound.status(), StatusCode::SEE_OTHER);
+    let signed_in = merge_cookies(&jar, &bound);
+    assert_ne!(signed_in, jar, "a new session id");
+    let consent = |jar: String| {
+        let request = Request::get("/oauth2/default/consent/state")
+            .header("cookie", jar)
+            .body(Body::empty())
+            .expect("request");
+        live.app.clone().oneshot(request)
+    };
+    let shown = consent(signed_in.clone()).await.expect("response");
+    assert_eq!(shown.status(), StatusCode::OK);
+    let again = Request::get(format!("/oauth2/default/authorize?response_type=code&client_id={id}&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=st&scope=openid"))
+        .header("cookie", &signed_in)
+        .body(Body::empty())
+        .expect("request");
+    let again = live.app.clone().oneshot(again).await.expect("response");
+    assert_eq!(again.status(), StatusCode::TEMPORARY_REDIRECT);
+    let jar = merge_cookies(&signed_in, &again);
+    let shown = consent(jar).await.expect("response");
+    assert_ne!(shown.status(), StatusCode::OK, "no user to consent");
+    forget_client(&live.pool, &id).await;
+    live.finish().await;
+}
+
+/// `AC4.190`: consent is neither shown nor taken once the user who signed in
+/// has another password or is no longer active.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn consent_ends_when_the_account_changes() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let mut ids = Vec::new();
+    for change in [
+        "UPDATE users_secure SET password = 'changed' WHERE username = 'ac4_oli'",
+        "UPDATE users SET active = 0 WHERE username = 'ac4_oli'",
+    ] {
+        let (jar, token, id) = open_login(&app, "AC4 changed account").await;
+        let body = format!(
+            "csrf_token_form={}&username=ac4_oli&password=correct+horse&user_role=api",
+            form_encode_test(&token)
+        );
+        let signed = app
+            .clone()
+            .oneshot(login_post(&jar, &body))
+            .await
+            .expect("response");
+        assert_eq!(signed.status(), StatusCode::SEE_OTHER);
+        let jar = merge_cookies(&jar, &signed);
+        let shown = || {
+            let request = Request::get("/oauth2/default/consent/state")
+                .header("cookie", &jar)
+                .body(Body::empty())
+                .expect("request");
+            app.clone().oneshot(request)
+        };
+        let before = shown().await.expect("response");
+        assert_eq!(before.status(), StatusCode::OK, "shown before: {change}");
+        sqlx::raw_sql(change).execute(&pool).await.expect("changed");
+        let answer = format!(
+            "csrf_token_form={}&proceed=1&scope%5Bopenid%5D=openid",
+            form_encode_test(&token)
+        );
+        let refused = app
+            .clone()
+            .oneshot(consent_post(&jar, &answer))
+            .await
+            .expect("response");
+        let location = refused.headers().get("location");
+        assert!(
+            !location.is_some_and(|l| l.to_str().is_ok_and(|l| l.contains("code="))),
+            "{change}: {location:?}"
+        );
+        let codes: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM oauth_trusted_user WHERE client_id = $1")
+                .bind(&id)
+                .fetch_one(&pool)
+                .await
+                .expect("count");
+        assert_eq!(codes, 0, "{change}");
+        let after = shown().await.expect("response");
+        assert_ne!(after.status(), StatusCode::OK, "shown after: {change}");
+        ids.push(id);
+        login_fixture(&pool).await;
+    }
+    for id in &ids {
+        forget_client(&pool, id).await;
+    }
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
 /// A live router on a new site, with the OAuth 2 globals set; `finish`
 /// puts the globals back and removes the keys the site made.
 struct Live {
@@ -587,8 +905,67 @@ struct Live {
     app: axum::Router,
     saved: Vec<(String, i32, String)>,
     before: Vec<String>,
+    rows: Vec<Vec<String>>,
     site: tempfile::TempDir,
     _turn: tokio::sync::MutexGuard<'static, ()>,
+}
+
+/// The tables the tests write to, each with what names a row. Rows that
+/// were not there when a test began are taken away when it ends.
+const WRITTEN: [(&str, &str); 38] = [
+    ("log_comment_encrypt", "id"),
+    ("log", "id"),
+    ("api_log", "id"),
+    ("ip_tracking", "id"),
+    ("sessions", "id"),
+    ("session_tracker", "uuid"),
+    ("jwt_grant_history", "id"),
+    ("api_token", "id"),
+    ("api_refresh_token", "id"),
+    ("oauth_auth_code_revocations", "code_id"),
+    ("oauth_trusted_user", "id"),
+    ("oauth_clients", "client_id"),
+    ("uuid_mapping", "id"),
+    ("uuid_registry", "uuid"),
+    ("users", "id"),
+    ("groups", "id"),
+    ("facility_user_ids", "id"),
+    ("documents", "id"),
+    ("immunizations", "id"),
+    ("history_data", "id"),
+    ("forms", "id"),
+    ("form_care_plan", "id"),
+    ("drugs", "drug_id"),
+    ("procedure_type", "procedure_type_id"),
+    ("procedure_order_code", "procedure_order_id"),
+    ("procedure_order", "procedure_order_id"),
+    ("contact_address", "id"),
+    ("contact_telecom", "id"),
+    ("contact_relation", "id"),
+    ("contact", "id"),
+    ("person", "id"),
+    ("addresses", "id"),
+    ("phone_numbers", "id"),
+    ("task_input", "id"),
+    ("task_output", "id"),
+    ("task", "id"),
+    ("care_team_member", "id"),
+    ("care_teams", "id"),
+];
+
+/// What names each row of the `WRITTEN` tables now.
+async fn rows_now(pool: &sqlx::PgPool) -> Vec<Vec<String>> {
+    let mut all = Vec::new();
+    for (table, key) in WRITTEN {
+        let sql = format!("SELECT {key}::text FROM {table}");
+        all.push(
+            sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+                .fetch_all(pool)
+                .await
+                .expect(table),
+        );
+    }
+    all
 }
 
 impl Live {
@@ -612,6 +989,7 @@ impl Live {
             .fetch_all(&pool)
             .await
             .expect("keys before");
+        let rows = rows_now(&pool).await;
         let site = tempfile::tempdir().expect("site");
         let options = session_options(&|_| None, false, 7200).expect("options");
         let sessions = store(pool.clone(), options, SiteKeys::new(site.path()))
@@ -623,12 +1001,27 @@ impl Live {
             app,
             saved,
             before,
+            rows,
             site,
             _turn: turn,
         }
     }
 
+    /// Undo what `begin` set, and take away the keys and the `WRITTEN` rows
+    /// made since, so that the next run finds the database as this one did.
     async fn finish(self) {
+        sqlx::raw_sql(LOGIN_CLEANUP)
+            .execute(&self.pool)
+            .await
+            .expect("cleanup");
+        for ((table, key), before) in WRITTEN.into_iter().zip(&self.rows) {
+            let sql = format!("DELETE FROM {table} WHERE NOT ({key}::text = ANY($1))");
+            sqlx::query(sqlx::AssertSqlSafe(sql))
+                .bind(before.as_slice())
+                .execute(&self.pool)
+                .await
+                .expect(table);
+        }
         sqlx::query("DELETE FROM keys WHERE NOT (name = ANY($1))")
             .bind(self.before.as_slice())
             .execute(&self.pool)
@@ -927,24 +1320,17 @@ async fn staff_sign_in_to_an_app() {
         )
         .await
         .expect("response");
-    assert_eq!(shown.status(), StatusCode::OK);
-    assert_eq!(shown.headers()["x-frame-options"], "DENY");
+    assert_eq!(shown.status(), StatusCode::SEE_OTHER, "AC4.100");
+    assert_eq!(shown.headers()["location"], "/oauth/sign-in");
     jar = merge_cookies(&jar, &shown);
-    let page = text(shown).await;
-    assert!(
-        page.contains("AC4 &lt;login&gt; test"),
-        "the client's name, escaped"
-    );
-    assert!(
-        page.contains("value=\"portal-api\""),
-        "patients offered while the FHIR API is on"
-    );
-    let token = page
-        .split("name=\"csrf_token_form\" value=\"")
-        .nth(1)
-        .and_then(|s| s.split('"').next())
-        .expect("csrf token")
-        .to_owned();
+    let (after, page) = sign_in_state(&app, &jar).await;
+    jar = after;
+    assert_eq!(page["client_name"], "AC4 <login> test", "AC4.183");
+    assert_eq!(page["step"], "password");
+    assert_eq!(page["patients"], true, "offered while the FHIR API is on");
+    assert_eq!(page["ask_email"], false);
+    assert_eq!(page["message"], serde_json::Value::Null);
+    let token = page["csrf_token"].as_str().expect("csrf token").to_owned();
 
     login_refusals(&app, &jar, &token).await;
 
@@ -953,7 +1339,7 @@ async fn staff_sign_in_to_an_app() {
         .oneshot(login_post(&jar, &format!("username=ac4_oli&password=correct+horse&user_role=api&persist_login=1&csrf_token_form={token}")))
         .await
         .expect("response");
-    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(signed.status(), StatusCode::SEE_OTHER);
     assert_eq!(
         signed.headers()["location"],
         "https://emr.example/oauth2/default/scope-authorize-confirm"
@@ -1040,9 +1426,37 @@ async fn login_refusals(app: &axum::Router, jar: &str, token: &str) {
             .oneshot(login_post(jar, &body))
             .await
             .expect("response");
-        assert_eq!(response.status(), StatusCode::OK);
-        assert!(text(response).await.contains(message), "{body}: {message}");
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "AC4.184");
+        let jar = merge_cookies(jar, &response);
+        let (jar, page) = sign_in_state(app, &jar).await;
+        assert!(
+            page["message"]
+                .as_str()
+                .is_some_and(|m| m.contains(message)),
+            "{body}: {message}"
+        );
+        let (_, again) = sign_in_state(app, &jar).await;
+        assert_eq!(again["message"], serde_json::Value::Null, "given once");
     }
+}
+
+/// What the sign-in page reads (`AC4.183`), and the cookies after it.
+async fn sign_in_state(app: &axum::Router, jar: &str) -> (String, serde_json::Value) {
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/login/state")
+                .header("cookie", jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    let jar = merge_cookies(jar, &response);
+    let page = serde_json::from_str(&text(response).await).expect("json");
+    (jar, page)
 }
 
 /// Register a client, authorize, and open the login form: the session's
@@ -1104,13 +1518,8 @@ async fn open_login_with(
         .await
         .expect("response");
     let jar = merge_cookies(&jar, &shown);
-    let page = text(shown).await;
-    let token = page
-        .split("name=\"csrf_token_form\" value=\"")
-        .nth(1)
-        .and_then(|s| s.split('"').next())
-        .expect("csrf token")
-        .to_owned();
+    let (jar, page) = sign_in_state(app, &jar).await;
+    let token = page["csrf_token"].as_str().expect("csrf token").to_owned();
     let secret = registered["client_secret"].as_str().map(str::to_owned);
     (jar, token, id, secret)
 }
@@ -1146,12 +1555,10 @@ async fn a_second_factor_comes_before_the_binding() {
         ))
         .await
         .expect("response");
-    assert_eq!(asked.status(), StatusCode::OK);
+    assert_eq!(asked.status(), StatusCode::SEE_OTHER);
     let jar = merge_cookies(&jar, &asked);
-    assert!(
-        text(asked).await.contains("name=\"mfa_token\""),
-        "the code form"
-    );
+    let (jar, page) = sign_in_state(&app, &jar).await;
+    assert_eq!(page["step"], "code", "the code step");
 
     let wrong = app
         .clone()
@@ -1161,7 +1568,10 @@ async fn a_second_factor_comes_before_the_binding() {
         ))
         .await
         .expect("response");
-    assert!(text(wrong).await.contains("Sorry, Invalid code!"));
+    let jar = merge_cookies(&jar, &wrong);
+    let (jar, page) = sign_in_state(&app, &jar).await;
+    assert_eq!(page["message"], "Sorry, Invalid code!");
+    assert_eq!(page["step"], "code");
     let logged: String = sqlx::query_scalar(
         "SELECT convert_from(decode(comments, 'base64'), 'UTF8') FROM log WHERE event = 'mfa' AND \"user\" = 'ac4_oli' ORDER BY id DESC LIMIT 1",
     )
@@ -1186,7 +1596,7 @@ async fn a_second_factor_comes_before_the_binding() {
         ))
         .await
         .expect("response");
-    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(signed.status(), StatusCode::SEE_OTHER);
     assert_eq!(
         signed.headers()["location"],
         "https://emr.example/oauth2/default/scope-authorize-confirm"
@@ -1233,7 +1643,7 @@ async fn consent_issues_a_code_or_denies() {
         .oneshot(login_post(&jar, &format!("username=ac4_oli&password=correct+horse&user_role=api&persist_login=1&csrf_token_form={token}")))
         .await
         .expect("response");
-    assert_eq!(signed.status(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(signed.status(), StatusCode::SEE_OTHER);
     let jar = merge_cookies(&jar, &signed);
 
     let page = app
@@ -1246,18 +1656,10 @@ async fn consent_issues_a_code_or_denies() {
         )
         .await
         .expect("response");
-    assert_eq!(page.status(), StatusCode::OK);
+    assert_eq!(page.status(), StatusCode::SEE_OTHER, "AC4.107");
+    assert_eq!(page.headers()["location"], "/oauth/authorize");
     let jar = merge_cookies(&jar, &page);
-    let page = text(page).await;
-    assert!(
-        page.contains("name=\"grant[patient-Observation][categories][]\""),
-        "Observation offers its categories"
-    );
-    assert!(
-        page.contains("type=\"hidden\" name=\"scope[openid]\""),
-        "openid carried as given"
-    );
-    assert!(page.contains("name=\"scope[offline_access]\""));
+    let jar = consent_state(&app, &jar).await;
 
     let bad = app
         .clone()
@@ -1315,6 +1717,59 @@ async fn consent_issues_a_code_or_denies() {
         .await
         .expect("cleanup");
     live.finish().await;
+}
+
+/// What the consent page reads (`AC4.185`), checked; the cookies after it.
+async fn consent_state(app: &axum::Router, jar: &str) -> String {
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/consent/state")
+                .header("cookie", jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    let jar = merge_cookies(jar, &response);
+    let page: serde_json::Value = serde_json::from_str(&text(response).await).expect("json");
+    assert_eq!(page["client_name"], "AC4 consent test");
+    assert_eq!(page["username"], "ac4_oli");
+    assert_eq!(
+        page["carried"],
+        serde_json::json!(["openid"]),
+        "carried as given"
+    );
+    assert_eq!(page["scopes"], serde_json::json!(["fhirUser"]));
+    assert!(
+        page["offline_until"]
+            .as_str()
+            .is_some_and(|d| d.len() == 10)
+    );
+    let keys: Vec<&str> = page["cards"]
+        .as_array()
+        .expect("cards")
+        .iter()
+        .filter_map(|c| c["key"].as_str())
+        .collect();
+    assert_eq!(keys, ["patient-Observation", "patient-Patient"], "AC4.164");
+    let observation = &page["cards"][0];
+    assert!(
+        observation["categories"]
+            .as_array()
+            .is_some_and(|c| c.len() == 6),
+        "every ONC category: {observation}"
+    );
+    assert_eq!(
+        observation["actions"],
+        serde_json::json!([
+            {"value": "r", "label": observation["actions"][0]["label"]},
+            {"value": "s", "label": observation["actions"][1]["label"]},
+        ])
+    );
+    jar
 }
 
 fn form_encode_test(value: &str) -> String {
@@ -2415,12 +2870,7 @@ async fn a_standalone_launch_chooses_its_patient() {
         )))
         .await
         .expect("response");
-    assert!(
-        unknown.headers()["location"]
-            .to_str()
-            .expect("location")
-            .contains("smart/patient-select?error=")
-    );
+    unknown_patient_is_refused(&app, &jar, &unknown).await;
     let chosen = app
         .clone()
         .oneshot(choose(format!("csrf_token={token}&patient_id={PATIENT}")))
@@ -2432,12 +2882,12 @@ async fn a_standalone_launch_chooses_its_patient() {
             chosen.headers()["location"].to_str().expect("location")
         ),
         (
-            StatusCode::TEMPORARY_REDIRECT,
+            StatusCode::SEE_OTHER,
             "https://emr.example/oauth2/default/scope-authorize-confirm"
         )
     );
     let jar = merge_cookies(&jar, &chosen);
-    let body = consented_tokens(&app, &jar, &token, &id, secret).await;
+    let body = consented_tokens(&app, &jar, &token, &id, secret, "").await;
     assert_eq!(
         (body["patient"].as_str(), &body["need_patient_banner"]),
         (Some(PATIENT), &serde_json::json!(true))
@@ -2463,12 +2913,13 @@ async fn consented_tokens(
     token: &str,
     id: &str,
     secret: Option<String>,
+    more: &str,
 ) -> serde_json::Value {
     let done = app
         .clone()
         .oneshot(consent_post(
             jar,
-            &format!("csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid&scope%5Blaunch%2Fpatient%5D=launch%2Fpatient&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r"),
+            &format!("csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid&scope%5Blaunch%2Fpatient%5D=launch%2Fpatient&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r{more}"),
         ))
         .await
         .expect("response");
@@ -2492,24 +2943,71 @@ async fn consented_tokens(
     body
 }
 
+/// A patient that does not exist sends the user back, told why (`AC4.173`).
+async fn unknown_patient_is_refused(
+    app: &axum::Router,
+    jar: &str,
+    unknown: &axum::response::Response,
+) {
+    assert_eq!(
+        unknown.headers()["location"],
+        "https://emr.example/oauth2/default/smart/patient-select"
+    );
+    let failed = patient_state(app, &merge_cookies(jar, unknown), "").await;
+    assert!(
+        failed["message"]
+            .as_str()
+            .is_some_and(|m| m.starts_with("There was a server error")),
+        "AC4.186: {failed}"
+    );
+}
+
+/// What the selection page reads (`AC4.186`).
+async fn patient_state(app: &axum::Router, jar: &str, query: &str) -> serde_json::Value {
+    let response = app
+        .clone()
+        .oneshot(
+            Request::get(format!("/oauth2/default/smart/patient-select/state{query}"))
+                .header("cookie", jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    serde_json::from_str(&text(response).await).expect("json")
+}
+
 /// The selection page finds the patient (`AC4.171`).
 async fn select_page(app: &axum::Router, jar: &str, patient: &str) {
-    let page = text(
-        app.clone()
-            .oneshot(
-                Request::get("/oauth2/default/smart/patient-select?search%5Blname%5D=zyz")
-                    .header("cookie", jar)
-                    .body(Body::empty())
-                    .expect("request"),
-            )
-            .await
-            .expect("response"),
-    )
-    .await;
-    assert!(
-        page.contains("Quinn Zzyzx") && page.contains("1990-04-01") && page.contains(patient),
+    let shown = app
+        .clone()
+        .oneshot(
+            Request::get("/oauth2/default/smart/patient-select?error=chosen+by+a+link")
+                .header("cookie", jar)
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(shown.status(), StatusCode::SEE_OTHER, "AC4.171");
+    assert_eq!(shown.headers()["location"], "/oauth/patient");
+    let page = patient_state(app, jar, "?search%5Blname%5D=zyz").await;
+    assert_eq!(page["message"], serde_json::Value::Null, "AC4.186");
+    assert_eq!(page["more"], false);
+    let found = &page["patients"][0];
+    assert_eq!(
+        (
+            found["uuid"].as_str(),
+            found["fname"].as_str(),
+            found["dob"].as_str()
+        ),
+        (Some(patient), Some("Quinn"), Some("1990-04-01")),
         "{page}"
     );
+    let none = patient_state(app, jar, "?search%5Blname%5D=nobody-by-this-name").await;
+    assert_eq!(none["patients"], serde_json::json!([]));
 }
 
 #[tokio::test]
@@ -2548,10 +3046,10 @@ const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read use
      user/drug.read user/prescription.read user/prescription.write \
      user/procedure.read \
      user/insurance_company.read user/insurance_company.write user/insurance_type.read \
-     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges";
+     user/document.read user/document.write user/employer.read user/insurance.read user/insurance.write user/insurance.$swap-insurance user/insurance.$reopen-charges user/message.write user/transaction.read user/transaction.write user/background_service.read user/background_service.$run user/Group.cruds user/Observation.crus user/Patient.crus user/Coverage.crus user/Appointment.crus user/Provenance.crus user/Medication.crus user/MedicationDispense.crus user/PractitionerRole.crus user/Person.crus user/Group.rs user/Task.crus user/Media.rs user/Questionnaire.rs user/QuestionnaireResponse.rs user/ValueSet.rs user/Encounter.crus user/Condition.crus user/AllergyIntolerance.crs user/Immunization.crus user/MedicationRequest.crus user/Practitioner.crus user/Organization.crus user/Location.crus user/Procedure.crus user/DiagnosticReport.crus user/Goal.crus user/CarePlan.crus user/CareTeam.crus user/RelatedPerson.crus user/Device.crus user/Specimen.rs user/ServiceRequest.crus user/DocumentReference.crus user/Binary.read";
 
 /// The scope the golden cases' staff token asks for (`golden/token.sh`).
-const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges";
+const GOLDEN_STAFF_SCOPE: &str = "openid%20api%3Aoemr%20user%2Flist.read%20user%2Ffacility.read%20user%2Ffacility.write%20user%2Fpractitioner.read%20user%2Fpractitioner.write%20user%2Fuser.read%20user%2Fpatient.read%20user%2Fpatient.write%20user%2Fencounter.read%20user%2Fencounter.write%20user%2Fsoap_note.read%20user%2Fsoap_note.write%20user%2Fvital.read%20user%2Fvital.write%20user%2Fmedical_problem.read%20user%2Fmedical_problem.write%20user%2Fallergy.read%20user%2Fallergy.write%20user%2Fmedication.read%20user%2Fmedication.write%20user%2Fsurgery.read%20user%2Fsurgery.write%20user%2Fdental_issue.read%20user%2Fdental_issue.write%20user%2Fappointment.read%20user%2Fappointment.write%20user%2Fimmunization.read%20user%2Fdrug.read%20user%2Fprescription.read%20user%2Fprescription.write%20user%2Fprocedure.read%20user%2Finsurance_company.read%20user%2Finsurance_company.write%20user%2Finsurance_type.read%20user%2Fdocument.read%20user%2Fdocument.write%20user%2Femployer.read%20user%2Finsurance.read%20user%2Finsurance.write%20user%2Finsurance.%24swap-insurance%20user%2Finsurance.%24reopen-charges%20user%2Fmessage.write%20user%2Ftransaction.read%20user%2Ftransaction.write%20user%2Fbackground_service.read%20user%2Fbackground_service.%24run%20user%2FGroup.cruds%20user%2FObservation.crus%20user%2FPatient.crus%20user%2FEncounter.crus%20user%2FCondition.crus%20user%2FAllergyIntolerance.crs%20user%2FImmunization.crus%20user%2FMedicationRequest.crus%20user%2FPractitioner.crus%20user%2FOrganization.crus%20user%2FLocation.crus%20user%2FProcedure.crus%20user%2FDiagnosticReport.crus%20user%2FGoal.crus%20user%2FCarePlan.crus%20user%2FCareTeam.crus%20user%2FRelatedPerson.crus%20user%2FDevice.crus%20user%2FSpecimen.rs%20user%2FServiceRequest.crus%20user%2FDocumentReference.crus%20user%2FBinary.read%20user%2FCoverage.crus%20user%2FAppointment.crus%20user%2FProvenance.crus%20user%2FMedication.crus%20user%2FMedicationDispense.crus%20user%2FPractitionerRole.crus%20user%2FPerson.crus%20user%2FGroup.rs%20user%2FTask.crus%20user%2FMedia.rs%20user%2FQuestionnaire.rs%20user%2FQuestionnaireResponse.rs%20user%2FValueSet.rs";
 
 async fn api_token(live: &Live, scope: &str) -> (String, String) {
     let (_, _, registered) = post_json(
@@ -2701,6 +3199,4823 @@ async fn staff_call_the_standard_api() {
         &pattern,
     )
     .await;
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// A `GET` under the FHIR base with `token`: the status and the body.
+async fn fhir_get(app: &axum::Router, token: &str, path: &str) -> (StatusCode, serde_json::Value) {
+    let path = format!("/apis/default/fhir{path}");
+    let (status, _, body) = api_call(app, Some(token), "GET", &path).await;
+    (status, body)
+}
+
+/// The ids of a `Bundle`'s entries.
+fn bundled(body: &serde_json::Value) -> Vec<&str> {
+    let entries = body["entry"].as_array();
+    entries
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e["resource"]["id"].as_str())
+        .collect()
+}
+
+/// The tokens of an application launched for `patient`, with `scope`, the
+/// consent form's `grants` added; and the client's id.
+async fn launched_for(
+    app: &axum::Router,
+    patient: &str,
+    scope: &str,
+    grants: &str,
+) -> (String, serde_json::Value) {
+    let (jar, token, id, secret) =
+        open_login_with(app, "FH7 patient test", scope, scope, true).await;
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &signed);
+    let chosen = app
+        .clone()
+        .oneshot(
+            Request::post("/oauth2/default/smart/patient-select-confirm")
+                .header("cookie", &jar)
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(format!(
+                    "csrf_token={token}&patient_id={patient}"
+                )))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &chosen);
+    let tokens = consented_tokens(app, &jar, &token, &id, secret, grants).await;
+    (id, tokens)
+}
+
+const VISITS: &str = "
+INSERT INTO patient_data (id, pid, uuid, fname, lname) VALUES
+  (9470, 9470, '9a0e0000-0000-4000-8000-0000000000ba', 'Vera', 'Synthetic'),
+  (9471, 9471, '9a0e0000-0000-4000-8000-0000000000bb', 'Walt', 'Synthetic');
+INSERT INTO facility (id, uuid, name) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000000f0', 'Synthetic Clinic');
+INSERT INTO uuid_mapping (uuid, resource, \"table\", target_uuid) VALUES
+  ('9a0e0000-0000-4000-8000-0000000000f1', 'Location', 'facility', '9a0e0000-0000-4000-8000-0000000000f0');
+INSERT INTO form_encounter (id, pid, encounter, uuid, date, facility_id, sensitivity) VALUES
+  (9470, 9470, 94701, '9a0e0000-0000-4000-8000-0000000000c1', '2025-01-02 10:00:00', 9470, 'normal'),
+  (9471, 9470, 94702, '9a0e0000-0000-4000-8000-0000000000c2', '2025-01-03 10:00:00', 9470, 'synthetic_secret'),
+  (9472, 9470, 94703, '9a0e0000-0000-4000-8000-0000000000c3', '2025-01-04 10:00:00', 9470, ''),
+  (9473, 9471, 94711, '9a0e0000-0000-4000-8000-0000000000c4', '2025-01-05 10:00:00', 9470, 'normal');";
+
+const VISITS_GONE: &str = "
+DELETE FROM form_encounter WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM uuid_mapping WHERE target_uuid = '9a0e0000-0000-4000-8000-0000000000f0';
+DELETE FROM facility WHERE id = 9470;
+DELETE FROM patient_data WHERE id IN (9470, 9471);";
+
+/// The ids of an encounter search, as the last two characters of each.
+async fn visits(app: &axum::Router, token: &str, query: &str) -> Vec<String> {
+    let (status, body) = fhir_get(app, token, &format!("/Encounter{query}")).await;
+    assert_eq!(status, StatusCode::OK, "{query}: {body}");
+    bundled(&body)
+        .iter()
+        .map(|id| id[34..].to_owned())
+        .collect()
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_encounters_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql(VISITS_GONE)
+        .execute(&pool)
+        .await
+        .expect("clean");
+    sqlx::raw_sql(VISITS).execute(&pool).await.expect("visits");
+    let (id, staff) = api_token(&live, "openid%20user%2FEncounter.crus").await;
+
+    // A sensitivity the user does not hold hides the encounter (FH7.33).
+    // Reading one encounter needs admin/super, so the list is asked by id.
+    let all = format!("?patient={VERA}");
+    assert_eq!(visits(&app, &staff, &all).await, ["c3", "c1"]);
+    let hidden = "?_id=9a0e0000-0000-4000-8000-0000000000c2";
+    assert_eq!(visits(&app, &staff, hidden).await, Vec::<String>::new());
+    // Pages are of what is seen, with no hole (FH7.34).
+    let second = format!("{all}&_count=1&_offset=1");
+    assert_eq!(visits(&app, &staff, &second).await, ["c1"]);
+    // Nor when more are hidden, newer than these, than are read at once.
+    let many = "
+        INSERT INTO form_encounter (id, pid, encounter, uuid, date, sensitivity)
+        SELECT 947000 + n, 9470, 947000 + n, gen_random_uuid(), '2025-02-01', 'synthetic_secret'
+          FROM generate_series(1, 150) n;";
+    sqlx::raw_sql(many).execute(&pool).await.expect("many");
+    assert_eq!(visits(&app, &staff, &second).await, ["c1"]);
+    let past = format!("{all}&_count=5&_offset=1");
+    assert_eq!(visits(&app, &staff, &past).await, ["c1"]);
+    sqlx::raw_sql("DELETE FROM form_encounter WHERE id BETWEEN 947001 AND 947150")
+        .execute(&pool)
+        .await
+        .expect("fewer");
+    let (_, body) = fhir_get(&app, &staff, &format!("/Encounter{all}")).await;
+    assert_eq!(
+        body["entry"][0]["resource"]["location"][0]["location"]["reference"],
+        "Location/9a0e0000-0000-4000-8000-0000000000f1",
+        "{body}"
+    );
+
+    // A patient's token finds only that patient's, sensitive ones too.
+    let grants = "&grant%5Bpatient-Encounter%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Encounter%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Encounter.rs";
+    let (patient_client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    assert_eq!(visits(&app, vera, "").await, ["c3", "c2", "c1"]);
+    let other = "?patient=9a0e0000-0000-4000-8000-0000000000bb";
+    assert_eq!(visits(&app, vera, other).await, Vec::<String>::new());
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Encounter/9a0e0000-0000-4000-8000-0000000000c4",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's (FH7.32)");
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Encounter/9a0e0000-0000-4000-8000-0000000000c1",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &patient_client).await;
+    sqlx::raw_sql(VISITS_GONE)
+        .execute(&pool)
+        .await
+        .expect("clean");
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+const PROBLEMS: &str = "
+INSERT INTO lists (id, uuid, pid, type, title, activity) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000000d1', 9470, 'medical_problem', 'Synthetic open', 1),
+  (9471, '9a0e0000-0000-4000-8000-0000000000d2', 9470, 'medical_problem', 'Synthetic secret', 1),
+  (9472, '9a0e0000-0000-4000-8000-0000000000d3', 9471, 'medical_problem', 'Synthetic other', 1);
+INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES
+  (9470, 9470, 9471, 94702, 0);";
+
+const PROBLEMS_GONE: &str = "
+DELETE FROM issue_encounter WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM lists WHERE id BETWEEN 9470 AND 9479;";
+
+/// The titles a condition search finds.
+async fn problems(app: &axum::Router, token: &str, query: &str) -> Vec<String> {
+    let (status, body) = fhir_get(app, token, &format!("/Condition{query}")).await;
+    assert_eq!(status, StatusCode::OK, "{query}: {body}");
+    let entries = body["entry"].as_array().cloned().unwrap_or_default();
+    entries
+        .iter()
+        .map(|e| {
+            e["resource"]["code"]["text"]
+                .as_str()
+                .unwrap_or("")
+                .to_owned()
+        })
+        .collect()
+}
+
+/// `POST` and `PUT /fhir/Patient` (FH7.203, FH7.204): what the golden
+/// cases cannot see, the fields stored.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_patients_are_written() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(
+        &live,
+        "openid%20user%2FPatient.crus%20user%2FPractitioner.crus",
+    )
+    .await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let (status, _, created) = write(
+        "POST",
+        "/Patient".to_owned(),
+        serde_json::json!({
+            "resourceType": "Patient",
+            "name": [{"use": "official", "family": "Zzfhirwrite", "given": ["Golden", "M"], "prefix": ["Dr."]}],
+            "gender": "Female",
+            "birthDate": "1980-02-03",
+            "active": false,
+            "deceasedDateTime": "2020-05-06T07:08:09+02:00",
+            "address": [{"line": ["1 Main St", "Apt 2"], "city": "Springfield", "state": "IL", "postalCode": "62701"}],
+            "telecom": [{"system": "phone", "value": "555-0102", "use": "mobile"}, {"system": "email", "value": "d@direct.example", "use": "mobile"}],
+            "identifier": [{"type": {"coding": [{"code": "SS"}]}, "value": "123-45-6789"}, {"type": {"coding": [{"code": "PT"}]}, "value": "ZZ-1"}]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    let uuid = created["uuid"].as_str().expect("uuid").to_owned();
+    let row: (String, String, String, String, String, String, String, String, String, String, i16, bool) = sqlx::query_as(
+        "SELECT fname, mname, lname, title, street, city, phone_cell, email_direct, ss, pubpid, active::int2,
+                deceased_date = to_char('2020-05-06T07:08:09+02:00'::timestamptz, 'YYYY-MM-DD HH24:MI:SS')::timestamp
+           FROM patient_data WHERE uuid = $1::uuid",
+    )
+    .bind(&uuid)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        row,
+        (
+            "Golden".into(),
+            "M".into(),
+            "Zzfhirwrite".into(),
+            "Dr.".into(),
+            "1 Main St\nApt 2".into(),
+            "Springfield".into(),
+            "555-0102".into(),
+            "d@direct.example".into(),
+            "123-45-6789".into(),
+            "ZZ-1".into(),
+            0,
+            true
+        )
+    );
+
+    // The update answers the patient as it is read.
+    let (status, _, updated) = write(
+        "PUT",
+        format!("/Patient/{uuid}"),
+        serde_json::json!({
+            "resourceType": "Patient",
+            "name": [{"use": "official", "family": "Zzfhirwritten", "given": ["Golden"]}],
+            "gender": "Female",
+            "birthDate": "1980-02-04",
+            "deceasedBoolean": false
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    let (_, read) = fhir_get(&app, &staff, &format!("/Patient/{uuid}")).await;
+    assert_eq!(updated, read);
+    assert_eq!(read["name"][0]["family"], "Zzfhirwritten");
+    assert_eq!(read["birthDate"], "1980-02-04");
+    assert_eq!(read["deceasedBoolean"], false);
+    sqlx::query("DELETE FROM patient_data WHERE uuid = $1::uuid")
+        .bind(&uuid)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+/// `POST /fhir/Practitioner` (FH7.209, FH7.211): the fields stored and the
+/// user name OpenEMR makes.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_practitioners_are_written() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let (_, staff) = api_token(&live, "openid%20user%2FPractitioner.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    // An administrator.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (status, _, made) = write(
+        "POST",
+        "/Practitioner".to_owned(),
+        serde_json::json!({
+            "resourceType": "Practitioner",
+            "name": [{"use": "official", "family": "Zzfhirdoc", "given": ["Golden"]}],
+            "identifier": [{"system": "http://hl7.org/fhir/sid/us-npi", "value": "1234567893"}],
+            "telecom": [{"system": "phone", "value": "555-0103", "use": "work"}],
+            "address": [{"line": ["1 A"], "city": "C"}, {"line": ["2 B"], "city": "D"}]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (username, phonew1, city): (String, String, String) =
+        sqlx::query_as("SELECT username, phonew1, city FROM users WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    assert!(
+        username.starts_with("ZzfhirdocGolden") && username.len() == 15 + 13,
+        "{username}"
+    );
+    assert_eq!((phonew1.as_str(), city.as_str()), ("555-0103", "D"));
+    sqlx::query("DELETE FROM users WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_conditions_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // A physician writes medical records.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(&live, "openid%20user%2FCondition.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let subject = serde_json::json!({ "reference": format!("https://emr.example/apis/default/fhir/Patient/{VERA}") });
+    let (status, _, made) = write(
+        "POST",
+        "/Condition".to_owned(),
+        serde_json::json!({
+            "resourceType": "Condition",
+            "subject": subject,
+            "code": { "coding": [{ "system": "http://snomed.info/sct", "code": "44054006" }], "text": "Zz written" },
+            "clinicalStatus": { "coding": [{ "code": "resolved" }] },
+            "onsetDateTime": "2020-01-02T23:30:00-05:00",
+            "note": [{ "text": "One" }, { "text": "Two" }],
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let stored: (String, String, String, i32, String, String) = sqlx::query_as(
+        "SELECT type, title, diagnosis, outcome, comments, \
+           (begdate::date = ('2020-01-02T23:30:00-05:00'::timestamptz)::date)::text \
+         FROM lists WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        (
+            "medical_problem".to_owned(),
+            "Zz written".to_owned(),
+            "SNOMED-CT:44054006".to_owned(),
+            1,
+            "One\n\nTwo".to_owned(),
+            "true".to_owned()
+        )
+    );
+    // A change that sets no column is refused, naming only an incident.
+    let bare = serde_json::json!({ "resourceType": "Condition", "subject": subject });
+    let (status, _, refused) = write("PUT", format!("/Condition/{id}"), bare).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{refused}");
+    let text = refused["issue"][0]["details"]["text"]
+        .as_str()
+        .expect("text");
+    assert!(
+        text.starts_with(
+            "The resource could not be updated: see server logs for details (incident "
+        ),
+        "{text}"
+    );
+    let changed = serde_json::json!({
+        "resourceType": "Condition",
+        "id": id,
+        "subject": subject,
+        "code": { "text": "Zz changed" },
+    });
+    let (status, _, answered) = write("PUT", format!("/Condition/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["code"]["text"], "Zz changed");
+    // What the change leaves out stays as it was.
+    assert_eq!(answered["clinicalStatus"]["coding"][0]["code"], "resolved");
+    assert!(answered["recordedDate"].is_string(), "{answered}");
+    sqlx::query("DELETE FROM lists WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_allergies_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // A physician, who may name only themself as the recorder.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (me, username): (String, String) = sqlx::query_as(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text, username",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let other = "9a0e0000-0000-4000-8000-0000000000f1";
+    sqlx::raw_sql(
+        "DELETE FROM users WHERE id = 9451; \
+         INSERT INTO users (id, username, uuid) \
+         VALUES (9451, 'zz_other', '9a0e0000-0000-4000-8000-0000000000f1')",
+    )
+    .execute(&pool)
+    .await
+    .expect("another practitioner");
+    let (_, staff) = api_token(&live, "openid%20user%2FAllergyIntolerance.crs").await;
+    let post = |body: serde_json::Value| {
+        let request = Request::builder()
+            .method("POST")
+            .uri("/apis/default/fhir/AllergyIntolerance")
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let allergy = |recorder: &str| {
+        serde_json::json!({
+            "resourceType": "AllergyIntolerance",
+            "patient": { "reference": format!("Patient/{VERA}") },
+            "code": { "text": "Zz latex" },
+            "clinicalStatus": { "coding": [{ "code": "inactive" }] },
+            "criticality": "low",
+            "reaction": [{ "manifestation": [{ "coding": [{ "system": "http://snomed.info/sct", "code": "247472004" }] }] }],
+            "recorder": { "reference": format!("Practitioner/{recorder}") },
+        })
+    };
+    let (status, _, refused) = post(allergy(other)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let (status, _, made) = post(allergy(&me)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let stored: (String, String, String, String, String, bool) = sqlx::query_as(
+        "SELECT type, title, severity_al, reaction, \"user\", enddate::date = CURRENT_DATE \
+         FROM lists WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        (
+            "allergy".to_owned(),
+            "Zz latex".to_owned(),
+            "mild".to_owned(),
+            "SNOMED-CT:247472004".to_owned(),
+            username,
+            true
+        )
+    );
+    sqlx::query("DELETE FROM lists WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    sqlx::raw_sql("DELETE FROM users WHERE id = 9451")
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_immunizations_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let me: String = sqlx::query_scalar(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let (_, staff) = api_token(&live, "openid%20user%2FImmunization.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let patient = serde_json::json!({ "reference": format!("Patient/{VERA}") });
+    let (status, _, made) = write(
+        "POST",
+        "/Immunization".to_owned(),
+        serde_json::json!({
+            "resourceType": "Immunization",
+            "status": "completed",
+            "patient": patient,
+            "vaccineCode": { "coding": [{ "code": "207" }] },
+            "occurrenceDateTime": "2025-05-01",
+            "doseQuantity": { "value": 0.5, "code": "mL" },
+            "performer": [{ "actor": { "reference": format!("Practitioner/{me}") } }],
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let changed = serde_json::json!({
+        "resourceType": "Immunization",
+        "patient": patient,
+        "note": [{ "text": "Zz left arm" }],
+    });
+    let (status, _, answered) = write("PUT", format!("/Immunization/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: (String, String, Option<i64>, String) = sqlx::query_as(
+        "SELECT cvx_code, amount_administered_unit, administered_by_id, note \
+         FROM immunizations WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    let unit: String = sqlx::query_scalar(
+        "SELECT option_id FROM list_options WHERE list_id = 'drug_units' AND title = 'mL'",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("unit");
+    assert_eq!(
+        stored,
+        ("207".to_owned(), unit, Some(9450), "Zz left arm".to_owned())
+    );
+    sqlx::query("DELETE FROM immunizations WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_goals_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // An administrator: goals are written with `admin/super`.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FGoal.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let goal = |text: &str| {
+        serde_json::json!({
+            "resourceType": "Goal",
+            "lifecycleStatus": "active",
+            "description": { "text": text },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "startDate": "2025-03",
+            "extension": [{
+                "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+                "valueReference": { "reference": format!("Encounter/{VISIT}") },
+            }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Goal".to_owned(), goal("Zz walk")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    assert_eq!(id, format!("{VISIT}-SK-{}", made["form_id"]));
+    let (status, _, changed) = write("PUT", format!("/Goal/{id}"), goal("Zz run")).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT description, plan_status, to_char(date, 'YYYY-MM-DD') FROM form_care_plan \
+         WHERE id = $1 AND care_plan_type = 'goal'",
+    )
+    .bind(made["form_id"].as_i64().expect("form id"))
+    .fetch_all(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        rows,
+        vec![(
+            "Zz run".to_owned(),
+            "active".to_owned(),
+            "2025-03-01".to_owned()
+        )]
+    );
+    sqlx::query("DELETE FROM form_care_plan WHERE id = $1")
+        .bind(made["form_id"].as_i64().expect("form id"))
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    sqlx::query("DELETE FROM forms WHERE form_id = $1 AND formdir = 'care_plan'")
+        .bind(made["form_id"].as_i64().expect("form id"))
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_care_plans_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(&live, "openid%20user%2FCarePlan.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let plan = |when: &str| {
+        serde_json::json!({
+            "resourceType": "CarePlan",
+            "status": "active",
+            "intent": "plan",
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "encounter": { "reference": format!("Encounter/{VISIT}") },
+            "period": { "start": "2025-07" },
+            "activity": [
+                { "detail": { "code": { "text": "Zz walk" }, "scheduledString": when } },
+                { "detail": { "description": "Zz rest", "status": "scheduled" } },
+            ],
+        })
+    };
+    let (status, _, made) = write("POST", "/CarePlan".to_owned(), plan("daily")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let form = made["form_id"].as_i64().expect("form id");
+    let (status, _, changed) = write("PUT", format!("/CarePlan/{id}"), plan("2025-08-15")).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let rows: Vec<(String, String, Option<String>, String)> = sqlx::query_as(
+        "SELECT codetext || description, plan_status, to_char(proposed_date, 'YYYY-MM-DD'), \
+           to_char(date, 'YYYY-MM-DD') \
+         FROM form_care_plan WHERE id = $1 AND care_plan_type = 'plan_of_care' ORDER BY codetext DESC",
+    )
+    .bind(form)
+    .fetch_all(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        rows,
+        vec![
+            (
+                "Zz walk".to_owned(),
+                "active".to_owned(),
+                Some("2025-08-15".to_owned()),
+                "2025-07-01".to_owned()
+            ),
+            (
+                "Zz rest".to_owned(),
+                "scheduled".to_owned(),
+                None,
+                "2025-07-01".to_owned()
+            ),
+        ]
+    );
+    for sql in [
+        "DELETE FROM form_care_plan WHERE id = $1",
+        "DELETE FROM forms WHERE form_id = $1 AND formdir = 'care_plan'",
+    ] {
+        sqlx::query(sql)
+            .bind(form)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_care_teams_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let me: String = sqlx::query_scalar(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let (_, staff) = api_token(&live, "openid%20user%2FCareTeam.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let team = |members: serde_json::Value| {
+        serde_json::json!({
+            "resourceType": "CareTeam",
+            "name": "Zz team",
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "participant": members,
+        })
+    };
+    let member = serde_json::json!([{
+        "member": { "reference": format!("Practitioner/{me}") },
+        "role": [{ "coding": [{ "code": "nurse" }] }],
+    }]);
+    let (status, _, made) = write("POST", "/CareTeam".to_owned(), team(member)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(made["providers"][0]["role"], "nurse");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let team_id = made["id"].as_i64().expect("id");
+    let (status, _, changed) = write(
+        "PUT",
+        format!("/CareTeam/{id}"),
+        team(serde_json::json!([])),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let members: Vec<(String, Option<i64>)> = sqlx::query_as(
+        "SELECT status, created_by::bigint FROM care_team_member WHERE care_team_id = $1",
+    )
+    .bind(team_id)
+    .fetch_all(&pool)
+    .await
+    .expect("members");
+    assert_eq!(members, vec![("inactive".to_owned(), Some(9450))]);
+    for sql in [
+        "DELETE FROM care_team_member WHERE care_team_id = $1",
+        "DELETE FROM care_teams WHERE id = $1",
+    ] {
+        sqlx::query(sql)
+            .bind(team_id)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_practitioner_roles_are_written() {
+    const CLINIC: &str = "9a0e0000-0000-4000-8000-0000000000f0";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let me: String = sqlx::query_scalar(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let (_, staff) = api_token(&live, "openid%20user%2FPractitionerRole.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let role = |code: &str| {
+        serde_json::json!({
+            "resourceType": "PractitionerRole",
+            "practitioner": { "reference": format!("Practitioner/{me}") },
+            "organization": { "reference": format!("Organization/{CLINIC}") },
+            "code": [{ "coding": [{ "code": code }] }],
+        })
+    };
+    let (status, _, made) = write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, again) =
+        write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
+    // A role code is matched without regard to case, as MySQL compares, and
+    // stored as its list writes it, so that it is read back (FH7.252).
+    let (status, _, changed) =
+        write("PUT", format!("/PractitionerRole/{id}"), role("102l00000x")).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT field_id, field_value FROM facility_user_ids WHERE uid = 9450 \
+         AND facility_id = 9470 ORDER BY field_id",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        rows,
+        vec![
+            ("provider_id".to_owned(), "9450".to_owned()),
+            ("role_code".to_owned(), "102L00000X".to_owned()),
+        ]
+    );
+    sqlx::query("DELETE FROM facility_user_ids WHERE uid = 9450 AND facility_id = 9470")
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_persons_are_written() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FPerson.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let person = serde_json::json!({
+        "resourceType": "Person",
+        "identifier": [{ "system": "http://hl7.org/fhir/sid/us-npi", "value": "1234567893" }],
+        "name": [{ "family": "Zzperson", "given": ["Golden"], "prefix": "Dr." }],
+        "address": [{ "line": ["1 Main", "Apt 2"], "city": "Lakeside" }],
+    });
+    let (status, _, made) = write("POST", "/Person".to_owned(), person).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let changed = serde_json::json!({
+        "resourceType": "Person",
+        "telecom": [{ "system": "email", "value": "zz@example.org" }],
+    });
+    let (status, _, answered) = write("PUT", format!("/Person/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: (String, String, String, String, String) =
+        sqlx::query_as("SELECT npi, lname, title, street, email FROM users WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    // A prefix given as text is read as PHP indexes a string: its first letter.
+    assert_eq!(
+        stored,
+        (
+            "1234567893".to_owned(),
+            "Zzperson".to_owned(),
+            "D".to_owned(),
+            "1 Main".to_owned(),
+            "zz@example.org".to_owned()
+        )
+    );
+    sqlx::query("DELETE FROM users WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_medications_are_written() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FMedication.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let drug = serde_json::json!({
+        "resourceType": "Medication",
+        "status": "active",
+        "code": { "text": "Zz salve" },
+    });
+    let (status, _, made) = write("POST", "/Medication".to_owned(), drug).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let changed = serde_json::json!({
+        "resourceType": "Medication",
+        "status": "inactive",
+        "code": { "coding": [{ "system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "197361" }] },
+        "form": { "coding": [{ "code": "C28944" }] },
+    });
+    let (status, _, answered) = write("PUT", format!("/Medication/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: (String, i32, Option<String>, String) = sqlx::query_as(
+        "SELECT name, active::int, drug_code, form FROM drugs WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        (
+            "Zz salve".to_owned(),
+            0,
+            Some("RXCUI:197361".to_owned()),
+            "10".to_owned()
+        )
+    );
+    sqlx::query("DELETE FROM drugs WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_devices_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FDevice.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let device = serde_json::json!({
+        "resourceType": "Device",
+        "patient": { "reference": format!("Patient/{VERA}") },
+        "type": { "text": "Zz implant" },
+        "manufacturer": "Acme/Médical",
+    });
+    let (status, _, made) = write("POST", "/Device".to_owned(), device).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let changed = serde_json::json!({ "resourceType": "Device", "lotNumber": "L1" });
+    let (status, _, answered) = write("PUT", format!("/Device/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["lotNumber"], "L1");
+    let stored: (String, String) =
+        sqlx::query_as("SELECT title, udi_data FROM lists WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    // The change replaces the stored elements, as OpenEMR's does.
+    assert_eq!(
+        stored,
+        (
+            "Zz implant".to_owned(),
+            r#"{"standard_elements":{"lotNumber":"L1"}}"#.to_owned()
+        )
+    );
+    sqlx::query("DELETE FROM lists WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_tasks_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FTask.crus").await;
+    let write =
+        |method: &'static str, path: String, version: Option<&str>, body: serde_json::Value| {
+            let mut request = Request::builder()
+                .method(method)
+                .uri(format!("/apis/default/fhir{path}"))
+                .header("authorization", format!("Bearer {staff}"))
+                .header("content-type", "application/json");
+            if let Some(version) = version {
+                request = request.header("if-match", version);
+            }
+            send(
+                &app,
+                request.body(Body::from(body.to_string())).expect("request"),
+            )
+        };
+    let task = |status: &str| {
+        serde_json::json!({
+            "resourceType": "Task",
+            "status": status,
+            "intent": "order",
+            "for": { "reference": format!("Patient/{VERA}") },
+            "input": [{ "type": { "text": "Note" }, "valueString": "Call back" }],
+        })
+    };
+    let (status, headers, made) = write("POST", "/Task".to_owned(), None, task("requested")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(
+        headers.get("etag").map(|v| v.to_str().unwrap_or_default()),
+        Some("W/\"1\"")
+    );
+    let id = made["id"].as_str().expect("id").to_owned();
+    let (status, _, changed) = write(
+        "PUT",
+        format!("/Task/{id}"),
+        Some("W/\"1\""),
+        task("in-progress"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    assert_eq!(changed["meta"]["versionId"], "2");
+    // The version read before the change is now stale.
+    let (status, _, stale) = write(
+        "PUT",
+        format!("/Task/{id}"),
+        Some("W/\"1\""),
+        task("completed"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::PRECONDITION_FAILED, "{stale}");
+    sqlx::raw_sql(
+        "DELETE FROM task_input WHERE task_id IN (SELECT id FROM task WHERE patient_id = 9470); \
+         DELETE FROM task WHERE patient_id = 9470;",
+    )
+    .execute(&pool)
+    .await
+    .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_medication_requests_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FMedicationRequest.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let order = |status: &str| {
+        serde_json::json!({
+            "resourceType": "MedicationRequest",
+            "status": status,
+            "intent": "order",
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "medicationCodeableConcept": { "text": "Synthetic tablets" },
+            "dosageInstruction": [{ "text": "One daily" }],
+        })
+    };
+    let (status, _, made) = write("POST", "/MedicationRequest".to_owned(), order("active")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, answered) =
+        write("PUT", format!("/MedicationRequest/{id}"), order("stopped")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: (Option<i32>, Option<String>) = sqlx::query_as(
+        "SELECT active, drug_dosage_instructions FROM prescriptions WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(stored, (Some(0), Some("One daily".to_owned())));
+    sqlx::query("DELETE FROM prescriptions WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_vital_signs_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FObservation.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let weight = |kilograms: f64| {
+        serde_json::json!({
+            "resourceType": "Observation",
+            "status": "final",
+            "category": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs" }] }],
+            "code": { "coding": [{ "system": "http://loinc.org", "code": "29463-7" }] },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "encounter": { "reference": format!("Encounter/{VISIT}") },
+            "effectiveDateTime": "2026-04-01T09:00:00Z",
+            "valueQuantity": { "value": kilograms, "unit": "kg" },
+        })
+    };
+    let (status, _, made) = write("POST", "/Observation".to_owned(), weight(70.0)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    // A second reading of the same vital sign at the same time is refused.
+    let (status, _, again) = write("POST", "/Observation".to_owned(), weight(71.0)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
+    let (status, _, answered) = write("PUT", format!("/Observation/{id}"), weight(72.0)).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: String = sqlx::query_scalar(
+        "SELECT weight::text FROM form_vitals WHERE pid = 9470 ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    // Stored in pounds, as OpenEMR stores weight.
+    assert_eq!(stored, "158.732829");
+    sqlx::raw_sql(
+        "DELETE FROM forms WHERE formdir = 'vitals' AND pid = 9470; \
+         DELETE FROM form_vitals WHERE pid = 9470;",
+    )
+    .execute(&pool)
+    .await
+    .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_encounters_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FEncounter.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let visit = |reason: &str| {
+        serde_json::json!({
+            "resourceType": "Encounter",
+            "status": "finished",
+            "class": { "code": "AMB" },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "period": { "start": "2026-03-01T10:00:00Z" },
+            "reasonCode": [{ "text": reason }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Encounter".to_owned(), visit("First visit")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(made["reason"], "First visit");
+    let id = made["euuid"].as_str().expect("euuid").to_owned();
+    let (status, _, answered) = write("PUT", format!("/Encounter/{id}"), visit("Changed")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["resourceType"], "Encounter");
+    let reason: String =
+        sqlx::query_scalar("SELECT reason FROM form_encounter WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    assert_eq!(reason, "Changed");
+    for sql in [
+        "DELETE FROM forms WHERE formdir = 'newpatient' AND encounter = \
+         (SELECT encounter FROM form_encounter WHERE uuid = $1::uuid)",
+        "DELETE FROM form_encounter WHERE uuid = $1::uuid",
+    ] {
+        sqlx::query(sql)
+            .bind(&id)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_service_requests_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(&live, "openid%20user%2FServiceRequest.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let order = |codes: serde_json::Value| {
+        serde_json::json!({
+            "resourceType": "ServiceRequest",
+            "status": "active",
+            "intent": "order",
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "code": { "coding": codes },
+        })
+    };
+    let glucose = serde_json::json!([{ "system": "http://loinc.org", "code": "2345-7", "display": "Glucose" }]);
+    let (status, _, made) = write("POST", "/ServiceRequest".to_owned(), order(glucose)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let two = serde_json::json!([
+        { "system": "http://loinc.org", "code": "718-7", "display": "Hemoglobin" },
+        { "system": "http://loinc.org", "code": "4548-4" },
+    ]);
+    let (status, _, answered) = write("PUT", format!("/ServiceRequest/{id}"), order(two)).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["resourceType"], "ServiceRequest");
+    // The change replaces the order's codes.
+    let codes: Vec<String> = sqlx::query_scalar(
+        "SELECT c.procedure_code FROM procedure_order_code c \
+         JOIN procedure_order o ON o.procedure_order_id = c.procedure_order_id \
+         WHERE o.uuid = $1::uuid ORDER BY c.procedure_order_seq",
+    )
+    .bind(&id)
+    .fetch_all(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(codes, ["718-7", "4548-4"]);
+    for sql in [
+        "DELETE FROM procedure_order_code WHERE procedure_order_id = \
+         (SELECT procedure_order_id FROM procedure_order WHERE uuid = $1::uuid)",
+        "DELETE FROM procedure_order WHERE uuid = $1::uuid",
+    ] {
+        sqlx::query(sql)
+            .bind(&id)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_coverages_are_written() {
+    const ZED: &str = "9a0e0000-0000-4000-8000-0000000099c1";
+    const PAYER: &str = "9a0e0000-0000-4000-8000-0000000099c2";
+    const SETUP: &str = "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450); \
+         DELETE FROM insurance_data WHERE pid = 9971; \
+         DELETE FROM patient_data WHERE pid = 9971; \
+         DELETE FROM insurance_companies WHERE id = 9971; \
+         INSERT INTO patient_data (id, pid, uuid, fname, lname, dob, sex, street, postal_code, city, state) \
+         VALUES (9971, 9971, '9a0e0000-0000-4000-8000-0000000099c1', 'Zed', 'Zzcover', '1970-01-02', \
+           'Male', '1 Cover St', '90210', 'Lakeside', 'CA'); \
+         INSERT INTO insurance_companies (id, uuid, name) \
+         VALUES (9971, '9a0e0000-0000-4000-8000-0000000099c2', 'Zz Payer');";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql(SETUP)
+        .execute(&pool)
+        .await
+        .expect("patient and payer");
+    let (_, staff) = api_token(&live, "openid%20user%2FCoverage.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let policy = |plan: &str| {
+        serde_json::json!({
+            "resourceType": "Coverage",
+            "beneficiary": { "reference": format!("Patient/{ZED}") },
+            "payor": [{ "reference": format!("Organization/{PAYER}") }],
+            "subscriberId": "ZC-1",
+            "relationship": { "coding": [{ "code": "self" }] },
+            "order": 1,
+            "period": { "start": "2024-01-01" },
+            "class": [{ "type": { "coding": [{ "code": "plan" }] }, "value": plan }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Coverage".to_owned(), policy("First Plan")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    // The subscriber, the patient, is filled from the patient.
+    assert_eq!(made["subscriber_street"], "1 Cover St");
+    assert_eq!(made["accept_assignment"], "TRUE");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, answered) =
+        write("PUT", format!("/Coverage/{id}"), policy("Second Plan")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["resourceType"], "Coverage");
+    let plan: String =
+        sqlx::query_scalar("SELECT plan_name FROM insurance_data WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    assert_eq!(plan, "Second Plan");
+    sqlx::raw_sql(
+        "DELETE FROM insurance_data WHERE pid = 9971; \
+         DELETE FROM patient_data WHERE pid = 9971; \
+         DELETE FROM insurance_companies WHERE id = 9971;",
+    )
+    .execute(&pool)
+    .await
+    .expect("cleaned");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_appointments_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const CLINIC: &str = "9a0e0000-0000-4000-8000-0000000097a1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql(
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450); \
+         DELETE FROM facility WHERE id = 9971; \
+         INSERT INTO facility (id, uuid, name) \
+         VALUES (9971, '9a0e0000-0000-4000-8000-0000000097a1', 'Zz Appointment Clinic');",
+    )
+    .execute(&pool)
+    .await
+    .expect("physician and clinic");
+    let (_, staff) = api_token(&live, "openid%20user%2FAppointment.crus").await;
+    let body = serde_json::json!({
+        "resourceType": "Appointment",
+        "status": "booked",
+        "start": "2027-03-04T09:30:00Z",
+        "end": "2027-03-04T10:15:00Z",
+        "comment": "<i>Fasting</i>",
+        "participant": [
+            { "actor": { "reference": format!("Patient/{VERA}") } },
+            { "actor": { "reference": format!("Location/{CLINIC}") } },
+        ],
+    });
+    let request = Request::builder()
+        .method("POST")
+        .uri("/apis/default/fhir/Appointment")
+        .header("authorization", format!("Bearer {staff}"))
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .expect("request");
+    let (status, _, made) = send(&app, request).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(made["pc_apptstatus"], "*");
+    assert_eq!(made["pc_duration"], 2700);
+    assert_eq!(made["pc_hometext"], "Fasting");
+    assert_eq!(made["pc_facility"], 9971);
+    let eid = made["pc_eid"].as_i64().expect("pc_eid");
+    let stored: (String, i32, String) = sqlx::query_as(
+        "SELECT pc_title, pc_billing_location::int, pc_endtime::text \
+         FROM openemr_postcalendar_events WHERE pc_eid = $1",
+    )
+    .bind(eid)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        ("Office Visit".to_owned(), 9971, "10:15:00".to_owned())
+    );
+    for sql in [
+        "DELETE FROM openemr_postcalendar_events WHERE pc_eid = $1",
+        "DELETE FROM facility WHERE id = 9971 AND $1 > 0",
+    ] {
+        sqlx::query(sql)
+            .bind(eid)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_related_persons_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(&live, "openid%20user%2FRelatedPerson.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let kin = |phone: &str| {
+        serde_json::json!({
+            "resourceType": "RelatedPerson",
+            "patient": { "reference": format!("Patient/{VERA}") },
+            "relationship": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode", "code": "MTH" }] }],
+            "name": [{ "family": "Zzkin", "given": ["Ann"] }],
+            "telecom": [{ "value": phone }],
+            "address": [{ "line": ["1 Kin St"], "city": "Lakeside" }],
+        })
+    };
+    let (status, _, made) = write("POST", "/RelatedPerson".to_owned(), kin("555-0001")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, answered) = write("PUT", format!("/RelatedPerson/{id}"), kin("555-0002")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    // The change replaces the person's telephones and addresses.
+    let points: (Vec<String>, i64) = sqlx::query_as(
+        "SELECT array(SELECT t.value FROM contact_telecom t WHERE t.contact_id = c.id), \
+           (SELECT count(*) FROM contact_address a WHERE a.contact_id = c.id) \
+         FROM contact c JOIN person p ON c.foreign_table_name = 'person' AND c.foreign_id = p.id \
+         WHERE p.uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(points, (vec!["555-0002".to_owned()], 1));
+    for sql in [
+        "DELETE FROM contact_relation WHERE target_table = 'person' \
+         AND target_id = (SELECT id FROM person WHERE uuid = $1::uuid)",
+        "DELETE FROM person WHERE uuid = $1::uuid",
+    ] {
+        sqlx::query(sql)
+            .bind(&id)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_conditions_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // A physician reads medical records, but holds no such sensitivity.
+    // (An administrator would: a superuser holds every ACL.)
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FCondition.rs").await;
+
+    // A diagnosis of a sensitive encounter is hidden, and a link without a
+    // uuid is given one (FH7.39, FH7.41).
+    let all = format!("?patient={VERA}");
+    assert_eq!(problems(&app, &staff, &all).await, ["Synthetic open"]);
+    let hidden = "?_id=9a0e0000-0000-4000-8000-0000000000d2";
+    assert_eq!(problems(&app, &staff, hidden).await, Vec::<String>::new());
+    assert_eq!(
+        problems(&app, &staff, "?_count=1&_offset=1").await.len(),
+        1,
+        "paged"
+    );
+
+    // A patient's token finds only that patient's, sensitive ones too.
+    let actions = "&grant%5Bpatient-Condition%5D%5Bactions%5D%5B%5D=r\
+                   &grant%5Bpatient-Condition%5D%5Bactions%5D%5B%5D=s";
+    let category = |system: &str, code: &str| {
+        let value = format!("http://{system}/CodeSystem/condition-category|{code}");
+        format!(
+            "&grant%5Bpatient-Condition%5D%5Bcategories%5D%5B%5D={}",
+            openemr_server::authorize::form_encode(&value)
+        )
+    };
+    let scope = "openid launch/patient patient/Patient.rs patient/Condition.rs";
+
+    // Granted health concerns only, no problem or diagnosis is found, not
+    // even by id (FH7.43).
+    let concerns = category("hl7.org/fhir/us/core", "health-concern");
+    let (narrow_client, tokens) =
+        launched_for(&app, VERA, scope, &format!("{actions}{concerns}")).await;
+    let narrow = tokens["access_token"].as_str().expect("token");
+    assert!(
+        tokens["scope"]
+            .as_str()
+            .expect("scope")
+            .contains("Condition.rs?category="),
+        "{tokens}"
+    );
+    assert_eq!(problems(&app, narrow, "").await, Vec::<String>::new());
+    let (status, _) = fhir_get(
+        &app,
+        narrow,
+        "/Condition/9a0e0000-0000-4000-8000-0000000000d1",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "outside the category");
+    forget_client(&pool, &narrow_client).await;
+
+    // A patient's token finds only that patient's, sensitive ones too.
+    let grants = format!(
+        "{actions}{}{}",
+        category("terminology.hl7.org", "problem-list-item"),
+        category("terminology.hl7.org", "encounter-diagnosis")
+    );
+    let (patient_client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    assert_eq!(
+        problems(&app, vera, "").await,
+        ["Synthetic secret", "Synthetic open"]
+    );
+    let other = "?patient=9a0e0000-0000-4000-8000-0000000000bb";
+    assert_eq!(problems(&app, vera, other).await, Vec::<String>::new());
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Condition/9a0e0000-0000-4000-8000-0000000000d3",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's (FH7.39)");
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &patient_client).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const DOSES_GONE: &str = "
+DELETE FROM immunizations WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM prescriptions WHERE id BETWEEN 9470 AND 9479;";
+
+const ALLERGIES: &str = "
+INSERT INTO lists (id, uuid, pid, type, title, activity) VALUES
+  (9474, '9a0e0000-0000-4000-8000-0000000000e1', 9470, 'allergy', 'Synthetic own', 1),
+  (9475, '9a0e0000-0000-4000-8000-0000000000e2', 9471, 'allergy', 'Synthetic other', 1);
+DELETE FROM immunizations WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO immunizations (id, uuid, patient_id, update_date) VALUES
+  (9474, '9a0e0000-0000-4000-8000-0000000000a1', 9470, LOCALTIMESTAMP(0)),
+  (9475, '9a0e0000-0000-4000-8000-0000000000a2', 9471, LOCALTIMESTAMP(0));
+DELETE FROM prescriptions WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO prescriptions (id, uuid, patient_id, drug, refills, size, txdate, usage_category_title, request_intent_title) VALUES
+  (9474, '9a0e0000-0000-4000-8000-0000000000f4', 9470, 'Synthetic own', 3, '0.5', CURRENT_DATE, 'x', 'x'),
+  (9475, '9a0e0000-0000-4000-8000-0000000000f5', 9471, 'Synthetic other', 0, '1', CURRENT_DATE, 'x', 'x');";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_allergies_and_immunizations_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, ALLERGIES] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let actions = |resource: &str| {
+        format!(
+            "&grant%5Bpatient-{resource}%5D%5Bactions%5D%5B%5D=r\
+             &grant%5Bpatient-{resource}%5D%5Bactions%5D%5B%5D=s"
+        )
+    };
+    let grants = ["AllergyIntolerance", "Immunization", "MedicationRequest"]
+        .map(actions)
+        .concat();
+    let scope = "openid launch/patient patient/Patient.rs patient/AllergyIntolerance.rs \
+                 patient/Immunization.rs patient/MedicationRequest.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's, whether searched or read (FH7.44, FH7.50).
+    for (resource, own, other) in [
+        ("AllergyIntolerance", "e1", "e2"),
+        ("Immunization", "a1", "a2"),
+    ] {
+        let full = |end: &str| format!("9a0e0000-0000-4000-8000-0000000000{end}");
+        let (status, body) = fhir_get(&app, vera, &format!("/{resource}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(bundled(&body), [full(own)]);
+        let by_id = format!("/{resource}?_id={}", full(other));
+        let (_, body) = fhir_get(&app, vera, &by_id).await;
+        assert_eq!(body["total"], 0, "{body}");
+        let (status, _) = fhir_get(&app, vera, &format!("/{resource}/{}", full(other))).await;
+        assert_eq!(
+            status,
+            StatusCode::NOT_FOUND,
+            "another patient's {resource}"
+        );
+    }
+
+    // Prescriptions the same, and with their refills and part doses (FH7.57).
+    let (_, body) = fhir_get(&app, vera, "/MedicationRequest").await;
+    assert_eq!(
+        bundled(&body),
+        ["9a0e0000-0000-4000-8000-0000000000f4"],
+        "{body}"
+    );
+    let sent = &body["entry"][0]["resource"];
+    assert_eq!(sent["dispenseRequest"]["numberOfRepeatsAllowed"], 3);
+    assert_eq!(
+        sent["dosageInstruction"][0]["doseAndRate"][0]["doseQuantity"]["value"],
+        0.5
+    );
+    let theirs = "9a0e0000-0000-4000-8000-0000000000f5";
+    for query in [
+        format!("?_id={theirs}"),
+        "?patient=9a0e0000-0000-4000-8000-0000000000bb".to_owned(),
+    ] {
+        let (_, body) = fhir_get(&app, vera, &format!("/MedicationRequest{query}")).await;
+        assert_eq!(body["total"], 0, "{query}: {body}");
+    }
+    let (status, _) = fhir_get(&app, vera, &format!("/MedicationRequest/{theirs}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    forget_client(&pool, &client).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, DOSES_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const READINGS: &str = "
+INSERT INTO form_vitals (id, uuid, pid, date, pulse) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000071', 9470, '2025-01-02 10:00:00', 61),
+  (9471, '9a0e0000-0000-4000-8000-000000000072', 9470, '2025-01-03 10:00:00', 62),
+  (9472, '9a0e0000-0000-4000-8000-000000000073', 9471, '2025-01-05 10:00:00', 63);
+INSERT INTO forms (id, pid, encounter, form_id, formdir, deleted) VALUES
+  (9470, 9470, 94701, 9470, 'vitals', 0),
+  (9471, 9470, 94702, 9471, 'vitals', 0),
+  (9472, 9471, 94711, 9472, 'vitals', 0);
+INSERT INTO procedure_order (procedure_order_id, patient_id, encounter_id, activity) VALUES
+  (9470, 9470, 94701, 1), (9471, 9470, 94702, 1), (9472, 9471, 94711, 1);
+INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq) VALUES
+  (9470, 1), (9471, 1), (9472, 1);
+INSERT INTO procedure_report (procedure_report_id, procedure_order_id, procedure_order_seq) VALUES
+  (9470, 9470, 1), (9471, 9471, 1), (9472, 9472, 1);
+INSERT INTO procedure_result (procedure_result_id, procedure_report_id, result_code, result, result_status) VALUES
+  (9470, 9470, '2345-7', '91', 'final'), (9471, 9471, '2345-7', '92', 'final'),
+  (9472, 9472, '2345-7', '93', 'final');
+INSERT INTO history_data (id, uuid, pid, tobacco) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000081', 9470, '|currenttobacco|||7'),
+  (9471, '9a0e0000-0000-4000-8000-000000000082', 9471, '|currenttobacco|||8');";
+
+const READINGS_GONE: &str = "
+DELETE FROM uuid_mapping WHERE target_uuid::text LIKE '9a0e0000-0000-4000-8000-00000000008%';
+DELETE FROM history_data WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM uuid_mapping WHERE target_uuid::text LIKE '9a0e0000-0000-4000-8000-00000000007%';
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_result WHERE procedure_result_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_report WHERE procedure_report_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order_code WHERE procedure_order_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;";
+
+/// The values an observation search finds, in order.
+async fn values(app: &axum::Router, token: &str, query: &str) -> Vec<i64> {
+    let (status, body) = fhir_get(app, token, &format!("/Observation?{query}")).await;
+    assert_eq!(status, StatusCode::OK, "{query}: {body}");
+    let entries = body["entry"].as_array().cloned().unwrap_or_default();
+    let mut found: Vec<i64> = entries
+        .iter()
+        .filter_map(|e| e["resource"]["valueQuantity"]["value"].as_i64())
+        .collect();
+    found.sort_unstable();
+    found
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_vital_signs_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [READINGS_GONE, VISITS_GONE, VISITS, READINGS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FObservation.crus").await;
+    let pulse = "code=8867-4";
+    let lab = "category=laboratory";
+    let all = format!("&patient={VERA}");
+    // Those of a sensitive encounter are hidden (FH7.62), and forms with no
+    // observation uuids are given them (FH7.63).
+    assert_eq!(values(&app, &staff, &format!("{pulse}{all}")).await, [61]);
+    assert_eq!(values(&app, &staff, &format!("{lab}{all}")).await, [91]);
+    // Smoking belongs to no encounter.
+    let packs = "code=401201003";
+    assert_eq!(values(&app, &staff, &format!("{packs}{all}")).await, [7]);
+
+    let actions = "&grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=r\
+                   &grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=s";
+    let category = |code: &str| {
+        let value = format!("http://terminology.hl7.org/CodeSystem/observation-category|{code}");
+        format!(
+            "&grant%5Bpatient-Observation%5D%5Bcategories%5D%5B%5D={}",
+            openemr_server::authorize::form_encode(&value)
+        )
+    };
+    let scope = "openid launch/patient patient/Patient.rs patient/Observation.rs";
+    let other = "&patient=9a0e0000-0000-4000-8000-0000000000bb";
+    // Granted laboratory results only: those, and no vital sign.
+    let grants = format!("{actions}{}", category("laboratory"));
+    let (labs_client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let labs = tokens["access_token"].as_str().expect("token");
+    assert!(
+        tokens["scope"]
+            .as_str()
+            .expect("scope")
+            .contains("Observation.rs?category="),
+        "{tokens}"
+    );
+    assert_eq!(values(&app, labs, pulse).await, Vec::<i64>::new());
+    assert_eq!(values(&app, labs, packs).await, Vec::<i64>::new());
+    assert_eq!(values(&app, labs, lab).await, [91, 92]);
+    assert_eq!(
+        values(&app, labs, &format!("{lab}{other}")).await,
+        Vec::<i64>::new()
+    );
+    forget_client(&pool, &labs_client).await;
+
+    // Granted vital signs: the token's patient's only, sensitive ones too.
+    let grants = format!("{actions}{}", category("vital-signs"));
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    assert_eq!(values(&app, vera, pulse).await, [61, 62]);
+    assert_eq!(values(&app, vera, lab).await, Vec::<i64>::new());
+    assert_eq!(values(&app, vera, packs).await, Vec::<i64>::new());
+    // Granted social history, the token's patient's smoking and no other.
+    let grants = format!("{actions}{}", category("social-history"));
+    let (social_client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let social = tokens["access_token"].as_str().expect("token");
+    assert_eq!(values(&app, social, packs).await, [7]);
+    assert_eq!(
+        values(&app, social, &format!("{packs}{other}")).await,
+        Vec::<i64>::new()
+    );
+    forget_client(&pool, &social_client).await;
+    assert_eq!(
+        values(&app, vera, &format!("{pulse}{other}")).await,
+        Vec::<i64>::new()
+    );
+    let theirs: uuid::Uuid = sqlx::query_scalar(
+        "SELECT uuid FROM uuid_mapping WHERE target_uuid = '9a0e0000-0000-4000-8000-000000000071' \
+           AND resource_path = 'category=vital-signs&code=8867-4'",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("mapped");
+    let (status, body) = fhir_get(&app, vera, &format!("/Observation/{theirs}")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [READINGS_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const CLINICIANS: &str = "
+DELETE FROM users WHERE id = 9476;
+INSERT INTO users (id, uuid, username, active, npi, fname, lname, street, city, phone, phonew1, phonecell, email)
+VALUES (9476, '9a0e0000-0000-4000-8000-000000000091', 'fh7_prac', 1, '9999999991', 'Pat', 'Synthetic',
+  '1 Home Street', 'Synthetic City', '555-0101', '555-0102', '555-0103', 'home@example.org');";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_practitioners_show_patients_a_directory() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const PRACTITIONER: &str = "9a0e0000-0000-4000-8000-000000000091";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, CLINICIANS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Practitioner%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Practitioner%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Practitioner.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Name, NPI and work telephone; no home address, number or e-mail,
+    // whether read or searched (FH7.75).
+    let read = format!("/Practitioner/{PRACTITIONER}");
+    let (status, body) = fhir_get(&app, vera, &read).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (_, searched) = fhir_get(&app, vera, "/Practitioner?family=synthetic&email=nobody").await;
+    for seen in [&body, &searched["entry"][0]["resource"]] {
+        assert_eq!(seen["name"][0]["family"], "Synthetic", "{seen}");
+        assert_eq!(seen["identifier"][0]["value"], "9999999991");
+        assert_eq!(
+            seen["telecom"],
+            serde_json::json!([{"system": "phone", "value": "555-0102", "use": "work"}])
+        );
+        assert!(seen.get("address").is_none(), "{seen}");
+        let whole = seen.to_string();
+        for private in [
+            "Home Street",
+            "Synthetic City",
+            "555-0101",
+            "555-0103",
+            "home@",
+        ] {
+            assert!(!whole.contains(private), "{private}: {whole}");
+        }
+    }
+
+    forget_client(&pool, &client).await;
+    for sql in [
+        VISITS_GONE,
+        "DELETE FROM users WHERE id = 9476;",
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const HOMES: &str = "
+UPDATE patient_data SET street = 'Own Home Street' WHERE id = 9470;
+UPDATE patient_data SET street = 'Other Home Street' WHERE id = 9471;
+DELETE FROM users WHERE id = 9476;
+INSERT INTO users (id, uuid, username, active, street, phone)
+VALUES (9476, '9a0e0000-0000-4000-8000-000000000091', 'fh7_home', 1, 'Staff Home Street', '555-0109');";
+
+/// Every location a token is answered, as one text.
+async fn places(app: &axum::Router, token: &str) -> String {
+    let (status, body) = fhir_get(app, token, "/Location").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    body.to_string()
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_locations_keep_homes_private() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, HOMES] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // The staff user may see patients' demographics, not users' records.
+    let (id, staff) = api_token(&live, "openid%20user%2FLocation.crus").await;
+    let seen = places(&app, &staff).await;
+    assert!(
+        seen.contains("Own Home Street") && seen.contains("Other Home Street"),
+        "{seen}"
+    );
+    assert!(
+        !seen.contains("Staff Home Street") && !seen.contains("555-0109"),
+        "{seen}"
+    );
+
+    // A patient's token has its own home and the facilities (FH7.84).
+    let grants = "&grant%5Bpatient-Location%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Location%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Location.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    let seen = places(&app, vera).await;
+    assert!(
+        seen.contains("Own Home Street") && seen.contains("Synthetic Clinic"),
+        "{seen}"
+    );
+    assert!(
+        !seen.contains("Other Home Street") && !seen.contains("Staff Home"),
+        "{seen}"
+    );
+    // Nor can it read one by its id.
+    for (target, expected) in [
+        (
+            "9a0e0000-0000-4000-8000-0000000000bb",
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            "9a0e0000-0000-4000-8000-000000000091",
+            StatusCode::NOT_FOUND,
+        ),
+        ("9a0e0000-0000-4000-8000-0000000000ba", StatusCode::OK),
+    ] {
+        let location: uuid::Uuid = sqlx::query_scalar(
+            "SELECT uuid FROM uuid_mapping WHERE target_uuid = $1::uuid AND resource = 'Location'",
+        )
+        .bind(target)
+        .fetch_one(&pool)
+        .await
+        .expect("mapped");
+        let (status, _) = fhir_get(&app, vera, &format!("/Location/{location}")).await;
+        assert_eq!(status, expected, "{target}");
+    }
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [
+        VISITS_GONE,
+        "DELETE FROM users WHERE id = 9476;",
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const OPERATIONS: &str = "
+INSERT INTO lists (id, uuid, pid, type, title, activity) VALUES
+  (9476, '9a0e0000-0000-4000-8000-000000000061', 9470, 'surgery', 'Synthetic open', 1),
+  (9477, '9a0e0000-0000-4000-8000-000000000062', 9470, 'surgery', 'Synthetic secret', 1),
+  (9478, '9a0e0000-0000-4000-8000-000000000063', 9471, 'surgery', 'Synthetic other', 1);
+INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES
+  (9477, 9470, 9477, 94702, 0);
+INSERT INTO procedure_order (procedure_order_id, patient_id, encounter_id, activity) VALUES
+  (9473, 9470, 94701, 1), (9474, 9470, 94702, 1), (9475, 9471, 94711, 1);
+INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq, procedure_name, procedure_order_title) VALUES
+  (9473, 1, 'Synthetic open', 'laboratory_test'), (9474, 1, 'Synthetic secret', 'laboratory_test'),
+  (9475, 1, 'Synthetic other', 'laboratory_test');
+INSERT INTO procedure_report (procedure_report_id, procedure_order_id, procedure_order_seq) VALUES
+  (9473, 9473, 1), (9474, 9474, 1), (9475, 9475, 1);";
+
+const REPORTS_GONE: &str = "
+DELETE FROM procedure_report WHERE procedure_report_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order_code WHERE procedure_order_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;";
+
+/// The names of the procedures or reports a search finds.
+async fn operations(app: &axum::Router, token: &str, search: &str) -> Vec<String> {
+    let query = match search.strip_prefix("report") {
+        Some(rest) => format!("/DiagnosticReport?category=LAB{rest}"),
+        None => format!("/Procedure{search}"),
+    };
+    let (status, body) = fhir_get(app, token, &query).await;
+    assert_eq!(status, StatusCode::OK, "{query}: {body}");
+    let entries = body["entry"].as_array().cloned().unwrap_or_default();
+    entries
+        .iter()
+        .map(|e| {
+            e["resource"]["code"]["text"]
+                .as_str()
+                .unwrap_or("")
+                .to_owned()
+        })
+        .collect()
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_procedures_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, REPORTS_GONE, VISITS, OPERATIONS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(
+        &live,
+        "openid%20user%2FProcedure.crus%20user%2FDiagnosticReport.crus",
+    )
+    .await;
+    // A surgery of a sensitive encounter is hidden (FH7.87).
+    let all = format!("?patient={VERA}");
+    assert_eq!(operations(&app, &staff, &all).await, ["Synthetic open"]);
+    let reports = format!("report&patient={VERA}");
+    assert_eq!(operations(&app, &staff, &reports).await, ["Synthetic open"]);
+
+    let grants = ["Procedure", "DiagnosticReport"]
+        .map(|r| {
+            format!(
+                "&grant%5Bpatient-{r}%5D%5Bactions%5D%5B%5D=r\
+                 &grant%5Bpatient-{r}%5D%5Bactions%5D%5B%5D=s"
+            )
+        })
+        .concat();
+    let scope = "openid launch/patient patient/Patient.rs patient/Procedure.rs \
+                 patient/DiagnosticReport.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    assert_eq!(
+        operations(&app, vera, "").await,
+        ["Synthetic open", "Synthetic secret"]
+    );
+    let other = "?patient=9a0e0000-0000-4000-8000-0000000000bb";
+    assert_eq!(operations(&app, vera, other).await, Vec::<String>::new());
+    assert_eq!(
+        operations(&app, vera, "report").await,
+        ["Synthetic open", "Synthetic secret"]
+    );
+    let theirs = "report&patient=9a0e0000-0000-4000-8000-0000000000bb";
+    assert_eq!(operations(&app, vera, theirs).await, Vec::<String>::new());
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Procedure/9a0e0000-0000-4000-8000-000000000063",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's");
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, REPORTS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const AIMS: &str = "
+INSERT INTO form_care_plan (id, pid, encounter, activity, description, care_plan_type, plan_status) VALUES
+  (9476, 9470, '94701', 1, 'Synthetic open', 'goal', 'active'),
+  (9477, 9470, '94702', 1, 'Synthetic secret', 'goal', 'active'),
+  (9478, 9471, '94711', 1, 'Synthetic other', 'goal', 'active');
+INSERT INTO forms (id, date, pid, encounter, form_id, formdir, deleted) VALUES
+  (9476, '2025-01-02', 9470, 94701, 9476, 'care_plan', 0),
+  (9477, '2025-01-03', 9470, 94702, 9477, 'care_plan', 0),
+  (9478, '2025-01-05', 9471, 94711, 9478, 'care_plan', 0);
+INSERT INTO form_care_plan (id, pid, encounter, activity, description, care_plan_type, plan_status) VALUES
+  (9473, 9470, '94701', 1, 'Synthetic open', 'plan_of_care', 'active'),
+  (9474, 9470, '94702', 1, 'Synthetic secret', 'plan_of_care', 'active'),
+  (9475, 9471, '94711', 1, 'Synthetic other', 'plan_of_care', 'active');
+INSERT INTO forms (id, date, pid, encounter, form_id, formdir, deleted) VALUES
+  (9473, '2025-01-02', 9470, 94701, 9473, 'care_plan', 0),
+  (9474, '2025-01-03', 9470, 94702, 9474, 'care_plan', 0),
+  (9475, '2025-01-05', 9471, 94711, 9475, 'care_plan', 0);";
+
+const AIMS_GONE: &str = "
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_care_plan WHERE id BETWEEN 9470 AND 9479;";
+
+/// The words of the goals or care plans a search finds.
+async fn aims(app: &axum::Router, token: &str, search: &str) -> Vec<String> {
+    let query = match search.strip_prefix("plan") {
+        Some(rest) => format!("/CarePlan{rest}"),
+        None => format!("/Goal{search}"),
+    };
+    let (status, body) = fhir_get(app, token, &query).await;
+    assert_eq!(status, StatusCode::OK, "{query}: {body}");
+    let entries = body["entry"].as_array().cloned().unwrap_or_default();
+    entries
+        .iter()
+        .map(|e| {
+            let description = &e["resource"]["description"];
+            let text = description
+                .as_str()
+                .or_else(|| description["text"].as_str());
+            text.unwrap_or("").to_owned()
+        })
+        .collect()
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_goals_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [AIMS_GONE, VISITS_GONE, VISITS, AIMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // Staff need admin/super for goals (FH7.1), which holds every
+    // sensitivity; without it they are refused.
+    let (id, staff) = api_token(&live, "openid%20user%2FGoal.rs%20user%2FCarePlan.rs").await;
+    // A physician reads care plans, but not those of a sensitive encounter.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let plans = format!("plan?patient={VERA}");
+    assert_eq!(aims(&app, &staff, &plans).await, ["Synthetic open"]);
+    let (status, _) = fhir_get(&app, &staff, &format!("/Goal?patient={VERA}")).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let all = format!("?patient={VERA}");
+    assert_eq!(
+        aims(&app, &staff, &all).await,
+        ["Synthetic secret", "Synthetic open"]
+    );
+
+    // Several ids find each form named, and a second `_id` holds too (FH7.97).
+    let open = "9a0e0000-0000-4000-8000-0000000000c1-SK";
+    let secret = "9a0e0000-0000-4000-8000-0000000000c2-SK";
+    for (kind, first, second) in [("", 9476, 9477), ("plan", 9473, 9474)] {
+        let both = format!("{kind}?_id={open}-{first},nope,{secret}-{second}");
+        assert_eq!(
+            aims(&app, &staff, &both).await,
+            ["Synthetic secret", "Synthetic open"]
+        );
+        // The numbers of two forms are not each other's encounter's.
+        let crossed = format!("{kind}?_id={open}-{second},{secret}-{first}");
+        assert_eq!(
+            aims(&app, &staff, &crossed).await,
+            Vec::<String>::new(),
+            "{crossed}"
+        );
+        let narrowed = format!("{both}&_id={open}-{first}");
+        assert_eq!(aims(&app, &staff, &narrowed).await, ["Synthetic open"]);
+    }
+
+    let grants = ["Goal", "CarePlan"]
+        .map(|r| {
+            format!(
+                "&grant%5Bpatient-{r}%5D%5Bactions%5D%5B%5D=r\
+                 &grant%5Bpatient-{r}%5D%5Bactions%5D%5B%5D=s"
+            )
+        })
+        .concat();
+    let scope = "openid launch/patient patient/Patient.rs patient/Goal.rs patient/CarePlan.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    assert_eq!(
+        aims(&app, vera, "").await,
+        ["Synthetic secret", "Synthetic open"]
+    );
+    assert_eq!(
+        aims(&app, vera, "plan").await,
+        ["Synthetic secret", "Synthetic open"]
+    );
+    let theirs = "plan?patient=9a0e0000-0000-4000-8000-0000000000bb";
+    assert_eq!(aims(&app, vera, theirs).await, Vec::<String>::new());
+    let theirs = "/CarePlan/9a0e0000-0000-4000-8000-0000000000c4-SK-9475";
+    let (status, _) = fhir_get(&app, vera, theirs).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's plan");
+    let other = "9a0e0000-0000-4000-8000-0000000000c4-SK-9478";
+    assert_eq!(
+        aims(&app, vera, &format!("?_id={other}")).await,
+        Vec::<String>::new()
+    );
+    let (status, _) = fhir_get(&app, vera, &format!("/Goal/{other}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's");
+    let own = "/Goal/9a0e0000-0000-4000-8000-0000000000c1-SK-9476";
+    let (status, body) = fhir_get(&app, vera, own).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    forget_client(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [AIMS_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_care_plan_lines_are_found_by_their_date() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // One plan of two lines, dated apart.
+    let lines = "
+        INSERT INTO form_care_plan (id, pid, encounter, activity, description, care_plan_type,
+            plan_status, date) VALUES
+          (9479, 9470, '94701', 1, 'Synthetic early', 'plan_of_care', 'active', '2025-01-02'),
+          (9479, 9470, '94701', 1, 'Synthetic later', 'plan_of_care', 'active', '2025-07-02');
+        INSERT INTO forms (id, date, pid, encounter, form_id, formdir, deleted) VALUES
+          (9479, '2025-01-02', 9470, 94701, 9479, 'care_plan', 0);";
+    for sql in [AIMS_GONE, VISITS_GONE, VISITS, lines] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (id, staff) = api_token(&live, "openid%20user%2FCarePlan.rs").await;
+
+    // Each line is compared, before the lines make the plan (FH7.313).
+    let plans = |when: &str| format!("plan?patient={VERA}&_lastUpdated={when}");
+    assert_eq!(
+        aims(&app, &staff, &plans("ge2025")).await,
+        ["Synthetic early\nSynthetic later"]
+    );
+    assert_eq!(
+        aims(&app, &staff, &plans("2025-07")).await,
+        ["Synthetic later"]
+    );
+    assert_eq!(
+        aims(&app, &staff, &plans("lt2025-07")).await,
+        ["Synthetic early"]
+    );
+    assert_eq!(
+        aims(&app, &staff, &plans("2026")).await,
+        Vec::<String>::new()
+    );
+
+    forget_client(&pool, &id).await;
+    for sql in [AIMS_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const TEAMS: &str = "
+DELETE FROM care_team_member WHERE care_team_id BETWEEN 9470 AND 9479;
+DELETE FROM care_teams WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO care_teams (id, uuid, pid, team_name) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000051', 9470, 'Synthetic own'),
+  (9471, '9a0e0000-0000-4000-8000-000000000052', 9471, 'Synthetic other');
+INSERT INTO care_team_member (id, care_team_id, user_id, role, status) VALUES
+  (9470, 9470, 9450, 'physician', 'active'),
+  (9471, 9470, 9450, 'nurse', 'inactive'),
+  (9472, 9470, 9450, 'nurse', 'entered-in-error');";
+
+const TEAMS_GONE: &str = "
+DELETE FROM care_team_member WHERE care_team_id BETWEEN 9470 AND 9479;
+DELETE FROM care_teams WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_care_teams_list_who_is_on_them() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OTHER: &str = "9a0e0000-0000-4000-8000-000000000052";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, TEAMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-CareTeam%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-CareTeam%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/CareTeam.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's team, and only those still on it (FH7.107).
+    let (status, body) = fhir_get(&app, vera, "/CareTeam").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-000000000051"]);
+    let members = body["entry"][0]["resource"]["participant"]
+        .as_array()
+        .expect("participants");
+    assert_eq!(members.len(), 1, "{body}");
+    assert_eq!(members[0]["role"][0]["coding"][0]["code"], "158965000");
+    let (status, _) = fhir_get(&app, vera, &format!("/CareTeam/{OTHER}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's");
+
+    forget_client(&pool, &client).await;
+    for sql in [TEAMS_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const KIN: &str = "
+DELETE FROM contact_telecom WHERE contact_id BETWEEN 9470 AND 9479;
+DELETE FROM contact_relation WHERE contact_id BETWEEN 9470 AND 9479;
+DELETE FROM contact WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM person WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO person (id, uuid, first_name, last_name, ssn) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000061', 'Synthetic', 'Own', '000-00-0000'),
+  (9471, '9a0e0000-0000-4000-8000-000000000062', 'Synthetic', 'Other', NULL),
+  (9472, '9a0e0000-0000-4000-8000-000000000063', 'Synthetic', 'Shared', NULL);
+INSERT INTO contact (id, foreign_table_name, foreign_id) VALUES
+  (9470, 'patient_data', 9470), (9471, 'patient_data', 9471), (9472, 'person', 9470);
+INSERT INTO contact_relation (id, contact_id, target_table, target_id, active, relationship, end_date) VALUES
+  (9470, 9470, 'person', 9470, 1, 'MTH', '2020-01-01'),
+  (9471, 9471, 'person', 9471, 1, 'BRO', NULL),
+  (9472, 9471, 'person', 9472, 1, 'SIS', NULL),
+  (9473, 9470, 'person', 9472, 1, 'FRND', NULL);
+INSERT INTO contact_telecom (contact_id, value, status) VALUES
+  (9472, '555-0001', 'A'), (9472, '555-0002', 'I');";
+
+const KIN_GONE: &str = "
+DELETE FROM contact_telecom WHERE contact_id BETWEEN 9470 AND 9479;
+DELETE FROM contact_relation WHERE contact_id BETWEEN 9470 AND 9479;
+DELETE FROM contact WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM person WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_related_persons_are_ones_own() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-000000000061";
+    const OTHER: &str = "9a0e0000-0000-4000-8000-000000000062";
+    const SHARED: &str = "9a0e0000-0000-4000-8000-000000000063";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, KIN] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-RelatedPerson%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-RelatedPerson%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/RelatedPerson.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's relations (FH7.109); a shared person is
+    // related as to this patient.
+    let (status, body) = fhir_get(&app, vera, "/RelatedPerson").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN, SHARED]);
+    let own = &body["entry"][0]["resource"];
+    let shared = &body["entry"][1]["resource"];
+    assert_eq!(own["active"], false, "ended: {body}");
+    assert_eq!(shared["relationship"][0]["coding"][0]["code"], "FRND");
+    assert_eq!(
+        shared["patient"]["reference"],
+        format!("Patient/{VERA}"),
+        "{body}"
+    );
+    // The inactive telephone and the social security number are not sent.
+    let text = body.to_string();
+    assert!(!text.contains("555-0002"), "{text}");
+    assert!(!text.contains("000-00-0000"), "{text}");
+    let (status, _) = fhir_get(&app, vera, &format!("/RelatedPerson/{OTHER}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's");
+
+    forget_client(&pool, &client).await;
+    for sql in [KIN_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const DEVICES: &str = "
+DELETE FROM lists WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO lists (id, uuid, pid, type, title, enddate, activity, verification) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000071', 9470, 'medical_device', 'Synthetic in place', NULL, 1, ''),
+  (9471, '9a0e0000-0000-4000-8000-000000000072', 9470, 'medical_device', 'Synthetic removed', '2020-01-01', 1, ''),
+  (9472, '9a0e0000-0000-4000-8000-000000000073', 9470, 'medical_device', 'Synthetic mistake', NULL, 1, 'entered-in-error'),
+  (9473, '9a0e0000-0000-4000-8000-000000000074', 9471, 'medical_device', 'Synthetic other', NULL, 1, '');";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_devices_say_what_and_whether() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OTHER: &str = "9a0e0000-0000-4000-8000-000000000074";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, DEVICES] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Device%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Device%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Device.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's, each saying whether it is still there
+    // (FH7.114, FH7.116).
+    let (status, body) = fhir_get(&app, vera, "/Device").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let said: Vec<(&str, &str)> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .map(|e| {
+            let resource = &e["resource"];
+            (
+                resource["deviceName"][0]["name"].as_str().expect("name"),
+                resource["status"].as_str().expect("status"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("Synthetic in place", "active"),
+            ("Synthetic removed", "inactive"),
+            ("Synthetic mistake", "entered-in-error"),
+        ]
+    );
+    let (status, _) = fhir_get(&app, vera, &format!("/Device/{OTHER}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's");
+
+    forget_client(&pool, &client).await;
+    for sql in [
+        "DELETE FROM lists WHERE id BETWEEN 9470 AND 9479",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const SAMPLES: &str = "
+DELETE FROM procedure_specimen WHERE procedure_specimen_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;
+INSERT INTO procedure_order (procedure_order_id, patient_id, activity) VALUES
+  (9470, 9470, 1), (9471, 9470, 0), (9472, 9471, 1);
+INSERT INTO procedure_specimen (procedure_specimen_id, uuid, procedure_order_id, procedure_order_seq, deleted) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000081', 9470, 1, 0),
+  (9471, '9a0e0000-0000-4000-8000-000000000082', 9470, 1, 1),
+  (9472, '9a0e0000-0000-4000-8000-000000000083', 9471, 1, 0),
+  (9473, '9a0e0000-0000-4000-8000-000000000084', 9472, 1, 0);";
+
+const SAMPLES_GONE: &str = "
+DELETE FROM procedure_specimen WHERE procedure_specimen_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_specimens_are_ones_own() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, SAMPLES] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Specimen%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Specimen%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Specimen.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's, and neither a deleted one nor one of a
+    // deleted order (FH7.118, FH7.120).
+    let (status, body) = fhir_get(&app, vera, "/Specimen").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-000000000081"]);
+    for hidden in ["82", "83", "84"] {
+        let path = format!("/Specimen/9a0e0000-0000-4000-8000-0000000000{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+
+    forget_client(&pool, &client).await;
+    for sql in [SAMPLES_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const ORDERED: &str = "
+DELETE FROM procedure_order_code WHERE procedure_order_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;
+INSERT INTO procedure_order (procedure_order_id, uuid, patient_id, encounter_id, activity) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000091', 9470, 0, 1),
+  (9471, '9a0e0000-0000-4000-8000-000000000092', 9470, 0, 0),
+  (9472, '9a0e0000-0000-4000-8000-000000000093', 9471, 0, 1);
+INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq, procedure_name) VALUES
+  (9470, 1, 'Synthetic first test'), (9470, 2, 'Synthetic second test');";
+
+const ORDERED_GONE: &str = "
+DELETE FROM procedure_order_code WHERE procedure_order_id BETWEEN 9470 AND 9479;
+DELETE FROM procedure_order WHERE procedure_order_id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_service_requests_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-000000000091";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, ORDERED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-ServiceRequest%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-ServiceRequest%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/ServiceRequest.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's, not a deleted one, and every test of the
+    // order (FH7.122, FH7.124).
+    let (status, body) = fhir_get(&app, vera, "/ServiceRequest").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN]);
+    let own = &body["entry"][0]["resource"];
+    assert_eq!(own["code"]["text"], "Synthetic first test", "{body}");
+    assert_eq!(own["orderDetail"][0]["text"], "Synthetic second test");
+    assert!(own.get("authoredOn").is_none(), "no date: {body}");
+    for hidden in ["92", "93"] {
+        let path = format!("/ServiceRequest/9a0e0000-0000-4000-8000-0000000000{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+
+    // A sensitive encounter hides its order from staff who may not see it.
+    sqlx::raw_sql(
+        "UPDATE procedure_order SET encounter_id = 94702 WHERE procedure_order_id = 9470",
+    )
+    .execute(&pool)
+    .await
+    .expect("sensitive");
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FServiceRequest.crus").await;
+    let (status, body) = fhir_get(&app, &staff, &format!("/ServiceRequest/{OWN}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [ORDERED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const REFERRED: &str = "
+DELETE FROM task WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM lbt_data WHERE form_id BETWEEN 9470 AND 9479;
+DELETE FROM transactions WHERE id BETWEEN 9470 AND 9479;
+UPDATE users SET uuid = '9a0e0000-0000-4000-8000-0000000000a9' WHERE id = 9450;
+INSERT INTO transactions (id, uuid, title, pid) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000000e1', 'LBTref', 9470),
+  (9471, '9a0e0000-0000-4000-8000-0000000000e2', 'LBTref', 9470),
+  (9472, '9a0e0000-0000-4000-8000-0000000000e3', 'LBTref', 9470),
+  (9473, '9a0e0000-0000-4000-8000-0000000000e4', 'LBTref', 9471),
+  (9474, '9a0e0000-0000-4000-8000-0000000000e5', 'LBTptreq', 9470);
+INSERT INTO lbt_data (form_id, field_id, field_value) VALUES
+  (9470, 'refer_to', '9450'), (9471, 'refer_to', '9450'), (9472, 'refer_to', '9450'),
+  (9470, 'refer_date', 'soon'), (9470, 'refer_related_code', 'Synthetic words');
+INSERT INTO task (id, status, status_reason, code, focus_type, focus_uuid, owner_uuid) VALUES
+  (9470, 'rejected', NULL, 'fulfill', 'ServiceRequest', '9a0e0000-0000-4000-8000-0000000000e1',
+   '9a0e0000-0000-4000-8000-0000000000a9'),
+  (9471, 'cancelled', 'The referral was deleted.', 'fulfill', 'ServiceRequest',
+   '9a0e0000-0000-4000-8000-0000000000e2', '9a0e0000-0000-4000-8000-0000000000a9'),
+  (9472, 'completed', NULL, 'fulfill', 'ServiceRequest', '9a0e0000-0000-4000-8000-0000000000e3',
+   '9a0e0000-0000-4000-8000-0000000000a9');";
+
+const REFERRED_GONE: &str = "
+DELETE FROM task WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM lbt_data WHERE form_id BETWEEN 9470 AND 9479;
+DELETE FROM transactions WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_referrals_say_what_became_of_them() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, REFERRED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-ServiceRequest%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-ServiceRequest%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/ServiceRequest.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's referrals, and no other transaction
+    // (FH7.122, FH7.126). A rejected one is not active (FH7.127); a task that
+    // OpenEMR set aside does not count.
+    let (status, body) = fhir_get(&app, vera, "/ServiceRequest").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let said: Vec<&str> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .map(|e| e["resource"]["status"].as_str().expect("status"))
+        .collect();
+    assert_eq!(said, ["revoked", "active", "completed"], "{body}");
+    let first = &body["entry"][0]["resource"];
+    assert_eq!(first["code"]["text"], "Synthetic words", "{body}");
+    assert!(first.get("authoredOn").is_none(), "no date: {body}");
+    let other = "/ServiceRequest/9a0e0000-0000-4000-8000-0000000000e4";
+    let (status, _) = fhir_get(&app, vera, other).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's");
+
+    forget_client(&pool, &client).await;
+    for sql in [REFERRED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const NOTED: &str = "
+DELETE FROM form_clinical_notes WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO form_clinical_notes (id, uuid, form_id, pid, activity, description, clinical_notes_category) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000001a1', 9470, 9470, 1, 'Synthetic own', 'radiology'),
+  (9471, '9a0e0000-0000-4000-8000-0000000001a2', 9471, 9470, 1, 'Synthetic deleted', 'radiology'),
+  (9472, '9a0e0000-0000-4000-8000-0000000001a3', 9472, 9470, 0, 'Synthetic inactive', 'radiology'),
+  (9473, '9a0e0000-0000-4000-8000-0000000001a4', 9473, 9470, 1, 'Synthetic secret', 'radiology'),
+  (9474, '9a0e0000-0000-4000-8000-0000000001a5', 9474, 9471, 1, 'Synthetic other', 'radiology');
+INSERT INTO forms (id, form_id, pid, encounter, deleted, formdir) VALUES
+  (9470, 9470, 9470, 94701, 0, 'clinical_notes'),
+  (9471, 9471, 9470, 94701, 1, 'clinical_notes'),
+  (9472, 9472, 9470, 94701, 0, 'clinical_notes'),
+  (9473, 9473, 9470, 94702, 0, 'clinical_notes'),
+  (9474, 9474, 9471, 94711, 0, 'clinical_notes');";
+
+const NOTED_GONE: &str = "
+DELETE FROM form_clinical_notes WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_note_reports_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000001a1";
+    const SECRET: &str = "9a0e0000-0000-4000-8000-0000000001a4";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, NOTED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-DiagnosticReport%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-DiagnosticReport%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/DiagnosticReport.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The token's patient's notes, not a deleted or inactive one (FH7.130).
+    let (status, body) = fhir_get(&app, vera, "/DiagnosticReport?category=LP29684-5").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN, SECRET]);
+    for hidden in ["a2", "a3", "a5"] {
+        let path = format!("/DiagnosticReport/9a0e0000-0000-4000-8000-0000000001{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+    let (status, _) = fhir_get(&app, vera, "/DiagnosticReport?category=nonsense").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+
+    // A sensitive encounter hides its note from staff who may not see it.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FDiagnosticReport.crus").await;
+    let search = format!("/DiagnosticReport?category=LP29684-5&patient={VERA}");
+    let (status, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN]);
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [NOTED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_note_documents_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // The same notes, with no category or one without a code.
+    let uncategorised = "UPDATE form_clinical_notes SET clinical_notes_category = \
+        CASE id WHEN 9470 THEN 'synthetic_uncoded' ELSE '' END WHERE id BETWEEN 9470 AND 9479";
+    for sql in [VISITS_GONE, VISITS, NOTED, uncategorised] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-DocumentReference%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-DocumentReference%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/DocumentReference.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The token's patient's notes, not a deleted or inactive one (FH7.134).
+    let (status, body) = fhir_get(&app, vera, "/DocumentReference?category=clinical-note").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        bundled(&body),
+        [
+            "9a0e0000-0000-4000-8000-0000000001a4",
+            "9a0e0000-0000-4000-8000-0000000001a1"
+        ]
+    );
+    for hidden in ["a2", "a3", "a5"] {
+        let path = format!("/DocumentReference/9a0e0000-0000-4000-8000-0000000001{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+    // A category not built is refused rather than answered in part.
+    let (status, _) = fhir_get(&app, vera, "/DocumentReference?category=advance-directive").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+
+    forget_client(&pool, &client).await;
+    for sql in [NOTED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const FILED: &str = "
+DELETE FROM categories_to_documents WHERE document_id BETWEEN 9470 AND 9479;
+DELETE FROM documents WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM categories WHERE id = 9470;
+INSERT INTO categories (id, name, parent, lft, rght, aco_spec) VALUES
+  (9470, 'Synthetic guarded', 1, 9470, 9471, 'admin|super');
+INSERT INTO documents (id, uuid, type, url, path_depth, foreign_id, name, mimetype, deleted, date_expires, revision, owner)
+SELECT n, ('9a0e0000-0000-4000-8000-0000000002' || lpad((n - 9469)::text, 2, '0'))::uuid, 'file_url',
+  'file:///synthetic/documents/9470/file-' || n, 1,
+  CASE n WHEN 9475 THEN 9471 ELSE 9470 END, 'synthetic.txt', 'text/plain',
+  CASE n WHEN 9472 THEN 1 ELSE 0 END,
+  CASE n WHEN 9473 THEN TIMESTAMP '2020-01-01' END, CURRENT_TIMESTAMP, 1
+FROM generate_series(9470, 9475) AS n;
+INSERT INTO categories_to_documents (category_id, document_id) VALUES (9470, 9471);";
+
+const FILED_GONE: &str = "
+DELETE FROM categories_to_documents WHERE document_id BETWEEN 9470 AND 9479;
+DELETE FROM documents WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM categories WHERE id = 9470;
+DELETE FROM gacl_aco_map WHERE section_value = 'admin' AND value = 'users' AND acl_id IN
+  (SELECT acl_id FROM gacl_aro_groups_map WHERE group_id = 12);";
+
+/// The status and body of a file's download.
+async fn downloaded(app: &axum::Router, token: &str, number: u8) -> (StatusCode, Vec<u8>) {
+    use tower::ServiceExt as _;
+    let uri = format!("/apis/default/fhir/Binary/9a0e0000-0000-4000-8000-0000000002{number:02}");
+    let request = axum::http::Request::get(uri)
+        .header("authorization", format!("Bearer {token}"))
+        .body(axum::body::Body::empty())
+        .expect("request");
+    let response = app.clone().oneshot(request).await.expect("response");
+    let status = response.status();
+    let body = axum::body::to_bytes(response.into_body(), 1 << 20)
+        .await
+        .expect("body");
+    (status, body.to_vec())
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_filed_documents_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // The verifier's NPI, before any token names them.
+    let verifier = "UPDATE users SET npi = '1000000001' WHERE id = 9450";
+    for sql in [FILED_GONE, VISITS_GONE, VISITS, FILED, verifier] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // Every file but one is there.
+    let folder = live.site.path().join("documents/9470");
+    std::fs::create_dir_all(&folder).expect("folder");
+    for number in [9470, 9471, 9472, 9473, 9475] {
+        std::fs::write(folder.join(format!("file-{number}")), "Synthetic").expect("file");
+    }
+    let grants = "&grant%5Bpatient-DocumentReference%5D%5Bactions%5D%5B%5D=s\
+                  &grant%5Bpatient-Binary%5D%5Bactions%5D%5B%5D=r";
+    let scope = "openid launch/patient patient/Patient.rs patient/DocumentReference.s \
+                 patient/Binary.r";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The token's patient's, not a deleted or expired one (FH7.136).
+    let (status, body) = fhir_get(&app, vera, "/DocumentReference").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let own = ["01", "02", "05"].map(|n| format!("9a0e0000-0000-4000-8000-0000000002{n}"));
+    assert_eq!(bundled(&body), own);
+    assert_eq!(
+        downloaded(&app, vera, 1).await,
+        (StatusCode::OK, b"Synthetic".to_vec())
+    );
+    // Deleted, expired, unreadable and another's give nothing (FH7.138).
+    for number in [3, 4, 5, 6] {
+        let (status, body) = downloaded(&app, vera, number).await;
+        assert_eq!((status, body.len()), (StatusCode::NOT_FOUND, 0), "{number}");
+    }
+
+    // A verification counts only for a directive unchanged since (FH7.141).
+    let directives = "
+        INSERT INTO categories_to_documents (category_id, document_id) VALUES (9, 9470), (7, 9474);
+        UPDATE documents SET date = '2020-01-01', revision = '2020-01-01' WHERE id = 9470;
+        UPDATE documents SET date = '2022-01-01' WHERE id = 9474;
+        UPDATE patient_data SET ad_reviewed = '2021-01-01', advance_directive_user_authenticator = 9450
+          WHERE pid = 9470;";
+    sqlx::raw_sql(directives)
+        .execute(&pool)
+        .await
+        .expect("directives");
+    let (status, body) = fhir_get(&app, vera, "/DocumentReference?category=42348-3").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let attested: Vec<(&str, bool)> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .map(|e| {
+            let resource = &e["resource"];
+            let kind = resource["type"]["coding"][0]["code"]
+                .as_str()
+                .expect("kind");
+            (kind, resource.get("authenticator").is_some())
+        })
+        .collect();
+    assert_eq!(attested, [("84095-9", false), ("86533-7", true)], "{body}");
+
+    // Staff need the access of the category a file is filed in.
+    for sql in [
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)",
+        "INSERT INTO gacl_aco_map (acl_id, section_value, value) \
+           SELECT acl_id, 'admin', 'users' FROM gacl_aro_groups_map WHERE group_id = 12 \
+           ORDER BY acl_id LIMIT 1",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("physician");
+    }
+    let (id, staff) = api_token(&live, "openid%20user%2FBinary.r").await;
+    assert_eq!(downloaded(&app, &staff, 1).await.0, StatusCode::OK);
+    let (status, body) = downloaded(&app, &staff, 2).await;
+    assert_eq!((status, body.len()), (StatusCode::UNAUTHORIZED, 0));
+
+    // That they are on file is observed of this patient alone (FH7.153); the
+    // do not resuscitate order is among them (FH7.154).
+    let (watcher, observer) = api_token(&live, "openid%20user%2FObservation.crus").await;
+    let search = format!("/Observation?category=observation-adi-documentation&patient={VERA}");
+    let (status, body) = fhir_get(&app, &observer, &search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut codes: Vec<&str> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .map(|e| {
+            e["resource"]["code"]["coding"][0]["code"]
+                .as_str()
+                .expect("code")
+        })
+        .collect();
+    codes.sort_unstable();
+    assert_eq!(codes, ["75320-2", "78823-2"], "{body}");
+    forget_staff(&pool, &watcher).await;
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [FILED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const ENTERED: &str = "
+DELETE FROM form_observation WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO form_observation (id, uuid, form_id, pid, activity, code, ob_type, ob_value) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000003a1', 9470, 9470, 1, '8716-3', 'laboratory', 'own'),
+  (9471, '9a0e0000-0000-4000-8000-0000000003a2', 9471, 9470, 1, '8716-3', 'laboratory', 'deleted form'),
+  (9472, '9a0e0000-0000-4000-8000-0000000003a3', 9470, 9470, 0, '8716-3', 'laboratory', 'inactive'),
+  (9473, '9a0e0000-0000-4000-8000-0000000003a4', 9473, 9471, 1, '8716-3', 'laboratory', 'other'),
+  (9474, '9a0e0000-0000-4000-8000-0000000003a5', 9470, 9470, 1, '8716-3', 'exam', 'out of scope');
+INSERT INTO forms (id, form_id, pid, deleted, formdir) VALUES
+  (9470, 9470, 9470, 0, 'observation'),
+  (9471, 9471, 9470, 1, 'observation'),
+  (9473, 9473, 9471, 0, 'observation');";
+
+const ENTERED_GONE: &str = "
+DELETE FROM form_history_sdoh WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM employer_data WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_observation WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_observation_entries_are_limited() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000003a1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, ENTERED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let lab =
+        form_encode_test("http://terminology.hl7.org/CodeSystem/observation-category|laboratory");
+    let grants = format!(
+        "&grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=r\
+         &grant%5Bpatient-Observation%5D%5Bactions%5D%5B%5D=s\
+         &grant%5Bpatient-Observation%5D%5Bcategories%5D%5B%5D={lab}"
+    );
+    let scope = "openid launch/patient patient/Patient.rs patient/Observation.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The token's patient's, not inactive or of a deleted form (FH7.142), and
+    // nothing outside the category its scope is limited to (FH7.43).
+    let (status, body) = fhir_get(&app, vera, "/Observation?category=laboratory").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN]);
+    let (status, _) = fhir_get(&app, vera, &format!("/Observation/{OWN}")).await;
+    assert_eq!(status, StatusCode::OK, "read by id");
+    for hidden in ["a2", "a3", "a4", "a5"] {
+        let path = format!("/Observation/9a0e0000-0000-4000-8000-0000000003{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+    let (_, body) = fhir_get(&app, vera, "/Observation?category=exam").await;
+    assert_eq!(bundled(&body), Vec::<&str>::new(), "out of scope: {body}");
+    let (status, _) = fhir_get(&app, vera, "/Observation?category=sdoh").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+    // Nor a preference, which the scope's category does not take in (FH7.145).
+    let wishes = "
+        DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO patient_treatment_intervention_preferences
+          (id, uuid, patient_id, observation_code, value_type, value_boolean) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000003b1', 9470, '81329-5', 'boolean', 0),
+          (9471, '9a0e0000-0000-4000-8000-0000000003b2', 9471, '81329-5', 'boolean', 1);";
+    sqlx::raw_sql(wishes).execute(&pool).await.expect("wishes");
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/Observation/9a0e0000-0000-4000-8000-0000000003b1",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "out of scope");
+    let (id, staff) = api_token(&live, "openid%20user%2FObservation.crus").await;
+    let search = format!("/Observation?category=treatment-intervention-preference&patient={VERA}");
+    let (status, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-0000000003b1"]);
+    assert_eq!(
+        body["entry"][0]["resource"]["valueBoolean"], false,
+        "{body}"
+    );
+    // Work and orientation are social history: another patient's are not
+    // reached, nor either by a scope limited to laboratory (FH7.148).
+    let private = "
+        UPDATE patient_data SET sexual_orientation = '20430005' WHERE pid IN (9470, 9471);
+        DELETE FROM employer_data WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO employer_data (id, uuid, pid, occupation) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000003c1', 9470, 'synthetic'),
+          (9471, '9a0e0000-0000-4000-8000-0000000003c2', 9471, 'synthetic');";
+    sqlx::raw_sql(private)
+        .execute(&pool)
+        .await
+        .expect("private");
+    let (_, body) = fhir_get(&app, vera, "/Observation?code=11341-5,76690-7").await;
+    assert_eq!(bundled(&body), Vec::<&str>::new(), "out of scope: {body}");
+    let search = format!("/Observation?code=11341-5&patient={VERA}");
+    let (_, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-0000000003c1"]);
+    let search = format!("/Observation?code=76690-7&patient={VERA}");
+    let (_, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(bundled(&body).len(), 1, "{body}");
+    // Pregnancy, too: only this patient's (FH7.151).
+    let screened = "
+        DELETE FROM form_history_sdoh WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO form_history_sdoh (id, uuid, pid, pregnancy_status) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000003d1', 9470, 'pregnant'),
+          (9471, '9a0e0000-0000-4000-8000-0000000003d2', 9471, 'pregnant');";
+    sqlx::raw_sql(screened)
+        .execute(&pool)
+        .await
+        .expect("screened");
+    let (_, body) = fhir_get(&app, vera, "/Observation?code=82810-3").await;
+    assert_eq!(bundled(&body), Vec::<&str>::new(), "out of scope: {body}");
+    let search = format!("/Observation?code=82810-3&patient={VERA}");
+    let (_, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(bundled(&body).len(), 1, "{body}");
+    found_by_id(&app, &staff, VERA).await;
+    forget_staff(&pool, &id).await;
+
+    forget_client(&pool, &client).await;
+    for sql in [ENTERED_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+/// Each social history observation of `patient` is found by its id alone, and
+/// only it (`FH7.61`).
+async fn found_by_id(app: &axum::Router, token: &str, patient: &str) {
+    for code in ["11341-5", "76690-7", "82810-3"] {
+        let search = format!("/Observation?code={code}&patient={patient}");
+        let (_, body) = fhir_get(app, token, &search).await;
+        let id = bundled(&body)[0].to_owned();
+        let (_, body) = fhir_get(app, token, &format!("/Observation?_id={id}")).await;
+        assert_eq!(bundled(&body), [id.as_str()], "{code}: {body}");
+    }
+}
+
+const PRESSURES: &str = "
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;
+INSERT INTO form_vitals (id, pid, date, bps, bpd) VALUES
+  (9470, 9470, LOCALTIMESTAMP - interval '1 hour', '120', '80'),
+  (9471, 9470, LOCALTIMESTAMP - interval '2 hours', '130', '90'),
+  (9472, 9470, LOCALTIMESTAMP - interval '3 hours', '200', '150'),
+  (9473, 9470, LOCALTIMESTAMP - interval '4 hours', '0', '0'),
+  (9474, 9471, LOCALTIMESTAMP - interval '1 hour', '180', '110');
+INSERT INTO forms (id, form_id, pid, encounter, deleted, formdir) VALUES
+  (9470, 9470, 9470, 94701, 0, 'vitals'),
+  (9471, 9471, 9470, 94701, 0, 'vitals'),
+  (9472, 9472, 9470, 94701, 1, 'vitals'),
+  (9473, 9473, 9470, 94701, 0, 'vitals'),
+  (9474, 9474, 9471, 94711, 0, 'vitals');";
+
+const PRESSURES_GONE: &str = "
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_vitals WHERE id BETWEEN 9470 AND 9479;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_average_pressures_are_of_real_readings() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PRESSURES_GONE, VISITS_GONE, VISITS, PRESSURES] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FObservation.crus").await;
+
+    // The last five, the last three days' and the encounter's, of the two
+    // real readings of this patient alone (FH7.155, FH7.157).
+    let search = format!("/Observation?code=96607-7&patient={VERA}");
+    let (status, body) = fhir_get(&app, &staff, &search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let entries = body["entry"].as_array().expect("entries");
+    assert_eq!(entries.len(), 3, "{body}");
+    for entry in entries {
+        let resource = &entry["resource"];
+        assert_eq!(resource["component"][0]["valueQuantity"]["value"], 125.0);
+        assert_eq!(resource["component"][1]["valueQuantity"]["value"], 85.0);
+        assert_eq!(resource["derivedFrom"].as_array().map(Vec::len), Some(2));
+    }
+    // Each is read again by the id it was given.
+    for one in bundled(&body) {
+        let (status, read) = fhir_get(&app, &staff, &format!("/Observation/{one}")).await;
+        assert_eq!(status, StatusCode::OK, "{read}");
+        assert_eq!(read["component"][0]["valueQuantity"]["value"], 125.0);
+    }
+    // A sensitive encounter's readings are not averaged for one who may not
+    // see them.
+    let hide = "UPDATE forms SET encounter = 94702 WHERE id = 9471";
+    sqlx::raw_sql(hide).execute(&pool).await.expect("sensitive");
+    let (_, body) = fhir_get(&app, &staff, &search).await;
+    let systolic: Vec<f64> = body["entry"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .filter_map(|e| e["resource"]["component"][0]["valueQuantity"]["value"].as_f64())
+        .collect();
+    assert_eq!(systolic, [120.0, 120.0, 120.0], "{body}");
+
+    forget_staff(&pool, &id).await;
+    for sql in [PRESSURES_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const POLICIES: &str = "
+DELETE FROM insurance_data WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM insurance_companies WHERE id = 9470;
+INSERT INTO insurance_companies (id, name) VALUES (9470, 'Synthetic Insurer');
+INSERT INTO insurance_data (id, uuid, pid, provider, type, date_end, subscriber_ss) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000004a1', 9470, '9470', 'primary', '2020-01-01', '000-00-0000'),
+  (9471, '9a0e0000-0000-4000-8000-0000000004a2', 9471, '9470', 'primary', NULL, NULL),
+  (9472, '9a0e0000-0000-4000-8000-0000000004a3', 9470, '999999', 'secondary', NULL, NULL);";
+
+const POLICIES_GONE: &str = "
+DELETE FROM insurance_data WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM insurance_companies WHERE id = 9470;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_coverage_is_ones_own() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, POLICIES_GONE, POLICIES] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Coverage%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Coverage%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Coverage.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's, with an insurer; an ended one says so
+    // though it has no start, and nothing of the subscriber is sent
+    // (FH7.158-FH7.160).
+    let (status, body) = fhir_get(&app, vera, "/Coverage").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-0000000004a1"]);
+    assert_eq!(
+        body["entry"][0]["resource"]["status"], "cancelled",
+        "{body}"
+    );
+    assert!(!body.to_string().contains("000-00-0000"), "{body}");
+    for hidden in ["a2", "a3"] {
+        let path = format!("/Coverage/9a0e0000-0000-4000-8000-0000000004{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+
+    forget_client(&pool, &client).await;
+    for sql in [POLICIES_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const BOOKED: &str = "
+DELETE FROM openemr_postcalendar_events WHERE pc_eid BETWEEN 9470 AND 9479;
+INSERT INTO openemr_postcalendar_events (pc_eid, uuid, pc_pid, pc_eventdate, pc_apptstatus, pc_hometext, pc_multiple) VALUES
+  (9470, '9a0e0000-0000-4000-8000-0000000005a1', '9470', '2025-03-10', 'x', 'Synthetic private note', 0),
+  (9471, '9a0e0000-0000-4000-8000-0000000005a2', '9471', '2025-03-10', '-', NULL, 0),
+  (9472, '9a0e0000-0000-4000-8000-0000000005a3', '', '2025-03-10', '-', NULL, 0);";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_appointments_are_ones_own() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, BOOKED] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Appointment%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Appointment%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Appointment.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Only the token's patient's, saying it was cancelled, without the
+    // comment (FH7.162, FH7.163).
+    let (status, body) = fhir_get(&app, vera, "/Appointment?date=2025-03-10").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-0000000005a1"]);
+    assert_eq!(
+        body["entry"][0]["resource"]["status"], "cancelled",
+        "{body}"
+    );
+    assert!(!body.to_string().contains("private note"), "{body}");
+    for hidden in ["a2", "a3"] {
+        let path = format!("/Appointment/9a0e0000-0000-4000-8000-0000000005{hidden}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+
+    forget_client(&pool, &client).await;
+    for sql in [
+        "DELETE FROM openemr_postcalendar_events WHERE pc_eid BETWEEN 9470 AND 9479",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_provenance_shows_no_more_than_its_target() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000006a1";
+    const OTHER: &str = "9a0e0000-0000-4000-8000-0000000006a2";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let allergies = "
+        UPDATE facility SET primary_business_entity = 1 WHERE id = 9470;
+        DELETE FROM lists WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO lists (id, uuid, pid, type, title) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000006a1', 9470, 'allergy', 'Synthetic own'),
+          (9471, '9a0e0000-0000-4000-8000-0000000006a2', 9471, 'allergy', 'Synthetic other');";
+    for sql in [VISITS_GONE, VISITS, allergies] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Provenance%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Provenance%5D%5Bactions%5D%5B%5D=s\
+                  &grant%5Bpatient-AllergyIntolerance%5D%5Bactions%5D%5B%5D=r";
+    let scope = "openid launch/patient patient/Patient.rs patient/Provenance.rs \
+                 patient/AllergyIntolerance.r";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // Of one's own record, by either spelling of the id (FH7.166).
+    for key in [
+        format!("AllergyIntolerance-PSK-{OWN}"),
+        format!("AllergyIntolerance:{OWN}"),
+    ] {
+        let (status, body) = fhir_get(&app, vera, &format!("/Provenance/{key}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            body["target"][0]["reference"],
+            format!("AllergyIntolerance/{OWN}")
+        );
+    }
+    // Not of another patient's, nor of a kind of record the token cannot
+    // read (FH7.167).
+    let path = format!("/Provenance/AllergyIntolerance-PSK-{OTHER}");
+    let (status, _) = fhir_get(&app, vera, &path).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another patient's");
+    let (status, _) = fhir_get(&app, vera, "/Provenance/Condition-PSK-x").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "no scope for the target");
+    let path =
+        format!("/Provenance?_id=AllergyIntolerance-PSK-{OWN},AllergyIntolerance-PSK-{OTHER}");
+    let (status, body) = fhir_get(&app, vera, &path).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [format!("AllergyIntolerance-PSK-{OWN}")]);
+    let (status, _) = fhir_get(&app, vera, "/Provenance").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+
+    forget_client(&pool, &client).await;
+    for sql in [
+        "DELETE FROM lists WHERE id BETWEEN 9470 AND 9479",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_searches_include_provenance_only_with_its_scope() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000006a3";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let allergies = "
+        UPDATE facility SET primary_business_entity = 1 WHERE id = 9470;
+        DELETE FROM lists WHERE id BETWEEN 9480 AND 9489;
+        INSERT INTO lists (id, uuid, pid, type, title) VALUES
+          (9480, '9a0e0000-0000-4000-8000-0000000006a3', 9470, 'allergy', 'Synthetic own');";
+    for sql in [VISITS_GONE, VISITS, allergies] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grant = |kind: &str| {
+        format!(
+            "&grant%5Bpatient-{kind}%5D%5Bactions%5D%5B%5D=r\
+             &grant%5Bpatient-{kind}%5D%5Bactions%5D%5B%5D=s"
+        )
+    };
+    let search = "/AllergyIntolerance?_revinclude=Provenance:target";
+    let mut clients = Vec::new();
+
+    // With the scope, each resource is followed by its provenance (FH7.308).
+    let grants = [
+        grant("Provenance"),
+        grant("AllergyIntolerance"),
+        grant("Observation"),
+        format!(
+            "&grant%5Bpatient-Observation%5D%5Bcategories%5D%5B%5D={}",
+            openemr_server::authorize::form_encode(
+                "http://terminology.hl7.org/CodeSystem/observation-category|laboratory"
+            )
+        ),
+    ]
+    .concat();
+    let scope = "openid launch/patient patient/Patient.rs patient/Provenance.rs \
+                 patient/AllergyIntolerance.rs patient/Observation.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    clients.push(client);
+    let vera = tokens["access_token"].as_str().expect("token");
+    let (status, body) = fhir_get(&app, vera, search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        bundled(&body),
+        [OWN.to_owned(), format!("AllergyIntolerance-PSK-{OWN}")]
+    );
+    assert_eq!(body["total"], 2);
+    // A search OpenEMR pages in parts is paged whole, provenances with the
+    // resources (FH7.310).
+    let paged = format!("/Observation?patient={VERA}&_revinclude=Provenance:target&_count=1");
+    let (status, body) = fhir_get(&app, vera, &paged).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["total"].as_u64().is_some_and(|n| n <= 1), "{body}");
+
+    // Without it, the search is answered as if none was asked for.
+    let grants = grant("AllergyIntolerance");
+    let scope = "openid launch/patient patient/Patient.rs patient/AllergyIntolerance.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, &grants).await;
+    clients.push(client);
+    let vera = tokens["access_token"].as_str().expect("token");
+    let (status, body) = fhir_get(&app, vera, search).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), [OWN]);
+
+    for client in &clients {
+        forget_client(&pool, client).await;
+    }
+    for sql in [
+        "DELETE FROM lists WHERE id BETWEEN 9480 AND 9489",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_patients_are_found_by_when_they_changed() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // Changed at 10:00 UTC, kept in the server's time as OpenEMR keeps it.
+    let changed = "UPDATE patient_data SET last_updated =
+        ('2025-03-01 10:00:00+00'::timestamptz AT TIME ZONE current_setting('TimeZone'))
+        WHERE id = 9470";
+    for sql in [VISITS_GONE, VISITS, changed] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // A value's period runs from its first to its last instant, in the zone
+    // it names (FH7.312).
+    for (value, found) in [
+        ("2025-03-01T10:00Z", true),
+        ("gt2025-03-01T10:00Z", false),
+        ("ge2025-03-01T10:00Z", true),
+        ("lt2025-03-01T10:00:00.001Z", true),
+        ("lt2025-03-01T10:00:00Z", false),
+        ("eq2025-03-01T15:00%2B05:00", true),
+        ("eq2025-03-01T10:00%2B05:00", false),
+        ("ne2025-03-01T10:00Z", false),
+        ("le2025-03-01T09:59:59.999Z", false),
+    ] {
+        let path = format!("/Patient?_lastUpdated={value}");
+        let (status, body) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::OK, "{value}: {body}");
+        let expected: &[&str] = if found { &[VERA] } else { &[] };
+        assert_eq!(bundled(&body), expected, "{value}");
+    }
+    let (status, _) = fhir_get(&app, vera, "/Patient?_lastUpdated=2025-03").await;
+    assert_eq!(status, StatusCode::OK);
+    // A date is never searched as missing, as OpenEMR (FH7.321).
+    let (status, body) = fhir_get(&app, vera, "/Patient?_lastUpdated:missing=true").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), Vec::<&str>::new());
+
+    forget_client(&pool, &client).await;
+    for sql in [VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_medications_hold_nothing_of_patients() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const DRUG: &str = "9a0e0000-0000-4000-8000-0000000007a1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // Another patient's prescription of the drug carries a code.
+    let drug = "
+        DELETE FROM prescriptions WHERE id = 9470;
+        DELETE FROM drugs WHERE drug_id = 9470;
+        INSERT INTO drugs (drug_id, uuid, name) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000007a1', 'Synthetic drug');
+        INSERT INTO prescriptions (id, patient_id, drug_id, rxnorm_drugcode, txdate,
+          usage_category_title, request_intent_title)
+          VALUES (9470, 9471, 9470, '4444444', '2025-01-01', '', '');";
+    for sql in [VISITS_GONE, VISITS, drug] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Medication%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Medication%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Medication.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    let (status, body) = fhir_get(&app, vera, &format!("/Medication/{DRUG}")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["code"]["text"], "Synthetic drug");
+    assert!(!body.to_string().contains("4444444"), "{body}");
+    let (status, _) = fhir_get(&app, vera, "/Medication").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "not every drug");
+
+    forget_client(&pool, &client).await;
+    for sql in [
+        "DELETE FROM prescriptions WHERE id = 9470; DELETE FROM drugs WHERE drug_id = 9470",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_dispenses_stay_with_their_patient() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000008a1";
+    const OTHER: &str = "9a0e0000-0000-4000-8000-0000000008a2";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // The patient's own sale names the other patient's prescription.
+    let sales = "
+        DELETE FROM prescriptions WHERE id = 9470;
+        DELETE FROM drug_sales WHERE sale_id IN (9470, 9471);
+        INSERT INTO prescriptions (id, patient_id, dosage, drug_dosage_instructions, txdate,
+          usage_category_title, request_intent_title)
+          VALUES (9470, 9471, '1', 'Synthetic secret', '2025-01-01', '', '');
+        INSERT INTO drug_sales (sale_id, uuid, drug_id, inventory_id, prescription_id, pid,
+          sale_date, quantity) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000008a1', 0, 0, 9470, 9470, '2025-01-02', 1),
+          (9471, '9a0e0000-0000-4000-8000-0000000008a2', 0, 0, 0, 9471, '2025-01-03', 1);";
+    for sql in [VISITS_GONE, VISITS, sales] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-MedicationDispense%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-MedicationDispense%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/MedicationDispense.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    let (status, body) = fhir_get(&app, vera, &format!("/MedicationDispense/{OWN}")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body.get("authorizingPrescription").is_none(), "{body}");
+    assert!(!body.to_string().contains("Synthetic secret"), "{body}");
+    let (status, _) = fhir_get(&app, vera, &format!("/MedicationDispense/{OTHER}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    for query in ["", "?patient=9a0e0000-0000-4000-8000-0000000000bb"] {
+        let (status, body) = fhir_get(&app, vera, &format!("/MedicationDispense{query}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!body.to_string().contains(OTHER), "{body}");
+    }
+
+    forget_client(&pool, &client).await;
+    for sql in [
+        "DELETE FROM prescriptions WHERE id = 9470; \
+         DELETE FROM drug_sales WHERE sale_id IN (9470, 9471)",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_person_without_the_directory_right() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql(
+        "DELETE FROM users WHERE id = 9470; \
+         INSERT INTO users (id, uuid, username, fname, lname) VALUES \
+           (9470, '9a0e0000-0000-4000-8000-0000000009a1', '', 'Other', 'Synthetic')",
+    )
+    .execute(&pool)
+    .await
+    .expect("fixture");
+    let (client, token) = api_token(&live, "openid%20user%2FPerson.rs").await;
+    let own: String = sqlx::query_scalar("SELECT uuid::text FROM users WHERE id = 9450")
+        .fetch_one(&pool)
+        .await
+        .expect("uuid");
+
+    let (status, body) = fhir_get(&app, &token, &format!("/Person/{own}")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["id"], own.as_str());
+    for path in ["/Person/9a0e0000-0000-4000-8000-0000000009a1", "/Person"] {
+        let (status, body) = fhir_get(&app, &token, path).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {body}");
+    }
+
+    forget_client(&pool, &client).await;
+    for sql in ["DELETE FROM users WHERE id = 9470", LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_groups_are_not_for_patients() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Group%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Group%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Group.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    for path in ["/Group", "/Group/9a0e0000-0000-4000-8000-0000000000bb"] {
+        let (status, body) = fhir_get(&app, vera, path).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {body}");
+    }
+
+    forget_client(&pool, &client).await;
+    for sql in [VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_tasks_stay_with_their_patient() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000000b1";
+    const OTHER: &str = "9a0e0000-0000-4000-8000-0000000000b2";
+    const NONE: &str = "9a0e0000-0000-4000-8000-0000000000b3";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let tasks = "
+        DELETE FROM task WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO task (id, uuid, status, patient_id) VALUES
+          (9470, '9a0e0000-0000-4000-8000-0000000000b1', 'requested', 9470),
+          (9471, '9a0e0000-0000-4000-8000-0000000000b2', 'requested', 9471),
+          (9472, '9a0e0000-0000-4000-8000-0000000000b3', 'requested', NULL);";
+    for sql in [VISITS_GONE, VISITS, tasks] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Task%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Task%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Task.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    let (status, body) = fhir_get(&app, vera, &format!("/Task/{OWN}")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    for hidden in [OTHER, NONE] {
+        let (status, _) = fhir_get(&app, vera, &format!("/Task/{hidden}")).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+    for query in [
+        "",
+        "?status=requested",
+        "?patient=9a0e0000-0000-4000-8000-0000000000bb",
+    ] {
+        let (status, body) = fhir_get(&app, vera, &format!("/Task{query}")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let found = bundled(&body);
+        assert!(
+            !found.contains(&OTHER) && !found.contains(&NONE),
+            "{query}: {body}"
+        );
+        assert_eq!(found.contains(&OWN), !query.contains("patient="), "{query}");
+    }
+
+    forget_client(&pool, &client).await;
+    for sql in [
+        "DELETE FROM task WHERE id BETWEEN 9470 AND 9479",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+const PICTURES: &str = "
+DELETE FROM categories_to_documents WHERE document_id BETWEEN 9470 AND 9479;
+DELETE FROM documents WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM categories WHERE id = 9470;
+INSERT INTO categories (id, name, parent, lft, rght, aco_spec) VALUES
+  (9470, 'Synthetic guarded', 1, 9470, 9471, 'admin|super');
+INSERT INTO documents (id, uuid, type, url, path_depth, foreign_id, name, mimetype, deleted, revision, owner) VALUES
+  (9470, '9a0e0000-0000-4000-8000-000000000501', 'file_url', 'file:///s/1', 1, 9470, 'a.jpg', 'image/jpeg', 0, CURRENT_TIMESTAMP, 1),
+  (9471, '9a0e0000-0000-4000-8000-000000000502', 'file_url', 'file:///s/2', 1, 9470, 'b.png', 'image/png', 0, CURRENT_TIMESTAMP, 1),
+  (9472, '9a0e0000-0000-4000-8000-000000000503', 'file_url', 'file:///s/3', 1, 9470, 'c.txt', 'text/plain', 0, CURRENT_TIMESTAMP, 1),
+  (9473, '9a0e0000-0000-4000-8000-000000000504', 'file_url', 'file:///s/4', 1, 9471, 'd.jpg', 'image/jpeg', 0, CURRENT_TIMESTAMP, 1),
+  (9474, '9a0e0000-0000-4000-8000-000000000505', 'file_url', 'file:///s/5', 1, 9470, 'e.jpg', 'image/jpeg', 1, CURRENT_TIMESTAMP, 1);
+INSERT INTO categories_to_documents (category_id, document_id) VALUES (9470, 9471);";
+
+const PICTURES_GONE: &str = "
+DELETE FROM categories_to_documents WHERE document_id BETWEEN 9470 AND 9479;
+DELETE FROM documents WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM categories WHERE id = 9470;";
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_media_stays_with_its_patient() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let ids = |n: &[u8]| -> Vec<String> {
+        n.iter()
+            .map(|n| format!("9a0e0000-0000-4000-8000-0000000005{n:02}"))
+            .collect()
+    };
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PICTURES_GONE, VISITS_GONE, VISITS, PICTURES] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-Media%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-Media%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/Media.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The token's patient's images and videos: no text, no deleted, no other.
+    let (status, body) = fhir_get(&app, vera, "/Media").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ids(&[1, 2]));
+    for hidden in [3, 4, 5] {
+        let path = format!("/Media/9a0e0000-0000-4000-8000-0000000005{hidden:02}");
+        let (status, _) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    }
+
+    // Staff see what their access to the categories allows.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FMedia.rs").await;
+    let (status, body) = fhir_get(&app, &staff, "/Media").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ids(&[1, 4]), "not the guarded category's");
+    let (status, _) = fhir_get(&app, &staff, "/Media/9a0e0000-0000-4000-8000-000000000502").await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "guarded");
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [PICTURES_GONE, VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_responses_stay_with_their_patient() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let ids = |n: &[u8]| -> Vec<String> {
+        n.iter()
+            .map(|n| format!("9a0e0000-0000-4000-8000-0000000006{n:02}"))
+            .collect()
+    };
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    // Of the patient: one plain, one made during a sensitive visit; another's.
+    let answers = "
+        DELETE FROM questionnaire_response WHERE id BETWEEN 9470 AND 9479;
+        INSERT INTO questionnaire_response (id, uuid, patient_id, encounter, create_time, questionnaire_response) VALUES
+          (9470, '9a0e0000-0000-4000-8000-000000000601', 9470, NULL, '2025-01-01 10:00:00', '{}'),
+          (9471, '9a0e0000-0000-4000-8000-000000000602', 9470, 94702, '2025-01-02 10:00:00', '{}'),
+          (9472, '9a0e0000-0000-4000-8000-000000000603', 9471, 94711, '2025-01-03 10:00:00', '{}'),
+          (9473, '9a0e0000-0000-4000-8000-000000000604', 9470, 94711, '2025-01-04 10:00:00', '{}');";
+    for sql in [VISITS_GONE, VISITS, answers] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-QuestionnaireResponse%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-QuestionnaireResponse%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/QuestionnaireResponse.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+
+    // The patient's own, the sensitive one too, and never another's, even
+    // where the answer names another patient's visit.
+    let (status, body) = fhir_get(&app, vera, "/QuestionnaireResponse").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ids(&[4, 2, 1]));
+    let (status, _) = fhir_get(
+        &app,
+        vera,
+        "/QuestionnaireResponse/9a0e0000-0000-4000-8000-000000000603",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (_, body) = fhir_get(
+        &app,
+        vera,
+        "/QuestionnaireResponse?patient=9a0e0000-0000-4000-8000-0000000000bb",
+    )
+    .await;
+    assert_eq!(bundled(&body), Vec::<&str>::new(), "{body}");
+
+    // Staff do not see what a sensitive visit holds.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FQuestionnaireResponse.rs").await;
+    let (status, body) = fhir_get(&app, &staff, "/QuestionnaireResponse").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ids(&[4, 3, 1]), "not the sensitive visit's");
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [
+        "DELETE FROM questionnaire_response WHERE id BETWEEN 9470 AND 9479",
+        VISITS_GONE,
+        LOGIN_CLEANUP,
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_value_sets_are_for_administrators() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let grants = "&grant%5Bpatient-ValueSet%5D%5Bactions%5D%5B%5D=r\
+                  &grant%5Bpatient-ValueSet%5D%5Bactions%5D%5B%5D=s";
+    let scope = "openid launch/patient patient/Patient.rs patient/ValueSet.rs";
+    let (client, tokens) = launched_for(&app, VERA, scope, grants).await;
+    let vera = tokens["access_token"].as_str().expect("token");
+    for path in ["/ValueSet", "/ValueSet/drug_form"] {
+        let (status, body) = fhir_get(&app, vera, path).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {body}");
+    }
+
+    // A physician has no `admin/super`.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, staff) = api_token(&live, "openid%20user%2FValueSet.rs").await;
+    let (status, body) = fhir_get(&app, &staff, "/ValueSet/drug_form").await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+
+    forget_staff(&pool, &id).await;
+    forget_client(&pool, &client).await;
+    for sql in [VISITS_GONE, LOGIN_CLEANUP] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
+/// Everything a token bound to `own` can and cannot reach (`FH7.28`).
+async fn only_its_patient(app: &axum::Router, token: &str, own: &str, other: &str) {
+    for id in [own.to_owned(), own.to_uppercase()] {
+        let (status, body) = fhir_get(app, token, &format!("/Patient/{id}")).await;
+        assert_eq!(
+            (status, body["id"].as_str()),
+            (StatusCode::OK, Some(own)),
+            "{body}"
+        );
+    }
+    for id in [other, "90000000-0000-4000-8000-000000000000", "nope"] {
+        let (status, body) = fhir_get(app, token, &format!("/Patient/{id}")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "another patient: {body}");
+        assert_eq!(body["message"], "patient id invalid");
+    }
+    let (_, body) = fhir_get(app, token, "/Patient").await;
+    assert_eq!(bundled(&body), [own], "the list is only one's own: {body}");
+    for query in [
+        format!("?_id={other}"),
+        "?family=Otherpatient".to_owned(),
+        format!("?_id={other}&_count=10"),
+    ] {
+        let (status, body) = fhir_get(app, token, &format!("/Patient{query}")).await;
+        assert_eq!(status, StatusCode::OK, "{query}");
+        assert_eq!(bundled(&body), Vec::<&str>::new(), "{query}");
+    }
+    let (_, body) = fhir_get(app, token, &format!("/Patient?_id={own},{other}")).await;
+    assert_eq!(bundled(&body), [own]);
+    // No other resource, and none of another patient through it.
+    let (status, _) = fhir_get(app, token, "/Coverage").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "no scope for it");
+}
+
+/// The binding is read at each request: with the user's access gone, or the
+/// stored context, nothing is reached (`FH7.27`).
+async fn binding_is_read_each_time(
+    app: &axum::Router,
+    pool: &sqlx::PgPool,
+    access: &str,
+    own: &str,
+) {
+    let jti = |c: &str| {
+        use base64::Engine as _;
+        let payload = c.split('.').nth(1).expect("jwt");
+        let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(payload)
+            .expect("base64");
+        let claims: serde_json::Value = serde_json::from_slice(&bytes).expect("claims");
+        claims["jti"].as_str().expect("jti").to_owned()
+    };
+    // Take the user's groups away, then give them back.
+    let groups: Vec<(i32, i32)> = sqlx::query_as(
+        "SELECT group_id::int4, aro_id::int4 FROM gacl_groups_aro_map WHERE aro_id IN \
+         (SELECT id FROM gacl_aro WHERE value = 'ac4_oli')",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("groups");
+    for (group, aro) in &groups {
+        sqlx::query("DELETE FROM gacl_groups_aro_map WHERE group_id = $1 AND aro_id = $2")
+            .bind(group)
+            .bind(aro)
+            .execute(pool)
+            .await
+            .expect("revoke");
+    }
+    let (status, _) = fhir_get(app, access, &format!("/Patient/{own}")).await;
+    assert_eq!(
+        status,
+        StatusCode::UNAUTHORIZED,
+        "no longer allowed patients"
+    );
+    for (group, aro) in &groups {
+        sqlx::query("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES ($1, $2)")
+            .bind(group)
+            .bind(aro)
+            .execute(pool)
+            .await
+            .expect("restore");
+    }
+    let (status, _) = fhir_get(app, access, &format!("/Patient/{own}")).await;
+    assert_eq!(status, StatusCode::OK, "allowed again");
+    for context in [
+        "{}",
+        "[]",
+        r#"{"patient":"90000000-0000-4000-8000-000000000000"}"#,
+    ] {
+        sqlx::query("UPDATE api_token SET context = $1 WHERE token = $2")
+            .bind(context)
+            .bind(jti(access))
+            .execute(pool)
+            .await
+            .expect("context");
+        let (status, _) = fhir_get(app, access, &format!("/Patient/{own}")).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{context}");
+        let (status, _) = fhir_get(app, access, "/Patient").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{context}");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_patient_token_reaches_only_its_patient() {
+    const OWN: &str = "9a0e0000-0000-4000-8000-0000000000aa";
+    const OTHER: &str = "9a0e0000-0000-4000-8000-0000000000ab";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::query("INSERT INTO patient_data (id, pid, uuid, fname, lname) VALUES (9460, 9460, $1::uuid, 'Quinn', 'Ownpatient'), (9461, 9461, $2::uuid, 'Robin', 'Otherpatient')")
+        .bind(OWN)
+        .bind(OTHER)
+        .execute(&pool)
+        .await
+        .expect("patients");
+    let scope = "openid launch/patient patient/Patient.rs";
+    let search = "&grant%5Bpatient-Patient%5D%5Bactions%5D%5B%5D=s";
+    let (id, tokens) = launched_for(&app, OWN, scope, search).await;
+    assert_eq!(tokens["patient"], OWN);
+    let access = tokens["access_token"].as_str().expect("token");
+
+    only_its_patient(&app, access, OWN, OTHER).await;
+
+    binding_is_read_each_time(&app, &pool, access, OWN).await;
+
+    forget_client(&pool, &id).await;
+    sqlx::query("DELETE FROM patient_data WHERE id IN (9460, 9461)")
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_describes_what_is_built() {
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let app = live.app.clone();
+    let get = async |path: &str| {
+        let path = format!("/apis/default/fhir{path}");
+        let (status, headers, body) = api_call(&app, None, "GET", &path).await;
+        assert_eq!(status, StatusCode::OK, "{path}");
+        assert_eq!(headers["content-type"], "application/json", "{path}");
+        body
+    };
+    let smart = get("/.well-known/smart-configuration").await;
+    assert_eq!(
+        smart["issuer"], "https://emr.example/oauth2/default",
+        "FH7.23"
+    );
+    assert_eq!(
+        smart["token_endpoint"],
+        "https://emr.example/oauth2/default/token"
+    );
+    assert_eq!(
+        smart["response_types_supported"],
+        serde_json::json!(["code"])
+    );
+    let statement = get("/metadata").await;
+    assert_eq!(statement["resourceType"], "CapabilityStatement", "FH7.24");
+    assert_eq!(
+        statement["implementation"]["url"],
+        "https://emr.example/apis/default/fhir"
+    );
+    assert_eq!(statement["date"].as_str().map(str::len), Some(10));
+    let (status, _, _) =
+        api_call(&app, None, "GET", "/apis/default/fhir/OperationDefinition").await;
+    assert_eq!(status, StatusCode::OK, "FH7.199");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_every_search_parameter_claimed_is_answered() {
+    const VERA: &str = "Patient/9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, _, statement) = api_call(&app, None, "GET", "/apis/default/fhir/metadata").await;
+    let resources = statement["rest"][0]["resource"]
+        .as_array()
+        .expect("resources")
+        .clone();
+    let scope = std::iter::once("openid".to_owned())
+        .chain(
+            resources
+                .iter()
+                .filter_map(|r| r["type"].as_str().map(|t| format!("user/{t}.rs"))),
+        )
+        .collect::<Vec<_>>()
+        .join("%20");
+    let (id, token) = api_token(&live, &scope).await;
+    for resource in &resources {
+        let kind = resource["type"].as_str().expect("type");
+        for parameter in resource["searchParam"].as_array().expect("parameters") {
+            let name = parameter["name"].as_str().expect("name");
+            let value = match (kind, name, parameter["type"].as_str()) {
+                ("Observation", "category", _) => "vital-signs",
+                ("DiagnosticReport", "category", _) => "LAB",
+                ("DocumentReference", "category", _) => "clinical-note",
+                (_, "active", _) => "true",
+                (_, _, Some("date")) => "ge2020",
+                (_, _, Some("reference")) => VERA,
+                _ => "x",
+            };
+            // An observation search names its category (FH7.61).
+            let category = if kind == "Observation" && name != "category" {
+                "category=vital-signs&"
+            } else {
+                ""
+            };
+            let path = format!("/apis/default/fhir/{kind}?{category}{name}={value}");
+            let (status, _, body) = api_call(&app, Some(&token), "GET", &path).await;
+            assert_ne!(status, StatusCode::NOT_IMPLEMENTED, "FH7.25: {path} {body}");
+        }
+    }
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_requests_pass_the_same_gate() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+        ("api_log_option", "2"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let scope = "openid%20user%2FPatient.rs%20user%2FCoverage.crus%20user%2FGroup.cruds";
+    let (id, token) = api_token(&live, scope).await;
+    let call = async |token: Option<&str>, method: &str, path: &str| {
+        let path = format!("/apis/default/fhir{path}");
+        let (status, _, body) = api_call(&app, token, method, &path).await;
+        (status, body)
+    };
+
+    // The public paths need no token (FH7.7).
+    for (path, expected) in [
+        ("/metadata", StatusCode::OK),
+        ("/.well-known/smart-configuration", StatusCode::OK),
+        ("/OperationDefinition", StatusCode::OK),
+    ] {
+        let (status, _) = call(None, "GET", path).await;
+        assert_eq!(status, expected, "FH7.7: {path}");
+    }
+    let (status, _) = call(None, "GET", "/Patient").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "FH7.8");
+    // No api: scope is needed; the resource scope and the ACL are.
+    let (status, body) = call(Some(&token), "GET", "/Patient").await;
+    assert_eq!(status, StatusCode::OK, "FH7.8, FH7.17: {body}");
+    assert_eq!(body["resourceType"], "Bundle");
+    let (status, body) = call(Some(&token), "GET", "/Coverage").await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "FH7.2 admin/super: {body}");
+    let (status, _) = call(Some(&token), "GET", "/Encounter").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "FH7.10");
+    let (status, body) = call(Some(&token), "POST", "/Group").await;
+    assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED, "FH7.4");
+    assert_eq!(body["issue"][0]["code"], "not-supported");
+
+    let rows = api_rows(&pool, "/apis/default/fhir/Patient").await;
+    assert!(
+        rows.iter()
+            .any(|r| r.request == "Patient" && r.client_id == id),
+        "FH7.11: {rows:?}"
+    );
+
+    // Off with the FHIR setting alone.
+    exec(
+        &pool,
+        "UPDATE globals SET gl_value = $1 WHERE gl_name = 'rest_fhir_api'",
+        "0",
+    )
+    .await;
+    let (status, _) = call(Some(&token), "GET", "/Patient").await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "FH7.6");
+
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// An `api_log` row with its `log` row's user, group and comment.
+#[derive(Debug, sqlx::FromRow)]
+struct ApiRow {
+    user_id: i64,
+    client_id: String,
+    patient_id: i64,
+    method: String,
+    request: String,
+    request_url: Option<String>,
+    request_body: Option<String>,
+    response: Option<String>,
+    username: Option<String>,
+    groupname: Option<String>,
+    comments: Option<String>,
+}
+
+/// The rows written for `url`, oldest first.
+async fn api_rows(pool: &sqlx::PgPool, url: &str) -> Vec<ApiRow> {
+    sqlx::query_as(
+        "SELECT a.user_id::int8, a.client_id::text, a.patient_id::int8, a.method::text, \
+                a.request::text, a.request_url::text, a.request_body, a.response, \
+                l.\"user\"::text AS username, l.groupname::text, l.comments \
+         FROM api_log a JOIN log l ON l.id = a.log_id WHERE a.request_url = $1 ORDER BY a.id",
+    )
+    .bind(url)
+    .fetch_all(pool)
+    .await
+    .expect("api_log")
+}
+
+/// Every `api_log` row of the authorization server, as one text to search.
+async fn oauth_rows(pool: &sqlx::PgPool, after: i64) -> Vec<(String, i64, String, String, String)> {
+    sqlx::query_as(
+        "SELECT a.request_url::text, a.user_id::int8, a.client_id::text, \
+                COALESCE(a.request_body, ''), COALESCE(a.response, '') \
+         FROM api_log a WHERE a.id > $1 AND a.request_url LIKE '/oauth2/%' ORDER BY a.id",
+    )
+    .bind(after)
+    .fetch_all(pool)
+    .await
+    .expect("api_log")
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn the_authorization_server_audits_without_secrets() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+        ("api_log_option", "2"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let before: i64 = sqlx::query_scalar("SELECT COALESCE(max(id), 0)::int8 FROM api_log")
+        .fetch_one(&pool)
+        .await
+        .expect("last");
+
+    // Registration, then a password grant, then a sign-out with a query.
+    let (id, token) = api_token(&live, "openid%20api%3Aoemr").await;
+    let (_, _) = get(&app, "/oauth2/default/logout?id_token_hint=hint.to.hide").await;
+
+    let rows = oauth_rows(&pool, before).await;
+    let urls: Vec<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+    assert_eq!(
+        urls,
+        [
+            "/oauth2/default/registration",
+            "/oauth2/default/token",
+            "/oauth2/default/logout?[REDACTED]",
+        ],
+        "AU5.21"
+    );
+    assert!(
+        rows.iter().all(|r| r.1 == 0 && r.2.is_empty()),
+        "AU5.21: no user, no client"
+    );
+    let all = format!("{rows:?}");
+    for secret in [
+        "correct+horse",
+        "correct horse",
+        token.as_str(),
+        "hint.to.hide",
+    ] {
+        assert!(!all.contains(secret), "AU5.22: a secret was stored");
+    }
+    let (_, _, _, sent, answered) = &rows[1];
+    assert!(sent.contains("username=ac4_oli"), "{sent}");
+    assert!(sent.contains("password=%5BREDACTED%5D"), "{sent}");
+    assert!(sent.contains("client_secret=%5BREDACTED%5D"), "{sent}");
+    // A successful token answer is not exactly `application/json` (AU5.18).
+    assert_eq!(answered, "");
+    let registered: serde_json::Value = serde_json::from_str(&rows[0].4).expect("registration");
+    assert_eq!(registered["client_secret"], "[REDACTED]");
+    assert_eq!(registered["registration_access_token"], "[REDACTED]");
+    assert_eq!(registered["client_id"], id.as_str());
+
+    forget_client(&pool, &id).await;
+    sqlx::raw_sql(LOGIN_CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+    live.finish().await;
+}
+
+/// `api_log_option` 1 keeps no bodies, and 0 writes nothing (`AU5.18`).
+async fn api_log_options(pool: &sqlx::PgPool, app: &axum::Router, token: &str) {
+    for (option, expected) in [("1", 1), ("0", 0)] {
+        exec(
+            pool,
+            "UPDATE globals SET gl_value = $1 WHERE gl_name = 'api_log_option'",
+            option,
+        )
+        .await;
+        let url = format!("/apis/default/api/patient?fname=option{option}");
+        api_call(app, Some(token), "GET", &url).await;
+        let rows = api_rows(pool, &url).await;
+        assert_eq!(rows.len(), expected, "api_log_option {option}");
+        assert!(rows.iter().all(|r| r.response.as_deref() == Some("")
+            && r.request_body.as_deref() == Some("")
+            && r.request_url.as_deref() == Some(url.as_str())));
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn each_api_request_is_one_api_log_row() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+        ("api_log_option", "2"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let (id, token) = api_token(&live, "openid%20api%3Aoemr%20user%2Fpatient.read").await;
+
+    // An answered request: who, what, and the response (AU5.16–AU5.18).
+    let url = "/apis/default/api/patient?fname=au516";
+    let (status, _, body) = api_call(&app, Some(&token), "GET", url).await;
+    assert_eq!(status, StatusCode::OK);
+    let rows = api_rows(&pool, url).await;
+    let [row] = rows.as_slice() else {
+        panic!("one row: {rows:?}");
+    };
+    assert!(row.user_id > 0);
+    assert_eq!(
+        (
+            row.client_id.as_str(),
+            row.patient_id,
+            row.method.as_str(),
+            row.request.as_str()
+        ),
+        (id.as_str(), 0, "GET", "patient")
+    );
+    assert_eq!(
+        (
+            row.username.as_deref(),
+            row.groupname.as_deref(),
+            row.comments.as_deref()
+        ),
+        (Some("ac4_oli"), Some("Default"), Some("YXBpIGxvZw=="))
+    );
+    let stored: serde_json::Value =
+        serde_json::from_str(row.response.as_deref().expect("response")).expect("json");
+    assert_eq!(stored, body);
+
+    // A refused token: no one, and its body is not read (AU5.20).
+    let url = "/apis/default/api/patient?mark=au520";
+    let request = Request::builder()
+        .method("POST")
+        .uri(url)
+        .header("content-type", "application/json")
+        .body(Body::from("{\"fname\":\"Synthetic\"}"))
+        .expect("request");
+    let (status, _, _) = send(&app, request).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let rows = api_rows(&pool, url).await;
+    let [row] = rows.as_slice() else {
+        panic!("one row: {rows:?}");
+    };
+    assert_eq!(
+        (
+            row.user_id,
+            row.client_id.as_str(),
+            row.request.as_str(),
+            row.username.as_deref()
+        ),
+        (0, "", "", Some(""))
+    );
+    assert_eq!(row.request_body.as_deref(), Some(""));
+    assert!(row.response.as_deref().is_some_and(|r| r.contains("error")));
+
+    // A scope refusal names no resource; a NUL does not stop the row.
+    let url = "/apis/default/api/patient?mark=au517";
+    let request = Request::builder()
+        .method("POST")
+        .uri(url)
+        .header("content-type", "application/json")
+        .header("authorization", format!("Bearer {token}"))
+        .body(Body::from("{\"fname\":\"Syn\0thetic\"}"))
+        .expect("request");
+    let (status, _, _) = send(&app, request).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let rows = api_rows(&pool, url).await;
+    let [row] = rows.as_slice() else {
+        panic!("one row: {rows:?}");
+    };
+    assert_eq!(
+        (row.request.as_str(), row.username.as_deref()),
+        ("", Some("ac4_oli"))
+    );
+    assert_eq!(
+        row.request_body.as_deref(),
+        Some("{\"fname\":\"Syn\u{fffd}thetic\"}")
+    );
+
+    api_log_options(&pool, &app, &token).await;
+
     forget_client(&pool, &id).await;
     sqlx::raw_sql(LOGIN_CLEANUP)
         .execute(&pool)
@@ -3120,11 +8435,61 @@ fn golden_answer(
     let text = String::from_utf8_lossy(body).into_owned();
     let mut body = serde_json::from_str::<serde_json::Value>(&text)
         .unwrap_or_else(|_| serde_json::json!({ "text": text }));
+    golden_incident(&mut body);
     for pointer in &case.varies {
         golden_vary(&mut body, pointer);
     }
     golden_sort(case, &mut body);
     serde_json::json!({"status": status, "headers": kept, "body": body})
+}
+
+/// OpenEMR's patient faults this server does not copy (`AP6.45`), taken out
+/// of a recorded answer before it is compared: an address or previous name
+/// listed again, and a suffix found inside a surname.
+fn golden_corrected(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Array(items) => items.iter_mut().for_each(golden_corrected),
+        serde_json::Value::Object(map) => {
+            for (key, member) in map.iter_mut() {
+                let listed = ["addresses", "address", "previous_names", "name"];
+                if let (true, Some(items)) = (listed.contains(&key.as_str()), member.as_array_mut())
+                {
+                    let mut kept: Vec<serde_json::Value> = Vec::new();
+                    items.retain(|item| {
+                        let new = !kept.contains(item);
+                        kept.push(item.clone());
+                        new
+                    });
+                }
+                golden_corrected(member);
+            }
+            for surname in ["lname", "family"] {
+                golden_suffix(map, surname);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A suffix taken from within the surname is not one: the record has `null`,
+/// the FHIR name none.
+fn golden_suffix(map: &mut serde_json::Map<String, serde_json::Value>, surname: &str) {
+    let Some(name) = map.get(surname).and_then(serde_json::Value::as_str) else {
+        return;
+    };
+    let found = match map.get("suffix") {
+        Some(serde_json::Value::Array(all)) => all.first().and_then(serde_json::Value::as_str),
+        other => other.and_then(serde_json::Value::as_str),
+    };
+    // Only the surnames of the fixtures that OpenEMR misreads.
+    if (name, found) != ("Ivanova", Some("IV")) {
+        return;
+    }
+    if surname == "family" {
+        map.remove("suffix");
+    } else {
+        map.insert("suffix".to_owned(), serde_json::Value::Null);
+    }
 }
 
 /// Take out of each answer the members only the other's OpenEMR has
@@ -3140,6 +8505,7 @@ fn golden_set_aside(
     for pointer in &case.later {
         golden_omit(&mut expected["body"], pointer);
     }
+    golden_corrected(&mut expected["body"]);
     golden_sort(case, &mut expected["body"]);
     golden_sort(case, &mut actual["body"]);
 }
@@ -3148,8 +8514,30 @@ fn golden_set_aside(
 fn golden_sort(case: &GoldenCase, body: &mut serde_json::Value) {
     for pointer in &case.unordered {
         if let Some(serde_json::Value::Array(items)) = body.pointer_mut(pointer) {
-            items.sort_by_cached_key(ToString::to_string);
+            items.sort_by_cached_key(golden_canonical);
         }
+    }
+}
+
+/// A value as text with each object's members in name order, so that two
+/// answers sort alike whatever order their members came in.
+fn golden_canonical(value: &serde_json::Value) -> String {
+    match value {
+        serde_json::Value::Object(map) => {
+            let mut members: Vec<(&String, String)> =
+                map.iter().map(|(k, v)| (k, golden_canonical(v))).collect();
+            members.sort();
+            let inner: Vec<String> = members
+                .into_iter()
+                .map(|(k, v)| format!("{}:{v}", serde_json::Value::String(k.clone())))
+                .collect();
+            format!("{{{}}}", inner.join(","))
+        }
+        serde_json::Value::Array(items) => {
+            let inner: Vec<String> = items.iter().map(golden_canonical).collect();
+            format!("[{}]", inner.join(","))
+        }
+        other => other.to_string(),
     }
 }
 
@@ -3176,6 +8564,29 @@ fn golden_omit(value: &mut serde_json::Value, pointer: &str) {
         if let Some(serde_json::Value::Object(map)) = target {
             map.shift_remove(key);
         }
+    }
+}
+
+/// Replace the random incident number of a FHIR write's failure
+/// (`(incident 0123456789ab)`, `FH7.220`) with `<varies>`.
+fn golden_incident(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::String(text) => {
+            let mark = "(incident ";
+            if let Some(at) = text.find(mark) {
+                let start = at + mark.len();
+                let digits = text[start..]
+                    .bytes()
+                    .take_while(u8::is_ascii_hexdigit)
+                    .count();
+                if digits == 12 && text[start + digits..].starts_with(')') {
+                    text.replace_range(start..start + digits, "<varies>");
+                }
+            }
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(golden_incident),
+        serde_json::Value::Object(map) => map.values_mut().for_each(golden_incident),
+        _ => {}
     }
 }
 
@@ -3229,11 +8640,12 @@ fn golden_path(path: &str, mut uuid_of: impl FnMut(&str) -> String) -> String {
 const GOLDEN_FIXTURES: &str = include_str!("../../golden/fixtures.sql");
 
 /// The rows golden paths name, for [`golden_path`].
-const GOLDEN_ROWS: [&str; 5] = [
+const GOLDEN_ROWS: [&str; 6] = [
     "facility",
     "facility:9701",
     "users:9601",
     "users:9602",
+    "users:9603",
     "users:9604",
 ];
 
@@ -3270,13 +8682,105 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
      WHERE pid BETWEEN 9801 AND 9809; \
     UPDATE patient_history SET uuid = ('00000000-0000-4000-9000-' || lpad(id::text, 12, '0'))::uuid \
      WHERE pid BETWEEN 9801 AND 9809; \
+    UPDATE issue_encounter SET uuid = ('00000000-0000-4100-8000-' || lpad(id::text, 12, '0'))::uuid \
+      WHERE pid BETWEEN 9801 AND 9809; \
     UPDATE form_encounter SET uuid = ('00000000-0000-4000-a000-' || lpad(id::text, 12, '0'))::uuid \
      WHERE pid BETWEEN 9801 AND 9809; \
     SELECT setval(pg_get_serial_sequence('form_encounter', 'id'), (SELECT max(id) FROM form_encounter)); \
     SELECT setval(pg_get_serial_sequence('forms', 'id'), (SELECT max(id) FROM forms)); \
     SELECT setval(pg_get_serial_sequence('form_soap', 'id'), (SELECT max(id) FROM form_soap)); \
+    DELETE FROM uuid_mapping WHERE resource = 'Location' AND (\"table\" IN ('facility', 'users') \
+      OR target_uuid IN ('00000000-0000-4000-8000-000000009801', '00000000-0000-4000-8000-000000009803')); \
+    INSERT INTO uuid_mapping (uuid, resource, \"table\", target_uuid) VALUES \
+    ('00000000-0000-4500-8000-000000009801', 'Location', 'patient_data', '00000000-0000-4000-8000-000000009801'), \
+    ('00000000-0000-4500-8000-000000009803', 'Location', 'patient_data', '00000000-0000-4000-8000-000000009803'); \
+    UPDATE person SET uuid = ('00000000-0000-4700-8000-' || lpad(id::text, 12, '0'))::uuid \
+      WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE contact_telecom SET \"system\" = CASE id WHEN 9803 THEN 'email' ELSE 'phone' END, \
+      \"use\" = CASE id WHEN 9802 THEN 'mobile' ELSE 'home' END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE contact_address SET \"use\" = 'home' WHERE id IN (9807, 9808); \
+    UPDATE care_teams SET uuid = ('00000000-0000-4600-8000-' || lpad(id::text, 12, '0'))::uuid \
+      WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE care_teams SET date_updated = CASE id WHEN 9801 THEN TIMESTAMP '2025-07-01 09:00:00' \
+      ELSE TIMESTAMP '2025-07-02 09:00:00' END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE form_care_plan SET \"user\" = CASE WHEN id IN (9871, 9873) THEN 'gold_prac' ELSE '' END \
+      WHERE id IN (9871, 9872, 9873, 9874); \
+    UPDATE history_data SET uuid = ('00000000-0000-4300-8000-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE pid BETWEEN 9801 AND 9809; \
+    DELETE FROM uuid_mapping WHERE \"table\" = 'history_data' AND target_uuid::text LIKE '00000000-0000-4300-8000-%'; \
+    INSERT INTO uuid_mapping (uuid, resource, resource_path, \"table\", target_uuid, created) VALUES \
+    ('00000000-0000-4400-8000-000000098010', 'Observation', 'category=social-history&code=72166-2', 'history_data', '00000000-0000-4300-8000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098011', 'Observation', 'category=social-history&code=401201003', 'history_data', '00000000-0000-4300-8000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098020', 'Observation', 'category=social-history&code=72166-2', 'history_data', '00000000-0000-4300-8000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098021', 'Observation', 'category=social-history&code=401201003', 'history_data', '00000000-0000-4300-8000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098030', 'Observation', 'category=social-history&code=72166-2', 'history_data', '00000000-0000-4300-8000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098031', 'Observation', 'category=social-history&code=401201003', 'history_data', '00000000-0000-4300-8000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098050', 'Observation', 'category=social-history&code=72166-2', 'history_data', '00000000-0000-4300-8000-000000009805', LOCALTIMESTAMP), \
+    ('00000000-0000-4400-8000-000000098051', 'Observation', 'category=social-history&code=401201003', 'history_data', '00000000-0000-4300-8000-000000009805', LOCALTIMESTAMP); \
     UPDATE form_vitals SET uuid = ('00000000-0000-4000-b000-' || lpad(id::text, 12, '0'))::uuid \
      WHERE pid BETWEEN 9801 AND 9809; \
+    DELETE FROM uuid_mapping WHERE \"table\" = 'form_vitals' AND target_uuid::text LIKE '00000000-0000-4000-b000-%'; \
+    INSERT INTO uuid_mapping (uuid, resource, resource_path, \"table\", target_uuid, created) VALUES \
+    ('00000000-0000-4200-8000-000000980100', 'Observation', 'category=vital-signs&code=85353-1', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980101', 'Observation', 'category=vital-signs&code=9279-1', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980102', 'Observation', 'category=vital-signs&code=8867-4', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980103', 'Observation', 'category=vital-signs&code=2708-6', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980104', 'Observation', 'category=vital-signs&code=59408-5', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980105', 'Observation', 'category=vital-signs&code=8310-5', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980106', 'Observation', 'category=vital-signs&code=8327-9', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980107', 'Observation', 'category=vital-signs&code=8302-2', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980108', 'Observation', 'category=vital-signs&code=9843-4', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980109', 'Observation', 'category=vital-signs&code=29463-7', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980110', 'Observation', 'category=vital-signs&code=39156-5', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980111', 'Observation', 'category=vital-signs&code=85354-9', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980112', 'Observation', 'category=vital-signs&code=8289-1', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980113', 'Observation', 'category=vital-signs&code=59576-9', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980114', 'Observation', 'category=vital-signs&code=77606-2', 'form_vitals', '00000000-0000-4000-b000-000000009801', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980200', 'Observation', 'category=vital-signs&code=85353-1', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980201', 'Observation', 'category=vital-signs&code=9279-1', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980202', 'Observation', 'category=vital-signs&code=8867-4', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980203', 'Observation', 'category=vital-signs&code=2708-6', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980204', 'Observation', 'category=vital-signs&code=59408-5', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980205', 'Observation', 'category=vital-signs&code=8310-5', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980206', 'Observation', 'category=vital-signs&code=8327-9', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980207', 'Observation', 'category=vital-signs&code=8302-2', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980208', 'Observation', 'category=vital-signs&code=9843-4', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980209', 'Observation', 'category=vital-signs&code=29463-7', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980210', 'Observation', 'category=vital-signs&code=39156-5', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980211', 'Observation', 'category=vital-signs&code=85354-9', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980212', 'Observation', 'category=vital-signs&code=8289-1', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980213', 'Observation', 'category=vital-signs&code=59576-9', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980214', 'Observation', 'category=vital-signs&code=77606-2', 'form_vitals', '00000000-0000-4000-b000-000000009802', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980300', 'Observation', 'category=vital-signs&code=85353-1', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980301', 'Observation', 'category=vital-signs&code=9279-1', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980302', 'Observation', 'category=vital-signs&code=8867-4', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980303', 'Observation', 'category=vital-signs&code=2708-6', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980304', 'Observation', 'category=vital-signs&code=59408-5', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980305', 'Observation', 'category=vital-signs&code=8310-5', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980306', 'Observation', 'category=vital-signs&code=8327-9', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980307', 'Observation', 'category=vital-signs&code=8302-2', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980308', 'Observation', 'category=vital-signs&code=9843-4', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980309', 'Observation', 'category=vital-signs&code=29463-7', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980310', 'Observation', 'category=vital-signs&code=39156-5', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980311', 'Observation', 'category=vital-signs&code=85354-9', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980312', 'Observation', 'category=vital-signs&code=8289-1', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980313', 'Observation', 'category=vital-signs&code=59576-9', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980314', 'Observation', 'category=vital-signs&code=77606-2', 'form_vitals', '00000000-0000-4000-b000-000000009803', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980400', 'Observation', 'category=vital-signs&code=85353-1', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980401', 'Observation', 'category=vital-signs&code=9279-1', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980402', 'Observation', 'category=vital-signs&code=8867-4', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980403', 'Observation', 'category=vital-signs&code=2708-6', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980404', 'Observation', 'category=vital-signs&code=59408-5', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980405', 'Observation', 'category=vital-signs&code=8310-5', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980406', 'Observation', 'category=vital-signs&code=8327-9', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980407', 'Observation', 'category=vital-signs&code=8302-2', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980408', 'Observation', 'category=vital-signs&code=9843-4', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980409', 'Observation', 'category=vital-signs&code=29463-7', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980410', 'Observation', 'category=vital-signs&code=39156-5', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980411', 'Observation', 'category=vital-signs&code=85354-9', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980412', 'Observation', 'category=vital-signs&code=8289-1', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980413', 'Observation', 'category=vital-signs&code=59576-9', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP), \
+    ('00000000-0000-4200-8000-000000980414', 'Observation', 'category=vital-signs&code=77606-2', 'form_vitals', '00000000-0000-4000-b000-000000009804', LOCALTIMESTAMP); \
     SELECT setval(pg_get_serial_sequence('form_vitals', 'id'), (SELECT max(id) FROM form_vitals)); \
     SELECT setval(pg_get_serial_sequence('form_vital_details', 'id'), (SELECT max(id) FROM form_vital_details)); \
     UPDATE lists SET uuid = ('00000000-0000-4000-c000-' || lpad(id::text, 12, '0'))::uuid \
@@ -3292,6 +8796,35 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
      WHERE drug_id BETWEEN 9801 AND 9899; \
     UPDATE drugs SET last_updated = date_created + interval '5 minutes' WHERE drug_id BETWEEN 9801 AND 9899; \
     UPDATE users SET uuid = '00000000-0000-4001-8900-000000009601' WHERE id = 9601; \
+    UPDATE drug_sales SET uuid = ('00000000-0000-4000-f100-' || lpad(sale_id::text, 12, '0'))::uuid \
+     WHERE sale_id BETWEEN 9790 AND 9809; \
+    UPDATE drug_sales SET \"user\" = CASE WHEN sale_id = 9792 THEN 'nobody' ELSE 'gold_prac' END \
+     WHERE sale_id IN (9791, 9792, 9793); \
+    UPDATE facility_user_ids SET uuid = ('00000000-0000-4000-f200-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE facility_user_ids SET last_updated = CASE id WHEN 9802 THEN TIMESTAMP '2025-01-03 11:00:00' \
+     ELSE date_created END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE task SET uuid = ('00000000-0000-4000-f300-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE task SET focus_uuid = '00000000-0000-4999-8000-000000009801' WHERE id = 9801; \
+    UPDATE task SET owner_uuid = '00000000-0000-4001-8900-000000009601', \
+      requester_uuid = '00000000-0000-4001-8900-000000009601' WHERE id = 9801; \
+    UPDATE task SET part_of_uuid = '00000000-0000-4000-f300-000000009801' WHERE id = 9802; \
+    UPDATE task_input SET value_uuid = '00000000-0000-4999-8000-000000009801' WHERE id = 9801; \
+    UPDATE task SET last_modified = CASE id WHEN 9801 THEN TIMESTAMP '2025-03-02 10:00:00' \
+      ELSE authored_on END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE questionnaire_repository SET uuid = ('00000000-0000-4000-f400-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE questionnaire_repository SET modified_date = CASE id WHEN 9801 THEN TIMESTAMP '2025-04-02 09:00:00' \
+      ELSE created_date END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE questionnaire_response SET uuid = ('00000000-0000-4000-f500-' || lpad(id::text, 12, '0'))::uuid \
+     WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE questionnaire_response SET last_updated = CASE id WHEN 9801 THEN TIMESTAMP '2025-05-01 10:30:00' \
+      ELSE create_time END WHERE id BETWEEN 9801 AND 9809; \
+    DELETE FROM uuid_mapping WHERE resource = 'Group' AND target_uuid = '00000000-0000-4001-8900-000000009601'; \
+    INSERT INTO uuid_mapping (uuid, resource, \"table\", target_uuid, created) VALUES \
+     ('00000000-0000-4508-8000-000000009601', 'Group', 'users', '00000000-0000-4001-8900-000000009601', \
+      '2025-01-02 10:00:00'); \
     UPDATE prescriptions SET uuid = ('00000000-0000-4001-8000-' || lpad(id::text, 12, '0'))::uuid WHERE id > 9800; \
     UPDATE prescriptions SET \"interval\" = 1 WHERE id = 9803; \
     UPDATE procedure_order SET uuid = ('00000000-0000-4002-8000-' || lpad(procedure_order_id::text, 12, '0'))::uuid \
@@ -3300,6 +8833,32 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
         WHERE procedure_report_id > 9800; \
     UPDATE procedure_result SET uuid = ('00000000-0000-4002-a000-' || lpad(procedure_result_id::text, 12, '0'))::uuid \
         WHERE procedure_result_id > 9800; \
+    UPDATE procedure_specimen SET uuid = ('00000000-0000-4002-c000-' || lpad(procedure_specimen_id::text, 12, '0'))::uuid \
+        WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
+    UPDATE procedure_specimen SET updated_at = TIMESTAMP '2025-06-10 10:00:00' \
+        WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
+    UPDATE form_clinical_notes SET uuid = ('00000000-0000-4002-e000-' || lpad(id::text, 12, '0'))::uuid, \
+        \"user\" = CASE WHEN id IN (9801, 9804) THEN 'gold_prac' ELSE 'nobody' END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE form_clinical_notes SET last_updated = date + TIME '10:00:00' \
+        WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE documents SET uuid = ('00000000-0000-4002-f000-' || lpad(id::text, 12, '0'))::uuid \
+        WHERE id BETWEEN 9786 AND 9809; \
+    UPDATE form_observation SET uuid = ('00000000-0000-4003-8000-' || lpad(id::text, 12, '0'))::uuid, \
+        \"user\" = CASE id WHEN 9804 THEN '' ELSE 'gold_prac' END WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE patient_treatment_intervention_preferences \
+        SET uuid = ('00000000-0000-4003-9000-' || lpad(id::text, 12, '0'))::uuid WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE patient_care_experience_preferences \
+        SET uuid = ('00000000-0000-4003-a000-' || lpad(id::text, 12, '0'))::uuid WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE form_history_sdoh SET uuid = ('00000000-0000-4003-d000-' || lpad(id::text, 12, '0'))::uuid \
+        WHERE id BETWEEN 9801 AND 9809; \
+    UPDATE form_history_sdoh SET updated_at = CASE id WHEN 9801 THEN TIMESTAMP '2025-11-02 09:00:00' \
+        ELSE TIMESTAMP '2025-11-03 09:00:00' END WHERE id BETWEEN 9801 AND 9809; \
+    DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM uuid_mapping WHERE \"table\" = 'form_history_sdoh'); \
+    DELETE FROM uuid_mapping WHERE \"table\" = 'form_history_sdoh'; \
+    INSERT INTO uuid_mapping (uuid, resource, resource_path, \"table\", target_uuid, created) VALUES \
+      ('00000000-0000-4003-e000-000000009801', 'Observation', 'category=social-history&code=82810-3', 'form_history_sdoh', '00000000-0000-4003-d000-000000009801', CURRENT_TIMESTAMP(0)), \
+      ('00000000-0000-4003-e000-000000009802', 'Observation', 'category=social-history&code=86645-9', 'form_history_sdoh', '00000000-0000-4003-d000-000000009801', CURRENT_TIMESTAMP(0)), \
+      ('00000000-0000-4003-e000-000000009803', 'Observation', 'category=social-history&code=82810-3', 'form_history_sdoh', '00000000-0000-4003-d000-000000009802', CURRENT_TIMESTAMP(0)); \
     UPDATE procedure_providers SET uuid = ('00000000-0000-4002-b000-' || lpad(ppid::text, 12, '0'))::uuid \
         WHERE ppid > 9800; \
     UPDATE procedure_result SET \"range\" = '70-99' WHERE procedure_result_id = 9801; \
@@ -3310,6 +8869,10 @@ const GOLDEN_PATIENT_UUIDS: &str = "\
     UPDATE insurance_data SET uuid = ('00000000-0000-4005-8000-' || lpad(id::text, 12, '0'))::uuid \
         WHERE id > 9700; \
     SELECT setval(pg_get_serial_sequence('insurance_data', 'id'), (SELECT max(id) FROM insurance_data)); \
+    SELECT setval(pg_get_serial_sequence('pnotes', 'id'), (SELECT max(id) FROM pnotes)); \
+    SELECT setval(pg_get_serial_sequence('transactions', 'id'), (SELECT max(id) FROM transactions)); \
+    UPDATE transactions SET uuid = ('00000000-0000-4002-d000-' || lpad(id::text, 12, '0'))::uuid \
+      WHERE id IN (9801, 9802, 9803); \
     UPDATE insurance_companies SET last_updated = date_created + interval '5 minutes' \
         WHERE id > 9850; \
     SELECT setval(pg_get_serial_sequence('prescriptions', 'id'), (SELECT max(id) FROM prescriptions)); \
@@ -3326,6 +8889,7 @@ async fn golden_uuids(
     pool: &sqlx::PgPool,
 ) -> (std::collections::HashMap<String, String>, Vec<i32>) {
     use openemr_db::records::{Table, fill_missing_uuids};
+    others_gone(pool).await;
     sqlx::raw_sql(GOLDEN_FIXTURES)
         .execute(pool)
         .await
@@ -3369,26 +8933,12 @@ async fn golden_uuids(
     (uuids, unnamed)
 }
 
-/// Take back the uuids the replay gave the facility rows `unnamed`, and
-/// the fixtures.
-async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
-    let taken: Vec<uuid::Uuid> =
-        sqlx::query_scalar("UPDATE facility f SET uuid = NULL FROM facility o WHERE f.id = o.id AND f.id = ANY($1) RETURNING o.uuid")
-            .bind(unnamed)
-            .fetch_all(pool)
-            .await
-            .expect("uuids back");
-    sqlx::query("DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid = ANY($1)")
-        .bind(&taken)
-        .execute(pool)
-        .await
-        .expect("registry");
-    sqlx::raw_sql(
-        "DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
+/// The golden fixtures' rows, taken away again.
+const GOLDEN_FIXTURES_GONE: &str = "DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
            (SELECT uuid FROM users WHERE id BETWEEN 9601 AND 9604); \
          DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN \
-           (SELECT uuid FROM users WHERE lname = 'Postgold'); \
-         DELETE FROM users WHERE lname = 'Postgold'; \
+           (SELECT uuid FROM users WHERE lname IN ('Postgold', 'Telegold')); \
+         DELETE FROM users WHERE lname IN ('Postgold', 'Telegold'); \
          DELETE FROM users WHERE id BETWEEN 9601 AND 9604; \
          DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid IN \
            (SELECT uuid FROM facility WHERE id > 3); \
@@ -3410,9 +8960,24 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
          DELETE FROM immunizations WHERE id BETWEEN 9801 AND 9899; \
          DELETE FROM drugs WHERE drug_id BETWEEN 9801 AND 9899; \
          DELETE FROM drug_inventory WHERE drug_id BETWEEN 9801 AND 9899; \
+         DELETE FROM facility_user_ids WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM questionnaire_repository WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM questionnaire_response WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM form_questionnaire_assessments WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM task_input WHERE task_id BETWEEN 9801 AND 9809; \
+         DELETE FROM task_output WHERE task_id BETWEEN 9801 AND 9809; \
+         DELETE FROM task WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM uuid_mapping WHERE uuid = '00000000-0000-4508-8000-000000009601'; \
          DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM prescriptions WHERE id > 9800); \
          DELETE FROM prescriptions WHERE id > 9800; \
          DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_order WHERE procedure_order_id > 9800); \
+         DELETE FROM procedure_specimen WHERE procedure_specimen_id BETWEEN 9801 AND 9809; \
+         DELETE FROM form_clinical_notes WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM form_observation WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM uuid_mapping WHERE \"table\" = 'form_history_sdoh'; \
+         DELETE FROM form_history_sdoh WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM patient_treatment_intervention_preferences WHERE id BETWEEN 9801 AND 9809; \
+         DELETE FROM patient_care_experience_preferences WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM procedure_order WHERE procedure_order_id > 9800; \
          DELETE FROM uuid_registry WHERE uuid IN (SELECT uuid FROM procedure_report WHERE procedure_report_id > 9800); \
          DELETE FROM procedure_report WHERE procedure_report_id > 9800; \
@@ -3438,6 +9003,12 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
          DELETE FROM documents WHERE id > 9800 OR foreign_id BETWEEN 9801 AND 9809; \
          DELETE FROM employer_data WHERE id > 9800 OR pid BETWEEN 9801 AND 9809; \
          DELETE FROM billing WHERE pid BETWEEN 9801 AND 9809; \
+         DELETE FROM pnotes WHERE id > 9800 OR pid BETWEEN 9801 AND 9809; \
+         DELETE FROM background_services WHERE name LIKE 'synthetic%'; \
+         UPDATE background_services SET sort_order = 100, running = 0, lock_expires_at = NULL; \
+         DELETE FROM lbt_data WHERE form_id IN \
+           (SELECT id FROM transactions WHERE id > 9800 OR pid BETWEEN 9801 AND 9809); \
+         DELETE FROM transactions WHERE id > 9800 OR pid BETWEEN 9801 AND 9809; \
          DELETE FROM drug_sales WHERE pid BETWEEN 9801 AND 9809; \
          DELETE FROM claims WHERE patient_id BETWEEN 9801 AND 9809; \
          DELETE FROM ar_activity WHERE pid BETWEEN 9801 AND 9809; \
@@ -3451,15 +9022,71 @@ async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
          DELETE FROM openemr_postcalendar_events WHERE pc_eid > 9800; \
          DELETE FROM patient_history WHERE pid BETWEEN 9801 AND 9809; \
          DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809; \
+         DELETE FROM contact_telecom WHERE contact_id BETWEEN 9801 AND 9809; \
+         DELETE FROM contact_relation WHERE contact_id BETWEEN 9801 AND 9809; \
+         DELETE FROM person WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM contact WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM addresses WHERE id BETWEEN 9801 AND 9809; \
          DELETE FROM uuid_registry WHERE table_name = 'patient_data' AND uuid IN \
            (SELECT uuid FROM patient_data WHERE pid BETWEEN 9801 AND 9809); \
-         DELETE FROM patient_data WHERE pid BETWEEN 9801 AND 9809;",
-    )
-    .execute(pool)
-    .await
-    .expect("fixtures gone");
+         DELETE FROM patient_data WHERE pid BETWEEN 9801 AND 9809;";
+
+/// Take back the uuids the replay gave the facility rows `unnamed`, and
+/// the fixtures.
+async fn golden_uuids_back(pool: &sqlx::PgPool, unnamed: &[i32]) {
+    let taken: Vec<uuid::Uuid> =
+        sqlx::query_scalar("UPDATE facility f SET uuid = NULL FROM facility o WHERE f.id = o.id AND f.id = ANY($1) RETURNING o.uuid")
+            .bind(unnamed)
+            .fetch_all(pool)
+            .await
+            .expect("uuids back");
+    sqlx::query("DELETE FROM uuid_registry WHERE table_name = 'facility' AND uuid = ANY($1)")
+        .bind(&taken)
+        .execute(pool)
+        .await
+        .expect("registry");
+    sqlx::raw_sql(GOLDEN_FIXTURES_GONE)
+        .execute(pool)
+        .await
+        .expect("fixtures gone");
+}
+
+/// The uuid OpenEMR's database gives the row `row` (`<table>:<id>`), by
+/// `golden/uuid.sh`.
+fn golden_oracle_uuid(row: &str) -> String {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/uuid.sh");
+    let out = std::process::Command::new(script)
+        .args(row.split(':'))
+        .output()
+        .expect("golden/uuid.sh");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout)
+        .expect("uuid")
+        .trim()
+        .to_owned()
+}
+
+/// A JSON body with its `{uuid:<table>:<id>}` rows named as
+/// [`golden_path`] names them.
+fn golden_json(case: &GoldenCase, body: Vec<u8>, uuid_of: impl FnMut(&str) -> String) -> Vec<u8> {
+    let mut uuid_of = uuid_of;
+    if case.json.is_none() {
+        return body;
+    }
+    let text = String::from_utf8_lossy(&body);
+    let mut out = String::new();
+    let mut rest = text.as_ref();
+    while let Some(start) = rest.find("{uuid:") {
+        let end = rest[start..].find('}').expect("closing brace") + start;
+        out.push_str(&rest[..start]);
+        out.push_str(&uuid_of(&rest[start + 6..end]));
+        rest = &rest[end + 1..];
+    }
+    (out + rest).into_bytes()
 }
 
 fn golden_request(case: &GoldenCase) -> (Vec<(String, String)>, Vec<u8>) {
@@ -3556,22 +9183,8 @@ async fn golden_record() {
                 .expect("handshake");
         tokio::spawn(connection);
         let (headers, body) = golden_request(&case);
-        let path = golden_path(&case.path, |row| {
-            let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/uuid.sh");
-            let out = std::process::Command::new(script)
-                .args(row.split(':'))
-                .output()
-                .expect("golden/uuid.sh");
-            assert!(
-                out.status.success(),
-                "{}",
-                String::from_utf8_lossy(&out.stderr)
-            );
-            String::from_utf8(out.stdout)
-                .expect("uuid")
-                .trim()
-                .to_owned()
-        });
+        let body = golden_json(&case, body, golden_oracle_uuid);
+        let path = golden_path(&case.path, golden_oracle_uuid);
         let mut request = hyper::Request::builder()
             .method(case.method.as_str())
             .uri(&path)
@@ -3699,6 +9312,17 @@ async fn a_large_document_is_taken() {
 /// Replay each recorded case against this server: every difference MUST
 /// be one `differences.json` documents, and each documented one MUST
 /// still differ.
+/// Remove the fixtures other live tests leave, which would show in the
+/// recorded lists.
+async fn others_gone(pool: &sqlx::PgPool) {
+    for sql in [PROBLEMS_GONE, VISITS_GONE] {
+        sqlx::raw_sql(sql)
+            .execute(pool)
+            .await
+            .expect("others' fixtures gone");
+    }
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn golden_oauth_matches_openemr() {
@@ -3721,6 +9345,7 @@ async fn golden_oauth_matches_openemr() {
         };
         let mut expected: serde_json::Value = serde_json::from_str(&text).expect("recorded");
         let (headers, body) = golden_request(&case);
+        let body = golden_json(&case, body, |table| uuids[table].clone());
         let path = golden_path(&case.path, |table| uuids[table].clone());
         let mut request = Request::builder().method(case.method.as_str()).uri(&path);
         for (name, value) in headers {

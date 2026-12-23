@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "ServiceRequest codes cannot be replaced once results have been reported for the order"
+    }
+  }
+}

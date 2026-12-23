@@ -1,0 +1,81 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4002-9000-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-06-10T15:00:00+00:00",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab|3.1.1",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab|7.0.0",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab|8.0.0"
+      ]
+    },
+    "resourceType": "DiagnosticReport",
+    "basedOn": [
+      {
+        "reference": "ServiceRequest/00000000-0000-4002-8000-000000009801",
+        "type": "ServiceRequest"
+      }
+    ],
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB",
+            "display": "Laboratory"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "coding": [
+        {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-NullFlavor",
+          "code": "UNK",
+          "display": "unknown"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "encounter": {
+      "reference": "Encounter/00000000-0000-4000-a000-000000009801",
+      "type": "Encounter"
+    },
+    "effectiveDateTime": "2025-06-10T15:00:00+00:00",
+    "issued": "2025-06-10T15:00:00+00:00",
+    "performer": [
+      {
+        "reference": "Organization/00000000-0000-4002-b000-000000009801",
+        "type": "Organization"
+      },
+      {
+        "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+        "type": "Practitioner"
+      }
+    ],
+    "resultsInterpreter": [
+      {
+        "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+        "type": "Practitioner"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/00000000-0000-4002-a000-000000009801",
+        "type": "Observation",
+        "display": "Glucose"
+      }
+    ]
+  }
+}

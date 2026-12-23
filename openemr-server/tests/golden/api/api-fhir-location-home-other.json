@@ -1,0 +1,29 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4500-8000-000000009803",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Location",
+    "status": "active",
+    "name": "Home Address",
+    "address": {
+      "type": "physical",
+      "city": "LAKESIDE",
+      "state": "California",
+      "period": {
+        "start": "2025-12-08T05:30:21.102+00:00"
+      }
+    },
+    "managingOrganization": {
+      "reference": "<varies>",
+      "type": "Organization"
+    }
+  }
+}

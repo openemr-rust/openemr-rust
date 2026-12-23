@@ -1,0 +1,55 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 8,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/MedicationRequest"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": "<varies>"
+      }
+    ]
+  }
+}

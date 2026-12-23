@@ -2,6 +2,21 @@
 //!
 //! The database finds the access control lists (ACLs) that apply to a user
 //! and a permission (`AC4.2`); this module decides from them (`AC4.3`).
+//!
+//! ```
+//! use openemr_core::access::{Acl, Wanted, decide};
+//!
+//! let acl = |allow: bool, kind: &str| Acl { allow, return_value: Some(kind.to_owned()) };
+//!
+//! // One ACL allows, none denies: access.
+//! assert!(decide(&[acl(true, "write")], Wanted::Any));
+//! // A deny among the counted ACLs wins over any allow.
+//! assert!(!decide(&[acl(true, "write"), acl(false, "write")], Wanted::Any));
+//! // Only the kinds asked about count, and `write` does not imply `view`.
+//! assert!(!decide(&[acl(true, "write")], Wanted::OneOf(&["view"])));
+//! // No applicable ACL at all: no access.
+//! assert!(!decide(&[], Wanted::Any));
+//! ```
 
 /// One ACL that applies to the user and the permission being checked.
 #[derive(Debug, Clone, PartialEq, Eq)]

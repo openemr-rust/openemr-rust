@@ -1,0 +1,71 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "drug_form",
+    "resourceType": "ValueSet",
+    "compose": {
+      "include": [
+        {
+          "concept": [
+            {
+              "code": "0",
+              "display": ""
+            },
+            {
+              "code": "1",
+              "display": "suspension"
+            },
+            {
+              "code": "2",
+              "display": "tablet"
+            },
+            {
+              "code": "3",
+              "display": "capsule"
+            },
+            {
+              "code": "4",
+              "display": "solution"
+            },
+            {
+              "code": "5",
+              "display": "tsp"
+            },
+            {
+              "code": "6",
+              "display": "mL"
+            },
+            {
+              "code": "7",
+              "display": "units"
+            },
+            {
+              "code": "8",
+              "display": "inhalations"
+            },
+            {
+              "code": "9",
+              "display": "gtts(drops)"
+            },
+            {
+              "code": "10",
+              "display": "cream"
+            },
+            {
+              "code": "11",
+              "display": "ointment"
+            },
+            {
+              "code": "12",
+              "display": "puff"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

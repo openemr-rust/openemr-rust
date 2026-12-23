@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Observation.code \"11341-5\" cannot be written: observation form results are written through their form; Observation write for this category is not implemented yet"
+    }
+  }
+}

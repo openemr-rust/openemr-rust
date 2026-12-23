@@ -2,8 +2,8 @@
 //! (`oauth_auth_code_revocations`), access tokens (`api_token`), refresh
 //! tokens (`api_refresh_token`), and the user claims of an ID token.
 
-use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use sqlx::{Connection as _, PgConnection};
 
 use crate::Error;
 
@@ -176,15 +176,42 @@ pub async fn user_account(
     .await?)
 }
 
+/// Record `jti` as used by `client_id` (`AC4.118`); false when it was
+/// already. Two requests with the same one take turns, so only one is first.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the database fails.
+pub async fn use_jti(
+    conn: &mut PgConnection,
+    jti: &str,
+    client_id: &str,
+    exp: i64,
+) -> Result<bool, Error> {
+    let mut tx = conn.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1 || chr(10) || $2, 0))")
+        .bind(client_id)
+        .bind(jti)
+        .execute(&mut *tx)
+        .await?;
+    let used = jti_used(&mut tx, client_id, jti).await?;
+    if !used {
+        record_jti(&mut tx, jti, client_id, exp).await?;
+    }
+    tx.commit().await?;
+    Ok(!used)
+}
+
 /// Whether `client_id` has used the assertion id `jti` before, in an
-/// assertion not yet expired (`AC4.118`).
+/// assertion that could still be accepted: one is for a minute past its
+/// `exp` (`AC4.117`, `AC4.118`).
 ///
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the query fails.
 pub async fn jti_used(conn: &mut PgConnection, client_id: &str, jti: &str) -> Result<bool, Error> {
     Ok(sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM jwt_grant_history WHERE client_id = $1 AND jti = $2 AND jti_exp > CURRENT_TIMESTAMP)",
+        "SELECT EXISTS (SELECT 1 FROM jwt_grant_history WHERE client_id = $1 AND jti = $2 AND jti_exp > CURRENT_TIMESTAMP - interval '61 seconds')",
     )
     .bind(client_id)
     .bind(jti)

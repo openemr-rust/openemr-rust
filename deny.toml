@@ -16,6 +16,12 @@ allow = [
 ]
 confidence-threshold = 0.9
 
+# Only fuzz/ uses it, and nothing is published from there. The FSF lists the
+# NCSA license as compatible with the GPL.
+[[licenses.exceptions]]
+crate = "libfuzzer-sys"
+allow = ["NCSA"]
+
 [bans]
 multiple-versions = "allow"
 

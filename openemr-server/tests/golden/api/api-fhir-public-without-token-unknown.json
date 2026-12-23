@@ -1,0 +1,12 @@
+{
+  "status": 401,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "An error occurred",
+    "message": "The resource owner or authorization server denied the request.",
+    "code": 0
+  }
+}

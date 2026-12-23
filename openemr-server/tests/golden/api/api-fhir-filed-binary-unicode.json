@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "must-revalidate; post-check=\"0; pre-check=0\", private",
+    "content-disposition": "",
+    "pragma": "public"
+  },
+  "body": {
+    "text": "Synthetic file 9806\n"
+  }
+}

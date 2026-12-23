@@ -1,0 +1,12 @@
+{
+  "status": 500,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": "An error occurred",
+    "message": "OpenEMR\\Services\\FHIR\\UtilsService::parseReference(): Argument #1 ($reference) must be of type ?OpenEMR\\FHIR\\R4\\FHIRElement\\FHIRReference, array given, called in /var/www/localhost/htdocs/openemr/src/Services/FHIR/FhirPatientService.php on line 954",
+    "code": 0
+  }
+}

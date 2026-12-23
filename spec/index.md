@@ -43,19 +43,19 @@ Requirement prefix for this document: `W0`.
 | Prefix | Domain | Document | Status |
 | --- | --- | --- | --- |
 | `W0` | repository | this file | written |
-| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.8`, `OS1.10` |
-| `SC2` | schema: MySQL to PostgreSQL generation rules | [`schema/index.md`](schema/index.md) | written: `SC2.1`–`SC2.23` |
-| `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.17` |
-| `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.182` |
-| `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page written: `AU5.1`–`AU5.15` |
-| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues, appointments, immunizations, drugs, prescriptions, procedures, insurance companies, documents, employers, insurance policies, charge reopening written: `AP6.1`–`AP6.112` |
-| `FH7` | FHIR R4, US Core, Bulk Data | `fhir/index.md` | planned |
-| `UI8` | user interface | `ui/index.md` | planned |
+| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.8`, `OS1.10`, `OS1.11` |
+| `SC2` | schema: MySQL to PostgreSQL generation rules | [`schema/index.md`](schema/index.md) | written: `SC2.1`–`SC2.24` |
+| `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.18` |
+| `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.190` |
+| `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page, API request events written: `AU5.1`–`AU5.23` |
+| `AP6` | standard REST API | [`api/index.md`](api/index.md) | surface, route table, bearer tokens, version and product, resource scopes and ACL, lists, service answers, facilities, practitioners, users, facility and practitioner writes, patients and their writes, encounters and their writes, SOAP notes, vitals, medical problems, allergies, medications, surgeries, dental issues, appointments, immunizations, drugs, prescriptions, procedures, insurance companies, documents, employers, insurance policies, charge reopening, messages, transactions, background services, session callers, additions for the user interface written: `AP6.1`–`AP6.136` |
+| `FH7` | FHIR R4, US Core, Bulk Data | [`fhir/index.md`](fhir/index.md) | route table, access the request checks, the patient read and search, and the two public documents, the patient context and encounters, conditions, allergies, immunizations, medication requests, vital signs, laboratory results, smoking, practitioners, organizations, locations, procedures, laboratory reports, goals, care plans, care teams, related persons, devices, specimens, service requests, referrals, clinical note reports, clinical note documents, filed documents, advance directives, observation form entries, stated preferences, occupations, sexual orientation, pregnancy, advance directive observations, average blood pressures, coverage, appointments, provenance, medications, dispenses, practitioner roles, persons, groups, tasks, media, questionnaires, responses, value sets and operation definitions, and the patient, practitioner, organization, condition, immunization, goal, care plan, care team, practitioner role, person, medication, device, related person, coverage and service request and encounter writes, the allergy and appointment creates, the observation, medication request and task writes, the writes OpenEMR declines, and provenance included in searches, paging, searches by change, the patient sort and remaining searches, and the telecom and address searches of practitioners, persons, organizations and locations, the task and response dates, the goal target and description, the report and note document codes, the observation code, the specimen searches, and the coverage payor and type written: `FH7.1`–`FH7.331` |
+| `UI8` | user interface | [`ui/index.md`](ui/index.md) | screen inventory and the patient finder, demographics, encounter list, and encounter notes and vitals, writing a note and vitals, problems, medications, appointments, allergies, new patients and editing, editing a note, adding problems, medications, surgeries and dental issues changing and deleting them, adding and deleting allergies, insurance, prescriptions, immunizations, employers and transactions read, the day's calendar, opening an encounter, deleting an appointment, the week's calendar, adding a referral, laboratory results, the About page, an encounter's details, stopping a prescription, changing a referral, changing an encounter, the most recent vitals, the other transaction types and changing them, the month's calendar, the vitals over time and their graph, a day's providers side by side, the audit report in the menu written: `UI8.1`–`UI8.47` |
 | `BL9` | billing and X12 | `billing/index.md` | planned |
 | `IO10` | C-CDA, QRDA, HL7 v2, Direct | `interop/index.md` | planned |
 | `CQ11` | CDR, CQM, AMC | `quality/index.md` | planned |
 | `PT12` | patient portal | `portal/index.md` | planned |
-| `TR13` | translation: `xl()` and language direction | [`translation/index.md`](translation/index.md) | written: `TR13.1`–`TR13.11` |
+| `TR13` | translation: `xl()` and language direction | [`translation/index.md`](translation/index.md) | written: `TR13.1`–`TR13.12` |
 | `RV` | Rust toolchain and MSRV | `rust-msrv/index.md` | planned |
 | `W-` | repository audit findings | [`audit.md`](audit.md) | written |
 
@@ -76,7 +76,7 @@ Requirement prefix for this document: `W0`.
 ## Parity ladder
 
 - **W0.12** Each feature has one level, recorded in
-  `parity-matrix.md`:
+  [`parity-matrix.md`](parity-matrix.md):
 
   | Level | Means | Evidence required |
   | --- | --- | --- |
@@ -136,10 +136,8 @@ Requirement prefix for this document: `W0`.
   includes, or generates code from the other.
 - **W0.42** The back end MUST answer only data: JSON, FHIR JSON, RFC 9457
   problem documents, files a user asked for, and redirects. It MUST NOT
-  render HTML pages. **Interim:** the OAuth 2 login (`AC4.100`), consent
-  (`AC4.107`), and patient-selection (`AC4.173`) pages are rendered by the
-  back end, as OpenEMR renders them; they move to the front end
-  (`tasks.md`), and no other page may be added to the back end.
+  render HTML pages. Amended 2026-12-07: the OAuth 2 pages, rendered by the
+  back end until then, are the front end's.
 - **W0.43** The only interface between them MUST be the HTTP API this
   specification states (`AP6`, `AC4`'s `/auth` and `/oauth2`, `FH7`,
   `TR13.6`, `AU5.14`). The front end MUST NOT rely on behaviour the
@@ -280,3 +278,158 @@ Requirement prefix for this document: `W0`.
 | 2026-12-07 | `AP6.21` amended; `AP6.98`–`AP6.101` written: the patient employers. |
 | 2026-12-07 | `AP6.21` amended; `AP6.102`–`AP6.108` written: the patient insurance policies. |
 | 2026-12-07 | `AP6.21` amended; `AP6.109`–`AP6.112` written: reopening charges. |
+| 2026-12-07 | `AP6.21` amended; `AP6.113`–`AP6.118` written: patient messages and transactions. |
+| 2026-12-09 | `FH7.199` written: `OperationDefinition`, none defined. |
+| 2026-12-09 | `FH7.24` and the route table amended; `FH7.196`–`FH7.198` written: `ValueSet` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.193`–`FH7.195` written: `QuestionnaireResponse` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.190`–`FH7.192` written: `Questionnaire` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.187`–`FH7.189` written: `Media` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.184`–`FH7.186` written: `Task` read and search. |
+| 2026-12-09 | `FH7.24` and the route table amended; `FH7.181`–`FH7.183` written: `Group` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.178`–`FH7.180` written: `Person` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.175`–`FH7.177` written: `PractitionerRole` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.172`–`FH7.174` written: `MedicationDispense` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.169`–`FH7.171` written: `Medication` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.166`–`FH7.168` written: `Provenance` by id. |
+| 2026-12-09 | `FH7.24` amended; `FH7.162`–`FH7.165` written: `Appointment` read and search. |
+| 2026-12-09 | `FH7.24` amended; `FH7.158`–`FH7.161` written: `Coverage` read and search. |
+| 2026-12-09 | `FH7.64` amended; `FH7.155`–`FH7.157` written: average blood pressures. |
+| 2026-12-09 | `FH7.64` and `FH7.144` amended; `FH7.153`, `FH7.154` written: advance directive observations; a search by patient alone. |
+| 2026-12-09 | `FH7.64`, `FH7.72` and `FH7.144` amended; `FH7.151`, `FH7.152` written: pregnancy observations; `social-history` and `survey` searches. |
+| 2026-12-09 | `FH7.64` amended; `FH7.148`–`FH7.150` written: occupation and sexual orientation observations. |
+| 2026-12-09 | `FH7.64` amended; `FH7.145`–`FH7.147` written: stated preference observations. |
+| 2026-12-08 | `FH7.64` amended; `FH7.142`–`FH7.144` written: observation form entries. |
+| 2026-12-08 | `FH7.132`, `FH7.135` and `FH7.139` amended; `FH7.140`, `FH7.141` written: advance directives. |
+| 2026-12-08 | `FH7.132` and `FH7.135` amended; `FH7.136`–`FH7.139` written: filed documents and `Binary`. |
+| 2026-12-08 | `FH7.24` amended; `FH7.132`–`FH7.135` written: clinical note documents. |
+| 2026-12-08 | `FH7.93` and `FH7.96` amended; `FH7.128`–`FH7.131` written: clinical note reports. |
+| 2026-12-08 | `FH7.122` and `FH7.125` amended; `FH7.126`, `FH7.127` written: referrals as `ServiceRequest`. |
+| 2026-12-08 | `FH7.24` amended; `FH7.122`–`FH7.125` written: `ServiceRequest` read and search, procedure orders only. |
+| 2026-12-08 | `FH7.24` amended; `FH7.118`–`FH7.121` written: `Specimen` read and search. |
+| 2026-12-08 | `FH7.24` amended; `FH7.114`–`FH7.117` written: `Device` read and search. |
+| 2026-12-08 | `FH7.24` and `FH7.108` amended; `FH7.109`–`FH7.113` written: `RelatedPerson` read and search. |
+| 2026-12-08 | `FH7.24` amended; `FH7.105`–`FH7.108` written: `CareTeam` read and search. |
+| 2026-12-08 | `FH7.24` amended; `FH7.101`–`FH7.104` written: `CarePlan` read and search. |
+| 2026-12-08 | `FH7.24` amended; `FH7.97`–`FH7.100` written: `Goal` read and search. |
+| 2026-12-08 | `FH7.24` amended; `FH7.93`–`FH7.96` written: `DiagnosticReport` read and search, laboratory only. |
+| 2026-12-08 | `FH7.24` amended; `FH7.87`–`FH7.92` written: `Procedure` read and search. `FH7.91` awaits the maintainer. |
+| 2026-12-08 | `FH7.24` amended; `FH7.82`–`FH7.86` written: `Location` read and search, homes kept private. |
+| 2026-12-08 | `FH7.24` amended; `FH7.78`–`FH7.81` written: `Organization` read and search. |
+| 2026-12-08 | The maintainer decided `FH7.33`, `FH7.48` and `FH7.53`; a partly given dose is now `completed` and subpotent (`FH7.51` amended). |
+| 2026-12-08 | `FH7.24` amended; `FH7.73`–`FH7.77` written: `Practitioner` read and search, with the patient directory view. |
+| 2026-12-08 | `FH7.64` amended; `FH7.69`–`FH7.72` written: smoking status and pack-years as observations. |
+| 2026-12-08 | `FH7.61` and `FH7.64` amended; `FH7.65`–`FH7.68` written: laboratory results as observations. |
+| 2026-12-08 | `FH7.24` amended; `FH7.59`–`FH7.64` written: `Observation` read and search, vital signs only. |
+| 2026-12-08 | `FH7.24` amended; `FH7.55`–`FH7.58` written: `MedicationRequest` read and search. |
+| 2026-12-08 | `FH7.24` amended; `FH7.50`–`FH7.54` written: `Immunization` read and search. `FH7.53` awaits the maintainer. |
+| 2026-12-08 | `FH7.24` amended; `FH7.44`–`FH7.49` written: `AllergyIntolerance` read and search. `FH7.48` awaits the maintainer. |
+| 2026-12-08 | `FH7.24` amended; `FH7.36`–`FH7.43` written: `Condition` read and search, and category-limited scopes. |
+| 2026-12-07 | `FH7.24` amended; `FH7.30`–`FH7.35` written: `Encounter` read and search. `FH7.33` awaits the maintainer. |
+| 2026-12-07 | `FH7.11` and `FH7.23` amended; `FH7.26`–`FH7.29` written: a request in a patient's context reaches only that patient. |
+| 2026-12-07 | `FH7.23`–`FH7.25` written: the SMART configuration and the `CapabilityStatement`, describing only what is built. |
+| 2026-12-07 | `AP6.45` amended at the maintainer's request: a surname's suffix only as its last word, and no repeated addresses or previous names. |
+| 2026-12-07 | `FH7.17`–`FH7.22` written: `GET /fhir/Patient`. |
+| 2026-12-07 | `FH7.12`–`FH7.16` written: `GET /fhir/Patient/:uuid`. |
+| 2026-12-07 | `FH7.4` amended; `FH7.6`–`FH7.11` written: the checks every FHIR request passes. |
+| 2026-12-07 | `FH7.1`–`FH7.5` written: the 136 FHIR routes and what each asks of its caller. |
+| 2026-12-07 | `AC4.103` and `AC4.183` amended: security keys on the OAuth 2 sign-in page. |
+| 2026-12-07 | `W0.42`, `AC4.74`, `AC4.170`–`AC4.173`, and `AU5.23` amended; `AC4.186` written: patient selection moves to the front end, and the back end renders no page. |
+| 2026-12-07 | `W0.42`, `AC4.107`–`AC4.109`, and `AU5.23` amended; `AC4.185` written: the consent page moves to the front end. |
+| 2026-12-07 | `W0.42`, `AC4.98`, `AC4.100`, `AC4.103`, `AC4.106`, `AC4.107`, `AC4.173`, and `AU5.23` amended; `AC4.183`, `AC4.184`, `OS1.11` written: the OAuth 2 sign-in page moves to the front end, and a browser can finish the code flow. |
+| 2026-12-07 | `AC4.65` and `AP6.123` amended: the email loop obeys its background service row. |
+| 2026-12-07 | `AU5.13` and `AU5.20` amended; `AU5.21`–`AU5.23` written: the events of authorization server requests, without secrets. |
+| 2026-12-07 | `AU5.16`–`AU5.20` written: the `api` event of each standard API request. |
+| 2026-12-07 | `AP6.21` amended; `AP6.119`–`AP6.123` written: background services. Every route of `AP6.9` is served. |
+| 2026-12-10 | `UI8.1`–`UI8.5` written: the screen inventory of `interface/`, every row planned. |
+| 2026-12-10 | `UI8.6` written: the patient finder. |
+| 2026-12-10 | `UI8.7` written: the demographics screen, read only. |
+| 2026-12-10 | `UI8.8` written: the encounter list on the demographics screen. |
+| 2026-12-10 | `UI8.9` written: the encounter screen, with vitals and SOAP notes, read only. |
+| 2026-12-10 | `UI8.10` written: writing a SOAP note from the encounter screen, the first change made through the session API. |
+| 2026-12-10 | `UI8.11` written: recording vitals from the encounter screen. |
+| 2026-12-10 | `UI8.12` written: medical problems and medications on the demographics screen. |
+| 2026-12-10 | `UI8.13` written: a patient's appointments on the demographics screen. |
+| 2026-12-10 | `AP6.129` amended: the FHIR API takes the session for reads. `UI8.14` written: allergies from FHIR. |
+| 2026-12-10 | `UI8.15` written: entering a new patient. |
+| 2026-12-10 | `UI8.16` written: editing a patient's basic fields. |
+| 2026-12-10 | `UI8.17` written: editing a SOAP note. |
+| 2026-12-10 | `UI8.18` written: adding a medical problem, medication, surgery or dental issue. |
+| 2026-12-10 | `UI8.19` written: changing or ending one. |
+| 2026-12-10 | `UI8.20` written: deleting one, after confirming. |
+| 2026-12-10 | `UI8.21` written: adding and deleting an allergy; `UI8.14` shows an allergy by its title. |
+| 2026-12-11 | `UI8.6` amended: the finder also searches by mobile phone, email, city and postal code. |
+| 2026-12-11 | `UI8.22` written: a patient's insurance policies, read. |
+| 2026-12-11 | `UI8.23` written: a patient's prescriptions, read. |
+| 2026-12-11 | `UI8.24` written: a patient's immunizations, read from FHIR. |
+| 2026-12-11 | `UI8.25` written: a patient's employers, read. |
+| 2026-12-11 | `UI8.26` written: a patient's transactions (referrals), read. |
+| 2026-12-10 | `AP6.2`, `AP6.3` amended; `AP6.124`–`AP6.129` written: the signed-in session calls the standard API, with the form token on changes. `AP6.56` and `FH7.91` amended: the SOAP list takes only `soap` forms; past surgeries are `completed`. |
+| 2026-12-12 | `AP6.9` amended; `AP6.130`, `AP6.131` written, decided by the maintainer: a day filter on the appointment lists, and the visit categories a new encounter may take. |
+| 2026-12-12 | `UI8.27`, `UI8.28` written: the day's calendar, and opening an encounter. |
+| 2026-12-12 | `UI8.29` written: deleting an appointment from the demographics screen. |
+| 2026-12-12 | `UI8.30` written: the calendar's week view. |
+| 2026-12-12 | `UI8.31` written: adding a referral. |
+| 2026-12-12 | `UI8.32` written: laboratory results listed. |
+| 2026-12-12 | `UI8.33` written: the About page. |
+| 2026-12-12 | `UI8.34` written: an encounter's details and changing its reason; `UI8.31` amended: a referral's group is the user's own. |
+| 2026-12-12 | `UI8.35` written: stopping a prescription; `UI8.23` amended. |
+| 2026-12-12 | `UI8.36` written: changing a referral; `UI8.26`, `UI8.31` amended. |
+| 2026-12-12 | `UI8.37` written: changing an encounter's date, category, class and reason; `UI8.34` amended. |
+| 2026-12-12 | `UI8.38` written: the most recent vitals on the demographics screen. |
+| 2026-12-12 | `UI8.39` written: adding the other transaction types; `UI8.31` amended. |
+| 2026-12-12 | `UI8.40` written: changing a transaction of another type; `UI8.39` amended. |
+| 2026-12-12 | `UI8.41` written: the calendar's month view; `UI8.30` amended. |
+| 2026-12-12 | `UI8.42` written: the vitals over time; `UI8.38` amended. |
+| 2026-12-12 | `UI8.43` written: a graph of one vital sign; `UI8.38`, `UI8.42` amended. |
+| 2026-12-12 | `UI8.44` written: a day's providers side by side; `UI8.30` amended. |
+| 2026-12-12 | `TR13.12` written: a user's own language setting does not change the session's. |
+| 2026-12-12 | `UI8.45` written: the audit log tamper report in the main navigation, for administrators. |
+| 2026-12-17 | `FH7.200`–`FH7.207` written: `Patient` create and update. |
+| 2026-12-18 | `FH7.208`–`FH7.212` written: `Practitioner` create and update. |
+| 2026-12-18 | `FH7.213`–`FH7.217` written: `Organization` create and update (facilities). |
+| 2026-12-19 | `FH7.218`–`FH7.224` written: `Condition` create and update (medical problems). |
+| 2026-12-19 | `FH7.225`–`FH7.228` written: `AllergyIntolerance` create. |
+| 2026-12-19 | `FH7.229`–`FH7.234` written: `Immunization` create and update. |
+| 2026-12-19 | `FH7.235`–`FH7.239` written: `Goal` create and update. |
+| 2026-12-19 | `FH7.240`–`FH7.244` written: `CarePlan` create and update; `FH7.102` amended (an empty line description is kept, as OpenEMR). |
+| 2026-12-19 | `FH7.245`–`FH7.249` written: `CareTeam` create and update. |
+| 2026-12-19 | `FH7.250`–`FH7.253` written: `PractitionerRole` create and update. |
+| 2026-12-19 | `FH7.254`–`FH7.257` written: `Person` create and update. |
+| 2026-12-19 | `FH7.258`–`FH7.261` written: `Medication` create and update. |
+| 2026-12-19 | `FH7.262`–`FH7.265` written: `Device` create and update; `FH7.116` amended (a year or month is sent as it is). |
+| 2026-12-20 | `FH7.266`–`FH7.270` written: `RelatedPerson` create and update. |
+| 2026-12-20 | `FH7.271`–`FH7.274` written: `Appointment` create. |
+| 2026-12-20 | `FH7.275`–`FH7.279` written: `Coverage` create and update. |
+| 2026-12-20 | `FH7.280`–`FH7.285` written: `ServiceRequest` create and update. |
+| 2026-12-20 | `FH7.286` written: the FHIR writes OpenEMR declines with `405`. |
+| 2026-12-20 | `FH7.287`–`FH7.290` written: `Encounter` create and update. |
+| 2026-12-20 | `FH7.291`–`FH7.293` written: `Observation` write routing and refusals. |
+| 2026-12-20 | `FH7.293`–`FH7.296` written: the vital-signs `Observation` write. |
+| 2026-12-20 | `FH7.297`–`FH7.300` written: `MedicationRequest` create and update. |
+| 2026-12-20 | `FH7.301`–`FH7.306` written: `Task` create and update, with versions. |
+| 2026-12-21 | `FH7.307`–`FH7.310` written: `_revinclude=Provenance:target` on searches. |
+| 2026-12-21 | `FH7.311` written: every search pages by `_offset`, where OpenEMR's mostly ignore it. |
+| 2026-12-21 | `FH7.312` written: `_lastUpdated` on the patient search. |
+| 2026-12-21 | `FH7.313` written: `_lastUpdated` on twenty-six more searches. |
+| 2026-12-21 | `FH7.314` written: `_lastUpdated` on questionnaires and responses, as OpenEMR. |
+| 2026-12-21 | `FH7.315` written: `_lastUpdated` on value sets. |
+| 2026-12-21 | `FH7.316` written: `_lastUpdated` on groups. |
+| 2026-12-21 | `FH7.317` written: `_lastUpdated` on observations. |
+| 2026-12-21 | `FH7.318` written: `_sort` on the patient search, ignored elsewhere as OpenEMR. |
+| 2026-12-21 | `FH7.319` written: the patient search by e-mail, phone, telecom and address. |
+| 2026-12-21 | `FH7.320` written: the patient search by `active` and `generalPractitioner`. |
+| 2026-12-21 | `FH7.321` written: `:missing` on the patient search. |
+| 2026-12-22 | `FH7.322`–`FH7.324` written: telecom and address searches of practitioners, persons, organizations and locations; the capability statement names every parameter built. `FH7.325` written: `authored-on` and `authored`. `FH7.326` written: the goal's `target-date` and `description`. |
+| 2026-12-22 | `FH7.327` written: the diagnostic report's `code`. |
+| 2026-12-22 | `FH7.328` written: the note document's `type`. |
+| 2026-12-22 | `FH7.329` written: the observation's `code` without a category, and a search naming nothing. |
+| 2026-12-22 | `FH7.330` written: the specimen's `identifier`, `accession`, `type`, `collected` and `status`. |
+| 2026-12-22 | `FH7.331` written: the coverage's `payor` and `type`; the capability statement no longer names the service request, coverage and dispense parameters not built. |
+| 2026-12-23 | After the audit of 2026-12-22: `AP6.132`–`AP6.136` written: a write is one transaction, a failure's cause is logged, a uuid is given once, numbers are taken in turn, and a text too long is refused. `AP6.41`, `AP6.55`, `AP6.93`, `AP6.120` and `AU5.19` amended. |
+| 2026-12-23 | `AC4.187`–`AC4.190` written: each authorization request has its own sign-in, a client's name, password hashing apart from requests, and the bound user checked again. `AC4.61`, `AC4.87`, `AC4.96`, `AC4.104`, `AC4.117`, `AC4.118`, `AC4.127` and `AC4.128` amended. |
+| 2026-12-23 | `MG3.3` amended: a `float` is read with every digit it has. |
+| 2026-12-23 | `SC2.24` written: lookup indexes. `FH7.24` amended: the capability statement names `create` and `update`. |
+| 2026-12-23 | `FH7.97` and `FH7.101` amended: `_id` takes several ids. `parity-matrix.md` written (`W0.12`). |
+| 2026-12-23 | `AC4.153` amended: a second `?` ends a scope's query, and an unclosed `[` in a name reads as `_`, as PHP does. |
+| 2026-12-23 | `MG3.5`, `MG3.16`: source columns this schema does not have stop the import and the verifier, each named; a schema table missing from the source, or not readable, stops the import and fails the verifier unless allowed with `--allow-missing`. `MG3.17`: that option; the transport rules are checked on the options the driver connects with; reports name a connection by user, place and database only. `MG3.18` written: statements bounded by bytes as well as rows. |
+| 2026-12-23 | `UI8.46` written: unsaved text is not replaced or left without asking. `UI8.47` written: what a change that did not land says, and only a `401` is signed out. `UI8.10`, `UI8.15`, `UI8.18` amended to match. `UI8.16` amended: the form follows the address, and there is none until the patient is read; `UI8.7`: a patient that could not be read is not "No such patient". `UI8.43` amended: a blood pressure with one part missing keeps the other on its own line. `UI8.36`, `UI8.37`, `UI8.40` amended: a change saved but not read again is not called unchanged. |

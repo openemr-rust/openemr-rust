@@ -5,20 +5,25 @@ resolver = "3"
 members = ["openemr", "openemr-auth", "openemr-core", "openemr-db", "openemr-migrate", "openemr-schema", "openemr-server"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.3"
 edition = "2024"
 # MSRV N-2 against the pinned 1.100 toolchain, as openehr-rust does.
 rust-version = "1.98"
 # The same license as OpenEMR (W0.36).
 license = "GPL-3.0-or-later"
-publish = false
+repository = "https://github.com/openemr-rust/openemr-rust"
 
 [workspace.dependencies]
-openemr-auth = { path = "openemr-auth" }
-openemr-core = { path = "openemr-core" }
-openemr-db = { path = "openemr-db" }
+# Path for the build, version for crates.io.
+openemr-auth = { path = "openemr-auth", version = "0.1.3" }
+openemr-core = { path = "openemr-core", version = "0.1.3" }
+openemr-db = { path = "openemr-db", version = "0.1.3" }
+openemr-schema = { path = "openemr-schema", version = "0.1.3" }
 # The service shell (W0.18). `postgres-sqlx` makes `AppContext::db` a sqlx
 # `PgPool` and has `/_health/ready` ping it.
+# Held at 0.24 (with axa-postgres-sqlx 0.2.1): later Axa releases build
+# sqlx and rustls on aws-lc-rs, not ring (W-01); a maintainer decision
+# (tasks.md, "Decide (maintainer): the TLS crypto provider").
 axa = { version = "0.24.2", features = ["postgres-sqlx"] }
 # The version Axa depends on, so the build has one sqlx (W0.19, OS1.6).
 # No TLS feature here: Axa's `axa-postgres-sqlx` selects it (audit W-01).
@@ -29,17 +34,21 @@ thiserror = "2"
 tower = { version = "0.5", features = ["util"] }
 uuid = { version = "1", features = ["v4"] }
 # preserve_order: answers keep OpenEMR's member order (AP6).
-serde_json = { version = "1", features = ["preserve_order"] }
+# float_roundtrip: a number in a body is read as the nearest double, as PHP's
+# json_decode reads it (found by openemr-server/tests/inputs_never_panic.rs).
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 time = "0.3"
 rust_decimal = "1"
 tracing = "0.1"
 # The version Axa uses; `fs` serves the openemr-web build (OS1.8).
 tower-http = { version = "0.7", features = ["fs"] }
 tempfile = "3"
+proptest = { version = "1", default-features = false, features = ["std"] }
 # Signed, encrypted sessions in PostgreSQL (AC4.42), from Axa's family.
-axa-web-session = { version = "0.3.2", features = ["postgres"] }
+# Held at 0.3.2, the last on ring, for the same reason as Axa.
+axa-web-session = { version = "=0.3.2", features = ["postgres"] }
 serde = { version = "1", features = ["derive"] }
-base64 = "0.22"
+base64 = "0.23"
 
 [workspace.lints.rust]
 missing_docs = "deny"
@@ -52,6 +61,8 @@ missing_panics_doc = "deny"
 # `axa::Error` is over 128 bytes, so every function returning `axa::Result`
 # trips this. The type is not ours to shrink; recorded once, here.
 result_large_err = "allow"
+# An exemption from a lint says why, where it is.
+allow_attributes_without_reason = "deny"
 
 # A backstop (W0.33): an arithmetic overflow the lints miss panics, which is
 # detectable, instead of wrapping, which is not.

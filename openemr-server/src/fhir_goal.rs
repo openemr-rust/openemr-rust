@@ -1,0 +1,388 @@
+//! The FHIR `Goal` resource (`fhir:FH7.97`–`FH7.100`), as OpenEMR's
+//! `FhirGoalService` builds it from the goal lines of a care plan form.
+
+use axum::Json;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse as _, Response};
+use openemr_db::codes;
+use openemr_db::fhir_care_plans::{self, Form};
+use openemr_db::records::{self, Table};
+use serde_json::{Map, Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::fhir_allergy::{a_coding, parsed};
+use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
+use crate::fhir_generic_write::openemr_code;
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, date_time, full_uuid, refused,
+};
+
+type Lines = Vec<Map<String, Value>>;
+
+/// The encounter's uuid and the form's number in a goal's id (`FH7.97`).
+pub(crate) fn parts(id: &str) -> Option<(Uuid, &str)> {
+    let (encounter, form) = id.split_once('_').or_else(|| id.split_once("-SK-"))?;
+    let digits = !form.is_empty() && form.bytes().all(|b| b.is_ascii_digit());
+    let encounter = full_uuid(encounter)?;
+    digits.then_some((encounter, form))
+}
+
+/// The forms an `_id` parameter names, commas between them.
+pub(crate) fn named(ids: &str) -> Vec<Form> {
+    ids.split(',')
+        .filter_map(parts)
+        .map(|(encounter, form)| (encounter, form.to_owned()))
+        .collect()
+}
+
+fn data_missing() -> Value {
+    let url = "http://hl7.org/fhir/StructureDefinition/data-absent-reason";
+    json!({ "extension": [{ "valueCode": "unknown", "url": url }] })
+}
+
+fn lifecycle(stored: &str) -> &'static str {
+    match stored.trim().to_lowercase().as_str() {
+        "completed" => "completed",
+        "cancelled" | "canceled" | "revoked" => "cancelled",
+        "on-hold" => "on-hold",
+        "entered-in-error" => "entered-in-error",
+        "draft" => "proposed",
+        _ => "active",
+    }
+}
+
+fn achievement(stored: &str) -> Option<Value> {
+    let (code, display) = match stored.trim().to_lowercase().as_str() {
+        "completed" => ("achieved", "Achieved"),
+        "active" => ("in-progress", "In Progress"),
+        "on-hold" => ("sustaining", "Sustaining"),
+        "cancelled" | "canceled" => ("not-achieved", "Not Achieved"),
+        _ => return None,
+    };
+    let system = "http://terminology.hl7.org/CodeSystem/goal-achievement";
+    Some(json!({ "coding": [coding(system, code, Some(display))] }))
+}
+
+/// Whether a line speaks of social needs (`FhirGoalService::isSDOHGoal`).
+fn social(lines: &Lines) -> bool {
+    const WORDS: [&str; 9] = [
+        "social",
+        "housing",
+        "food",
+        "transportation",
+        "education",
+        "employment",
+        "financial",
+        "social support",
+        "stress",
+    ];
+    lines.iter().any(|line| {
+        let said = ["description", "codetext"]
+            .into_iter()
+            .filter_map(|key| given(line, key))
+            .any(|text| {
+                let text = text.to_lowercase();
+                WORDS.iter().any(|word| text.contains(word))
+            });
+        let coded =
+            given(line, "code").is_some_and(|code| code.contains("SDOH") || code.contains("96777"));
+        said || coded
+    })
+}
+
+/// A line's code with its description, when it has one.
+async fn line_code(
+    conn: &mut PgConnection,
+    line: &Map<String, Value>,
+) -> Result<Option<Value>, openemr_db::Error> {
+    let Some((system, code, text)) = parsed(given(line, "code").unwrap_or_default())
+        .first()
+        .copied()
+    else {
+        return Ok(None);
+    };
+    let described = codes::lookup_description(conn, text).await?;
+    let display = Some(described.replace('`', "'")).filter(|d| !d.is_empty());
+    Ok(Some(a_coding(system, code, display.as_deref())))
+}
+
+/// A line's text, backticks as apostrophes.
+fn said(line: &Map<String, Value>) -> String {
+    let text = line
+        .get("description")
+        .and_then(Value::as_str)
+        .or_else(|| line.get("codetext").and_then(Value::as_str));
+    text.unwrap_or_default().replace('`', "'")
+}
+
+/// The description, and a target for each line.
+async fn aims(
+    conn: &mut PgConnection,
+    lines: &Lines,
+) -> Result<(Value, Vec<Value>), openemr_db::Error> {
+    let end = lines.first().and_then(|line| given(line, "date_end"));
+    let (mut codings, mut targets): (Vec<Value>, Vec<Value>) = (Vec::new(), Vec::new());
+    for line in lines {
+        let code = line_code(conn, line).await?;
+        if let Some(code) = &code
+            && !codings.iter().any(|c| c["code"] == code["code"])
+        {
+            codings.push(code.clone());
+        }
+        let mut target = json!({});
+        if let Some(due) = end
+            .or_else(|| given(line, "date"))
+            .and_then(|d| d.get(..10))
+        {
+            target["dueDate"] = json!(due);
+        }
+        let detail = said(line).trim().to_owned();
+        if given(line, "description").is_some() && !detail.is_empty() {
+            target["detailString"] = json!(detail);
+            target["measure"] = code.map_or_else(data_missing, |c| json!({ "coding": [c] }));
+        }
+        targets.push(target);
+    }
+    let text = lines.iter().map(said).collect::<Vec<_>>().join("\n");
+    let mut description = json!({ "text": text.trim() });
+    if !codings.is_empty() {
+        description["coding"] = Value::Array(codings);
+    }
+    Ok((description, targets))
+}
+
+/// The resource of the form whose goal lines are `lines` (`FH7.98`).
+async fn resource(
+    conn: &mut PgConnection,
+    lines: &Lines,
+    offset: &str,
+) -> Result<Value, openemr_db::Error> {
+    let first = lines.first().cloned().unwrap_or_default();
+    let part = |key| given(&first, key).unwrap_or_default();
+    let (category, display) = if social(lines) {
+        ("sdoh", "Social Determinants of Health")
+    } else {
+        ("physiological", "Physiological")
+    };
+    let system = "http://hl7.org/fhir/goal-category";
+    let stored = part("plan_status");
+    let (description, targets) = aims(conn, lines).await?;
+    let mut out = json!({
+        "resourceType": "Goal",
+        "id": format!("{}{}{}", part("euuid"), part("separator"), part("form_id")),
+        "meta": {
+            "versionId": "1",
+            "profile": ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal"],
+        },
+        "lifecycleStatus": lifecycle(stored),
+        "category": [{ "coding": [coding(system, category, Some(display))] }],
+        "description": description,
+        "target": targets,
+    });
+    if let Some(changed) = given(&first, "creation_date") {
+        out["meta"]["lastUpdated"] = json!(instant(changed, offset));
+    }
+    if let Some(achieved) = achievement(stored) {
+        out["achievementStatus"] = achieved;
+    }
+    for (key, member, to) in [
+        ("puuid", "subject", "Patient"),
+        ("provider_uuid", "expressedBy", "Practitioner"),
+    ] {
+        if let Some(id) = given(&first, key) {
+            out[member] = json!({ "reference": format!("{to}/{id}"), "type": to });
+        }
+    }
+    Ok(out)
+}
+
+/// The search of `pairs`: the shared parameters, with `target-date` among
+/// its periods, and each `description` given, the stored codes it names
+/// (`FH7.326`).
+fn goal_search(pairs: &[(String, String)]) -> Result<(ByPatient, Vec<Vec<String>>), Refused> {
+    let (mut rest, mut targets, mut codes) = (Vec::new(), Vec::new(), Vec::new());
+    for (key, value) in pairs {
+        match key.as_str() {
+            "lifecycle-status" => return Err(Refused::NotBuilt),
+            // A date: the time of day is not compared, and a day's period
+            // read as a date-time's is the same (`FhirGoalService`).
+            "target-date" => {
+                let days: Vec<&str> = value
+                    .split(',')
+                    .map(|v| v.split_once('T').map_or(v, |(day, _)| day))
+                    .collect();
+                targets.extend(date_time("target-date", &days.join(","))?);
+            }
+            "description" => {
+                let wanted: Vec<String> = value
+                    .split(',')
+                    .filter(|v| !v.is_empty())
+                    .map(|v| {
+                        v.split_once('|')
+                            .map_or_else(
+                                || v.to_owned(),
+                                |(system, code)| openemr_code(system, &json!(code)),
+                            )
+                            .to_lowercase()
+                    })
+                    .collect();
+                if !wanted.is_empty() {
+                    codes.push(wanted);
+                }
+            }
+            _ if ["lifecycle-status:", "target-date:", "description:"]
+                .iter()
+                .any(|name| key.starts_with(name)) =>
+            {
+                return Err(Refused::NotBuilt);
+            }
+            _ => rest.push((key.clone(), value.clone())),
+        }
+    }
+    let mut search = by_patient_changed(&rest)?;
+    search.dated = targets;
+    Ok((search, codes))
+}
+
+/// The goals of `search`, of the forms in every set of `forms`, that
+/// `asking` may see.
+async fn found(
+    conn: &mut PgConnection,
+    (mut search, codes): (ByPatient, &[Vec<String>]),
+    forms: &[Vec<Form>],
+    asking: Asking<'_>,
+) -> Result<Vec<Value>, openemr_db::Error> {
+    for table in [Table::PatientData, Table::FormEncounter, Table::Users] {
+        records::fill_missing_uuids(conn, table).await?;
+    }
+    if let Asking::Patient(patient) = asking {
+        search.patients.push(vec![patient]);
+    }
+    // A parameter OpenEMR does not know finds nothing.
+    if !search.ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let lines = fhir_care_plans::lines(conn, "goal", forms, &search.patients).await?;
+    // OpenEMR compares each line's date, before the lines make a goal.
+    let lines = search.changed(conn, lines, "date").await?;
+    let mut lines = search.dated(conn, lines, "date_end").await?;
+    lines.retain(|line| {
+        let code = given(line, "code").map(str::to_lowercase);
+        codes
+            .iter()
+            .all(|any| code.as_ref().is_some_and(|c| any.contains(c)))
+    });
+    let mut goals = Vec::new();
+    let same = |a: &Map<String, Value>, b: &Map<String, Value>| {
+        a.get("form_id") == b.get("form_id") && a.get("euuid") == b.get("euuid")
+    };
+    for form in lines.chunk_by(same) {
+        if let Asking::Staff(username) = asking
+            && let Some(first) = form.first()
+            && !may_see(conn, username, first).await?
+        {
+            continue;
+        }
+        goals.push(form.to_vec());
+    }
+    let (offset, _) = openemr_db::patients::offset(conn).await?;
+    let mut resources = Vec::new();
+    for form in search.page(goals) {
+        resources.push(resource(conn, &form, &offset).await?);
+    }
+    Ok(resources)
+}
+
+/// `GET /fhir/Goal/:uuid` (`FH7.97`).
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn one(
+    conn: &mut PgConnection,
+    id: &str,
+    asking: Asking<'_>,
+) -> Result<Response, openemr_db::Error> {
+    let forms = [parts(id)
+        .map(|(e, form)| (e, form.to_owned()))
+        .into_iter()
+        .collect()];
+    let resources = found(conn, (ByPatient::default(), &[]), &forms, asking).await?;
+    Ok(resources.into_iter().next().map_or_else(
+        || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
+        |resource| Json(resource).into_response(),
+    ))
+}
+
+/// `GET /fhir/Goal` (`FH7.97`).
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn list(
+    conn: &mut PgConnection,
+    site: &str,
+    query: Option<&str>,
+    asking: Asking<'_>,
+) -> Result<Response, openemr_db::Error> {
+    let mut pairs: Vec<(String, String)> =
+        form_urlencoded::parse(query.unwrap_or_default().as_bytes())
+            .into_owned()
+            .collect();
+    let forms: Vec<Vec<Form>> = pairs
+        .iter()
+        .filter(|(key, value)| key == "_id" && !value.is_empty())
+        .map(|(_, value)| named(value))
+        .collect();
+    pairs.retain(|(key, _)| key != "_id");
+    let (search, codes) = match goal_search(&pairs) {
+        Ok(search) => search,
+        Err(why) => return Ok(refused(&why)),
+    };
+    let resources = found(conn, (search, &codes), &forms, asking).await?;
+    bundle(conn, site, "Goal", resources).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{goal_search, lifecycle, named, parts};
+
+    #[test]
+    fn a_target_is_a_day_and_a_description_a_stored_code() {
+        let pairs = |key: &str, value: &str| [(key.to_owned(), value.to_owned())];
+        let (search, codes) =
+            goal_search(&pairs("description", "http://snomed.info/sct|1,LOINC:2")).expect("built");
+        assert_eq!(
+            codes,
+            [vec!["snomed-ct:1".to_owned(), "loinc:2".to_owned()]],
+            "FH7.326"
+        );
+        assert_eq!(search.dated.len(), 0);
+        let (timed, _) = goal_search(&pairs("target-date", "ge2026-01-01T05:00:00")).expect("day");
+        let (day, _) = goal_search(&pairs("target-date", "ge2026-01-01")).expect("day");
+        assert_eq!(timed.dated, day.dated);
+        assert!(goal_search(&pairs("lifecycle-status", "active")).is_err());
+        assert!(goal_search(&pairs("target-date", "nope")).is_err());
+    }
+
+    #[test]
+    fn a_revoked_goal_is_not_active() {
+        assert_eq!(lifecycle("revoked"), "cancelled");
+        assert_eq!(lifecycle("draft"), "proposed");
+        assert_eq!(lifecycle(""), "active");
+    }
+
+    #[test]
+    fn an_id_names_an_encounter_and_a_form() {
+        let encounter = "9a0e0000-0000-4000-8000-0000000000c1";
+        for id in [format!("{encounter}-SK-12"), format!("{encounter}_12")] {
+            assert_eq!(parts(&id).map(|(_, form)| form), Some("12"), "{id}");
+        }
+        assert!(parts(encounter).is_none());
+        assert!(parts(&format!("{encounter}-SK-x")).is_none());
+        let several = named(&format!("{encounter}-SK-12,nope,{encounter}_13"));
+        let forms: Vec<&str> = several.iter().map(|(_, form)| form.as_str()).collect();
+        assert_eq!(forms, ["12", "13"]);
+    }
+}

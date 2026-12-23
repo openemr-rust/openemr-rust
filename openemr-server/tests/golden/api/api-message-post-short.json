@@ -1,0 +1,27 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "body": {
+      "LengthBetween::TOO_SHORT": "body must be 2 characters or longer"
+    },
+    "to": {
+      "NotEmpty::EMPTY_VALUE": "to must not be empty"
+    },
+    "from": {
+      "LengthBetween::TOO_SHORT": "from must be 2 characters or longer"
+    },
+    "groupname": {
+      "LengthBetween::TOO_SHORT": "groupname must be 2 characters or longer"
+    },
+    "title": {
+      "LengthBetween::TOO_SHORT": "title must be 2 characters or longer"
+    },
+    "message_status": {
+      "LengthBetween::TOO_LONG": "message status must be 20 characters or shorter"
+    }
+  }
+}

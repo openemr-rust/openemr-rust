@@ -19,7 +19,7 @@ implemented; this document fixes the surface every route shares.
   carrying the `api:oemr` scope. `GET /api/version` and `GET
   /api/product` need nothing more; every other route also needs the
   resource scope OpenEMR's dispatcher derives from it (`AP6.25`,
-  `AP6.26`). Amended 2026-12-06: the authorization server exists
+  `AP6.26`). A signed-in session may stand in for the token (`AP6.124`). Amended 2026-12-06: the authorization server exists
   (`AC4`), and the resource scope is specified.
 - **AP6.3** The session user of a request is the token's user, and each
   route's ACL check (`AP6.9`) is OpenEMR's `aclCheckCore` for that user
@@ -48,6 +48,35 @@ implemented; this document fixes the surface every route shares.
   format"]}}`.
 - **AP6.8** A route answered by `responseHandler` with no result answers
   `404` with an empty body.
+
+- **AP6.132** A request that changes data (any method but `GET`), here and
+  in the FHIR API, is one database transaction, kept only when its answer is
+  a success (a status below 400). A refusal or a failure at any step leaves
+  the database as it was, and the audit event (`AU5.19`) is written apart
+  from it, whatever the answer. Two answers are errors though all that was
+  asked is stored, and there it stays: an allergy's update whose record
+  cannot be written as JSON (`AP6.70`), and the `404`s of `AP6.91`.
+  **Differs from OpenEMR**, where each statement stands alone, so a failure
+  part way leaves what came before it.
+  A service run (`AP6.120`, `AP6.122`) commits its own work.
+- **AP6.133** The cause of a "Server Error" goes to the service log once,
+  with no value from the request or the database (`W0.30`): for a database
+  error its code, table and constraint, not its text. A panic is a "Server
+  Error" too, undoes the transaction, and is audited.
+- **AP6.134** A missing uuid (`AP6.33`) is given once. When two requests
+  find the same row without one, the first to lock the row gives it and the
+  other leaves it, so an id that has been answered stays valid, and
+  `uuid_registry` holds no uuid that no row has.
+
+- **AP6.135** A number OpenEMR takes as one more than the largest in use (a
+  patient's `pid`, an address's or telephone number's id) is taken in turn:
+  a second request waits for the first one's transaction to end. **Differs
+  from OpenEMR**, where the second fails on the number the first took.
+
+- **AP6.136** A text longer than its column, not refused by an earlier
+  check, is `400` naming how many characters the field takes, and nothing is
+  written. No text is cut. **Differs from OpenEMR**, where MySQL cuts it or
+  the request is a `500`.
 
 ## Bearer tokens
 
@@ -114,10 +143,9 @@ the request.". The checks run in the order written.
   is exactly their username. Without one, `401` with an empty message,
   code `0`.
 - **AP6.21** A method and path that match no route of `AP6.9` are `404`
-  "Route not found", code `0`. **Interim:** a route of `AP6.9` not yet
-  implemented is `501` "Not implemented", code `0`, after its scope
-  (`AP6.26`) and ACL (`AP6.27`) checks pass; implemented so far:
-  `AP6.22`, `AP6.23`, `AP6.28`, `AP6.31`, `AP6.32`, `AP6.34`–`AP6.112`.
+  "Route not found", code `0`. Every route of `AP6.9` is served, after its
+  scope (`AP6.26`) and ACL (`AP6.27`) checks pass. Amended 2026-12-07: the
+  interim `501` for a route not yet implemented is gone.
 
 ## Resource scopes and ACL
 
@@ -374,6 +402,12 @@ From `PractitionerRestController::post` and `patch`,
   number with text); `email` ("Email", an email address). A required
   field's absence still names its key: "fname must be provided, but does
   not exist".
+  `username`, checked before the rest, is refused ("Username is invalid",
+  `Callback::INVALID_VALUE`) on a create when a user has it already, without
+  regard to case, and on an update unless it is the one the user has.
+  **Differs from OpenEMR**, which stores it: a username is how sign-in,
+  tokens and the ACL find a user, so changing one here gives its holder
+  another user's rights.
 - **AP6.42** `POST /api/practitioner` (ACL `admin/users`) checks the
   body (`AP6.41`), then inserts a `users` row of its fields, stored as
   `AP6.39`, with a new uuid recorded in `uuid_registry`, and answers
@@ -424,18 +458,14 @@ From `PatientRestController::getAll` and `getOne`, `PatientService::getAll`,
 - **AP6.45** A patient is every `patient_data` column, in table order
   (`DOB`, `referrerID`, `providerID`, `ref_providerID` so named, dates
   `YYYY-MM-DD`, timestamps `YYYY-MM-DD HH:MM:SS`, uuid as text), with:
-  `suffix`, when empty (PHP's `empty`), the first of `Jr.`, ` Jr`,
-  `Sr.`, ` Sr`, `II`, `III`, `IV` that `lname` contains without regard to
-  case, else `null`; then `provider_uuid`, the uuid of the user
+  `suffix`, when empty (PHP's `empty`), the last word of `lname` when there
+  is another word before it and it is `Jr`, `Jr.`, `Sr` or `Sr.` (without
+  regard to case, written so) or `II`, `III` or `IV` (in capitals), else
+  `null`; words being separated by spaces or commas; then `provider_uuid`, the uuid of the user
   `providerID` names when that user's `npi` is neither null nor empty,
-  else `null`; `previous_names`; and `addresses`. OpenEMR joins each
-  patient's `patient_history` rows (by `id`, any `history_type_key`; one
-  empty row when none) with its active addresses (`contact` rows for
-  `patient_data` and the patient's `pid`, their `contact_address` rows
-  with `status` `A`, by `id`, and their `addresses` row; one empty row
-  when none), and walks the joined rows in that order. `previous_names`
-  takes a row's history when its `history_type_key` is `name_history`
-  and its uuid is null or not yet taken: `previous_name_first`,
+  else `null`; `previous_names`; and `addresses`. `previous_names` takes the
+  patient's `patient_history` rows, by `id`, whose `history_type_key` is
+  `name_history`, each once, and one of those sharing a uuid: `previous_name_first`,
   `previous_name_prefix`, `previous_name_middle`, `previous_name_last`,
   `previous_name_suffix`, `previous_name_enddate`, and `formatted_name`:
   the prefix and a space when not empty (PHP's `empty`), the first name,
@@ -448,13 +478,19 @@ From `PatientRestController::getAll` and `getOne`, `PatientService::getAll`,
   `date`, `period_end` `null`, `type` `both`, `use` `home`, `priority`
   `0`, `line1` `street`, `line2` `street_line_2`, `city`, `district`
   `county`, `state`, `postal_code`, `country_code` (each `""` when null);
-  then, for every joined row with an address, so repeated once per
-  history row: the address's `id`, its contact's `id`, its
+  then each of its active addresses once (`contact` rows for `patient_data`
+  and the patient's `pid`, their `contact_address` rows with `status` `A`,
+  by `id`, and their `addresses` row): the address's `id`, its contact's `id`, its
   `contact_address` `id`, `period_start` (today at `00:00:00` when null),
   `period_end`, `type` (`both` when null), `use` (`home` when null),
   `priority` `0`, `line1`, `line2`, `city`, `district`, `state`,
   `postal_code` (its `zip`), `country_code` (its `country`), each `""`
   when null.
+  **Differs from OpenEMR** (decided by the maintainer 2026-12-07): it finds
+  the suffix anywhere inside the surname, so that "Ivanova" gets `IV` and
+  "Smith III" `II`; and it joins the history rows with the addresses, so
+  that each address is repeated once per history row and each history row
+  without a uuid once per address.
 - **AP6.46** `GET /api/patient/:puuid` (ACL `patients/demo`) answers
   `200` with the patient (`AP6.45`) whose uuid is `puuid` (any case) as a
   single record, `links` `[]`. None, or a `puuid` that is not a uuid, is
@@ -598,7 +634,9 @@ Particle validator (`Callback` passes only on `true`).
   `AP6.54` (against the given, else the stored, provider), and without
   one clears it when a given `provider_id` differs from the stored one (as
   integers); and updates the columns as `AP6.49` on the encounter's number
-  and the patient's `pid`. It answers `200` with the patient's encounter
+  and the patient's `pid`, a given `encounter` ignored (**differs from
+  OpenEMR**, which renumbers the encounter and leaves its forms, notes and
+  charges under the old number). It answers `200` with the patient's encounter
   `euuid` (`AP6.50`), or `data` `[]` when the encounter is another
   patient's. No column to set changes nothing (OpenEMR fails on its empty
   `SET`).
@@ -616,8 +654,11 @@ and `putSoapNote`, `EncounterService::getSoapNotes`, `getSoapNote`,
 - **AP6.56** `GET /api/patient/:pid/encounter/:eid/soap_note` (ACL
   `encounters/notes`) answers `200` with the bare JSON array of the
   patient's `form_soap` rows (every column, in table order) that a
-  `forms` row of encounter `eid` names by `form_id`, whatever its
-  `formdir` or `deleted`, one per such form, by form; none is `404` with
+  `forms` row of encounter `eid` with `formdir` `soap` names by
+  `form_id`, whatever its `deleted`, one per such form, by form. **Differs
+  from OpenEMR:** OpenEMR matches any `forms` row by `form_id`, so a form
+  of another kind with the same id lists another visit's note, or one note
+  twice; none is `404` with
   an empty `text/html;charset=utf-8` body. `…/soap_note/:sid` answers the
   first such row with id `sid` as a bare object, or the same `404`.
 - **AP6.57** `POST /api/patient/:pid/encounter/:eid/soap_note` (ACL
@@ -691,7 +732,8 @@ From `EncounterRestController::getVitals` and `getVital`,
   `Vitals`, the vitals id, the `pid`, the user and group, `authorized`
   1, `vitals`) and answers `201` with `{"vid": <id>, "fid": <form id>}`.
   Non-empty `details` are then `500` (`Insert failed. SQL error Column
-  'vitals_column' cannot be null …`), the vitals and form kept. Neither
+  'vitals_column' cannot be null …`), and nothing is stored (`AP6.132`;
+  **differs from OpenEMR**, which keeps the vitals and the form). Neither
   the patient nor the encounter need exist.
 - **AP6.61** `PUT /api/patient/:pid/encounter/:eid/vital/:vid` (ACL
   `encounters/notes`, `write`) checks as `AP6.60`; vitals `AP6.59`'s
@@ -1083,7 +1125,9 @@ uuid are given one first. Each route answers `400` ("Invalid pid" under
 - **AP6.93** `GET /api/patient/:pid/document` answers the patient's
   documents in the category, those deleted left out, each as `filename`,
   `hash`, `id`, `mimetype`, and `docdate`. A path `AP6.92` rejects, or no
-  document, is `404` with an empty body.
+  document, is `404` with an empty body. A document the user could not
+  download by `AP6.94`'s `aco_spec` is left out. **Differs from OpenEMR**,
+  which lists it.
 - **AP6.94** `GET /api/patient/:pid/document/:did` sends the file of the
   document whose id is the number `did` begins with. It is `403`
   `Access denied` unless the document is the patient's and the user passes
@@ -1218,7 +1262,10 @@ one. A **record** is every column of the row, `subscriber_DOB` so spelt.
   patient's latest policy of that `type`, if any, the policy's former type;
   it answers `{"src": record, "target": record or null}`. It is refused when
   the `type` already holds another policy with the source's `date`, or when
-  either record would not pass an update (`AP6.106`); an update that fails
+  either record would not pass an update (`AP6.106`). While the two trade
+  places one waits without its end date (**differs from OpenEMR**, where a
+  policy with an end date fails there, also when `type` is the one it has);
+  an update that fails
   midway is `500` "Failed to update insurance policy with uuid: <uuid>" and
   changes nothing. A `uuid` that is no UUID is `500` "Invalid UUID string:
   <it>".
@@ -1265,9 +1312,171 @@ such patient.
   `last_stmt_date` null. It answers `{"reopened": [...]}`, those done, in
   the order asked.
 
+## Patient messages
+
+From `MessageRestController` and `MessageService`; a message is a `pnotes`
+row. In these and the transaction routes, an id in the path that is not
+all digits is read as MySQL reads text compared with a number (`9801x` is
+`9801`), except where a new row would be filed (`AP6.118`).
+
+- **AP6.113** `POST /api/patient/:pid/message` and `PUT .../message/:mid`
+  need `body` (2 to 65535 bytes), `to`, `from`, `groupname` and `title`
+  (2 to 255) and `message_status` (2 to 20), else `400` with the
+  validator's messages alone. A **line** is a newline, the local time
+  `Y-m-d H:i`, ` (<from> to <to>) ` and the body.
+- **AP6.114** `POST` stores an active, authorized message of the patient
+  whose body is the line, `user` `from`, `assigned_to` `to`, and answers
+  `201` `{"mid": <id>}`. `PUT` adds the line to the patient's message
+  `mid` and replaces the rest, and answers `200` `{"mid": "<as given>"}`;
+  `DELETE` marks it deleted and answers `200` `true`. `PUT` and `DELETE`
+  answer so when the patient has no such message, changing nothing.
+
+## Patient transactions
+
+From `TransactionRestController` and `PatientTransactionService`; a
+transaction is a `transactions` row, its fields rows of `lbt_data`. A
+**row** here is `form_id`, `title`, `groupname`, `authorized`, and `body`,
+`refer_date`, `refer_diag`, `refer_from`, `refer_to`, `refer_risk_level`,
+`refer_vitals`, `refer_authorization`, `refer_visits`,
+`refer_validFrom` and `refer_validThrough`, each the field's value or
+empty; one for each `form_id`, group and title, `form_id` null for a
+transaction with no fields.
+
+- **AP6.115** `GET /api/patient/:pid/transaction` answers a list
+  (`AP6.29`, its links naming the `site`) whose `data` holds one element,
+  the array of the patient's rows, or is empty when there are none.
+- **AP6.116** `POST` with an empty or absent `type` is `500` "type is not
+  valid" (`AP6.5`). A `LBTref` needs `referralDate` (`Y-m-d`), `body` (2
+  to 150 bytes), and `groupname` and `referByNpi` as strings. It stores the
+  transaction (`title` the `type`, the caller as `user`, authorized) and
+  its eleven fields together: `refer_from` and `refer_to` are the ids of
+  the users with `referByNpi` and `referToNpi`, `refer_risk_level` is
+  `riskLevel` in lower case, a field not given is null; and answers `201`
+  `data` `[{"id": n, "form_id": n}]`.
+- **AP6.117** `PUT /api/transaction/:tid` sets the transaction's date to
+  now, replaces each field it already has whose new value PHP does not call
+  empty, and answers `200` with `data` the array of its rows.
+- **AP6.118** **Differs from OpenEMR:** a `POST` of a message or
+  transaction MUST name a patient by all digits, else `404` with an empty
+  body; OpenEMR stores it under no patient. A transaction that fails its
+  checks, or has no `groupname`, MUST NOT be stored (`400`); OpenEMR
+  stores the failed one while answering `400`, and answers a missing
+  `groupname` with the SQL statement and file names (`W0.30`). **Not
+  yet:** the FHIR Task a referral raises when `fhir_referral_tasks` is on,
+  which belongs to the FHIR API.
+
+## Background services
+
+From `BackgroundServiceRestController`, `BackgroundServiceRunner` and
+`BackgroundServiceRegistry`; a service is a `background_services` row.
+A name matches without regard to case. A **lease** is live while
+`lock_expires_at` is later than now.
+
+- **AP6.119** `GET /api/background_service` answers every service by
+  `sort_order`, then name, and `GET .../:name` one, each as `name`,
+  `title`, `active`, `running` (its lease is live), `execute_interval` and
+  `next_run`; an unknown name is `404` `{"error": "Service not found"}`.
+- **AP6.120** `POST .../:name/$run` forces only for a body whose `force` is
+  the boolean `true`; a body that is not JSON is `400` `{"error": "Invalid
+  JSON payload"}`. It answers `{"service", "status"}`: `skipped` (`409`)
+  for an inactive service, or one with interval 0 unless forced;
+  `already_running` (`409`) while its lease is live; `not_due` (`409`)
+  before `next_run`, unless forced; else `executed` (`200`), or `error`
+  (`500`). An unknown name is `404`, as above. The request holds no
+  database connection while the run takes its own.
+- **AP6.121** A run takes a lease of twice the interval, at least 60 minutes
+  and at most a day, sets `next_run` an interval ahead, and ends the lease
+  when the work is done, whether it succeeded or not, even if the caller has
+  gone.
+- **AP6.122** `POST /api/background_service/$run` runs, unforced, each
+  service whose interval is above 0 and answers `200` `{"results": [{"name",
+  "status"}]}`, an inactive one `skipped`. While another such request is at
+  work it answers only `{"name": "orchestrator", "status":
+  "already_running"}`.
+- **AP6.123** **Differs from OpenEMR:** the work a service names is a PHP
+  function. This server does that of `emailServiceRun` (`AC4.65`); any
+  other answers `error`, as OpenEMR does for a function it cannot call.
+  **Not yet:** the work of `phimail`, `MedEx`, `X12_SFTP`,
+  `X12_SFTP_Receive` and `UUID_Service`. The server's own email loop obeys
+  the `Email_Service` row (`AC4.65`).
+
+## Session callers
+
+The clinical user interface (`UI8`) signs in with the cookie session of
+`/auth` (`AC4.41`) and calls the API from the same origin. It cannot be an
+OAuth 2 public client: a public client is a patient's (`AC4.82`). Decided by
+the maintainer, 2026-12-10.
+
+- **AP6.124** **Differs from OpenEMR**, whose API takes bearer tokens only. A
+  request to a standard API route with **no `Authorization` header** and the
+  cookie of a signed-in session is made by that session's user, whose role is
+  `users`. The session is checked as `AC4.63` (the user still active, same
+  password hash, not idle past `timeout`); a session that fails the check, or
+  no session, goes on to the bearer check, so the answer is the same
+  `401` as for no token. A request on a user who is inactive, or is
+  `oe-system`, is `401` as a bearer token's.
+- **AP6.125** An `Authorization` header of any kind, even an invalid one,
+  makes the request a bearer request alone: the cookie is not tried.
+- **AP6.126** A request that is not `GET`, `HEAD`, or `OPTIONS` MUST carry
+  the session's form token in `x-csrf-token` (`AC4.45`). Without it, or with a
+  wrong one, it is `403` with message "The form token is missing or wrong",
+  and nothing is done. The session cookie is `HttpOnly` (`AC4.42`).
+- **AP6.127** A session caller holds `api:oemr` and every `user/` scope any
+  route needs, so no scope refuses it; **the ACL of the route alone decides**
+  (`AP6.3`, `AP6.9`): a user without `admin/super` is `403` on a facility
+  write. It never holds a `patient/` or `system/` scope.
+- **AP6.128** A session request has no token, so it writes no token audit
+  event (`AP6.17`). Its `api` event (`AU5.17`) names the user and an empty
+  client.
+- **AP6.129** The FHIR API (`FH7`) takes the session as `AP6.124`–`AP6.128`
+  do, for reads only: the session holds `api:fhir` and every `user/` read
+  and search scope a FHIR route needs, and no write scope, so a FHIR write
+  (`FH7.200`–`FH7.217`) by session is `401`, as for a token without the
+  scope, and no form token is asked. Amended 2026-12-18, when the first FHIR
+  writes were built. For a read the route's ACL alone decides, as in
+  `AP6.127`. A route that `W0.42` or `FH7` marks "refused" is refused as
+  before. Evidence: the same live test, `assert_session_api` (a Bundle
+  with the cookie, `401` without, `403` on `Group` for a user without
+  `admin/users`).
+
+## Additions for the user interface
+
+Two things the clinical user interface (`UI8`) needs that OpenEMR's API
+does not give. Decided by the maintainer, 2026-12-12. OpenEMR's own screens
+read these from the database directly.
+
+- **AP6.130** **Differs from OpenEMR**, whose appointment lists take no
+  query. `GET /api/appointment` and `GET /api/patient/:pid/appointment`
+  (`AP6.73`) take a query parameter `date`, the last one given when there
+  are several. Absent or empty, the answer is `AP6.73`'s. Otherwise it
+  MUST be a real day written `YYYY-MM-DD`, or the answer is `400` with
+  `{"message": "date must be a day, written YYYY-MM-DD"}`; the rows are then
+  only those whose `pc_eventDate` is that day, in `AP6.73`'s fields and
+  order. A repeating appointment is a single row (`pc_recurrtype`): it is
+  answered on its first day only, where OpenEMR's calendar
+  (`interface/main/calendar/modules/PostCalendar/pnuserapi.php`) shows it
+  on each day it repeats.
+- **AP6.131** **Not in OpenEMR.** `GET /api/visit_category` (ACL
+  `encounters/auth_a`, `write` or `addonly`, as the encounter
+  `POST` of `AP6.53`) answers, in a bare JSON array, the visit
+  categories a new encounter may take, as
+  `C_EncounterVisitForm::getVisitCategoriesForTemplate`
+  (`interface/forms/newpatient/C_EncounterVisitForm.class.php`) offers
+  them: rows of `openemr_postcalendar_categories` with `pc_active` 1,
+  `pc_cattype` 0 (patients) or 3 (groups, only when the global
+  `enable_group_therapy` is true), and `pc_constant_id` not `no_show`,
+  each kept only when its `aco_spec` allows the caller `write`
+  (`AC4.11`; an empty spec allows), in `pc_seq` order, then
+  `pc_catid`. Each is `{"pc_catid": <number>, "pc_catname": <text>,
+  "pc_cattype": <number>}`; the name is not translated (the caller
+  translates it, as `xl_appt_category` would). The authorization server
+  offers no scope for this route, so only a signed-in session
+  (`AP6.127`) reaches it.
+
 ## Routes
 
-- **AP6.9** The standard API is these 100 routes, in OpenEMR's order. ACL is
+- **AP6.9** The standard API is these 101 routes: OpenEMR's 100, in its
+  order, then the one this rewrite adds (`AP6.131`). ACL is
   `section/value`, then `/` and the return value required, or the values
   any one of which suffices, joined by `,`. Controller is the
   OpenEMR method each delegates to, for the route's own requirements to
@@ -1375,6 +1584,7 @@ such patient.
 | 98 | `GET` | `/api/background_service/:name` | `admin/super` | `BackgroundService::getOne` |  |
 | 99 | `POST` | `/api/background_service/:name/$run` | `admin/super` | `BackgroundService::runService` |  |
 | 100 | `POST` | `/api/background_service/$run` | none (any signed-in caller) | `BackgroundService::runAllDue` |  |
+| 101 | `GET` | `/api/visit_category` | `encounters/auth_a/write,addonly` | `C_EncounterVisitForm::getVisitCategoriesForTemplate` | Not in OpenEMR (`AP6.131`) |
 
 ## Not yet specified
 
@@ -1405,7 +1615,7 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.53–AP6.55 | `api_encounters::tests` (integers, empty, taxonomy codes); golden cases `api-encounter-post*`, `api-encounter-put*`, `api-encounter-after-p*` (valid, minimal, missing, a bad or empty class, unknown and not-uuid patients, not JSON, the created rows, no user, an update, a facility, bad fields, unknown encounter, another patient's, nothing to set, the updated row) |
 | AP6.50–AP6.52 | golden cases `api-encounter-*` with `golden/fixtures.sql` (a list, query parameters, unknown codes and missing facilities, none, not a uuid, unknown patient, one, upper case, another patient's, unknown, a bad patient); `newer` drops `provider_taxonomy`, which the recorded image predates |
 | AP6.47–AP6.49 | `api_validate::tests::dates_are_real_and_written_in_full`; `api_patients::tests::values_are_stored_as_openemr_builds_its_columns`; `openemr-db` `patients::tests::the_active_status_is_settled_as_openemr_settles_it`; golden cases `api-patient-post*`, `api-patient-put*`, `api-patient-after-post` (valid, missing, invalid, types, not JSON, inactive, the created rows, an update with a death date, no fields, invalid, not a uuid, unknown uuid, reactivating the dead) |
-| AP6.44–AP6.46 | `api_patients::tests` (pages, sorts, links); `openemr-db` `patients::tests` (suffixes, formatted names, the join's repetitions); golden cases `api-patient-*` with `golden/fixtures.sql` (the list, contains and exact searches, case, wildcards, unknown parameters, limits, offsets, `_maxresults`, sorts, negative pages, one with name history and addresses, suffixes, not a uuid, unknown uuid) |
+| AP6.44–AP6.46 | `api_patients::tests` (pages, sorts, links); `openemr-db` `patients::tests` (suffixes, formatted names, each address and name once); golden cases `api-patient-*` with `golden/fixtures.sql` (the list, contains and exact searches, case, wildcards, unknown parameters, limits, offsets, `_maxresults`, sorts, negative pages, one with name history and addresses, suffixes, not a uuid, unknown uuid) |
 | AP6.41–AP6.43 | `api_validate::tests::mysql_reads_the_number_text_begins_with`; golden cases `api-practitioner-post*`, `api-practitioner-put*`, `api-practitioner-after-put` (valid, missing, invalid, an unknown facility, a facility id as text with a space, an update and its read back, no fields, not a uuid, unknown uuid) |
 | AP6.38–AP6.40 | `api_validate::tests` (PHP's `is_numeric`, email and URL filters, Particle's messages, bodies that are not objects); golden cases `api-facility-post*`, `api-facility-put*`, `api-facility-after-put` (valid, missing, invalid, empty, not JSON, typed values and unknown fields, an update and its read back, no fields, not a uuid, unknown uuid) |
 | AP6.36, AP6.37 | `api_records::tests` (`site_is_set_in_place_or_last`, `an_unbound_query_answers_text`); golden cases `api-user-*` (a field, `id`, `username`, `title`, `notes`, case, unknown parameters, one in either case, not a uuid, unknown uuid) |
@@ -1417,5 +1627,12 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.98–AP6.101 | `api_employers::tests`; golden cases `api-employer*` (the rows, each search parameter and date prefix, each refusal, and the stated difference) |
 | AP6.102–AP6.108 | golden cases `api-insurance-policy-*` (the list, its order and each search; reads; each validation message; writes and what they leave; each swap outcome, with the stated differences) |
 | AP6.109–AP6.112 | `reopen::tests` (the policy in force); golden cases `api-reopen-*` (each level and each reason an encounter is not a candidate; each refusal; reopening and what it leaves); `openemr-db` live `reopening_unbills_the_charges_and_sets_the_levels_back` |
+| AP6.130, AP6.131 | `openemr-server` live `tests/appointments.rs` (`days`: one day with and without a patient, an empty date, five that are not days; `visit_categories_are_those_the_user_may_write`: inactive, group and `aco_spec` categories, and group therapy turned on) and `api::tests::the_route_table_is_the_specs` |
+| AP6.124–AP6.129 | `openemr-server` live `tests/auth.rs` `sign_in_session_and_sign_out` (`assert_session_api`: read with the cookie, none without, a change needs the form token, the route runs with it, the ACL still refuses a facility write, an `Authorization` header keeps the cookie out) |
+| AP6.119–AP6.123 | golden cases `api-service-*` (each status, forcing, leases, the run of all that are due); `openemr-db` live `tests/background.rs` (what a run leaves on the row) |
+| AP6.113–AP6.118 | golden cases `api-message-*` and `api-transaction-*` (each validation message, each write and refusal, what the writes leave in a list, with the stated differences); `openemr-db` live `tests/notes.rs` (what a message write stores) |
+| AP6.41 | `openemr-server` live `a_practitioner_write_cannot_take_a_username` |
+| AP6.132, AP6.133, AP6.136 | `openemr-server` live `a_failed_write_leaves_the_database_as_it_was`; `work::tests` |
+| AP6.134, AP6.135 | `openemr-db` live `tests/together.rs` `a_missing_uuid_is_given_once`, `two_new_patients_get_two_numbers` |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |
 | AP6.9 | `openemr-schema` `tests/api_routes.rs` `the_route_table_lists_openemrs_routes`: the table's rows, methods, paths, and ACLs equal those read from OpenEMR 8.6.0's route file, when that file is present |

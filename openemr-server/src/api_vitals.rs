@@ -22,8 +22,7 @@ async fn metric_units(conn: &mut PgConnection) -> Result<bool, openemr_db::Error
 }
 
 /// PHP 8's `$number == $text`: equal as numbers when `text` is numeric.
-// PHP compares the two floats exactly.
-#[allow(clippy::float_cmp)]
+#[allow(clippy::float_cmp, reason = "PHP compares the two floats exactly")]
 fn loosely_equal(number: Option<&Value>, text: &str) -> bool {
     let Some(n) = number.and_then(Value::as_f64) else {
         return false;

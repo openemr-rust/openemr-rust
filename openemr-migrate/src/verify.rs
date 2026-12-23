@@ -15,13 +15,13 @@ use futures_util::TryStreamExt as _;
 use openemr_schema::Table;
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
-use sqlx::mysql::MySqlConnection;
+use sqlx::mysql::{MySqlConnectOptions, MySqlConnection};
 use sqlx::{AssertSqlSafe, PgConnection, Row as _};
 
 use crate::convert::{Kind, Target, convert};
 use crate::files::FileCheck;
-use crate::run::{Error, key_columns, source_tables};
-use crate::{mysql, postgres, schema};
+use crate::run::{Error, key_columns};
+use crate::{mysql, postgres, schema, shape};
 
 /// Keys listed per table and side; the rest are counted.
 pub const LISTED: usize = 5;
@@ -32,17 +32,17 @@ type Canonical = Option<String>;
 /// One table's comparison.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TableCheck {
-    #[allow(missing_docs)]
+    /// Rows in the source table.
     pub source_rows: u64,
-    #[allow(missing_docs)]
+    /// Rows in the target table.
     pub target_rows: u64,
     /// Rows in the source with no equal row in the target.
     pub only_in_source: u64,
     /// Rows in the target with no equal row in the source.
     pub only_in_target: u64,
-    /// The first [`LISTED`] keys of each.
+    /// The first [`LISTED`] keys of the rows only in the source.
     pub source_keys: Vec<String>,
-    #[allow(missing_docs)]
+    /// The first [`LISTED`] keys of the rows only in the target.
     pub target_keys: Vec<String>,
 }
 
@@ -59,17 +59,23 @@ impl TableCheck {
 pub struct Verification {
     /// Every compared table, by name.
     pub tables: BTreeMap<String, TableCheck>,
-    /// Schema tables the source does not have; not compared (`MG3.5`).
+    /// Schema tables the source does not have, which the operator allowed;
+    /// not compared (`MG3.5`).
     pub not_in_source: Vec<String>,
+    /// The other schema tables the source does not have, or does not show
+    /// its account; any one fails the verification.
+    pub missing: Vec<String>,
     /// The document files (`MG3.14`).
     pub files: FileCheck,
 }
 
 impl Verification {
-    /// Zero differences, the only pass.
+    /// Zero differences and no table missing unallowed, the only pass.
     #[must_use]
     pub fn passed(&self) -> bool {
-        self.tables.values().all(TableCheck::matches) && self.files.passed()
+        self.missing.is_empty()
+            && self.tables.values().all(TableCheck::matches)
+            && self.files.passed()
     }
 }
 
@@ -99,6 +105,18 @@ impl fmt::Display for Verification {
                 )?;
             }
         }
+        for name in &self.missing {
+            writeln!(
+                f,
+                "{name}: not in the source, or its account may not read it; not compared (MG3.5)"
+            )?;
+        }
+        for name in &self.not_in_source {
+            writeln!(
+                f,
+                "{name}: not in the source, as allowed; not compared (MG3.5)"
+            )?;
+        }
         let d = &self.files;
         writeln!(
             f,
@@ -112,7 +130,7 @@ impl fmt::Display for Verification {
             f,
             "{} tables compared, {differ} differ; {} not in the source{}",
             self.tables.len(),
-            self.not_in_source.len(),
+            self.missing.len() + self.not_in_source.len(),
             if self.passed() {
                 "; verified"
             } else {
@@ -201,7 +219,7 @@ pub fn row_hash(row: &[Canonical]) -> [u8; 32] {
 /// beyond this.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Digest {
-    #[allow(missing_docs)]
+    /// How many rows were added.
     pub rows: u64,
     sum: [u64; 4],
 }
@@ -342,34 +360,36 @@ impl Reader<'_> {
     }
 }
 
-/// Verify the source at `mysql_url` against `pg` for the schema `tables`,
-/// and the document files under `site_dir` (`MG3.14`).
+/// Verify the source at `from` against `pg` for the schema `tables`, of
+/// which the source may lack `allow_missing` (lower case, `MG3.5`), and the
+/// document files under `site_dir` (`MG3.14`).
 ///
 /// Each table is read once from each side into a [`Digest`]; only a table
 /// whose digests differ is read again, to name its differing rows by key.
 ///
 /// # Errors
 ///
-/// [`Error`] when either side cannot be read, a source table is not in the
-/// schema, or a source value is one the importer would have refused.
+/// [`Error`] when either side cannot be read, a source table or column is
+/// not in the schema, or a source value is one the importer would have
+/// refused.
 pub async fn verify(
-    mysql_url: &str,
+    from: &MySqlConnectOptions,
     pg: &mut PgConnection,
     tables: &[Table],
+    allow_missing: &BTreeSet<String>,
     site_dir: &Path,
 ) -> Result<Verification, Error> {
-    let mut source = mysql::connect(mysql_url).await?;
+    let mut source = mysql::connect_with(from).await?;
     mysql::snapshot(&mut source).await?;
-    let present = source_tables(&mut source).await?;
-    let known: BTreeSet<String> = tables.iter().map(|t| t.name.to_ascii_lowercase()).collect();
-    if let Some(unknown) = present.iter().find(|t| !known.contains(*t)) {
-        return Err(Error::UnknownSourceTable(unknown.clone()));
-    }
-    let mut report = Verification::default();
+    let shape = shape::read(&mut source, tables, allow_missing).await?;
+    let mut report = Verification {
+        not_in_source: shape.allowed,
+        missing: shape.missing,
+        ..Verification::default()
+    };
     for table in tables {
         let name = table.name.to_ascii_lowercase();
-        if !present.contains(&name) {
-            report.not_in_source.push(name);
+        if !shape.present.contains(&name) {
             continue;
         }
         let columns = schema::columns(table).map_err(|e| Error::Schema(e.to_string()))?;
@@ -498,6 +518,29 @@ mod tests {
         one[0] = 1;
         d.add(&one);
         assert_eq!(d.sum, [0; 4]);
+    }
+
+    #[test]
+    fn a_missing_table_fails_unless_allowed_and_is_named() {
+        let allowed = Verification {
+            not_in_source: vec!["erx_ttl_touch".into()],
+            ..Verification::default()
+        };
+        assert!(allowed.passed());
+        let text = allowed.to_string();
+        assert!(text.contains("erx_ttl_touch: not in the source"), "{text}");
+        assert!(text.ends_with("1 not in the source; verified\n"), "{text}");
+        let missing = Verification {
+            missing: vec!["prescriptions".into()],
+            ..allowed
+        };
+        assert!(!missing.passed());
+        let text = missing.to_string();
+        assert!(text.contains("prescriptions: not in the source"), "{text}");
+        assert!(
+            text.ends_with("2 not in the source; NOT verified\n"),
+            "{text}"
+        );
     }
 
     #[test]

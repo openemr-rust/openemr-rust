@@ -17,7 +17,7 @@ use serde_json::{Map, Value};
 use crate::auth::session_language;
 use crate::authorize::{Params, Refused, form_encode};
 use crate::oauth::{HELD_KEY, Keys, refused, served};
-use crate::oauth_login::{BOUND_KEY, escape};
+use crate::oauth_login::BOUND_KEY;
 
 /// Why an ID token hint is refused (`AC4.143`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,6 +78,22 @@ pub fn logout_location(registered: &str, uri: &str, state: &str) -> Option<Strin
         "{uri}{separator}state={}",
         form_encode(state).replace('+', "%20")
     ))
+}
+
+/// Text with HTML's five special characters escaped, as OpenEMR sends it.
+fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#039;"),
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// The redirect to `location`, else `text` translated (`AC4.145`).

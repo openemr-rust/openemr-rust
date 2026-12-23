@@ -13,6 +13,7 @@ use openemr_server::auth::{session_options, store};
 use tower::ServiceExt as _;
 
 const CLEANUP: &str = "
+DELETE FROM user_settings WHERE setting_user = 9416;
 DELETE FROM users_secure WHERE id = 9416;
 DELETE FROM users WHERE id = 9416;
 DELETE FROM groups WHERE \"user\" = 'tr13_lee';
@@ -30,6 +31,7 @@ INSERT INTO groups (name, \"user\") VALUES ('Default', 'tr13_lee');
 INSERT INTO gacl_aro (id, section_value, value, name) VALUES (9416, 'users', 'tr13_lee', 'Lee');
 INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (13, 9416);
 INSERT INTO users_secure (id, username, last_update_password) VALUES (9416, 'tr13_lee', LOCALTIMESTAMP(0));
+INSERT INTO user_settings (setting_user, setting_label, setting_value) VALUES (9416, 'global:language_default', 'Test B');
 INSERT INTO lang_languages (lang_id, lang_code, lang_description, lang_is_rtl) VALUES (9161, 'xa', 'Test A', 0), (9162, 'xb', 'Test B', 1);
 INSERT INTO lang_constants (cons_id, constant_name) VALUES (9161, 'tr136 Save'), (9162, 'tr136 Blank'), (9163, 'tr136 Quote');
 INSERT INTO lang_definitions (def_id, cons_id, lang_id, definition) VALUES
@@ -193,7 +195,8 @@ async fn assert_signing_in_sets_the_language(app: &axum::Router, pool: &sqlx::Pg
         let (_, json) = get_with(app, "/auth/session", &jar).await;
         assert_eq!(json["lang_id"], 9162);
     }
-    // Absent, empty, zero, or not digits: English.
+    // Absent, empty, zero, or not digits: English, though Lee's own
+    // `global:language_default` names Test B (TR13.12).
     for language in [
         "",
         r#","language":"""#,

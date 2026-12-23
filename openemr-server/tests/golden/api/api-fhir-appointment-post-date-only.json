@@ -1,0 +1,40 @@
+{
+  "status": 201,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "pc_eid": "<varies>",
+    "pc_uuid": "<varies>",
+    "fname": "Frances",
+    "lname": "Zzfhir",
+    "DOB": "1950-12-31",
+    "pid": 9805,
+    "puuid": "00000000-0000-4000-8000-000000009805",
+    "pce_aid_uuid": null,
+    "pce_aid_fname": null,
+    "pce_aid_lname": null,
+    "pce_aid_npi": null,
+    "pc_aid": null,
+    "pc_apptstatus": "^",
+    "pc_eventDate": "2027-03-06",
+    "pc_startTime": "00:00:00",
+    "pc_endTime": "00:15:00",
+    "pc_time": "<varies>",
+    "pc_duration": 900,
+    "pc_facility": 9701,
+    "pc_billing_location": 9701,
+    "pc_catid": 5,
+    "pc_room": "",
+    "pc_pid": "9805",
+    "pc_hometext": "Note",
+    "pc_title": "Office Visit",
+    "pc_website": null,
+    "pc_informant": "<varies>",
+    "facility_name": "Fhir Clinic Renamed",
+    "facility_uuid": "<varies>",
+    "billing_location_name": "Fhir Clinic Renamed",
+    "billing_location_uuid": "<varies>"
+  }
+}

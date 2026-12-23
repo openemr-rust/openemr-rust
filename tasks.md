@@ -115,12 +115,12 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
   goes in `sveltekit({...})` in `vite.config.ts`); `tsconfig.json` extends
   `$app/tsconfig`; `$lib` is gone, use `#lib` from `package.json`
   `imports` and import `.ts` files with their extension.
-- **TypeScript is pinned to 6**: 7.0 is outside svelte-check 4.7.9's peer
-  range.
+- **TypeScript is 7.1**: 7.0 was outside svelte-check 4.7.9's peer range;
+  4.8 accepts 7.1.
 - **The static build's fallback is `200.html`**, not `index.html`
   (adapter-static would overwrite the prerendered index).
 - **New queries need the cache**: after adding or changing a `query!`, run
-  `cargo sqlx prepare` in `openemr-db` with the database up, or CI fails.
+  `cargo sqlx prepare -- --all-targets` in `openemr-db` with the database up, or CI fails.
 - **Live tests share one database**: tests in one file run in parallel, so
   those that rewrite the same rows (`openemr-server/tests/oauth.rs`) take a
   shared lock.
@@ -153,7 +153,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
 
 - [x] **Measure the source system** (S). OpenEMR `master` at `72d558ee`,
       2026-12-05: 8.6.0, schema 589, ACL 15, 297 tables (first counted as 295, `W-05`), 100 standard routes (first counted as 95, `W-07`),
-      127 FHIR routes, 36 FHIR controllers, 35 forms. Figures in
+      136 FHIR routes (first counted as 127, `W-11`), 36 FHIR controllers, 35 forms. Figures in
       `plan.md` §The source system.
 - [x] **Write `plan.md`, `tasks.md`, `spec/index.md`** (S). 2026-12-05.
 - [x] **Decide the license** (S). GPL-3.0-or-later, the same as OpenEMR,
@@ -163,16 +163,29 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       crate inherits it, `openemr-web` declares it. `license =
       "GPL-3.0-or-later"` in the workspace package table, inherited by every
       crate; `deny.toml` allows only GPL-3.0 compatible licenses (`W0.37`).
-- [ ] **Move the OAuth 2 pages to the front end** (M, `W0.42`). The
+- [x] **Move the OAuth 2 pages to the front end** (M, `W0.42`). The
       login (`AC4.100`), consent (`AC4.107`), and patient-selection
       (`AC4.173`) pages are rendered by `openemr-server`
       (`oauth_login.rs`, `oauth_consent.rs`, `oauth_patient.rs`). Specify
       the JSON endpoints they need, build the pages in `openemr-web`, keep
       the golden replay's status and redirects, and remove the HTML.
+      Login done 2026-12-07 (`AC4.183`, `AC4.184`, `/oauth/sign-in`, browser
+      test of the whole code flow, which found that no sign-in could finish
+      in a browser: `AC4.106`, `AC4.107`). Consent done 2026-12-07
+      (`AC4.185`, `/oauth/authorize`). Patient selection done 2026-12-07
+      (`AC4.186`, `/oauth/patient`): the back end renders no page. Security
+      keys on the sign-in page (`AC4.103`), 2026-12-07.
 - [ ] **Decide the name and trademark position** (S, maintainer). Record it
       in `TRADEMARKS.md`. The crate name `openemr` is held on crates.io by a
       placeholder, `openemr` 0.0.1 (`openemr/`), published 2026-12-06 at the
-      maintainer's request.
+      maintainer's request; 0.1.0, with a project description, was published
+      2026-12-07 at the maintainer's request; 0.1.1, its state brought up to
+      date, 2026-12-15 at the maintainer's request. The other six crates
+      (`openemr-auth`, `-core`, `-db`, `-migrate`, `-schema`, `-server`) were
+      first published at 0.1.1 on 2026-12-16 at the maintainer's request; the
+      fuzz crate stays unpublished. All seven at 0.1.2 the same day, at the
+      maintainer's request (crate READMEs, examples in the API docs); at
+      0.1.3 on 2026-12-18 (FHIR Patient, Practitioner, Organization writes).
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
@@ -454,9 +467,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`AU5.8`, live). The report's filters and sorting (`AU5.9`); SQL statement events and
       categories against OpenEMR's own class (`AU5.10`–`AU5.12`); each
       request logged (`AU5.13`); the report served to administrators
-      (`AU5.14`) and shown on its page (`AU5.15`). Next: the API
-      middleware that calls `record_api`; a link to the page for
-      administrators once there is a menu.
+      (`AU5.14`) and shown on its page (`AU5.15`). The standard API
+      writes its events (`AU5.16`). The main navigation links the page
+      for administrators (`UI8.45`, 2026-12-12).
 - [~] **OAuth 2 authorization server** (L). Client registration, auth code
       with PKCE, refresh tokens, client credentials with JWT assertion,
       introspection, pinned algorithms per client. 2026-12-06: the spec's
@@ -500,7 +513,12 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `jwks_fetch`; the fetch itself is untested offline); the refresh grant; the password grant (staff;
       patients wait for `PT12`); the client credentials grant; scope narrowing
       (`AC4.159`); the EHR launch context (`AC4.133`);
-      introspection; logout (OpenEMR has no revocation endpoint). Next:
+      introspection; logout (OpenEMR has no revocation endpoint). Missing
+      (found 2026-12-12 writing an OAuth example): an administrator's way to
+      enable a client, and to grant `password`, as OpenEMR's
+      `src/FHIR/SMART/ClientAdminController.php` does; until then a
+      confidential client with `user` scopes (`AC4.89`) is usable only
+      after an SQL update, so `examples/` has no OAuth example. Next:
       EHR launch without the screens (`AC4.170`, needs the EHR
       session). Done: patient selection (`AC4.171`–`AC4.173`), the SMART
       style (`AC4.174`).
@@ -511,7 +529,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       its spec reference) or on a documented one that no longer differs.
       Next: cases for the standard API as its routes land, and for flows
       that need a registered client (codes, refresh, assertions).
-- [ ] **Standard API, 100 routes** (XL). Patient, encounter, vitals, SOAP,
+- [~] **Standard API, 100 routes** (XL). Patient, encounter, vitals, SOAP,
       medical problem, allergy, medication, surgery, dental issue,
       appointment, immunization, prescription, procedure, drug, facility,
       practitioner, user, insurance, insurance company, list, document,
@@ -541,7 +559,16 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       unit and 44 golden cases. The patient insurance policies (`AP6.102`–
       `AP6.108`), 2026-12-07: 72 golden cases. The charge reopening
       (`AP6.109`–`AP6.112`), 2026-12-07: unit, live, and 26 golden cases.
-      Next: message (`AP6.9` 81, 85, 86). Owed: CouchDB document
+      Patient messages and transactions (`AP6.113`–`AP6.118`), 2026-12-07:
+      live and 36 golden cases. The background services (`AP6.119`–
+      `AP6.123`), 2026-12-07: unit, live, and 25 golden cases. All 100
+      routes are served, each with a golden case. The `api_log` row of each standard API
+      request (`AU5.16`–`AU5.20`), 2026-12-07: unit and live tests. The same for the
+      authorization server's requests, secrets removed (`AU5.21`–`AU5.23`),
+      2026-12-07. The email loop obeys the
+      `Email_Service` row (`AC4.65`), 2026-12-07, live test.
+      Owed: the work of the `phimail`, `MedEx`, `X12_SFTP`,
+      `X12_SFTP_Receive` and `UUID_Service` services (`AP6.123`); the FHIR Task of a referral (`AP6.118`); CouchDB document
       storage; the importer's verifier digesting encrypted files
       (`MG3.14`); document thumbnails; one content type for an empty `404`
       (some routes send `application/json` for `W0.42`, others OpenEMR's
@@ -553,10 +580,321 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (facility, practitioner, user, list); golden cases with a PHP token
       (password grant on in `golden/configure.sh`).
 
+### From the audit of 2026-12-22
+
+The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
+[`spec/audit.md`](spec/audit.md). Still to do (`W-14`):
+
+- [x] **Limit a search's work by `_count`** (M, audit A-14). Done 2026-12-23:
+      an Encounter page reads no more than it takes to fill it, rows are no
+      longer compared pairwise, one Observation by id reads only its own
+      record, and a care plan only its patient's goals. Live tests
+      `fhir_encounters_are_limited`, `fhir_observation_entries_are_limited`.
+- [x] **Several ids in `_id`** (S, audit A-18) for `Goal` and `CarePlan`.
+      Done 2026-12-23, live test `fhir_goals_are_limited`. `MedicationRequest`
+      stays: OpenEMR refuses several ids without a patient
+      (`PrescriptionService::getAll`).
+- [ ] **Raise test coverage to 99%** (L): Rust is at 93.73%, the web app's
+      unit tests at 25.66% (audit A-16).
+- [~] **Mutation tests and coverage in CI; Dependabot** (S, audit A-17).
+      Written 2026-12-23 (`.github/workflows/quality.yml`, weekly, and
+      `.github/dependabot.yml`); neither has run yet. The mutation tests,
+      run by hand that day, missed 97 of 375 faults in `openemr-core` and 56
+      of 351 in `openemr-auth`; after new tests, 9 and 15. Of those 24, 19
+      change no answer and 5 are in random values the tests cannot judge.
+- [x] **Live tests that leave no rows** (S). Done 2026-12-23: the `oauth`
+      tests' harness takes away what a test wrote, so they pass again and
+      again on one database, and so do the `openemr-db` tests after them. A
+      test that panics still leaves its rows.
+- [x] **`parity-matrix.md`** (M). Done 2026-12-23:
+      `spec/parity-matrix.md`, checked against the specifications by
+      `the_parity_matrix_has_every_area`.
+- [ ] **Name a test for each requirement** (M). The matrix counts those
+      that no test or line of evidence names, most of them in OAuth 2.
+- [ ] **Decide (maintainer): custom columns, paging with `_revinclude`, and
+      the language of translated pages** (S). The options are in `W-15`.
+
 ## P2 — FHIR, clinical UI, billing
 
-- [ ] **`spec/fhir/`** (L). The 127 routes and 36 resources, US Core
+- [~] **`spec/fhir/`** (L). The 136 routes and 35 resource types, US Core
       3.1.0 profiles, search parameters, and `uuid_registry` identifiers.
+      2026-12-07: the route table and access rules (`FH7.1`–`FH7.5`), read
+      from the source. The request checks (`FH7.6`–`FH7.11`), built and
+      compared with OpenEMR, 2026-12-07. `GET /fhir/Patient/:uuid`
+      (`FH7.12`–`FH7.16`), 2026-12-07: unit and 9 golden cases.
+      `GET /fhir/Patient` (`FH7.17`–`FH7.22`), 2026-12-07: unit, live, and 32
+      golden cases. The SMART configuration and `CapabilityStatement`
+      (`FH7.23`–`FH7.25`), 2026-12-07. `_lastUpdated` (`FH7.312`),
+      2026-12-21: unit, live, and 12 golden cases; on twenty-eight more
+      searches (`FH7.313`, `FH7.315`, `FH7.316`), 2026-12-21: 64 golden
+      cases and a live test of care plan lines; on `Questionnaire` and
+      `QuestionnaireResponse` as OpenEMR (`FH7.314`): 4 golden cases. On `Observation` (`FH7.317`), 2026-12-21: 6 golden cases;
+      probing it showed OpenEMR answers a pack-years observation with no
+      count (`FH7.71`) and stores its averages (`FH7.157`). `_sort` (`FH7.318`), 2026-12-21: 10
+      golden cases and unit tests. `email`, `phone`, `telecom` and the address parameters
+      (`FH7.319`), 2026-12-21: 18 golden cases. `active` and
+      `generalPractitioner` (`FH7.320`), 2026-12-21: 7 golden cases. `:missing` (`FH7.321`), 2026-12-21: 14 golden
+      cases. The practitioner and person telecom and address searches
+      (`FH7.322`), the organization ones (`FH7.323`, each kind passing over a
+      parameter its service lacks, as OpenEMR does) and the location address
+      searches (`FH7.324`), 2026-12-22: 64 golden cases; the capability
+      statement names every parameter built, checked by a live test
+      (`FH7.25`). Task `authored-on` and response `authored` (`FH7.325`),
+      2026-12-22: 18 golden cases. Goal `target-date` and `description`
+      (`FH7.326`), 2026-12-22: 17 golden cases. DiagnosticReport `code`
+      (`FH7.327`), 2026-12-22: 16 golden cases. DocumentReference `type` for notes
+      (`FH7.328`), 2026-12-22: 12 golden cases. Observation `code` without a
+      category, and a search naming nothing (`FH7.329`), 2026-12-22: 12 golden
+      cases. Specimen `identifier`, `accession`, `type`, `collected` and
+      `status` (`FH7.330`), 2026-12-22: 17 golden cases. Coverage `payor` and
+      `type` (`FH7.331`), 2026-12-22: 11 golden cases; the capability statement
+      had named `ServiceRequest`, `Coverage` `status` and `MedicationDispense`
+      parameters that were not built and found nothing: no longer, and the
+      service request ones answer `501` as `FH7.125` says. Decide (maintainer): a `type`
+      that is not a note type goes, in OpenEMR, to
+      `FhirPatientDocumentReferenceService`, which declares `type` a date
+      parameter on the text of the document's category codes: `type=x` is a
+      `400` asking for a date, `type=ge2020` finds nearly every filed document
+      (the code text sorts after `2020`), and no code finds anything. Options:
+      (a) emulate it, the date compared with the code text; (b) match the
+      category codes as a token, as FHIR defines `type`, a documented
+      difference; (c) keep `501`. Suggested: (b), or (c) until it is decided.
+      Not built, for the decision below: Goal
+      `lifecycle-status` compares the stored `plan_status`, not the status the
+      goal is sent with, as `ServiceRequest` `status` does. OpenEMR's allergy search has no order (`FH7.47`). Owed: other
+      modifiers of the patient tokens and dates (`FH7.22`). Probed
+      2026-12-21, not built: OpenEMR's `Condition` search by `code`,
+      `clinical-status`, `verification-status` or `onset-date` finds no one
+      unless a `category` narrows it to the part that knows the parameter
+      (`FH7.42`); and its `ServiceRequest` search compares `status` with the
+      stored order columns, so `status=active` finds no order where
+      `status=pending` and `status=1` do (`FH7.125`). Decide (maintainer):
+      answer these as FHIR means them, as documented differences, or leave
+      them at `501`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
+      unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
+      2026-12-07: unit, live, and 18 golden cases. Decided
+      2026-12-08: a sensitive encounter is hidden from a user without its
+      ACL (`FH7.33`). `Condition`
+      read and search (`FH7.36`–`FH7.43`), 2026-12-08: unit, live, and 16
+      golden cases. `AllergyIntolerance` read and search
+      (`FH7.44`–`FH7.49`), 2026-12-08: unit, live, and 10 golden cases.
+      Decided 2026-12-08: `category` stays `medication` (`FH7.48`). `Immunization` read and search
+      (`FH7.50`–`FH7.54`), 2026-12-08: unit, live, and 11 golden cases.
+      Decided 2026-12-08: a partly given dose is `completed` and subpotent,
+      one with no completion status `not-done` (`FH7.53`). `MedicationRequest` read and search
+      (`FH7.55`–`FH7.58`), 2026-12-08: unit, live, and 16 golden cases.
+      `Observation`, vital signs only (`FH7.59`–`FH7.64`), 2026-12-08:
+      unit, live, and 21 golden cases. Laboratory results
+      (`FH7.65`–`FH7.68`), 2026-12-08: unit, live, and 8 golden cases.
+      Smoking status and pack-years (`FH7.69`–`FH7.72`),
+      2026-12-08: unit, live, and 8 golden cases. `Practitioner` read
+      and search (`FH7.73`–`FH7.77`), 2026-12-08: unit, live, and 8 golden
+      cases. `Organization` read
+      and search (`FH7.78`–`FH7.81`), 2026-12-08: unit and 8 golden cases.
+      `Location` read and
+      search (`FH7.82`–`FH7.86`), 2026-12-08: unit, live, and 4 golden
+      cases. `Procedure` read
+      and search (`FH7.87`–`FH7.92`), 2026-12-08: unit, live, and 8 golden
+      cases. Decide (maintainer): the status of a surgery with no end date
+      (`FH7.91`). `DiagnosticReport`, laboratory only (`FH7.93`–`FH7.96`),
+      2026-12-08: unit, live, and 6 golden cases. `Goal` read
+      and search (`FH7.97`–`FH7.100`), 2026-12-08: unit, live, and 7 golden
+      cases. Decide (maintainer): the standard API's SOAP note list joins
+      `forms` without `formdir`, as OpenEMR's does, so another form with the
+      same number lists a note under the wrong encounter. `CarePlan` read and search
+      (`FH7.101`–`FH7.104`), 2026-12-08: unit, live, and 8 golden cases.
+      `CareTeam` read and search
+      (`FH7.105`–`FH7.108`), 2026-12-08: unit, live, and 8 golden cases.
+      `RelatedPerson` read and search (`FH7.109`–`FH7.113`), 2026-12-08: unit,
+      live, and 7 golden cases.
+      `Device` read and search (`FH7.114`–`FH7.117`), 2026-12-08: unit, live,
+      and 7 golden cases.
+      `Specimen` read and search (`FH7.118`–`FH7.121`), 2026-12-08: unit,
+      live, and 8 golden cases.
+      `ServiceRequest` read and search for procedure orders (`FH7.122`–`FH7.125`),
+      2026-12-08: unit, live, and 8 golden cases.
+      Referrals as `ServiceRequest` (`FH7.126`, `FH7.127`), 2026-12-08: unit,
+      live, and 3 golden cases.
+      Clinical note reports (`FH7.128`–`FH7.131`), 2026-12-08: unit, live, and
+      6 golden cases.
+      Clinical note documents (`FH7.132`–`FH7.135`), 2026-12-08: unit, live,
+      and 7 golden cases.
+      Filed documents and `Binary` (`FH7.136`–`FH7.139`), 2026-12-08: live and
+      9 golden cases.
+      Advance directives (`FH7.140`, `FH7.141`), 2026-12-08: unit, live, and 4
+      golden cases.
+      Observation form entries (`FH7.142`–`FH7.144`), 2026-12-08: unit, live,
+      and 7 golden cases.
+      Stated preference observations (`FH7.145`–`FH7.147`), 2026-12-09: unit,
+      live, and 4 golden cases.
+      Occupation and sexual orientation observations (`FH7.148`–`FH7.150`),
+      2026-12-09: unit, live, and 2 golden cases.
+      Pregnancy observations, and `social-history` and `survey` searches
+      (`FH7.151`, `FH7.152`), 2026-12-09: live and 5 golden cases.
+      Advance directive observations, and `Observation` by patient alone
+      (`FH7.153`, `FH7.154`), 2026-12-09: unit, live, and 2 golden cases.
+      Average blood pressures, made when asked for (`FH7.155`–`FH7.157`),
+      2026-12-09: unit and live.
+      Decide (maintainer): a UCUM validator, so that a unit is called UCUM
+      whenever it is one (`FH7.68`), not only when it is on our short lists.
+      Options: (a) your `ucum` crate (0.2.0, CECILL-B, which `deny.toml`
+      does not allow; as its author you could add a licence, or allow it);
+      (b) another crate (`ucum-units` 0.1.0 MIT, `octofhir-ucum` 0.9.3
+      Apache-2.0, `pubunit` 0.1.0 Apache-2.0), none evaluated; (c) our own
+      parser with the unit table copied from the UCUM release, under the
+      license at ucum.org; (d) keep the short lists. Recommended: (a) if you
+      will dual-license it, else (d) until a crate is evaluated.
+      `Coverage` read and search (`FH7.158`–`FH7.161`), 2026-12-09: unit, live,
+      and 9 golden cases.
+      `Appointment` read and search (`FH7.162`–`FH7.165`), 2026-12-09: unit,
+      live, and 8 golden cases. Not yet: the later days of a repeating
+      appointment, as OpenEMR.
+      `Provenance` by id (`FH7.166`–`FH7.168`), 2026-12-09: unit, live, and 8
+      golden cases. `_revinclude=Provenance:target` on every search
+      (`FH7.307`–`FH7.310`), 2026-12-21: unit, live, and 12 golden cases,
+      with a task's provenance by id; with `_count`, the searches OpenEMR
+      answers in parts are paged whole (`FH7.310`), 2026-12-21. Paging (`FH7.311`), 2026-12-21: 26 golden
+      cases record that OpenEMR's searches but `Patient`, `Task` and
+      `ServiceRequest` ignore `_offset`, a documented difference; and that
+      its `Medication` search has no order (`FH7.171`).
+      `Medication` read and search (`FH7.169`–`FH7.171`), 2026-12-09: unit,
+      live, and 7 golden cases.
+      `MedicationDispense` read and search (`FH7.172`–`FH7.174`), 2026-12-09:
+      unit, live, and 7 golden cases.
+      `PractitionerRole` read and search (`FH7.175`–`FH7.177`), 2026-12-09:
+      unit and 7 golden cases.
+      `Person` read and search (`FH7.178`–`FH7.180`), 2026-12-09: live and 5
+      golden cases.
+      `Group` read and search (`FH7.181`–`FH7.183`), 2026-12-09: unit, live, and
+      5 golden cases.
+      `Task` read and search (`FH7.184`–`FH7.186`), 2026-12-09: unit, live, and
+      10 golden cases. Writes (POST, PUT, versions, `If-Match`) not built.
+      `Media` read and search (`FH7.187`–`FH7.189`), 2026-12-09.
+      `Questionnaire` read and search (`FH7.190`–`FH7.192`), 2026-12-09.
+      `QuestionnaireResponse` read and search (`FH7.193`–`FH7.195`), 2026-12-09.
+      `ValueSet` read and search (`FH7.196`–`FH7.198`), 2026-12-09.
+      `OperationDefinition` (`FH7.199`): none defined until bulk data exists.
+      Every FHIR resource of the route table is now answered, writes and
+      `$export` aside.
+      `Patient` create and update (`FH7.200`–`FH7.207`), 2026-12-17: the body
+      read as PHP reads it, OpenEMR's checks and its failures, 28 golden
+      cases, unit, property and live tests. The staff golden token gained
+      `user/Patient.crus`.
+      `Practitioner` create and update (`FH7.208`–`FH7.212`), 2026-12-18: 14
+      golden cases, unit and live tests; the token gained
+      `user/Practitioner.crus`.
+      `Organization` create and update of facilities (`FH7.213`–`FH7.217`),
+      2026-12-18: 10 golden cases; insurers and the other kinds wait
+      (`FH7.217`).
+      `Condition` create and update (`FH7.218`–`FH7.224`), 2026-12-19: the
+      first write through `FhirGenericRestController`; 29 golden cases, unit
+      and live tests; the token gained `user/Condition.crus`. A change that
+      sets nothing answers `500` rather than OpenEMR's error page
+      (`FH7.224`).
+      `AllergyIntolerance` create (`FH7.225`–`FH7.228`), 2026-12-19: 16 golden
+      cases, unit and live tests; the token gained `user/AllergyIntolerance.crs`.
+      Its update waits on the allergy update question (`AP6.70`).
+      `Immunization` create and update (`FH7.229`–`FH7.234`), 2026-12-19: 27
+      golden cases, unit and live tests; the token gained
+      `user/Immunization.crus`. Dose units match by the UCUM codes `FH7.68`
+      knows, so they follow the UCUM decision.
+      `Goal` create and update (`FH7.235`–`FH7.239`), 2026-12-19: 22 golden
+      cases, unit and live tests; the token gained `user/Goal.crus`.
+      `CarePlan` create and update (`FH7.240`–`FH7.244`), 2026-12-19: 24
+      golden cases, unit and live tests; the token gained `user/CarePlan.crus`.
+      The golden fixtures now clear care plan lines and immunizations of the
+      fixture patients, so write cases recorded again start alike.
+      `CareTeam` create and update (`FH7.245`–`FH7.249`), 2026-12-19: 16 golden
+      cases, unit and live tests; the token gained `user/CareTeam.crus`.
+      `PractitionerRole` create and update (`FH7.250`–`FH7.253`), 2026-12-19:
+      18 golden cases, unit and live tests; the token gained
+      `user/PractitionerRole.crus`.
+      `Person` create and update (`FH7.254`–`FH7.257`), 2026-12-19: 12 golden
+      cases, unit and live tests; the token gained `user/Person.crus`.
+      `Medication` create and update (`FH7.258`–`FH7.261`), 2026-12-19: 14
+      golden cases, unit and live tests; the token gained
+      `user/Medication.crus`.
+      `Device` create and update (`FH7.262`–`FH7.265`), 2026-12-19: 15 golden
+      cases, unit and live tests; the token gained `user/Device.crus`. The
+      device read now sends a year or month as it is stored.
+      `RelatedPerson` create and update (`FH7.266`–`FH7.270`), 2026-12-20: 20
+      golden cases, unit and live tests; the token gained
+      `user/RelatedPerson.crus`; the fixtures clear the persons related to
+      the fixture patients.
+      `Appointment` create (`FH7.271`–`FH7.274`), 2026-12-20: 19 golden
+      cases, unit and live tests; the token gained `user/Appointment.crus`;
+      the fixtures clear the fixture patient 9805's appointments. OpenEMR
+      refuses an appointment with no comment.
+      `Coverage` create and update (`FH7.275`–`FH7.279`), 2026-12-20: 25
+      golden cases, unit and live tests; the token gained
+      `user/Coverage.crus`. The cases create policies for patient 9801, whose
+      details fill a subscriber who is the patient.
+      `ServiceRequest` create and update (`FH7.280`–`FH7.285`), 2026-12-20: 27
+      golden cases, unit and live tests; the token gained
+      `user/ServiceRequest.crus`. The listing after the creates compares only
+      the count: the read's documented differences reorder its entries.
+      The writes OpenEMR declines (`FH7.286`), 2026-12-20: 14 golden cases,
+      one per route; the token gained create and update for `Location`,
+      `DiagnosticReport`, `DocumentReference`, `MedicationDispense`,
+      `Procedure` and `Provenance`, and `api-fhir-no-scope-write` now posts
+      an `Encounter`.
+      `Encounter` create and update (`FH7.287`–`FH7.290`), 2026-12-20: 20
+      golden cases, unit and live tests; the token gained
+      `user/Encounter.crus`, and `api-fhir-no-scope-write` now posts an
+      `Observation`. The standard API's encounter create and update share
+      their checking and storing with these writes.
+      `Observation` writes' routing and refusals (`FH7.291`–`FH7.293`),
+      2026-12-20: 19 golden cases and unit tests; the token gained
+      `user/Observation.crus`, and `api-fhir-no-scope-write` now posts a
+      `MedicationRequest`.
+      The vital-signs `Observation` write (`FH7.293`–`FH7.296`), 2026-12-20: 33
+      golden cases, unit and live tests; values are converted to OpenEMR's
+      storage units and a second reading at the same time is refused.
+      `MedicationRequest` create and update (`FH7.297`–`FH7.300`), 2026-12-20:
+      24 golden cases, unit and live tests; the token gained
+      `user/MedicationRequest.crus`, and `api-fhir-no-scope-write` now posts a
+      `Task`. The standard API's prescription create shares its checks.
+      `Task` create and update (`FH7.301`–`FH7.306`), 2026-12-20: 36 golden
+      cases, unit and live tests; versions with `If-Match` and an `ETag`; the
+      token gained `user/Task.crus`, `api-fhir-no-scope-write` now posts a
+      `QuestionnaireResponse`, and the fixtures clear the tasks of the fixture
+      patients. Not yet: patient-context and owner-limited writes, and updating
+      a referral's own task.
+      The other writes remain: `Questionnaire` and `QuestionnaireResponse`.
+      Decide (maintainer): both store the whole resource as OpenEMR's PHP FHIR
+      classes re-serialize it (`json_decode(json_encode($resource))`, then
+      `QuestionnaireItemNormalizer` for a questionnaire), and a response's
+      answers are also extracted into vitals and history
+      (`QuestionnaireObservationExtraction`); reads give the stored JSON back.
+      Options: (a) emulate the PHP serializer for these two resources and their
+      nested types, so stored JSON matches OpenEMR byte for byte (large: the
+      generated classes' member order, primitive and extension handling);
+      (b) store the body as received after the same checks, recorded as
+      "Differs from OpenEMR" where the JSON differs, and port the observation
+      extraction separately; (c) leave both at `501`. Suggested: (b), then the
+      extraction. They go through
+      `FhirGenericRestController` (8.6.0): a token-bound patient's compartment
+      check, `resourceType must be …`, `id in URL must match id in resource
+      body`, the generated class built from the raw body, and
+      `respondWithSafeError` 400/500 with an incident number; each service's
+      `parseFhirResource` reads the JSON through `FhirPayloadReader`,
+      `CodeTypesService::getOpenEMRCodeForSystemAndCode`,
+      `FhirDateTimeParser` and `PractitionerAttributionPolicy`. Probed
+      2026-12-18: `POST /fhir/AllergyIntolerance` creates through
+      `AllergyIntoleranceService::insert`; its update meets the allergy PUT
+      question still waiting on the maintainer.
+- [ ] **Decide (maintainer): the TLS crypto provider.** Since `axa` 0.25,
+      `axa-postgres-sqlx` 0.2.2 and `axa-web-session` 0.3.3, the Axa family
+      builds sqlx and rustls on `aws-lc-rs` (a C library, with `aws-lc-sys`),
+      with no feature to keep `ring`, which W-01 chose and
+      `spec/crypto-inventory.md` lists alone. The 2026-12-20 dependency update
+      therefore holds `axa` at 0.24.2, `axa-postgres-sqlx` at 0.2.1 and
+      `axa-web-session` at =0.3.2; everything else is at its latest. Options:
+      (a) keep the hold, and ask Axa for a feature that selects the provider;
+      (b) move to `aws-lc-rs` (Axa 0.27, sqlx 0.9.1): add it to the crypto
+      inventory, drop `ring` where nothing else needs it, and install one
+      process-wide rustls provider; (c) keep both. Recommended: (a) if Axa
+      can add the feature, else (b), since two providers is the worst of both.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
@@ -567,12 +905,27 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
 - [ ] **`spec/ui/`** (M). Screen inventory mapped from `interface/`, each
       screen naming the API calls it uses and the Lily components it is
       built from; accessibility target WCAG 2.2 AA at minimum.
-- [ ] **Clinical UI** (XL). Patient finder (Lily `svelte-data-grid`,
+      Inventory written (2026-12-10, `UI8.1`–`UI8.5`); per-screen behaviour,
+      Lily components and the missing endpoints come with each screen.
+- [ ] **Clinical UI** (XL). Started 2026-12-10: the API takes the signed-in session (`AP6.124`–`AP6.129`); patient finder (`UI8.6`) read-only demographics (`UI8.7`) and the encounter list (`UI8.8`) built; the encounter screen with vitals and SOAP notes (`UI8.9`) built, read only; writing a SOAP note (`UI8.10`) built; writing vitals (`UI8.11`) built; problems and medications listed (`UI8.12`); allergies from FHIR (`UI8.14`, through the session, `AP6.129`); new patients (`UI8.15`); a patient's appointments listed (`UI8.13`); editing a patient (`UI8.16`) and a SOAP note (`UI8.17`); adding, changing and deleting problems, medications, surgeries and dental issues (`UI8.18`–`UI8.20`); adding and deleting allergies (`UI8.21`); insurance listed (`UI8.22`); prescriptions listed (`UI8.23`); immunizations listed from FHIR (`UI8.24`); employers listed (`UI8.25`); transactions listed (`UI8.26`); the day's calendar (`UI8.27`, on the date filter `AP6.130`) and opening an encounter (`UI8.28`, on the visit categories `AP6.131`), both API additions decided by the maintainer 2026-12-12; deleting an appointment (`UI8.29`, the whole series of a repeating one); the week view (`UI8.30`, from Monday); adding a referral (`UI8.31`); laboratory results listed from FHIR (`UI8.32`); the About page (`UI8.33`); an encounter's details and its reason changed (`UI8.34`); stopping a prescription (`UI8.35`); changing a referral (`UI8.36`, only the fields it already has, as `AP6.117` does); changing an encounter's date, category and class (`UI8.37`); the most recent vitals from FHIR (`UI8.38`); adding and changing the other transaction types (`UI8.39`, `UI8.40`); the month view (`UI8.41`, as a list); the vitals over time (`UI8.42`, a table) and a graph of each (`UI8.43`); a day's providers side by side (`UI8.44`). Decide (maintainer): booking an appointment (`AP6.75`) needs a facility, and the facility and provider lists (`GET /api/facility`, `GET /api/practitioner`) need `admin/users`, which physicians and front-desk users lack. Options: (a) a route, not in OpenEMR, listing the facilities and providers a scheduler may pick, as `main/calendar/add_edit_event.php` reads them for any `patients/appt` user; (b) book at the user's own facility (`users.facility_id`) with the user as provider, and no choice; (c) leave booking to administrators until then. The insurer's name stays hidden from physicians, who lack `acct/bill` (`UI8.22`; confirmed by the maintainer 2026-12-12). Editing vitals is unbuilt because `AP6.61` clears what the body leaves out. Decide (maintainer): writing a prescription (`AP6.83`) needs its unit, route, form and interval as codes of the `drug_units`, `drug_route`, `drug_form` and `drug_interval` lists, which `GET /api/list` gives only with `lists/default`, which physicians lack; OpenEMR's own form reads them directly (`library/classes/Prescription.class.php`, `load_drug_attributes`). Options: (a) a route, not in OpenEMR, giving those four lists to a `patients/rx` user; (b) a form without them, the directions in the note alone, which a pharmacist could misread; (c) leave writing prescriptions to users with `lists/default`. Suggested: (a). Patient finder (Lily `svelte-data-grid`,
       `svelte-filter`), demographics (`svelte-headless-identifiers`),
       encounter, issues, vitals, SOAP, LBF renderer driven by
       `layout_options`, documents, calendar (`svelte-calendar`), messages,
       patient flow board (`svelte-kanban-board`). Playwright and axe tests
       for each screen.
+      Remaining, as left on 2026-12-12 (`main` at the property tests):
+      - Waiting on the maintainer (options above): booking an appointment
+        (the facility and provider lists); writing a prescription (the
+        drug lists).
+      - Unblocked: every provider's column on the calendar (needs the provider list);
+        documents (after the path decision below). The value of each
+        point on the vitals graph was done 2026-12-14 (`UI8.43`).
+      - Needs a route first: OpenEMR's manual and support links on the
+        About page come from the globals `user_manual_link`,
+        `online_support_link` and `support_phone_number`
+        (`interface/main/about_page.php`), which no route gives the app.
+      - Not buildable as asked: notes to the patient, since the API has no
+        list of messages (`AP6.113`, `AP6.114`).
 - [x] **Translations in the UI** (M). OpenEMR's `lang_*` tables served by
       the API, plus Lily's `svelte-locale-translations` for component
       labels. Done 2026-12-06 (`TR13.6`–`TR13.11`): the Lily components in
@@ -601,9 +954,55 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Served by `/auth/translations` with a web `translator` (`TR13.6`,
       `TR13.7`), the sign-in menu and the language kept in the session
       (`TR13.8`–`TR13.10`), and every page translated, with its direction
-      (`TR13.11`, browser test). Next: a user's own language setting.
+      (`TR13.11`, browser test). A user's own language setting changes
+      nothing once signed in, as in OpenEMR (`TR13.12`, 2026-12-12).
 - [ ] **Cut-over** (L). Backup and restore, upgrade path, rollback, and
       performance against PHP OpenEMR on the same hardware, published with
       the method.
 - [ ] **Fuzzing** (M). Every parser of outside input: X12, HL7 v2, C-CDA,
-      FHIR JSON, CSV imports, uploads.
+      FHIR JSON, CSV imports, uploads. Started 2026-12-12 with property
+      tests on stable Rust (`proptest`, `openemr-server/tests/inputs_never_panic.rs`):
+      request bodies, PHP's reading of values, the text checks, the
+      validator and the route table take any input without a panic. They
+      found that a body's number was read a bit off for some values;
+      `serde_json`'s `float_roundtrip` now reads it as PHP does. The FHIR
+      patient search, the search by id and patient, and the standard API's
+      token and date values followed (`fhir_search::properties`,
+      `search_values::properties`); they found nothing. Uploads followed
+      (`api_documents::properties`: a stored path stays in the documents,
+      any name is a valid `Content-Disposition`, an upload's name is bare);
+      nothing found. The SMART scope grammar and its constraint queries
+      followed (`scope::properties`, 2026-12-13: any scope parses or is
+      refused, a well-formed one reads as written, letters out of order
+      are refused, percent-encoding is undone); nothing found. Client
+      registration followed (`registration::properties`: escaping is
+      idempotent and leaves no markup, any redirect URI is checked, an
+      accepted `jwks_uri` host is never local, a private address is
+      refused however written); nothing found (an empty `https://[]`
+      host passes to the DNS step, as in OpenEMR). Bearer tokens followed
+      (`api::properties`: no made-up token passes, a signed one passes in
+      its time and not after, any one-character change is refused, only
+      `RS256` is accepted); nothing found. Client assertions followed
+      (`assertion::properties`); they found that a date of `"NaN"` or
+      `"inf"`, and an empty claim name, passed the parse that lcobucci's
+      refuses, now malformed as there (`AC4.117`). The migration's
+      MySQL values followed (`convert::properties`, `mysql::properties`:
+      text kept exactly or refused, integers kept or too large, a kept
+      decimal or float is a number, times and dates read back as
+      written); nothing found. The authorization request followed
+      (`authorize::properties`: form encoding reads back, a loopback
+      redirect URI matches on any port and any other only exactly;
+      `oauth_consent::properties`, `launch::properties`); nothing found.
+      The sign-in secrets followed (`openemr-auth`: `CryptoGen` and
+      password-encrypted values read back and refuse any change, TOTP
+      secrets decode and the current code matches, a made-up U2F answer
+      is refused); nothing found. `cargo fuzz` targets followed once the
+      maintainer installed nightly (2026-12-14, `W0.34`): `fuzz/`, its own
+      crate on `fuzz/rust-toolchain.toml`, with `scope`,
+      `client_assertion`, `jwks_uri`, `fhir_search`, `request_body`,
+      `api_route`, `bearer_token`, `totp`, `u2f`, `migrate_value`,
+      `authorize` and `launch`; a minute each found nothing, and CI's
+      `fuzz` job runs each for 30 seconds, from the well-formed inputs in
+      `fuzz/seeds/`; five minutes each (2026-12-14, 17 million runs) found
+      nothing. Still to come: targets for the
+      parsers not yet written (X12, HL7 v2, C-CDA, CSV imports).

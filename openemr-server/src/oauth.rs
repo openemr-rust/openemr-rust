@@ -58,7 +58,11 @@ pub fn routes() -> Routes {
         .add("/{site}/registration", post(registration))
         .add("/{site}/client/{path}", any(client))
         .add("/{site}/authorize", get(authorize).post(authorize))
-        .add("/{site}/provider/login", get(crate::oauth_login::form))
+        .add(
+            "/{site}/provider/login",
+            get(crate::oauth_login::form).post(crate::oauth_login::form),
+        )
+        .add("/{site}/login/state", get(crate::oauth_login::state))
         .add(
             "/{site}/login",
             get(crate::oauth_login::form).post(crate::oauth_login::submit),
@@ -67,6 +71,7 @@ pub fn routes() -> Routes {
             "/{site}/scope-authorize-confirm",
             get(crate::oauth_consent::page),
         )
+        .add("/{site}/consent/state", get(crate::oauth_consent::state))
         .add("/{site}/device/code", post(crate::oauth_consent::submit))
         .add(
             "/{site}/token",
@@ -84,6 +89,10 @@ pub fn routes() -> Routes {
         .add(
             "/{site}/smart/patient-select",
             get(crate::oauth_patient::select),
+        )
+        .add(
+            "/{site}/smart/patient-select/state",
+            get(crate::oauth_patient::state),
         )
         .add(
             "/{site}/smart/patient-select-confirm",
@@ -390,6 +399,7 @@ async fn store(
         "predictive" => 2,
         _ => 0,
     };
+    site.make_missing(&ctx.db).await?;
     let mut tx = ctx.db.begin().await?;
     let setting = global(&mut tx, "database_encryption", "1").await?;
     let encrypt = !(setting.is_empty() || setting == "0");
@@ -744,7 +754,10 @@ pub(crate) fn refused(refusal: &Refused, params: &Params, headers: &HeaderMap) -
 
 /// `authorize` (`AC4.92`–`AC4.99`): check the request, hold it in the
 /// session, and send the user to sign in.
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "an axum handler takes one argument per extractor"
+)]
 async fn authorize(
     State(ctx): State<AppContext>,
     Path(site): Path<String>,
@@ -774,9 +787,12 @@ async fn authorize(
         pairs.extend(form_urlencoded::parse(&body).into_owned());
     }
     let params = Params::new(pairs);
+    // A new request keeps nothing of the one before: not its user, nor a
+    // sign-in waiting for its second factor (`AC4.187`).
     if session.get::<Value>(HELD_KEY).is_some() {
         session.remove(HELD_KEY);
     }
+    crate::oauth_login::forget(&session);
     let address = &settings.site_address;
     let audiences = [
         format!("{address}/apis/{SITE}/fhir"),

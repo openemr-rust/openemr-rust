@@ -1,0 +1,29 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-f300-000000009802",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-03-03T09:00:00+00:00"
+    },
+    "resourceType": "Task",
+    "partOf": [
+      {
+        "reference": "Task/00000000-0000-4000-f300-000000009801",
+        "type": "Task"
+      }
+    ],
+    "status": "accepted",
+    "intent": "order",
+    "for": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "authoredOn": "2025-03-03T09:00:00+00:00",
+    "lastModified": "2025-03-03T09:00:00+00:00"
+  }
+}

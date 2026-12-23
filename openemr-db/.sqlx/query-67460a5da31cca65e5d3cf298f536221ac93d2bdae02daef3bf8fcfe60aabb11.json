@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE background_services SET running = 0, lock_expires_at = NULL WHERE name = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "67460a5da31cca65e5d3cf298f536221ac93d2bdae02daef3bf8fcfe60aabb11"
+}

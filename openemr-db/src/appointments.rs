@@ -52,7 +52,8 @@ fn select(detail: bool) -> String {
 }
 
 /// Every appointment, or those of the patient whose `pc_pid` is exactly
-/// `pid` and who exists, in `pc_eid` order.
+/// `pid` and who exists, and of those only the ones on `date`
+/// (`YYYY-MM-DD`, `AP6.130`) when one is given, in `pc_eid` order.
 ///
 /// # Errors
 ///
@@ -60,12 +61,25 @@ fn select(detail: bool) -> String {
 pub async fn list(
     conn: &mut PgConnection,
     pid: Option<&str>,
+    date: Option<&str>,
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut query = select(false);
     let mut binds = Vec::new();
+    let mut clauses = Vec::new();
     if let Some(pid) = pid {
-        query.push_str(" WHERE pce.pc_pid = $1 AND pd.pid IS NOT NULL");
         binds.push(Bind::Text(pid.to_owned()));
+        clauses.push(format!(
+            "pce.pc_pid = ${} AND pd.pid IS NOT NULL",
+            binds.len()
+        ));
+    }
+    if let Some(date) = date {
+        binds.push(Bind::Text(date.to_owned()));
+        clauses.push(format!("pce.pc_eventdate = ${}::date", binds.len()));
+    }
+    if !clauses.is_empty() {
+        query.push_str(" WHERE ");
+        query.push_str(&clauses.join(" AND "));
     }
     query.push_str(" ORDER BY pce.pc_eid");
     objects(conn, query, binds).await
@@ -204,4 +218,46 @@ pub async fn patient_exists(conn: &mut PgConnection, pid: f64) -> Result<bool, E
             .fetch_one(&mut *conn)
             .await?,
     )
+}
+
+/// The visit categories a new encounter may take for `username`
+/// (`AP6.131`), as `C_EncounterVisitForm::getVisitCategoriesForTemplate`
+/// (`interface/forms/newpatient/C_EncounterVisitForm.class.php`) offers
+/// them: active, for patients (type 0) or groups (type 3, only when the
+/// global `enable_group_therapy` is true), not "No Show", each allowed
+/// by its `aco_spec` for `write` (`AC4.11`), in `pc_seq` order.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn visit_categories(
+    conn: &mut PgConnection,
+    username: &str,
+) -> Result<Vec<Value>, Error> {
+    let groups = crate::access::global_is_true(
+        &crate::login::global(conn, "enable_group_therapy", "").await?,
+    );
+    let rows = sqlx::query!(
+        r#"SELECT pc_catid AS "pc_catid!", pc_catname, pc_cattype AS "pc_cattype!", aco_spec
+           FROM openemr_postcalendar_categories
+           WHERE pc_active = 1 AND pc_cattype IN (0, 3) AND pc_constant_id <> 'no_show'
+           ORDER BY pc_seq, pc_catid"#
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut offered = Vec::new();
+    for row in rows {
+        if row.pc_cattype == 3 && !groups {
+            continue;
+        }
+        if !crate::access::check_aco_spec(conn, username, &row.aco_spec, &["write"]).await? {
+            continue;
+        }
+        offered.push(serde_json::json!({
+            "pc_catid": row.pc_catid,
+            "pc_catname": row.pc_catname,
+            "pc_cattype": row.pc_cattype,
+        }));
+    }
+    Ok(offered)
 }

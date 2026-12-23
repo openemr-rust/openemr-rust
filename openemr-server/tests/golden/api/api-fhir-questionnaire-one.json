@@ -1,0 +1,37 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-f400-000000009801",
+    "meta": {
+      "versionId": 2,
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Questionnaire",
+    "url": "http://example.org/Questionnaire/syn",
+    "title": "Synthetic Survey",
+    "status": "active",
+    "item": [
+      {
+        "linkId": "1",
+        "text": "First",
+        "type": "string"
+      },
+      {
+        "linkId": "2",
+        "text": "Group",
+        "type": "group",
+        "item": [
+          {
+            "linkId": "2.1",
+            "text": "Nested",
+            "type": "boolean"
+          }
+        ]
+      }
+    ]
+  }
+}

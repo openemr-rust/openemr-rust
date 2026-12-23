@@ -13,14 +13,13 @@ use std::path::{Path, PathBuf};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use openemr_auth::cryptogen::{self, CURRENT_VERSION, CryptoError, KeyPair};
-use sqlx::PgConnection;
+use sqlx::{Connection as _, PgConnection};
 
 /// Why a key or a value could not be had. The messages name the key's label,
 /// never its bytes.
 #[derive(Debug, thiserror::Error)]
 pub enum KeyError {
-    /// A key OpenEMR would have made on first use is missing. This crate
-    /// does not make keys yet.
+    /// A key is missing, and was not to be made here.
     #[error("site key {0} is missing")]
     Missing(String),
     /// A drive key file could not be read or written.
@@ -239,13 +238,58 @@ impl SiteKeys {
         })
     }
 
+    /// The first of the current version's drive key files that is missing.
+    fn missing_drive_key(&self) -> Result<Option<String>, KeyError> {
+        let word =
+            version_word(CURRENT_VERSION).ok_or_else(|| KeyError::Missing("current".to_owned()))?;
+        Ok(["a", "b"]
+            .into_iter()
+            .map(|half| format!("{word}{half}"))
+            .find(|label| !self.methods.join(label).exists()))
+    }
+
+    /// Make the current version's drive keys if they are missing and
+    /// `database_encryption` is on, on a connection of its own (`AC4.61`).
+    ///
+    /// Call it before a transaction that may encrypt a database value. A key
+    /// file cannot be rolled back, so it is written only once the database
+    /// keys that read it are committed.
+    ///
+    /// # Errors
+    ///
+    /// A [`KeyError`] when a key cannot be read, made, or stored.
+    pub async fn make_missing(&self, pool: &sqlx::PgPool) -> Result<(), KeyError> {
+        if self.missing_drive_key()?.is_none() {
+            return Ok(());
+        }
+        let mut conn = pool.acquire().await?;
+        let setting = crate::login::global(&mut conn, "database_encryption", "1")
+            .await
+            .map_err(|error| match error {
+                crate::Error::Sqlx(error) => KeyError::Sqlx(error),
+                other => KeyError::Sqlx(sqlx::Error::Io(std::io::Error::other(other))),
+            })?;
+        if !(setting.is_empty() || setting == "0") {
+            self.current_pair(&mut conn).await?;
+        }
+        Ok(())
+    }
+
     /// The current version's drive keys, made as `CryptoGen` makes them when
     /// missing: 32 random bytes each, written to the drive file encrypted
     /// under the database keys of the same name, which are made too when
     /// missing; then read back.
+    ///
+    /// In a transaction nothing is made ([`KeyError::Missing`]): the file
+    /// would outlive a rollback of the keys that read it.
     async fn current_pair(&self, conn: &mut PgConnection) -> Result<KeyPair, KeyError> {
         let word =
             version_word(CURRENT_VERSION).ok_or_else(|| KeyError::Missing("current".to_owned()))?;
+        if let Some(label) = self.missing_drive_key()?
+            && conn.is_in_transaction()
+        {
+            return Err(KeyError::Missing(label));
+        }
         for half in ["a", "b"] {
             let label = format!("{word}{half}");
             if self.methods.join(&label).exists() {
@@ -276,8 +320,8 @@ fn random_key() -> Result<Vec<u8>, KeyError> {
     Ok(key)
 }
 
-/// Write a new key file, readable by its owner only. A file another process
-/// wrote first is kept: it is the key.
+/// Write a new key file, readable by its owner only, whole or not at all. A
+/// file another process wrote first is kept: it is the key.
 fn write_new(dir: &Path, label: &str, contents: &str) -> Result<(), KeyError> {
     use std::io::Write as _;
     let unwritable = || KeyError::Unreadable(label.to_owned());
@@ -289,13 +333,18 @@ fn write_new(dir: &Path, label: &str, contents: &str) -> Result<(), KeyError> {
         use std::os::unix::fs::OpenOptionsExt as _;
         options.mode(0o600);
     }
-    match options.open(dir.join(label)) {
-        Ok(mut file) => file
-            .write_all(contents.as_bytes())
-            .map_err(|_| unwritable()),
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
-        Err(_) => Err(unwritable()),
-    }
+    // Written under another name, then linked, so that no one reads a part.
+    let part = dir.join(format!(".{label}.{}", uuid::Uuid::new_v4().simple()));
+    let written = options.open(&part).and_then(|mut file| {
+        file.write_all(contents.as_bytes())?;
+        file.sync_all()?;
+        match std::fs::hard_link(&part, dir.join(label)) {
+            Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => Err(error),
+            _ => Ok(()),
+        }
+    });
+    let _ = std::fs::remove_file(&part);
+    written.map_err(|_| unwritable())
 }
 
 /// A database key, made when missing (`createDatabaseKey`); when two make

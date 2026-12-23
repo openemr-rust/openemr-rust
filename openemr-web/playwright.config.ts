@@ -12,10 +12,15 @@ const site = mkdtempSync(join(tmpdir(), "openemr-e2e-site-"));
 
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./e2e/keys.ts",
+  globalTeardown: "./e2e/keys.ts",
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // A shared CI runner has been seen to take over five seconds to sign in
+  // (2026-12-13); a real failure still fails, only later.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,

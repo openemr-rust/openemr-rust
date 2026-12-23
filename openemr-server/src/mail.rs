@@ -11,9 +11,11 @@ use openemr_db::email_queue::{self, Queued, Security, Settings};
 use openemr_db::site_keys::SiteKeys;
 use sqlx::PgPool;
 
-/// How often the queue is sent: OpenEMR's `Email_Service` background
-/// service runs every 2 minutes.
-pub const INTERVAL: Duration = Duration::from_secs(120);
+use crate::api_services;
+
+/// How often the server looks whether the `Email_Service` background
+/// service is due (`AC4.65`).
+pub const INTERVAL: Duration = Duration::from_secs(30);
 
 /// How long one SMTP exchange may take.
 const SMTP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -72,25 +74,15 @@ pub async fn run(pool: &PgPool, site: &SiteKeys) -> Result<Run, openemr_db::Erro
     Ok(outcome)
 }
 
-/// Run the queue every [`INTERVAL`], logging failures by id only: the
-/// addresses and text may be patient information.
+/// Run `Email_Service` whenever it is due, looking every `interval`
+/// (`AC4.65`).
 pub async fn every(pool: PgPool, site: SiteKeys, interval: Duration) {
     let mut ticks = tokio::time::interval(interval);
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         ticks.tick().await;
-        match run(&pool, &site).await {
-            Ok(Run {
-                failed: Some((id, _)),
-                ..
-            }) => {
-                tracing::error!(
-                    email_queue_id = id,
-                    "email not sent; see email_queue.error_message"
-                );
-            }
-            Ok(_) => {}
-            Err(error) => tracing::error!(%error, "email queue run failed"),
+        if let Err(error) = api_services::run_if_due(&pool, &site, "Email_Service").await {
+            tracing::error!(%error, "email service not run");
         }
     }
 }

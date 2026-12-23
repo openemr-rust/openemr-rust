@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "must-revalidate; post-check=\"0; pre-check=0\", private",
+    "content-disposition": "attachment; filename=gold-note.txt",
+    "pragma": "public",
+    "content-type": "text/plain;charset=utf-8"
+  },
+  "body": {
+    "text": "Synthetic file 9801\n"
+  }
+}

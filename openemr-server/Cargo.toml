@@ -5,13 +5,15 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+readme = "README.md"
 # `cargo run -p openemr-server` runs the server, not openemr-first-user.
 default-run = "openemr-server"
 
 [dependencies]
 # The sign-in's language may come as a number or a string (TR13.10).
-serde_json.workspace = true
+# `unbounded_depth`: a FHIR body is read to PHP's depth, 511 (FH7.200).
+serde_json = { workspace = true, features = ["unbounded_depth"] }
 openemr-auth.workspace = true
 axa-web-session.workspace = true
 base64.workspace = true
@@ -29,9 +31,9 @@ tower-http.workspace = true
 # Reading an uploaded document (spec/api AP6.95): the parser axum uses,
 # already in the tree, and its input as a stream.
 multer = "3.1"
-futures-util = { version = "0.3", default-features = false }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # A document's stored digest (AP6.95).
-sha3 = "0.11"
+sha3 = "0.12"
 # Reading the authorization request's query and form (AC4.92).
 form_urlencoded = "1.2"
 # The stored digest of an authorization code (AC4.112).
@@ -57,6 +59,7 @@ axa-web-session.workspace = true
 openemr-auth.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+proptest.workspace = true
 uuid.workspace = true
 base64.workspace = true
 # A software security key for the U2F test (AC4.67).

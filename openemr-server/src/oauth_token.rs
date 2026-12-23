@@ -23,15 +23,15 @@ use openemr_db::oauth_keys::OauthKeys;
 use openemr_db::oauth_tokens::{self, NewAccessToken, UserAccount};
 use openemr_db::site_keys::SiteKeys;
 use serde_json::{Map, Value, json};
-use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use sqlx::{Connection as _, PgConnection};
 
 use crate::assertion::{self, Rejection};
 use crate::auth::{Peer, client_of};
 use crate::authorize::{Params, Refused, grant_allowed, php_empty, redirect_matches};
-use crate::jwks_fetch;
+use crate::client_keys::{self, Fetched};
 use crate::launch;
-use crate::oauth::{Keys, Settings, constant_time_eq, jwks_uri_addresses, refused, served};
+use crate::oauth::{Keys, Settings, constant_time_eq, refused, served};
 use crate::oauth_consent::{Issued, code_digest, unix_now};
 use crate::registration;
 use openemr_core::oauth::server_scopes;
@@ -104,6 +104,20 @@ pub async fn token(
         return Ok(server_error());
     };
     let signing = keys.get(&ctx).await?;
+    // Before the connection is taken: the client's server may be slow. The
+    // password grant reads no assertion.
+    let fetched = if grant == "password" {
+        None
+    } else {
+        let token_url = format!("{}/token", settings.base());
+        match client_keys::needed(&ctx.db, &params, &token_url).await {
+            Ok(fetched) => fetched,
+            Err(error) => {
+                tracing::error!(%error, "OAuth 2 token request failed");
+                return Ok(server_error());
+            }
+        }
+    };
     let mut conn = ctx.db.acquire().await?;
     let answered = match grant {
         "refresh_token" => {
@@ -114,6 +128,7 @@ pub async fn token(
                 &settings,
                 &params,
                 &headers,
+                fetched.as_ref(),
             )
             .await
         }
@@ -130,7 +145,9 @@ pub async fn token(
             )
             .await
         }
-        "client_credentials" => system_grant(&mut conn, &signing, &settings, &params).await,
+        "client_credentials" => {
+            system_grant(&mut conn, &signing, &settings, &params, fetched.as_ref()).await
+        }
         _ => {
             exchange(
                 &mut conn,
@@ -139,6 +156,7 @@ pub async fn token(
                 &settings,
                 &params,
                 &headers,
+                fetched.as_ref(),
             )
             .await
         }
@@ -197,7 +215,7 @@ async fn authenticated(
     params: &Params,
     headers: &HeaderMap,
     token_url: &str,
-    grant: &str,
+    (grant, fetched): (&str, Option<&Fetched>),
 ) -> std::result::Result<std::result::Result<String, Refused>, Failure> {
     let assertion = params.get("client_assertion").filter(|a| {
         // The password grant reads no assertion (league's own
@@ -228,7 +246,7 @@ async fn authenticated(
     if confidential || every_client {
         let checked = match &parsed {
             Some(parsed) if confidential || every_client => {
-                by_assertion(conn, &client, parsed, token_url).await?
+                by_assertion(conn, &client, parsed, token_url, fetched).await?
             }
             None if confidential => by_secret(conn, site, &client, secret).await?,
             _ => Ok(()),
@@ -286,51 +304,32 @@ pub(crate) async fn by_assertion(
     client: &Authorizing,
     parsed: &assertion::Assertion,
     token_url: &str,
+    fetched: Option<&Fetched>,
 ) -> std::result::Result<std::result::Result<(), Refused>, Failure> {
     if client.is_enabled != 1 {
         return Ok(Err(Refused::invalid_client()));
     }
     let jwks_uri = client.jwks_uri.as_deref().unwrap_or_default();
     let jwks = client.jwks.as_deref().unwrap_or_default();
-    let text = if jwks_uri.is_empty() {
-        if jwks.is_empty() {
-            return Ok(Err(Refused::invalid_client()));
-        }
-        jwks.to_owned()
+    #[allow(clippy::cast_precision_loss, reason = "seconds since the epoch")]
+    let now = unix_now() as f64;
+    // The claims first: an assertion refused for them had no key set fetched.
+    let claims = if jwks_uri.is_empty() && jwks.is_empty() {
+        Err(Rejection::Client)
     } else {
-        let addresses = match jwks_uri_addresses(jwks_uri).await {
-            Ok(addresses) => addresses,
-            Err(reason) => {
-                tracing::error!(client_id = %client.client_id, %reason, "Rejected persisted jwks_uri as unsafe outbound target");
-                openemr_db::audit::new_event(
-                    conn,
-                    "oauth-jwks-uri-rejected",
-                    "",
-                    "",
-                    false,
-                    &format!(
-                        "jwks_uri rejected at read path for client_id={}: {reason}",
-                        client.client_id
-                    ),
-                )
-                .await?;
-                return Ok(Err(Refused::invalid_client()));
-            }
-        };
-        match jwks_fetch::fetch(jwks_uri, &addresses).await {
-            Ok(body) => String::from_utf8_lossy(&body).into_owned(),
-            Err(reason) => {
-                tracing::error!(client_id = %client.client_id, %reason, "Failed to retrieve the client's key set");
-                return Ok(Err(Refused::invalid_client()));
-            }
-        }
+        parsed.claims_hold(&client.client_id, token_url, now)
+    };
+    let text = if jwks_uri.is_empty() {
+        Some(jwks)
+    } else {
+        fetched
+            .filter(|f| f.uri == jwks_uri)
+            .map(|f| f.text.as_ref())
     };
     let failed = || Refused::new(400, "invalid_client", "Client authentication failed", None);
-    let accepted = assertion::key_set(&text).and_then(|keys| {
-        #[allow(clippy::cast_precision_loss, reason = "seconds since the epoch")]
-        let now = unix_now() as f64;
-        assertion::check(parsed, &client.client_id, token_url, &keys, now)
-    });
+    let accepted = claims
+        .and_then(|()| assertion::key_set(text.ok_or(Rejection::Client)?))
+        .and_then(|keys| assertion::check(parsed, &client.client_id, token_url, &keys, now));
     let accepted = match accepted {
         Ok(accepted) => accepted,
         Err(Rejection::Client) => return Ok(Err(Refused::invalid_client())),
@@ -342,22 +341,22 @@ pub(crate) async fn by_assertion(
         }
         Err(Rejection::Failed) => return Ok(Err(failed())),
     };
-    if oauth_tokens::jti_used(conn, &client.client_id, &accepted.jti).await? {
-        tracing::error!(client_id = %client.client_id, "Attempted duplicate usage of JWT token. This could be a replay attack");
-        return Ok(Err(failed()));
+    match oauth_tokens::use_jti(conn, &accepted.jti, &client.client_id, accepted.exp).await {
+        Ok(true) => Ok(Ok(())),
+        Ok(false) => {
+            tracing::error!(client_id = %client.client_id, "Attempted duplicate usage of JWT token. This could be a replay attack");
+            Ok(Err(failed()))
+        }
+        Err(error) => {
+            tracing::error!(%error, "Failed to save JWT history");
+            Ok(Err(Refused::new(
+                500,
+                "server_error",
+                "The authorization server encountered an unexpected condition which prevented it from fulfilling the request.",
+                Some("Server error occurred while processing JWT".to_owned()),
+            )))
+        }
     }
-    if let Err(error) =
-        oauth_tokens::record_jti(conn, &accepted.jti, &client.client_id, accepted.exp).await
-    {
-        tracing::error!(%error, "Failed to save JWT history");
-        return Ok(Err(Refused::new(
-            500,
-            "server_error",
-            "The authorization server encountered an unexpected condition which prevented it from fulfilling the request.",
-            Some("Server error occurred while processing JWT".to_owned()),
-        )));
-    }
-    Ok(Ok(()))
 }
 
 fn split(value: Option<&str>) -> Vec<String> {
@@ -452,6 +451,7 @@ async fn exchange(
     settings: &Settings,
     params: &Params,
     headers: &HeaderMap,
+    fetched: Option<&Fetched>,
 ) -> std::result::Result<std::result::Result<Response, Refused>, Failure> {
     let bad_request = || Refused::new(400, "invalid_request", "Bad request", None);
     let Some(digest) = params
@@ -474,7 +474,7 @@ async fn exchange(
         params,
         headers,
         &token_url,
-        "authorization_code",
+        ("authorization_code", fetched),
     )
     .await?
     {
@@ -504,6 +504,42 @@ fn invalid_refresh_token(hint: &str) -> Refused {
     )
 }
 
+/// The scopes a refresh asks for, each known and among the `old` ones, which
+/// it asks for when it names none (`AC4.127`).
+fn refreshed_scopes(
+    params: &Params,
+    settings: &Settings,
+    old: &[String],
+) -> std::result::Result<Vec<String>, Refused> {
+    let asked = params
+        .get("scope")
+        .map_or_else(|| old.join(" "), str::to_owned);
+    let known = Groups::new(
+        server_scopes(settings.system_scopes)
+            .iter()
+            .map(String::as_str),
+    );
+    let mut scopes = Vec::new();
+    for scope in asked.split(' ').filter(|s| !s.is_empty()) {
+        // `nonce` is the scope AC4.159 adds, kept as the token holds it.
+        let usable = (scope == "nonce" || Scope::parse(scope).is_ok_and(|p| known.grants(&p)))
+            && old.iter().any(|o| o == scope);
+        if !usable {
+            let refusal = registration::Refusal::invalid_scope(scope);
+            return Err(Refused::new(
+                400,
+                refusal.code,
+                &refusal.message,
+                refusal.hint,
+            ));
+        }
+        if !scopes.iter().any(|s| s == scope) {
+            scopes.push(scope.to_owned());
+        }
+    }
+    Ok(scopes)
+}
+
 /// The `refresh_token` grant (`AC4.127`, `AC4.128`): the client, the old
 /// refresh token, the scopes, then the old tokens revoked and new ones
 /// issued with the old context.
@@ -514,13 +550,22 @@ async fn refresh(
     settings: &Settings,
     params: &Params,
     headers: &HeaderMap,
+    fetched: Option<&Fetched>,
 ) -> std::result::Result<std::result::Result<Response, Refused>, Failure> {
     let token_url = format!("{}/token", settings.base());
-    let client_id =
-        match authenticated(conn, site, params, headers, &token_url, "refresh_token").await? {
-            Ok(id) => id,
-            Err(refusal) => return Ok(Err(refusal)),
-        };
+    let client_id = match authenticated(
+        conn,
+        site,
+        params,
+        headers,
+        &token_url,
+        ("refresh_token", fetched),
+    )
+    .await?
+    {
+        Ok(id) => id,
+        Err(refusal) => return Ok(Err(refusal)),
+    };
     let Some(presented) = params.get("refresh_token") else {
         return Ok(Err(Refused::invalid_request("refresh_token", None)));
     };
@@ -555,34 +600,18 @@ async fn refresh(
         .as_deref()
         .and_then(|s| serde_json::from_str(s).ok())
         .unwrap_or_default();
-    let asked = params
-        .get("scope")
-        .map_or_else(|| old.join(" "), str::to_owned);
-    let known = Groups::new(
-        server_scopes(settings.system_scopes)
-            .iter()
-            .map(String::as_str),
-    );
-    let mut scopes = Vec::new();
-    for scope in asked.split(' ').filter(|s| !s.is_empty()) {
-        // `nonce` is the scope AC4.159 adds, kept as the token holds it.
-        let usable = (scope == "nonce" || Scope::parse(scope).is_ok_and(|p| known.grants(&p)))
-            && old.iter().any(|o| o == scope);
-        if !usable {
-            let refusal = registration::Refusal::invalid_scope(scope);
-            return Ok(Err(Refused::new(
-                400,
-                refusal.code,
-                &refusal.message,
-                refusal.hint,
-            )));
-        }
-        if !scopes.iter().any(|s| s == scope) {
-            scopes.push(scope.to_owned());
-        }
-    }
-    oauth_tokens::revoke_access_token(conn, &old_jti).await?;
-    if !oauth_tokens::revoke_refresh_token(conn, &digest).await? {
+    let scopes = match refreshed_scopes(params, settings, &old) {
+        Ok(scopes) => scopes,
+        Err(refusal) => return Ok(Err(refusal)),
+    };
+    // The registration may have been narrowed since (`AC4.127`).
+    let (nonces, scopes): (Vec<_>, Vec<_>) = scopes.into_iter().partition(|s| s == "nonce");
+    let nonce = !nonces.is_empty();
+    let scopes = narrowed(conn, &client_id, &scopes, "refresh_token", nonce).await?;
+    // The old tokens go only as the new ones come (`AC4.128`).
+    let mut tx = conn.begin().await?;
+    oauth_tokens::revoke_access_token(&mut tx, &old_jti).await?;
+    if !oauth_tokens::revoke_refresh_token(&mut tx, &digest).await? {
         return Ok(Err(invalid_refresh_token("Token has been revoked")));
     }
     let issued = Issued {
@@ -602,7 +631,9 @@ async fn refresh(
         .and_then(|c| serde_json::from_str::<Map<String, Value>>(&c).ok())
         .unwrap_or_default();
     let context = launch::refreshed_context(&existing, &issued.scopes, &style_url(settings));
-    Ok(Ok(mint(conn, keys, settings, &issued, &context).await?))
+    let answer = mint(&mut tx, keys, settings, &issued, &context).await?;
+    tx.commit().await?;
+    Ok(Ok(answer))
 }
 
 /// The password grant's user: a staff account by the sign-in rules
@@ -711,11 +742,11 @@ async fn password(
     client: &LoginClient,
 ) -> std::result::Result<std::result::Result<Response, Refused>, Failure> {
     let token_url = format!("{}/token", settings.base());
-    let client_id = match authenticated(conn, site, params, headers, &token_url, "password").await?
-    {
-        Ok(id) => id,
-        Err(refusal) => return Ok(Err(refusal)),
-    };
+    let client_id =
+        match authenticated(conn, site, params, headers, &token_url, ("password", None)).await? {
+            Ok(id) => id,
+            Err(refusal) => return Ok(Err(refusal)),
+        };
     let scopes = match requested_scopes(params, settings) {
         Ok(scopes) => scopes,
         Err(refusal) => return Ok(Err(refusal)),
@@ -863,6 +894,7 @@ async fn system_client(
     conn: &mut PgConnection,
     params: &Params,
     token_url: &str,
+    fetched: Option<&Fetched>,
 ) -> std::result::Result<std::result::Result<String, Refused>, Failure> {
     let Some(jwt) = params
         .get("client_assertion")
@@ -885,7 +917,7 @@ async fn system_client(
     if client.is_confidential != 1 || client.is_enabled != 1 {
         return Ok(Err(Refused::invalid_client()));
     }
-    if let Err(refusal) = by_assertion(conn, &client, &parsed, token_url).await? {
+    if let Err(refusal) = by_assertion(conn, &client, &parsed, token_url, fetched).await? {
         return Ok(Err(refusal));
     }
     if params.has("redirect_uri") {
@@ -913,9 +945,10 @@ async fn system_grant(
     keys: &OauthKeys,
     settings: &Settings,
     params: &Params,
+    fetched: Option<&Fetched>,
 ) -> std::result::Result<std::result::Result<Response, Refused>, Failure> {
     let token_url = format!("{}/token", settings.base());
-    let client_id = match system_client(conn, params, &token_url).await? {
+    let client_id = match system_client(conn, params, &token_url, fetched).await? {
         Ok(id) => id,
         Err(refusal) => return Ok(Err(refusal)),
     };

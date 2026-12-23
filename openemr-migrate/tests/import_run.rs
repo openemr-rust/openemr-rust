@@ -5,25 +5,12 @@
 use std::collections::BTreeSet;
 
 use openemr_migrate::run::{self, Error};
-use sqlx::Connection as _;
 
-const DATABASE_SQL: &str = include_str!("../../openemr-schema/upstream/database.sql");
+mod common;
+use common::{DATABASE_SQL, all_but, ddl, fresh_target};
+
 const SOURCE_TABLES: [&str; 4] = ["version", "list_options", "patient_data", "documents"];
 const HELLO_SHA1: &str = "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d";
-
-/// One `CREATE TABLE` of `database.sql`, as OpenEMR's installer runs it.
-fn ddl(name: &str) -> &'static str {
-    let start = [
-        format!("CREATE TABLE `{name}` ("),
-        format!("CREATE TABLE {name} ("),
-    ]
-    .iter()
-    .find_map(|head| DATABASE_SQL.find(head.as_str()))
-    .expect("table in database.sql");
-    let engine = start + DATABASE_SQL[start..].find("ENGINE").expect("ENGINE");
-    let end = engine + DATABASE_SQL[engine..].find(';').expect(";");
-    &DATABASE_SQL[start..=end]
-}
 
 async fn source(url: &str, bad_name: bool) -> sqlx::mysql::MySqlConnection {
     let mut my = openemr_migrate::mysql::connect(url).await.expect("mysql");
@@ -97,7 +84,7 @@ fn make_site() -> std::path::PathBuf {
 /// MG3.14: the files verify; a changed file and a missing one fail it, each
 /// named by document.
 async fn documents_are_checked(my_url: &str, target_url: &str, site: &std::path::Path) {
-    let verified = openemr_migrate::cli::verify(my_url, target_url, site)
+    let verified = openemr_migrate::cli::verify(my_url, target_url, &all_but(&SOURCE_TABLES), site)
         .await
         .expect("verify");
     assert!(verified.passed(), "{verified}");
@@ -108,7 +95,7 @@ async fn documents_are_checked(my_url: &str, target_url: &str, site: &std::path:
     );
     std::fs::write(site.join("documents/7/a.txt"), "HELLO").expect("change");
     std::fs::remove_file(site.join("documents/encounters/7/b.txt")).expect("remove");
-    let broken = openemr_migrate::cli::verify(my_url, target_url, site)
+    let broken = openemr_migrate::cli::verify(my_url, target_url, &all_but(&SOURCE_TABLES), site)
         .await
         .expect("verify");
     assert!(!broken.passed());
@@ -138,7 +125,7 @@ async fn schema_is_checked(my_url: &str, target_url: &str, pg: &mut sqlx::PgConn
     .execute(&mut *pg)
     .await
     .expect("unapply");
-    match openemr_migrate::cli::import(my_url, target_url).await {
+    match openemr_migrate::cli::import(my_url, target_url, &all_but(&SOURCE_TABLES)).await {
         Err(Error::TargetSchema(message)) => {
             assert!(message.contains("migrations applied"), "{message}");
         }
@@ -150,24 +137,6 @@ async fn count(pg: &mut sqlx::PgConnection, sql: &'static str) -> i64 {
     sqlx::query_scalar(sql).fetch_one(pg).await.expect(sql)
 }
 
-/// A database newly made by this project's migrations: the server's admin
-/// connection, the database's name and URL, and a connection to it.
-async fn fresh_target(pg_url: &str) -> (sqlx::PgConnection, String, String, sqlx::PgConnection) {
-    let target = format!("mg3_run_{}", std::process::id());
-    let mut admin = sqlx::PgConnection::connect(pg_url).await.expect("postgres");
-    sqlx::raw_sql(sqlx::AssertSqlSafe(format!("CREATE DATABASE {target}")))
-        .execute(&mut admin)
-        .await
-        .expect("create database");
-    let (base, _) = pg_url.rsplit_once('/').expect("database in url");
-    let target_url = format!("{base}/{target}");
-    let mut pg = sqlx::PgConnection::connect(&target_url)
-        .await
-        .expect("target");
-    openemr_db::MIGRATOR.run(&mut pg).await.expect("migrate");
-    (admin, target, target_url, pg)
-}
-
 /// MG3.16: the copy verifies; one changed value in the target fails it,
 /// named by key on each side.
 async fn verifier_sees_a_change(
@@ -176,7 +145,7 @@ async fn verifier_sees_a_change(
     site: &std::path::Path,
     pg: &mut sqlx::PgConnection,
 ) {
-    let verified = openemr_migrate::cli::verify(my_url, target_url, site)
+    let verified = openemr_migrate::cli::verify(my_url, target_url, &all_but(&SOURCE_TABLES), site)
         .await
         .expect("verify");
     assert!(verified.passed(), "{verified}");
@@ -186,7 +155,7 @@ async fn verifier_sees_a_change(
         .execute(&mut *pg)
         .await
         .expect("change");
-    let changed = openemr_migrate::cli::verify(my_url, target_url, site)
+    let changed = openemr_migrate::cli::verify(my_url, target_url, &all_but(&SOURCE_TABLES), site)
         .await
         .expect("verify");
     assert!(!changed.passed());
@@ -212,13 +181,15 @@ async fn an_import_copies_the_site_or_nothing() {
 
     let tables = openemr_schema::parse_tables(DATABASE_SQL).expect("tables");
     let seeded: BTreeSet<String> = run::seeded_tables(DATABASE_SQL).expect("seeded");
+    let from = my_url.parse().expect("source url");
+    let allow_missing = all_but(&SOURCE_TABLES);
     let seeded_options = count(&mut pg, "SELECT count(*) FROM list_options").await;
     assert!(seeded_options > 100);
 
     // MG3.4: a refused value stops the run, naming the row; nothing is written,
     // though list_options was emptied and copied before patient_data.
     let my = source(&my_url, true).await;
-    match run::run(&my_url, &mut pg, &tables, &seeded).await {
+    match run::run(&from, &mut pg, &tables, &seeded, &allow_missing).await {
         Err(Error::Refused {
             table, column, key, ..
         }) => {
@@ -238,7 +209,7 @@ async fn an_import_copies_the_site_or_nothing() {
 
     let my = source(&my_url, false).await;
     // The command's import (MG3.17): its checks, then the run.
-    let report = openemr_migrate::cli::import(&my_url, &target_url)
+    let report = openemr_migrate::cli::import(&my_url, &target_url, &allow_missing)
         .await
         .expect("import");
     assert!(!report.source.contains("migrate-pass") && report.source.contains(":***@"));
@@ -289,7 +260,7 @@ async fn an_import_copies_the_site_or_nothing() {
         .expect("next");
     assert_eq!(next, 42);
     // MG3.1: the target now holds a site, so a second run is refused.
-    match run::run(&my_url, &mut pg, &tables, &seeded).await {
+    match run::run(&from, &mut pg, &tables, &seeded, &allow_missing).await {
         // The first non-empty table in schema order.
         Err(Error::TargetNotEmpty(table)) => assert_eq!(table, "documents"),
         other => panic!("expected the target refused, got {other:?}"),

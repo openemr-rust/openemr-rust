@@ -2,11 +2,24 @@
 //!
 //! The runtime database is PostgreSQL 19 or later (`W0.20`, `OS1.1`), reached
 //! through sqlx at the version Axa depends on (`W0.19`, `OS1.6`).
+//!
+//! Prepare a new database: refuse a server older than PostgreSQL 19, then
+//! create OpenEMR's tables and the rows its installer seeds.
+//!
+//! ```no_run
+//! # async fn prepare() -> Result<(), Box<dyn std::error::Error>> {
+//! let pool = sqlx::PgPool::connect("postgres://openemr@localhost/openemr").await?;
+//! openemr_db::check_server(&pool).await?;
+//! openemr_db::MIGRATOR.run(&pool).await?;
+//! # Ok(())
+//! # }
+//! ```
 
 pub mod access;
 pub mod api_access;
 pub mod appointments;
 pub mod audit;
+pub mod background;
 pub mod codes;
 pub mod conditions;
 pub mod documents;
@@ -14,6 +27,39 @@ pub mod drugs;
 pub mod email_queue;
 pub mod employers;
 pub mod encounters;
+pub mod fhir_allergies;
+pub mod fhir_appointments;
+pub mod fhir_averages;
+pub mod fhir_care_plans;
+pub mod fhir_care_teams;
+pub mod fhir_conditions;
+pub mod fhir_coverages;
+pub mod fhir_devices;
+pub mod fhir_dispenses;
+pub mod fhir_drugs;
+pub mod fhir_files;
+pub mod fhir_groups;
+pub mod fhir_history;
+pub mod fhir_labs;
+pub mod fhir_locations;
+pub mod fhir_notes;
+pub mod fhir_observation_forms;
+pub mod fhir_orders;
+pub mod fhir_organizations;
+pub mod fhir_practitioners;
+pub mod fhir_preferences;
+pub mod fhir_procedures;
+pub mod fhir_questionnaires;
+pub mod fhir_referrals;
+pub mod fhir_related_persons;
+pub mod fhir_reports;
+pub mod fhir_responses;
+pub mod fhir_roles;
+pub mod fhir_social;
+pub mod fhir_specimens;
+pub mod fhir_tasks;
+pub mod fhir_value_sets;
+pub mod fhir_vitals;
 pub mod first_user;
 pub mod immunizations;
 pub mod insurance_companies;
@@ -22,6 +68,7 @@ pub mod issues;
 pub mod lists;
 pub mod login;
 pub mod mfa;
+pub mod notes;
 pub mod oauth_clients;
 pub mod oauth_keys;
 pub mod oauth_tokens;
@@ -135,7 +182,24 @@ pub fn check_transport(uri: &str, production_like: bool) -> Result<(), Error> {
         .map(|(_, value)| value)
         .collect();
     match modes.as_slice() {
-        [mode] if mode.eq_ignore_ascii_case("verify-full") => Ok(()),
+        // What the driver makes of the whole string decides: it knows other
+        // spellings of the parameter, and the last one wins.
+        [mode] if mode.eq_ignore_ascii_case("verify-full") => {
+            match uri.parse::<sqlx::postgres::PgConnectOptions>() {
+                Ok(options)
+                    if matches!(
+                        options.get_ssl_mode(),
+                        sqlx::postgres::PgSslMode::VerifyFull
+                    ) =>
+                {
+                    Ok(())
+                }
+                Ok(_) => Err(Error::Transport(
+                    "DB_URL must set sslmode=verify-full once, and nothing that replaces it (OS1.4)",
+                )),
+                Err(_) => Err(Error::Transport("DB_URL cannot be read")),
+            }
+        }
         [] => Err(Error::Transport(
             "DB_URL must set sslmode=verify-full in production (OS1.4); it sets no sslmode",
         )),
@@ -193,6 +257,10 @@ mod tests {
 
     #[test]
     fn a_transport_refusal_never_quotes_the_password() {
+        for replaced in ["ssl-mode=disable", "sslmod%65=disable"] {
+            let uri = format!("postgres://u:p@db.internal/o?sslmode=verify-full&{replaced}");
+            assert!(check_transport(&uri, true).is_err(), "{uri}");
+        }
         let error = check_transport("postgres://u:hunter2@db.internal/openemr", true).unwrap_err();
         assert!(!error.to_string().contains("hunter2"), "{error}");
     }

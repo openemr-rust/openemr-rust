@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "valueQuantity": "Observation.valueQuantity must be greater than zero; form_vitals records 0 as \"not recorded\", so a zero or negative value would read back as missing"
+    }
+  }
+}

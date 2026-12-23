@@ -1,0 +1,20 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "referralDate": {
+        "DateTime::INVALID_VALUE": "referralDate must be a valid date"
+      },
+      "body": {
+        "LengthBetween::TOO_SHORT": "body must be 2 characters or longer"
+      }
+    },
+    "internalErrors": [],
+    "data": [],
+    "links": []
+  }
+}

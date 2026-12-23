@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4508-8000-000000009601",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Group",
+    "name": "Gold Prac Patients",
+    "member": [
+      {
+        "entity": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009801",
+          "type": "Patient"
+        }
+      }
+    ]
+  }
+}

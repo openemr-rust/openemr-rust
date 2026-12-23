@@ -136,12 +136,19 @@ pub async fn rows(
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut conditions = Vec::new();
     let mut binds = Vec::new();
-    for (value, column) in [(search.patient, "puuid"), (search.uuid, "uuid")] {
+    // Compared as uuids in the tables, where an index serves them.
+    let mut named = Vec::new();
+    for (value, column) in [(search.patient, "pt.uuid"), (search.uuid, "c.uuid")] {
         if let Some(value) = value {
-            binds.push(Bind::Text(value.to_string()));
-            conditions.push(format!("f.{column} = ${}", binds.len()));
+            binds.push(Bind::Uuid(value));
+            named.push(format!("{column} = ${}", binds.len()));
         }
     }
+    let named = if named.is_empty() {
+        String::new()
+    } else {
+        format!(" WHERE {}", named.join(" AND "))
+    };
     for (column, value) in &search.equal {
         binds.push(Bind::Text(value.clone()));
         conditions.push(format!("f.\"{column}\"::text = ${}", binds.len()));
@@ -152,10 +159,48 @@ pub async fn rows(
         format!(" WHERE {}", conditions.join(" AND "))
     };
     let query = format!(
-        "SELECT * FROM (SELECT {ANSWERED} FROM ({COMBINED}) c {JOINS}) f{filter} \
+        "SELECT * FROM (SELECT {ANSWERED} FROM ({COMBINED}) c {JOINS}{named}) f{filter} \
           ORDER BY f.source_table, f.uuid"
     );
     objects(conn, query, binds).await
+}
+
+/// What FHIR needs beyond the answered columns: the prescription's refills,
+/// and whether a medication entry has no entering user.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn beyond(conn: &mut PgConnection, uuid: Uuid) -> Result<(Option<i64>, bool), Error> {
+    let refills = sqlx::query_scalar::<_, Option<i64>>(
+        "SELECT refills::bigint FROM prescriptions WHERE uuid = $1 LIMIT 1",
+    )
+    .bind(uuid)
+    .fetch_optional(&mut *conn)
+    .await?
+    .flatten();
+    let unentered = sqlx::query_scalar::<_, bool>(
+        "SELECT coalesce(\"user\", '') = '' FROM lists WHERE uuid = $1 LIMIT 1",
+    )
+    .bind(uuid)
+    .fetch_optional(conn)
+    .await?
+    .unwrap_or(false);
+    Ok((refills, unentered))
+}
+
+/// The uuid of the primary business entity: the last facility marked so.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn business_entity(conn: &mut PgConnection) -> Result<Option<Uuid>, Error> {
+    Ok(sqlx::query_scalar::<_, Uuid>(
+        "SELECT uuid FROM facility WHERE primary_business_entity = 1 AND uuid IS NOT NULL \
+          ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_optional(conn)
+    .await?)
 }
 
 /// The uuid of the patient who owns the prescription or medication entry

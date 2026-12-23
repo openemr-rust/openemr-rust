@@ -1,0 +1,130 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-8000-000000009802",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient|3.1.1",
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient|8.0.0"
+      ]
+    },
+    "resourceType": "Patient",
+    "text": {
+      "status": "generated",
+      "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"> <p>Robert Goldpat Jr.</p></div>"
+    },
+    "extension": [
+      {
+        "valueCode": "M",
+        "url": "http://hl7.org/fhir/us/core/StructureDefinition/us-core-birthsex"
+      },
+      {
+        "extension": [
+          {
+            "valueCoding": {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-NullFlavor",
+              "code": "UNK",
+              "display": "Unknown"
+            },
+            "url": "ombCategory"
+          },
+          {
+            "valueString": "Unknown",
+            "url": "text"
+          }
+        ],
+        "url": "http://hl7.org/fhir/us/core/StructureDefinition/us-core-race"
+      },
+      {
+        "valueCoding": {
+          "system": "DataAbsentReason",
+          "code": "unknown",
+          "display": "Unknown"
+        },
+        "url": "http://hl7.org/fhir/us/core/StructureDefinition/us-core-sex"
+      },
+      {
+        "valueCoding": {
+          "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+          "code": "unknown",
+          "display": "Unknown"
+        },
+        "url": "http://hl7.org/fhir/us/core/StructureDefinition/us-core-interpreter-needed"
+      }
+    ],
+    "identifier": [
+      {
+        "use": "official",
+        "type": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+              "code": "PT"
+            }
+          ]
+        },
+        "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+        "value": "G9802"
+      }
+    ],
+    "active": false,
+    "name": [
+      {
+        "use": "official",
+        "family": "Goldpat Jr.",
+        "given": [
+          "Robert"
+        ],
+        "prefix": [
+          "Mr."
+        ],
+        "suffix": [
+          "Jr."
+        ]
+      }
+    ],
+    "telecom": [
+      {
+        "system": "phone",
+        "value": "555-0102",
+        "use": "home"
+      }
+    ],
+    "gender": "male",
+    "birthDate": "1975-06-07",
+    "deceasedDateTime": "2025-03-04T00:00:00+00:00",
+    "address": [
+      {
+        "use": "home",
+        "type": "both",
+        "city": "Lakeside",
+        "state": "CA",
+        "postalCode": "90210",
+        "country": "US",
+        "period": {
+          "start": "<varies>"
+        }
+      }
+    ],
+    "communication": [
+      {
+        "language": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+              "code": "unknown",
+              "display": "Unknown"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

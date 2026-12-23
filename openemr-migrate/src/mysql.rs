@@ -7,7 +7,7 @@
 //! text, so zero dates arrive as they are stored.
 
 use openemr_schema::Table;
-use sqlx::mysql::{MySqlConnection, MySqlRow};
+use sqlx::mysql::{MySqlConnectOptions, MySqlConnection, MySqlRow};
 use sqlx::{AssertSqlSafe, Connection as _, Row as _};
 
 use crate::convert::{Date, Kind, Source, Time};
@@ -24,11 +24,11 @@ pub enum Error {
         "{table}.{column} is in character set {charset}; the importer reads utf8mb4 and utf8mb3 only (MG3.8)"
     )]
     Charset {
-        #[allow(missing_docs)]
+        /// The source table.
         table: String,
-        #[allow(missing_docs)]
+        /// The column in it.
         column: String,
-        #[allow(missing_docs)]
+        /// The column's MySQL character set.
         charset: String,
     },
     /// A date the server returned in a form not expected.
@@ -39,13 +39,22 @@ pub enum Error {
     NoVersion,
 }
 
+/// [`connect_with`] the options of `url`.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when `url` cannot be read, and as [`connect_with`].
+pub async fn connect(url: &str) -> Result<MySqlConnection, Error> {
+    connect_with(&url.parse()?).await
+}
+
 /// Connect and set the session as `MG3.3` asks: UTC, `utf8mb4`.
 ///
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the connection or a setting fails.
-pub async fn connect(url: &str) -> Result<MySqlConnection, Error> {
-    let mut conn = MySqlConnection::connect(url).await?;
+pub async fn connect_with(options: &MySqlConnectOptions) -> Result<MySqlConnection, Error> {
+    let mut conn = MySqlConnection::connect_with(options).await?;
     sqlx::raw_sql("SET time_zone = '+00:00'; SET NAMES utf8mb4; SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         .execute(&mut conn)
         .await?;
@@ -109,7 +118,7 @@ pub async fn check_charsets(conn: &mut MySqlConnection, tables: &[Table]) -> Res
     Ok(())
 }
 
-fn quote(name: &str) -> String {
+pub(crate) fn quote(name: &str) -> String {
     format!("`{}`", name.replace('`', "``"))
 }
 
@@ -125,6 +134,9 @@ pub fn select_sql(table: &Table, kinds: &[Kind]) -> String {
             let q = quote(&c.name);
             match kind {
                 Kind::Integer => q,
+                // MySQL writes a `float` with six digits, though it holds
+                // up to nine; as a `double` it is written in full.
+                Kind::Float => format!("CAST(CAST({q} AS DOUBLE) AS BINARY)"),
                 Kind::Date | Kind::DateTime | Kind::Timestamp => format!("CAST({q} AS CHAR)"),
                 _ => format!("CAST({q} AS BINARY)"),
             }
@@ -206,6 +218,22 @@ pub fn parse_date_time(text: &str) -> Result<Source, Error> {
     ))
 }
 
+/// A `float` read as a `double`, in the shortest text that is the same
+/// `float`, as PostgreSQL writes a `real`; anything else as it is.
+fn single(text: Vec<u8>) -> Vec<u8> {
+    let read = std::str::from_utf8(&text)
+        .ok()
+        .and_then(|t| t.trim().parse::<f64>().ok());
+    match read {
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "the value was a `float` before MySQL widened it"
+        )]
+        Some(wide) if wide.is_finite() => (wide as f32).to_string().into_bytes(),
+        _ => text,
+    }
+}
+
 /// One fetched row as stored (`MG3.3`): integers as numbers, dates parsed
 /// from their text, everything else as its bytes.
 ///
@@ -235,6 +263,13 @@ pub fn decode(row: &MySqlRow, table: &Table, kinds: &[Kind]) -> Result<Vec<Sourc
             }
             _ => row
                 .try_get_unchecked::<Option<Vec<u8>>, _>(i)?
+                .map(|b| {
+                    if table.columns[i].ty.name.eq_ignore_ascii_case("float") {
+                        single(b)
+                    } else {
+                        b
+                    }
+                })
                 .map_or(Source::Null, Source::Bytes),
         };
         values.push(value);
@@ -299,6 +334,14 @@ mod tests {
     }
 
     #[test]
+    fn a_float_keeps_every_digit_it_has() {
+        assert_eq!(single(b"123.45670318603516".to_vec()), b"123.4567");
+        assert_eq!(single(b"0.10000000149011612".to_vec()), b"0.1");
+        assert_eq!(single(b"16777216".to_vec()), b"16777216");
+        assert_eq!(single(b"x".to_vec()), b"x");
+    }
+
+    #[test]
     fn the_select_reads_each_kind_as_it_must() {
         let t = &openemr_schema::parse_tables(
             "CREATE TABLE t (id int NOT NULL, d date, s varchar(4), PRIMARY KEY (id));",
@@ -313,5 +356,40 @@ mod tests {
             select_sql(t, &kinds),
             "SELECT `id`, CAST(`d` AS CHAR), CAST(`s` AS BINARY) FROM `t` ORDER BY `id`"
         );
+    }
+}
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a date
+/// read as text from someone else's database.
+#[cfg(test)]
+mod properties {
+    use super::parse_date_time;
+    use crate::convert::Source;
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn any_date_text_is_read_without_a_panic(text in ".{0,32}|[0-9]{4}-[0-9]{2}-[0-9]{2}( [0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{0,7})?)?") {
+            let _ = parse_date_time(&text);
+        }
+
+        #[test]
+        fn a_date_reads_back_as_written(y in 0u16..10_000, m in 0u8..100, d in 0u8..100, clock in prop::option::of((0u8..100, 0u8..100, 0u8..100, 0u32..1_000_000))) {
+            let date = format!("{y:04}-{m:02}-{d:02}");
+            let text = match clock {
+                Some((h, mi, s, micro)) => format!("{date} {h:02}:{mi:02}:{s:02}.{micro:06}"),
+                None => date,
+            };
+            match (parse_date_time(&text).expect("the form MySQL writes"), clock) {
+                (Source::Date(date), None) => prop_assert_eq!((date.year, date.month, date.day), (y, m, d)),
+                (Source::DateTime(date, time), Some((h, mi, s, micro))) => {
+                    prop_assert_eq!((date.year, date.month, date.day), (y, m, d));
+                    prop_assert_eq!((time.hour, time.minute, time.second, time.micro), (h, mi, s, micro));
+                }
+                (other, _) => prop_assert!(false, "{other:?}"),
+            }
+        }
     }
 }

@@ -10,6 +10,10 @@ export const NEW_PASSWORD = "Changed-pass-8!";
 // PHP password_hash(PASSWORD, PASSWORD_BCRYPT), as OpenEMR stores it.
 const HASH = "$2y$12$WVUAo1h8wgqAPNYrWpsV7.m0WWu7Fd6IvqFI9ccf0duZwi78EV9jS";
 
+const CLEANUP_KEYS = `
+DELETE FROM keys WHERE name IN ('sevena', 'sevenb');
+`;
+
 const CLEANUP = `
 DELETE FROM login_mfa_registrations WHERE user_id = 9701;
 DELETE FROM users_secure WHERE id = 9701;
@@ -17,7 +21,6 @@ DELETE FROM users WHERE id = 9701;
 DELETE FROM groups WHERE "user" = '${USERNAME}';
 DELETE FROM gacl_groups_aro_map WHERE aro_id = 9701;
 DELETE FROM gacl_aro WHERE id = 9701;
-DELETE FROM keys WHERE name IN ('sevena', 'sevenb');
 DELETE FROM ip_tracking WHERE ip_string IN ('::1', '127.0.0.1');
 `;
 
@@ -40,6 +43,15 @@ export function databaseUrl(): string {
 
 export function psql(sql: string): void {
   execFileSync("psql", [databaseUrl(), "-v", "ON_ERROR_STOP=1", "-q", "-c", sql], { stdio: "pipe" });
+}
+
+/**
+ * The site's keys are made on first use and held by the running server, so
+ * no test removes them in the middle of the run (the server could no longer
+ * read what it encrypted); the run's setup and teardown do.
+ */
+export function removeKeys(): void {
+  psql(CLEANUP_KEYS);
 }
 
 export function makeUser(): void {

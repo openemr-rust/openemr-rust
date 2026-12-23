@@ -1,0 +1,51 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "results": [
+      {
+        "name": "phimail",
+        "status": "skipped"
+      },
+      {
+        "name": "X12_SFTP",
+        "status": "skipped"
+      },
+      {
+        "name": "X12_SFTP_Receive",
+        "status": "skipped"
+      },
+      {
+        "name": "UUID_Service",
+        "status": "not_due"
+      },
+      {
+        "name": "Email_Service",
+        "status": "not_due"
+      },
+      {
+        "name": "synthetic_broken",
+        "status": "not_due"
+      },
+      {
+        "name": "synthetic_off",
+        "status": "skipped"
+      },
+      {
+        "name": "synthetic_later",
+        "status": "not_due"
+      },
+      {
+        "name": "synthetic_busy",
+        "status": "already_running"
+      },
+      {
+        "name": "synthetic_stale",
+        "status": "not_due"
+      }
+    ]
+  }
+}

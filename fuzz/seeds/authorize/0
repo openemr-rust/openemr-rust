@@ -1,0 +1,1 @@
+response_type=code&client_id=abc&redirect_uri=http://127.0.0.1:8765/callback&scope=openid%20launch/patient&state=x&aud=http://localhost/apis/default/fhir&code_challenge=abc&code_challenge_method=S256&launch=12345678

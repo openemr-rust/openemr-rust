@@ -11,6 +11,12 @@ the same commit, unchanged. `openemr-schema --acl` reads the phpGACL calls
 in its `install_gacl` method to generate the default access control lists
 (`AC4.8`). Like `database.sql`, it is GPL-3.0 code from OpenEMR.
 
+`_rest_routes_fhir_r4_us_core_3_1_0.inc.php` is OpenEMR's
+`apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` at the same commit,
+unchanged, copied 2026-12-07. `tests/fhir_routes.rs` checks the route table
+of `spec/fhir/index.md` (`FH7.1`) against it. It is GPL-3.0 code from
+OpenEMR.
+
 `_rest_routes_standard.inc.php` is OpenEMR's
 `apis/routes/_rest_routes_standard.inc.php` at the same commit, unchanged,
 copied 2026-12-06. `tests/api_routes.rs` checks the route table of

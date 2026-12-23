@@ -1,0 +1,10 @@
+{
+  "status": 500,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "text": "SQL Statement failed on preparation:  INSERT INTO immunizations SET     create_date=NOW(),`patient_id` = ? , `cvx_code` = ? , `administered_date` = ? , `completion_status` = ? , `added_erroneously` = ? , `create_date` = ? , `uuid` = ? '\n{\"resourceType\":\"OperationOutcome\",\"issue\":[{\"severity\":\"error\",\"code\":\"exception\",\"details\":{\"text\":\"An internal error occurred (incident <varies>)\"}}]}"
+  }
+}

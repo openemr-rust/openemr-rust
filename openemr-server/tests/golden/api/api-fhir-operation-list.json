@@ -1,0 +1,47 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 1,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/OperationDefinition"
+      }
+    ],
+    "entry": [
+      {
+        "resourceType": "OperationDefinition",
+        "name": "$bulkdata-status",
+        "status": "active",
+        "kind": "operation",
+        "parameter": [
+          {
+            "name": "job",
+            "use": "in",
+            "min": 1,
+            "max": 1,
+            "type": {
+              "system": "http://hl7.org/fhir/data-types",
+              "code": "string",
+              "display": "string"
+            },
+            "searchType": {
+              "system": "http://hl7.org/fhir/ValueSet/search-param-type",
+              "code": "string",
+              "display": "string"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

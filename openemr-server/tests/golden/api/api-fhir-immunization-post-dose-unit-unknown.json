@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "doseQuantity": "Immunization.doseQuantity unit \"drops\" names no unit in the Drug Units list; send one of its units as a UCUM code (mL, ug, g) or by name with no code"
+    }
+  }
+}

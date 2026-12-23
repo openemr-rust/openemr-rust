@@ -48,7 +48,10 @@ pub struct ListOption {
 /// shortest decimal that reads back as the same `f32`.
 #[allow(clippy::trivially_copy_pass_by_ref, reason = "serde's signature")]
 fn whole_as_integer<S: Serializer>(value: &f32, serializer: S) -> Result<S::Ok, S::Error> {
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "whole and below 1e15, so exact"
+    )]
     if value.is_finite() && value.fract() == 0.0 && value.abs() < 1e15 {
         serializer.serialize_i64(*value as i64)
     } else {
@@ -75,4 +78,39 @@ pub async fn options(conn: &mut PgConnection, list: &str) -> Result<Vec<ListOpti
     .bind(list)
     .fetch_all(&mut *conn)
     .await?)
+}
+
+/// Properties of `option_value` as written to JSON: as OpenEMR shows it,
+/// and read back as the same `f32`.
+#[cfg(test)]
+mod properties {
+    use proptest::prelude::*;
+    use serde::Serialize;
+
+    #[derive(Serialize)]
+    struct Number(#[serde(serialize_with = "super::whole_as_integer")] f32);
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(1024))]
+
+        #[test]
+        fn a_finite_value_reads_back_as_itself(value in any::<f32>().prop_filter("finite", |v| v.is_finite())) {
+            let json = serde_json::to_string(&Number(value)).expect("serializes");
+            #[allow(clippy::cast_possible_truncation, reason = "back to the f32 written")]
+            let read = json.parse::<f64>().expect("a JSON number") as f32;
+            #[allow(clippy::float_cmp, reason = "the very same f32 is the property")]
+            let same = read == value;
+            prop_assert!(same, "{json} read as {read}, not {value}");
+            if value.fract() == 0.0 && value.abs() < 1e15 {
+                prop_assert!(!json.contains(['.', 'e', 'E']), "{json}");
+            }
+        }
+
+        #[test]
+        fn a_whole_number_is_an_integer(n in -1_000_000i32..1_000_000) {
+            #[allow(clippy::cast_precision_loss, reason = "exact below 2^24")]
+            let json = serde_json::to_string(&Number(n as f32)).expect("serializes");
+            prop_assert_eq!(json, n.to_string());
+        }
+    }
 }

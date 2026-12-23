@@ -1,0 +1,84 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4600-8000-000000009801",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-07-01T09:00:00+00:00",
+      "profile": [
+        "http://hl7.org/fhir/us/core/StructureDefinition/us-core-careteam"
+      ]
+    },
+    "resourceType": "CareTeam",
+    "status": "active",
+    "name": "Synthetic team",
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    },
+    "participant": [
+      {
+        "role": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "405279007",
+                "display": "Attending physician"
+              }
+            ]
+          }
+        ],
+        "member": {
+          "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+          "type": "Practitioner"
+        },
+        "onBehalfOf": {
+          "reference": "Organization/a3692549-ee9e-4ec4-b254-955467240cfb",
+          "type": "Organization"
+        },
+        "period": {
+          "start": "2024-01-01"
+        }
+      },
+      {
+        "role": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "224535009",
+                "display": "Nurse"
+              }
+            ]
+          }
+        ],
+        "member": {
+          "reference": "Practitioner/a3692548-f1fc-4165-ab97-290a69e7a8a0",
+          "type": "Practitioner"
+        }
+      },
+      {
+        "role": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "43741000",
+                "display": "Healthcare facility"
+              }
+            ]
+          }
+        ],
+        "member": {
+          "reference": "Organization/a3692549-ee9e-4ec4-b254-955467240cfb",
+          "type": "Organization"
+        }
+      }
+    ]
+  }
+}

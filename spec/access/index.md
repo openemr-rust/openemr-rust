@@ -220,6 +220,12 @@ order.
   always grows. A rehash writes a new hash under the current policy.
 - **AC4.40** `attempt` writes each audit row (`AU5`) and queues each block
   notice (`AC4.50`).
+- **AC4.189** A password is hashed on a thread that serves no request, at
+  most one for each processor at a time, so that sign-ins do not stop the
+  rest of the server. For an unknown username one check is made, against a
+  hash made once for the hash policy (`AC4.22`), so it takes as long as a
+  wrong password. **Differs from OpenEMR**, which makes that hash again each
+  time, and so takes twice as long for an unknown username.
 
 ## Signing in
 
@@ -373,7 +379,11 @@ TOTP secrets this way (`MfaUtils::checkTOTP`).
   random bytes; a drive key file holds it encrypted under the database
   keys of the same name, and those are made first when missing, as base64
   `keys` rows. When two processes make a key at once, the first stored
-  wins and is the one used. A new drive key file is readable by its owner
+  wins and is the one used. The drive key files are made before, never in,
+  a transaction that uses them, and written only once the database keys that
+  read them are committed: a file cannot be rolled back with its keys, and
+  one left without them reads nothing. A new drive key file is written whole
+  or not at all, and is readable by its owner
   only (`0600`): differs from OpenEMR, which leaves the mode to the
   process's umask, because the file is a key.
 
@@ -472,8 +482,12 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
   `NOW()`. Not yet: `getSessionSecondsRemaining` and the throttle-down
   counter (`number_scripts`), used only by OpenEMR's demo servers.
 
-- **AC4.65** The server sends `email_queue` every 2 minutes, as
-  OpenEMR's `Email_Service` background service runs `emailServiceRun`:
+- **AC4.65** The server sends `email_queue` as OpenEMR's `Email_Service`
+  background service does: it looks every 30 seconds, and runs the service
+  when its row says it may, unforced, with its lease (`AP6.120`,
+  `AP6.121`), so never while it is off or its interval is 0, and otherwise
+  every `execute_interval` minutes (2 as installed). Amended 2026-12-07:
+  before, it sent every 2 minutes whatever the row said. A run takes
   unsent rows oldest first, each From and Reply-To its sender, To its
   recipient, with its subject, a text part and an HTML part rendered as
   `emails/system/system-notification.{text,html}.twig` render them
@@ -491,8 +505,7 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
   rollback does, and sends them again), and a row locked by another
   worker is skipped; `EMAIL_METHOD` `PHPMAIL` or `SENDMAIL` and
   `SMTP_AUTH_METHOD` `microsoft_oauth` record "Email method not
-  supported". Not yet: templated rows (`template_name`), left unsent, and
-  the `background_services` table with its lease.
+  supported". Not yet: templated rows (`template_name`), left unsent.
 
 - **AC4.66** Browser tests (Playwright, Chromium) drive the static build
   served by `openemr-server` against PostgreSQL, with a user of their own
@@ -617,11 +630,19 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.12 | `openemr-db` `first_user::the_installers_checks_and_messages`, live `the_first_user_is_made_as_the_installer_makes_it` (rolled back); `openemr-first-user` run against PostgreSQL 19, a second run refused (2026-12-06) |
 | AC4.67 | `openemr-auth` `u2f::tests` (each refusal) and `tests/u2f.rs` (an answer u2flib 1.0.2 accepted, counter 4 to 5, JSON byte-equal); live `openemr-server` `tests/u2f.rs` (challenge, stale counter refused, logged, counted; good answer signs in and stores the counter; replay refused); `openemr-web` `u2f.test.ts` |
 | AC4.66 | `openemr-web/e2e/auth.spec.ts`, 4 tests, passing 2026-12-06 (four consecutive runs) |
-| AC4.65 | `openemr-server` `tests/mail.rs`: the parts as the twig templates render them; live `the_queue_is_sent_and_stops_at_a_failure` against a loopback SMTP server (incomplete settings, `AUTH PLAIN` with the decrypted `SMTP_PASS`, a refused recipient stops the run and records the error, sent rows not resent) |
+| AC4.103 (security keys) | `openemr-server` live `tests/u2f.rs` `an_applications_sign_in_takes_a_security_key`; browser `e2e/oauth.spec.ts` (a stand-in key asked and its answer posted) |
+| AC4.100, AC4.106, AC4.107, AC4.171–AC4.173, AC4.183–AC4.186 | `openemr-server` live `tests/oauth.rs` (the redirects, the page's state, each refusal, the code step); `openemr-web` `src/lib/oauth.test.ts`; browser `e2e/oauth.spec.ts` (authorize, sign-in, consent, allowed with a code and denied without one; a patient searched for and chosen; the name as text; axe) |
+| AC4.65 | `openemr-server` `tests/mail.rs`: the parts as the twig templates render them; live `the_queue_is_sent_and_stops_at_a_failure` against a loopback SMTP server (incomplete settings, `AUTH PLAIN` with the decrypted `SMTP_PASS`, a refused recipient stops the run and records the error, sent rows not resent), and `the_loop_obeys_the_service_row` (nothing while off, one run when due, none until due again) |
 | AC4.64 | `openemr-server` live `sign_in_session_and_sign_out` (`assert_forced_logout`: a skipped reset leaves the idle time, a request resets it, 7201 idle seconds end the session with one timeout row); migration `20261205001200_session_tracker.sql` |
 | AC4.63 | `openemr-server` live `sign_in_session_and_sign_out` (`assert_forced_logout`: sign-out logged; hash changed elsewhere ends the session with one forced-logout row; the session survives the user's own password change in `assert_password_change`) |
 | AC4.60, AC4.62 | end to end on `openemr-server` with PostgreSQL 19, `OPENEMR_SITE_DIR`, curl, and codes from a separate PHP RFC 6238 script: enrol (keys made, `0600`), sign out, sign in held, the enrolment code refused as a replay, the next step's code signs in; log rows `login`, `auth`, `login`, `mfa` (2026-12-06) |
 | AC4.58 | `openemr-auth` `totp::tests` (RFC 6238 appendix B SHA-1 vectors, `RobThree` base32 rules, window and latest step) |
 | AC4.58, AC4.59 | `openemr-db` live `totp_codes_are_checked_and_used_once_as_in_openemr` (undecryptable registration skipped, wrong code counted for user and address, replay and earlier-code refusal, block without counting, reset after the window, address limit) |
 | AC4.60 | `openemr-server` live `sign_in_session_and_sign_out` (`assert_mfa_sign_in`: challenge not a session, wrong id `401`, wrong code `422` and logged, right code signs in, replay `401`); `openemr-web` `auth.test.ts` ("second factor") and `pnpm check` |
+| AC4.61 | live `openemr-db` `tests/site_keys.rs` `missing_keys_are_made_as_openemr_makes_them` (none made inside a transaction), `tests/together.rs` `site_keys_outlive_a_rollback`; `openemr-server` live `a_refused_first_registration_leaves_the_site_usable` |
+| AC4.87, AC4.96, AC4.188 | `openemr-server` `a_redirect_uri_names_one_host`, `a_client_has_a_name_its_column_holds`, `a_loopback_redirect_is_its_whole_authority` |
+| AC4.117, AC4.118 | `openemr-server` `the_claims_are_checked_before_the_key` and the `client_keys` unit tests; live `openemr-db` `tests/together.rs` `an_assertion_is_used_once` |
+| AC4.187 | `openemr-server` live `each_authorization_request_has_its_own_sign_in` |
+| AC4.189 | `openemr-db` `a_password_is_hashed_on_another_thread` |
+| AC4.190 | `openemr-server` live `consent_ends_when_the_account_changes` |
 | AC4.9, AC4.10 | `openemr-schema` `anything_else_stops_generation`, `the_install_user_is_skipped_with_a_note` |

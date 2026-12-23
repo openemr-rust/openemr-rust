@@ -1,0 +1,115 @@
+# Fuzz targets for every parser of outside input (spec/index.md W0.34),
+# run with cargo-fuzz on nightly (fuzz/rust-toolchain.toml):
+#
+#   cd fuzz && SQLX_OFFLINE=true cargo fuzz run scope corpus/scope seeds/scope -- -max_total_time=60
+#
+# Not a member of the root workspace: libFuzzer needs nightly, and the
+# application builds on the pinned stable toolchain.
+[package]
+name = "openemr-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+openemr-auth = { path = "../openemr-auth" }
+openemr-core = { path = "../openemr-core" }
+openemr-db = { path = "../openemr-db" }
+openemr-migrate = { path = "../openemr-migrate" }
+openemr-server = { path = "../openemr-server" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "scope"
+path = "fuzz_targets/scope.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "client_assertion"
+path = "fuzz_targets/client_assertion.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "jwks_uri"
+path = "fuzz_targets/jwks_uri.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fhir_search"
+path = "fuzz_targets/fhir_search.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "request_body"
+path = "fuzz_targets/request_body.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "api_route"
+path = "fuzz_targets/api_route.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bearer_token"
+path = "fuzz_targets/bearer_token.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "totp"
+path = "fuzz_targets/totp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "u2f"
+path = "fuzz_targets/u2f.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "migrate_value"
+path = "fuzz_targets/migrate_value.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "authorize"
+path = "fuzz_targets/authorize.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "launch"
+path = "fuzz_targets/launch.rs"
+test = false
+doc = false
+bench = false

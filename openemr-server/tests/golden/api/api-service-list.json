@@ -1,0 +1,105 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "name": "phimail",
+      "title": "phiMail Direct Messaging Service",
+      "active": false,
+      "running": false,
+      "execute_interval": 5,
+      "next_run": "2086-01-01 00:00:00"
+    },
+    {
+      "name": "MedEx",
+      "title": "MedEx Messaging Service",
+      "active": false,
+      "running": false,
+      "execute_interval": 0,
+      "next_run": "2086-01-01 00:00:00"
+    },
+    {
+      "name": "X12_SFTP",
+      "title": "SFTP Claims to X12 Partner Service",
+      "active": false,
+      "running": false,
+      "execute_interval": 1,
+      "next_run": "2086-01-01 00:00:00"
+    },
+    {
+      "name": "X12_SFTP_Receive",
+      "title": "Receive X12 Files from X12 Partners Service",
+      "active": false,
+      "running": false,
+      "execute_interval": 60,
+      "next_run": "2086-01-01 00:00:00"
+    },
+    {
+      "name": "UUID_Service",
+      "title": "Automated UUID Creation Service",
+      "active": true,
+      "running": false,
+      "execute_interval": 240,
+      "next_run": "2086-01-01 00:00:00"
+    },
+    {
+      "name": "Email_Service",
+      "title": "Email Service",
+      "active": true,
+      "running": false,
+      "execute_interval": 2,
+      "next_run": "2001-01-01 00:00:00"
+    },
+    {
+      "name": "synthetic_broken",
+      "title": "Synthetic broken",
+      "active": true,
+      "running": false,
+      "execute_interval": 5,
+      "next_run": "2001-01-01 00:00:00"
+    },
+    {
+      "name": "synthetic_off",
+      "title": "Synthetic off",
+      "active": false,
+      "running": false,
+      "execute_interval": 5,
+      "next_run": "2001-01-01 00:00:00"
+    },
+    {
+      "name": "synthetic_manual",
+      "title": "Synthetic manual",
+      "active": true,
+      "running": false,
+      "execute_interval": 0,
+      "next_run": "2001-01-01 00:00:00"
+    },
+    {
+      "name": "synthetic_later",
+      "title": "Synthetic later",
+      "active": true,
+      "running": false,
+      "execute_interval": 5,
+      "next_run": "2086-01-01 00:00:00"
+    },
+    {
+      "name": "synthetic_busy",
+      "title": "Synthetic busy",
+      "active": true,
+      "running": true,
+      "execute_interval": 5,
+      "next_run": "2001-01-01 00:00:00"
+    },
+    {
+      "name": "synthetic_stale",
+      "title": "Synthetic stale",
+      "active": true,
+      "running": false,
+      "execute_interval": 5,
+      "next_run": "2086-01-01 00:00:00"
+    }
+  ]
+}

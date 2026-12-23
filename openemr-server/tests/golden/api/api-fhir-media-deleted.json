@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4002-f000-000000009787",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-08-17T09:00:00+00:00"
+    },
+    "resourceType": "Media",
+    "status": "entered-in-error",
+    "subject": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009805",
+      "type": "Patient"
+    },
+    "content": {
+      "contentType": "image/png",
+      "url": "/fhir/Binary/00000000-0000-4002-f000-000000009787",
+      "title": "gold-deleted.png"
+    }
+  }
+}

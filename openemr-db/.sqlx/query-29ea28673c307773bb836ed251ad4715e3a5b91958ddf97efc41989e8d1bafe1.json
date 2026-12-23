@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pg_try_advisory_xact_lock(hashtext('openemr.bg_orchestrator')) AS \"got!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "got!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "29ea28673c307773bb836ed251ad4715e3a5b91958ddf97efc41989e8d1bafe1"
+}

@@ -1,0 +1,19 @@
+{
+  "status": 405,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "resourceType": "OperationOutcome",
+    "issue": [
+      {
+        "severity": "error",
+        "code": "not-supported",
+        "details": {
+          "text": "FHIR MedicationDispense writes are not yet supported. See POST /fhir/MedicationDispense for the rationale."
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+name: quality
+
+# What takes too long for every push: test coverage, and mutation tests of the
+# crates that decide access and check passwords. Weekly, or by hand.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  SQLX_OFFLINE: "true"
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: openemr
+          POSTGRES_PASSWORD: openemr
+          POSTGRES_DB: openemr
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U openemr"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_USER: migrate
+          MARIADB_PASSWORD: migrate-pass
+          MARIADB_DATABASE: openemr_src
+          MARIADB_ROOT_PASSWORD: root-pass
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      OPENEMR_TEST_DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
+      OPENEMR_TEST_MYSQL_URL: mysql://migrate:migrate-pass@127.0.0.1:3306/openemr_src
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          rustup show
+          rustup component add llvm-tools
+      # One of openemr-auth's live tests runs PHP (AC4.24).
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: "8.4"
+      - run: cargo install cargo-llvm-cov --locked
+      - run: scripts/tls-postgres.sh target/tls-postgres 55420
+      - run: cargo llvm-cov --no-report --workspace --locked
+      - run: cargo llvm-cov --no-report --workspace --locked -- --ignored --test-threads=1
+        env:
+          OPENEMR_TEST_TLS_DIR: ${{ github.workspace }}/target/tls-postgres
+          OPENEMR_TEST_TLS_PORT: "55420"
+      # The goal is 99%. The floor only keeps what there is: raise it as
+      # coverage rises.
+      - run: cargo llvm-cov report --summary-only --fail-under-lines 93 | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - run: cargo install cargo-mutants --locked
+      # These two need no database.
+      - run: cargo mutants --package openemr-core --package openemr-auth --jobs 2
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mutants
+          path: mutants.out/
+          retention-days: 14

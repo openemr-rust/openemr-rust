@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use base64::Engine as _;
 use sha1::Sha1;
 use sha3::{Digest as _, Sha3_512};
+use sqlx::Connection as _;
 use sqlx::PgConnection;
 
 use crate::Error;
@@ -187,6 +188,31 @@ pub async fn new_event(
     record(conn, &entry).await
 }
 
+/// Write a standard API request's event (`AU5.16`): event and category
+/// `api`, comment "api log", dated by the database clock to the second, with
+/// its `api_log` row, all in one transaction.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a write fails.
+pub async fn api_event(
+    conn: &mut PgConnection,
+    user: &str,
+    group: &str,
+    api: &Api,
+) -> Result<i64, Error> {
+    let mut tx = conn.begin().await?;
+    let date = sqlx::query_scalar!(
+        r#"SELECT to_char(LOCALTIMESTAMP(0), 'YYYY-MM-DD HH24:MI:SS') AS "date!""#
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    let entry = Entry::new_event(&date, "api", user, group, true, "api log");
+    let id = record_api(&mut tx, &entry, api).await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
 /// Write `entry` to `log` and its checksum to `log_comment_encrypt`, as
 /// `LogTablesSink::record` does for an entry without API data (`AU5.4`).
 ///
@@ -208,11 +234,15 @@ pub async fn record_api(conn: &mut PgConnection, entry: &Entry, api: &Api) -> Re
     record_with(conn, entry, Some(api)).await
 }
 
+/// The rows of one event, all or none: a `log` row without its checksum is
+/// one the tamper report (`AU5.8`) never looks at.
 async fn record_with(
     conn: &mut PgConnection,
     entry: &Entry,
     api: Option<&Api>,
 ) -> Result<i64, Error> {
+    let mut tx = conn.begin().await?;
+    let conn = &mut *tx;
     let id = sqlx::query_scalar!(
         r#"INSERT INTO log (date, event, category, "user", groupname, comments, user_notes, patient_id,
                             success, crt_user, log_from, menu_item_id, ccda_doc_id)
@@ -265,6 +295,7 @@ async fn record_with(
         .execute(&mut *conn)
         .await?;
     }
+    tx.commit().await?;
     Ok(id)
 }
 
@@ -315,31 +346,32 @@ pub struct ReportRow {
     pub id: String,
     /// `log_comment_encrypt.log_id`.
     pub log_id_hash: i32,
-    /// The `log` columns, in `AU5.1` order, then `crt_user`.
+    /// `log.date`. This and the fields to `ccda_doc_id` are the `log`
+    /// columns in `AU5.1` order.
     pub date: String,
-    #[allow(missing_docs)]
+    /// `log.event`.
     pub event: String,
-    #[allow(missing_docs)]
+    /// `log.category`.
     pub category: String,
-    #[allow(missing_docs)]
+    /// `log.user`.
     pub user: String,
-    #[allow(missing_docs)]
+    /// `log.groupname`.
     pub groupname: String,
-    #[allow(missing_docs)]
+    /// `log.comments`, as stored (`AU5.2`).
     pub comments: String,
-    #[allow(missing_docs)]
+    /// `log.user_notes`.
     pub user_notes: String,
-    #[allow(missing_docs)]
+    /// `log.patient_id`.
     pub patient_id: String,
-    #[allow(missing_docs)]
+    /// `log.success`.
     pub success: String,
-    #[allow(missing_docs)]
+    /// `log.crt_user`.
     pub crt_user: String,
-    #[allow(missing_docs)]
+    /// `log.log_from`.
     pub log_from: String,
-    #[allow(missing_docs)]
+    /// `log.menu_item_id`.
     pub menu_item_id: String,
-    #[allow(missing_docs)]
+    /// `log.ccda_doc_id`.
     pub ccda_doc_id: String,
     /// `log_comment_encrypt.checksum`.
     pub checksum: String,

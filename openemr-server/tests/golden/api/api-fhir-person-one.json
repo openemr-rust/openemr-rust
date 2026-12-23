@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4001-8900-000000009601",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Person",
+    "text": {
+      "status": "generated",
+      "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"> <p>Gold Prac</p></div>"
+    },
+    "name": [
+      {
+        "use": "official",
+        "family": "Prac",
+        "given": [
+          "Gold"
+        ],
+        "prefix": [
+          "Dr."
+        ]
+      }
+    ],
+    "address": [
+      null
+    ],
+    "active": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE background_services\n         SET running = 1,\n             lock_expires_at = LOCALTIMESTAMP + make_interval(mins => $2),\n             next_run = CURRENT_TIMESTAMP + make_interval(mins => $3)\n         WHERE name = $1\n           AND (lock_expires_at IS NULL OR lock_expires_at < LOCALTIMESTAMP)\n           AND ($4 OR CURRENT_TIMESTAMP > next_run)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4",
+        "Int4",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "83d9b08fe02f8dc0a0421db0a9fc5b445b82bfba2448f4c7bd7f92de7b8e8641"
+}

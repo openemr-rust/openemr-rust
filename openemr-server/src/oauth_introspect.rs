@@ -18,6 +18,7 @@ use sqlx::PgConnection;
 
 use crate::assertion;
 use crate::authorize::Params;
+use crate::client_keys::{self, Fetched};
 use crate::oauth::{Keys, Settings, served};
 use crate::oauth_consent::{code_digest, unix_now};
 use crate::oauth_token::{Failure, JWT_BEARER, by_assertion, by_secret, fhir_user};
@@ -73,8 +74,18 @@ pub async fn introspect(
     };
     let outcome: std::result::Result<Option<Value>, Failure> = async {
         let signing = keys.get(&ctx).await.map_err(|e| e.to_string())?;
+        let token_url = format!("{}/token", settings.base());
+        let fetched = client_keys::needed(&ctx.db, &params, &token_url).await?;
         let mut conn = ctx.db.acquire().await?;
-        examined(&mut conn, &signing, keys.site(), &settings, &params).await
+        examined(
+            &mut conn,
+            &signing,
+            keys.site(),
+            &settings,
+            &params,
+            fetched.as_ref(),
+        )
+        .await
     }
     .await;
     Ok(match outcome {
@@ -93,6 +104,7 @@ async fn caller(
     site: &SiteKeys,
     settings: &Settings,
     params: &Params,
+    fetched: Option<&Fetched>,
 ) -> std::result::Result<std::result::Result<String, &'static str>, Failure> {
     let sent_id = params.get("client_id").filter(|c| !c.is_empty());
     let jwt = params.get("client_assertion").filter(|a| !a.is_empty());
@@ -116,7 +128,7 @@ async fn caller(
             return Ok(Err("Not a registered client"));
         };
         let token_url = format!("{}/token", settings.base());
-        if by_assertion(conn, &client, &parsed, &token_url)
+        if by_assertion(conn, &client, &parsed, &token_url, fetched)
             .await?
             .is_err()
         {
@@ -157,11 +169,12 @@ async fn examined(
     site: &SiteKeys,
     settings: &Settings,
     params: &Params,
+    fetched: Option<&Fetched>,
 ) -> std::result::Result<Option<Value>, Failure> {
     let Some(token) = params.get("token").filter(|t| !t.is_empty()) else {
         return Ok(None);
     };
-    let client_id = match caller(conn, site, settings, params).await? {
+    let client_id = match caller(conn, site, settings, params, fetched).await? {
         Ok(id) => id,
         Err(reason) => {
             tracing::info!(reason, "token introspection refused the caller");

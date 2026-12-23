@@ -1,0 +1,17 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "sex": {
+        "NotEmpty::EMPTY_VALUE": "Gender must not be empty"
+      },
+      "DOB": {
+        "NotEmpty::EMPTY_VALUE": "Date of Birth must not be empty"
+      }
+    }
+  }
+}

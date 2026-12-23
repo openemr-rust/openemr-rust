@@ -4,6 +4,19 @@
 //! `/_health/live`, `/_health/ready`, and `/_health/startup` probes
 //! (`OS1.2`), and RFC 9457 problem documents for every error. With a web
 //! directory, it also serves the `openemr-web` build (`OS1.8`).
+//!
+//! `src/main.rs` assembles the service: configuration from the
+//! environment, the database checked and migrated, sessions, then
+//! [`router`]. The web build never answers under a path the service owns:
+//!
+//! ```
+//! use openemr_server::is_reserved;
+//!
+//! assert!(is_reserved("/apis/default/api/patient"));
+//! assert!(is_reserved("/_health"));
+//! assert!(!is_reserved("/patients"));
+//! assert!(!is_reserved("/apiserver")); // a prefix counts only as a whole segment
+//! ```
 
 pub mod api;
 pub mod api_appointments;
@@ -16,11 +29,15 @@ pub mod api_immunizations;
 pub mod api_insurance_companies;
 pub mod api_insurance_policies;
 pub mod api_issues;
+pub mod api_log;
+pub mod api_log_redact;
+pub mod api_notes;
 pub mod api_patients;
 pub mod api_prescriptions;
 pub mod api_procedures;
 pub mod api_records;
 pub mod api_reopen;
+pub mod api_services;
 pub mod api_soap;
 pub mod api_validate;
 pub mod api_vitals;
@@ -28,6 +45,72 @@ pub mod assertion;
 pub mod audit;
 pub mod auth;
 pub mod authorize;
+mod care_plan_forms;
+mod client_keys;
+pub mod fhir;
+mod fhir_allergy;
+mod fhir_allergy_write;
+mod fhir_appointment;
+mod fhir_appointment_write;
+mod fhir_binary;
+pub mod fhir_capability;
+mod fhir_care_plan;
+mod fhir_care_plan_write;
+mod fhir_care_team;
+mod fhir_care_team_write;
+mod fhir_condition;
+mod fhir_condition_write;
+mod fhir_context;
+mod fhir_coverage;
+mod fhir_coverage_write;
+mod fhir_device;
+mod fhir_device_write;
+mod fhir_dispense;
+mod fhir_document;
+mod fhir_encounter;
+mod fhir_encounter_write;
+mod fhir_generic_write;
+mod fhir_goal;
+mod fhir_goal_write;
+mod fhir_group;
+mod fhir_immunization;
+mod fhir_immunization_write;
+mod fhir_location;
+mod fhir_media;
+mod fhir_medication;
+mod fhir_medication_request;
+mod fhir_medication_request_write;
+mod fhir_medication_write;
+mod fhir_observation;
+mod fhir_observation_write;
+mod fhir_organization;
+mod fhir_organization_write;
+pub mod fhir_patient;
+mod fhir_patient_write;
+mod fhir_person;
+mod fhir_person_write;
+mod fhir_practitioner;
+mod fhir_practitioner_write;
+mod fhir_procedure;
+mod fhir_provenance;
+mod fhir_questionnaire;
+mod fhir_questionnaire_response;
+mod fhir_related_person;
+mod fhir_related_person_write;
+mod fhir_report;
+mod fhir_revinclude;
+mod fhir_role;
+mod fhir_role_write;
+pub mod fhir_search;
+mod fhir_service_request;
+mod fhir_service_request_write;
+mod fhir_specimen;
+mod fhir_task;
+mod fhir_task_write;
+mod fhir_unsupported;
+mod fhir_value_set;
+mod fhir_vitals_write;
+mod fhir_write;
 pub mod jwks_fetch;
 pub mod launch;
 pub mod mail;
@@ -43,6 +126,7 @@ pub mod oauth_token;
 pub mod registration;
 mod search_values;
 pub mod smart_style;
+mod work;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -53,6 +137,7 @@ use axa::{AppContext, Result};
 use axum::Router;
 use axum::body::Body;
 use axum::extract::Request;
+use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse as _, Response};
 use tower::ServiceExt as _;
 use tower_http::services::{ServeDir, ServeFile};
@@ -100,7 +185,8 @@ pub fn router(
     });
     let mut app_routes = AppRoutes::with_default_routes()
         .add_route(oauth::routes())
-        .add_route(api::routes());
+        .add_route(api::routes())
+        .add_route(fhir::routes());
     if sessions.is_some() {
         app_routes = app_routes.add_route(auth::routes());
         app_routes = app_routes.add_route(audit::routes());
@@ -108,6 +194,11 @@ pub fn router(
     let sessions = sessions.cloned();
     let audit_ctx = ctx.clone();
     app_routes.into_app_with(ctx, move |router| {
+        // Under the session layer, so that its `AU5.13` row comes first.
+        let router = router.layer(axum::middleware::from_fn_with_state(
+            audit_ctx.clone(),
+            api_log::oauth,
+        ));
         let router = match &sessions {
             Some(sessions) => auth::layer(router, sessions, audit_ctx.clone())
                 .layer(axum::Extension(oauth::Keys::new(sessions.site.clone()))),
@@ -127,10 +218,18 @@ async fn serve_web(web: ServeDir<ServeFile>, request: Request) -> Response {
     if is_reserved(request.uri().path()) {
         return axa::Error::NotFound.into_response();
     }
-    match web.oneshot(request).await {
+    let mut response = match web.oneshot(request).await {
         Ok(response) => response.map(Body::new),
         Err(never) => match never {},
-    }
+    };
+    // No page of the interface is shown in another site's frame (`OS1.11`).
+    let headers = response.headers_mut();
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("frame-ancestors 'none'"),
+    );
+    response
 }
 
 /// Whether `path` is under a reserved prefix: equal to it, or below it.

@@ -467,7 +467,12 @@ fn app_id(headers: &HeaderMap) -> String {
     format!("https://{host}")
 }
 
-async fn u2f_request(ctx: &AppContext, headers: &HeaderMap, user_id: i64) -> Result<U2fRequest> {
+/// The security key request for `user_id` (`AC4.67`).
+pub(crate) async fn u2f_request(
+    ctx: &AppContext,
+    headers: &HeaderMap,
+    user_id: i64,
+) -> Result<U2fRequest> {
     let mut conn = ctx.db.acquire().await?;
     let key_handles = mfa::u2f_key_handles(&mut conn, user_id)
         .await
@@ -519,6 +524,11 @@ async fn second_factor(
     }
     if answer.u2f.is_none() && answer.code.trim().is_empty() {
         return Err(code_refused());
+    }
+    // Made before the transaction, which may need them (`AC4.61`). The check
+    // itself says what fails.
+    if let Err(error) = keys.make_missing(&ctx.db).await {
+        tracing::error!(%error, "missing site keys were not made");
     }
     let mut tx = ctx.db.begin().await?;
     let settings = settings(&mut tx).await.map_err(Error::wrap)?;
@@ -744,7 +754,14 @@ async fn audit_request(
     use axum::response::IntoResponse as _;
     let path = request.uri().path().to_owned();
     let method = request.method().as_str().to_owned();
-    let query = request.uri().query().map(str::to_owned);
+    // An authorization server's query may hold a token (`AU5.22`).
+    let query = request.uri().query().map(|query| {
+        if path.starts_with("/oauth2/") && !query.is_empty() {
+            "[REDACTED]".to_owned()
+        } else {
+            query.to_owned()
+        }
+    });
     if path == "/_health" || path.starts_with("/_health/") {
         return next.run(request).await;
     }

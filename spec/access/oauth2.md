@@ -23,7 +23,9 @@ marks each deliberate difference.
   `device/code`,
   `.well-known/openid-configuration`, and the SMART paths
   `smart/patient-select`, `smart/patient-select-confirm`,
-  `smart/ehr-launch-autosubmit`, and `smart/smart-style`. Any other path
+  `smart/ehr-launch-autosubmit`, and `smart/smart-style`; and, for the
+  front end's pages (`W0.42`), `login/state` (`AC4.183`), `consent/state`
+  (`AC4.185`) and `smart/patient-select/state` (`AC4.186`). Any other path
   under `/oauth2/` is 404, a `W0.18` problem document (not an OAuth 2
   error, so `AC4.180` does not apply). **Differs from OpenEMR:** the
   listener matches each name as a substring of the path, in the order
@@ -174,9 +176,17 @@ From `AuthorizationController::clientRegistration`, `ClientRepository`,
   be a non-empty string") that is an absolute URL with a scheme
   ("redirect_uri must be an absolute URL with a scheme"); an `http` or
   `https` entry MUST have a host ("web redirect_uri must have a non-empty
-  host"); any other scheme MUST contain a `.`, a reverse-domain private-use
+  host") and no user information or backslash ("web redirect_uri must not
+  contain user information or a backslash"; **differs from OpenEMR**, which
+  takes both, though parsers disagree on which host such a URI names); any
+  other scheme MUST contain a `.`, a reverse-domain private-use
   scheme (RFC 8252 §7.1; "redirect_uri scheme must be http, https, or a
   reverse-domain private-use scheme (RFC 8252 §7.1)").
+- **AC4.188** `client_name` MUST be given, not blank, and at most 80
+  characters, the length of its column ("client_name must be a non-empty
+  string", "client_name must be at most 80 characters"), each
+  `invalid_client_metadata`, after every other check. **Differs from
+  OpenEMR**, which fails with `server_error` when the row is not stored.
 - **AC4.88** `post_logout_redirect_uris`, when sent, is checked as
   `AC4.87` checks `redirect_uris`, with `invalid_client_metadata`.
   **Differs from OpenEMR**, whose check (`has(...) && !has(...)`) can never
@@ -239,7 +249,9 @@ league/oauth2-server 8's `AuthCodeGrant`.
   the code.
 - **AC4.96** `redirect_uri`, when sent, MUST equal one of the client's
   registered URIs, except that an `http` URI on `127.0.0.1` or `[::1]`
-  matches whatever its port (RFC 8252 §7.3); when not sent, the client
+  matches whatever its port (RFC 8252 §7.3): its whole authority is that
+  address and at most a `:` and a port of 0 to 65535, anything else being
+  compared as it is written; when not sent, the client
   MUST have exactly one, which is used. Otherwise `invalid_client`. A
   `redirect_uri` sent as an array is `invalid_request`.
 - **AC4.97** A `code_challenge` sent (even empty) with a
@@ -257,7 +269,8 @@ league/oauth2-server 8's `AuthCodeGrant`.
 - **AC4.98** A valid request is held server side (`state`, `scope`,
   `client_id`, the client's role, `launch`, the redirect URI, and `nonce`
   when sent, for the ID token) and answered with 307 to
-  `<base>/provider/login`. When `launch` is sent and the client may skip
+  `<base>/provider/login`, which takes the request's method, `GET` or
+  `POST`. When `launch` is sent and the client may skip
   the authorization screens for an EHR launch, a user already signed in to
   the EHR goes straight to the launch (`AC4.170`).
 - **AC4.99** A refusal before the redirect URI is validated is an RFC 6749
@@ -265,24 +278,38 @@ league/oauth2-server 8's `AuthCodeGrant`.
   so far is discarded. An unexpected failure is 500 with a fixed message.
   **Differs from OpenEMR**, which writes the exception's own message into
   the 500 body.
+- **AC4.187** A request to `authorize` starts anew: the user bound to an
+  earlier request in the same session, that request's patient, and a
+  sign-in waiting for its second factor are forgotten before anything is
+  checked, so each request has its own sign-in. **Differs from OpenEMR**,
+  whose session keeps the earlier user.
 
 ## Login
 
 From `AuthorizationController::userLogin` and `verifyLogin`. Each message
 shown passes through `xl()` (`TR13`).
 
-- **AC4.100** `GET provider/login`, or `login` without credentials, shows
-  the login form for the request held by `AC4.98`; with none held it is a
-  500 error page. The form names the client, posts to `<base>/login`, and
-  sends `username`, `password`, `email` (asked when the global
+- **AC4.100** `GET provider/login` and `GET login`, for the request held by
+  `AC4.98`, answer `303` to the front end's sign-in page,
+  `/oauth/sign-in`; with none held, a `500` problem document. The page
+  names the client, posts a form to `<base>/login`, and sends `username`, `password`, `email` (asked when the global
   `enforce_signin_email` is on), `user_role` (`api` for staff; `portal-api`
   for a patient, offered while `rest_portal_api` or `rest_fhir_api` is on),
-  `persist_login`, and a CSRF token bound to the session. The page is
-  rendered by the server (interim, `W0.42`), with no script, `Cache-Control: no-store`,
-  `X-Frame-Options: DENY` and a `Content-Security-Policy` allowing no
-  resource and posting only to the same origin; the client's name is
-  HTML-escaped. A post with neither username nor password shows the form
-  as `GET` does.
+  `persist_login`, and a CSRF token bound to the session. A post with
+  neither username nor password answers as `GET` does. Amended 2026-12-07:
+  the server rendered the page itself before (`W0.42`).
+- **AC4.183** `GET login/state` tells the sign-in page what to show, as
+  JSON, `Cache-Control: no-store`: `client_name`; `step`, `password` or
+  `code` (`AC4.103`); in the `code` step, `totp`, whether to ask for a code,
+  and `u2f`, the security key request or `null`; `csrf_token`; `ask_email` and `patients`, whether to
+  ask for an email and to offer a patient sign-in (`AC4.100`); and
+  `message`, the English constant of the last refusal or `null`. A message
+  is given once. With no request held it is a `404` problem document.
+- **AC4.184** **Shows** and **asks** in `AC4.101`–`AC4.105` mean: a `POST
+  login` that does not go on to `AC4.106` answers `303` to
+  `/oauth/sign-in`, which then reads `AC4.183`'s `step` and `message`. The
+  page translates the message (`TR13`) and gives the client's name as text,
+  never as markup.
 - **AC4.101** A `user_role` other than `api` or `portal-api` shows the form
   again with "Sorry, verify the information you have entered is correct";
   a CSRF token that does not match shows it with "Sorry. Invalid CSRF!" and
@@ -308,31 +335,46 @@ shown passes through `xl()` (`TR13`).
   held in the session for at most 300 seconds (`AC4.58`'s challenge
   time), and on a correct code the account must still be active with the
   same password hash, else the login form shows the message of `AC4.102`.
-  A security key needs a script, which this page does not have, so a user
-  whose only second factor is a key gets the error message above; one
-  with both is asked for the TOTP code.
+  A user with security keys is also, or only, offered them (`AC4.67`'s
+  request, in `AC4.183`'s `u2f`): the page posts `mfa_type` `U2F` with
+  `mfa_token` the JSON of the key's answer (`key_handle`,
+  `client_data_json`, `authenticator_data`, `signature`), checked as
+  `AC4.67` checks it; a refusal, a malformed answer included, is the wrong
+  code of this requirement, of type `U2F`. Amended 2026-12-07: keys were not
+  offered here before.
 - **AC4.104** The request is bound to the user only once the password and
   any second factor have both passed; an intermediate step (the code form,
   a wrong code, an error) leaves no identity on it. The password is then
-  discarded, and `persist_login` remembered for the consent step.
+  discarded, and `persist_login` remembered for the consent step. The
+  session gets a new id as the user is bound, so an id known before the
+  sign-in is of no use.
+- **AC4.190** The bound user MUST still be active, under the same name and
+  with the password hash they signed in with (as `AC4.63`), when the consent
+  is shown, when it is answered, and when a patient is chosen; otherwise the
+  request ends. A password change also revokes the user's codes not yet
+  redeemed. **Differs from OpenEMR**, where a password change ends neither.
 - **AC4.105** Patients (`portal-api`) sign in with portal credentials,
   which are specified with the patient portal (`PT12`). Until then a
   `portal-api` login is refused with the message of `AC4.102`. **Differs
   from OpenEMR** for now, which checks the portal credentials and binds the
   request to the patient's UUID, with no second factor.
-- **AC4.106** After login: 307 to the SMART patient selection when the
+- **AC4.106** After login: `303` to the SMART patient selection when the
   request needs a patient context (`AC4.171`), otherwise to
-  `<base>/scope-authorize-confirm`.
+  `<base>/scope-authorize-confirm`. **Differs from OpenEMR**, which answers
+  `307`: that makes the browser send the form, with the password, again
+  (RFC 9700 §4.12), and those pages take a `GET`. Amended 2026-12-07: with
+  `307` a browser got `405` and no sign-in could finish.
 
 ## Consent and the code
 
 From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
 `denyAuthorizationRequest`, and `saveTrustedUser`.
 
-- **AC4.107** `GET scope-authorize-confirm` shows the consent page for the
-  held request (`AC4.98`) and its signed-in user (`AC4.104`); with no
-  held client, or one no longer registered, it is a 400 error page. The
-  page offers the requested scopes the client is registered for, others
+- **AC4.107** `GET scope-authorize-confirm`, for the held request
+  (`AC4.98`) and its signed-in user (`AC4.104`), answers `303` to the front
+  end's consent page, `/oauth/authorize`; with no held client, or one no
+  longer registered, a `400` problem document. Amended 2026-12-07: the
+  server rendered the page itself before (`W0.42`). The page offers the requested scopes the client is registered for, others
   dropped unshown: resource permission scopes as cards with a choice per
   permission, `openid` and the OpenID Connect identity scopes not as
   choices but carried as given, a scope whose constraint the page cannot
@@ -340,12 +382,22 @@ From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
   description (or the scope itself). `offline_access` is shown as a notice
   that access lasts until the date three months from today (`AC4.77`).
   The form posts to `<base>/device/code` with the CSRF token of `AC4.100`
-  and either `proceed` or `deny`.
+  and either `proceed` or `deny`. The page MUST NOT restrict where that
+  form may lead (a `form-action` policy would), since its answer goes on to
+  the application.
+- **AC4.185** `GET consent/state` tells that page what to show, as JSON,
+  `Cache-Control: no-store`: `client_name`; `username`; `csrf_token`;
+  `cards` (`AC4.164`), each its `key`, `name`, `context`, `description`
+  (English constants, `AC4.161`), requested `actions` (`value`, `label`)
+  and `categories` (`value`, `label`, `selected`); `carried`, the scopes
+  sent as given; `scopes`, the other choices; and `offline_until`, the date,
+  or `null`. With nothing to consent to (`AC4.107`'s `400`) it is a `404`
+  problem document. The page translates the constants (`TR13`).
 - **AC4.108** A consent submission with no held request is 204 with no
   body. When the client has since been deleted or disabled, it is a 400
-  error page and the held request ends.
+  problem document and the held request ends.
 - **AC4.109** A CSRF token that does not match is recorded as a CSRF
-  violation and answered with a 400 error page, ending the held request,
+  violation and answered with a 400 problem document, ending the held request,
   with no redirect. `deny` wins over `proceed`: it ends the request and
   redirects to the request's redirect URI (else the client's first) with
   the request's `state` first (as OpenEMR builds it), then league's
@@ -353,7 +405,7 @@ From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
   resource owner or authorization server denied the request.", `hint`
   "The user denied the request", and `message` (`AC4.180`), issuing no
   code. A submission with
-  neither is a 400 error page.
+  neither is a 400 problem document.
 - **AC4.110** On `proceed` the granted scopes are those the user left
   chosen, each kept only when a requested scope (after `AC4.107`'s
   filtering) grants it: a user may narrow the request, as by unticking a
@@ -424,18 +476,31 @@ and `JWTClientAuthenticationService`.
   time", "Token issued too far in the past", "Missing jti claim"); a failed
   signature, audience, time or replay check is `invalid_client` (status 400,
   "Client authentication failed"); a malformed JWT or unusable key set is
-  `invalid_client`. Only a confidential client's assertion is checked, as
-  league checks only a confidential client's credentials. The key set is
-  read before the claims are checked, and the key after; redirects are
-  not followed, and a fetch has ten seconds. **Differs from OpenEMR:** a
+  `invalid_client`. Malformed is as lcobucci/jwt 5.7's `Parser` reads it
+  (`src/Token/Parser.php`): not three parts, a header or claims that are
+  not a JSON object or have an empty name, a header with `enc`, or an
+  `iat`, `nbf` or `exp` that is neither a number nor a string PHP's
+  `is_numeric` takes (so `"NaN"` and `"inf"` are malformed). Only a confidential client's assertion is checked, as
+  league checks only a confidential client's credentials. The claims are
+  checked first, then the key set is read, then the key and signature are
+  checked, so an assertion refused for its claims causes no fetch (amended
+  2026-12-22: the key set was read first, and a refusal for the claims now
+  comes before one for the key). Redirects are not followed, and a fetch has
+  ten seconds. No database connection is held during a fetch; at most 16
+  fetches run at once and two for one client, a third being
+  `invalid_client`. A fetched key set is used again for five minutes when it
+  has the RSA key the header's `kid` names, so a key a client withdraws can
+  work that much longer. **Differs from OpenEMR:** it fetches every time,
+  before the claims; a
   missing `exp` is `invalid_client` (400), where OpenEMR fails with
   `server_error` when it records the `jti`; and the header's `kid`
   chooses the key, where OpenEMR's signer never sees the header and always
   takes the first RSA key.
 - **AC4.118** An accepted assertion's `jti` is recorded with the client and
   its `exp` (`jwt_grant_history`); a later assertion from the same client
-  with a recorded `jti` whose `exp` has not passed is refused (`AC4.117`).
-  A failure to record is `server_error`. **Differs from OpenEMR**, which
+  with a recorded `jti` that `AC4.117` could still accept (its `exp` and
+  the minute's drift not both passed) is refused, also when the two come
+  at once. A failure to record is `server_error`. **Differs from OpenEMR**, which
   looks the `jti` up across every client, so one client's `jti` can block
   another's, and compares the stored time with a Unix number in SQL (to
   confirm with the golden harness).
@@ -514,8 +579,9 @@ and `RefreshTokenGrant`.
   to this client, unexpired and unrevoked (`invalid_request` or
   `invalid_grant`). A `scope` sent with it MUST be within the scopes the
   token was issued with (`invalid_scope`); without one, those scopes are
-  kept. The new access token keeps the old one's context (the patient and
-  encounter of a SMART launch).
+  kept, less those the client's registration no longer grants (`AC4.159`;
+  **differs from OpenEMR**, which keeps them). The new access token keeps the
+  old one's context (the patient and encounter of a SMART launch).
 - **AC4.128** Refresh tokens rotate: each use revokes the refresh token
   and its access token, and issues a new refresh token, valid three months
   from then (`AC4.77`). A refresh token is stored (`api_refresh_token`)
@@ -525,7 +591,9 @@ and `RefreshTokenGrant`.
   As OpenEMR (`OEIdTokenResponse`), the new refresh token is sent only
   when `offline_access` is among the new scopes, and a refreshed ID token
   has no `nonce`. The old refresh token is revoked only if it still was
-  not, so of two uses at once only one succeeds. The client is checked
+  not, so of two uses at once only one succeeds; the revocation and the new
+  tokens are one transaction, so a failure leaves the old token usable. The
+  client is checked
   first: an assertion whatever the client, a secret only from a
   confidential one; then the refresh token ("Cannot decrypt the refresh
   token", "Token is not linked to client", "Token has expired", "Token
@@ -724,8 +792,8 @@ From `ScopeEntity`, `ScopePermissionObject` and
 - **AC4.153** A permission's query is its constraints, read as PHP's
   `parse_str` reads a query, so that a constraint OpenEMR stored means the
   same: `&`-separated, percent- and `+`-decoded, a repeated name keeping
-  its last value, `name[]` building a list, and `.` and spaces in a name
-  read as `_`. Two constraint sets are the same when they have the same
+  its last value, `name[]` building a list, and `.`, spaces and a `[`
+  that is never closed in a name read as `_`. A second `?` ends the query. Two constraint sets are the same when they have the same
   names and, per name, the same values in any order; a non-string value
   makes them never the same.
 - **AC4.154** A resource permission scope has context `patient`, `user` or
@@ -886,7 +954,8 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
   `oauth_ehr_launch_authorization_flow_skip` is `1`, the client is marked
   to skip them (`oauth_clients.skip_ehr_launch_authorization_flow`, set by
   an administrator), the request has `launch`, and the browser holds a
-  signed-in EHR session, `authorize` first answers a page that resubmits
+  signed-in EHR session, `authorize` first answers a page (the front
+  end's, `W0.42`) that resubmits
   the same request to `<base>/authorize?autosubmit=1&<the request's
   parameters>`; that request issues the code at once (`AC4.111`) for the
   EHR user, granting the requested scopes the registration grants
@@ -894,15 +963,16 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
   (`AC4.112`, persist login 0).
 - **AC4.171** Standalone patient selection: after a staff login
   (`AC4.106`) whose request has `launch/patient` and no patient yet,
-  `GET smart/patient-select` shows a search by `search[fname]`,
-  `search[mname]`, `search[lname]` over the patients, listing for each at
-  most `uuid`, `title`, `fname`, `mname`, `lname`, `email`, `DOB` and
-  `sex`, the first 100 and a note that there are more. Each name sent
-  matches the patients whose name contains it, ignoring case
-  (`SearchModifier::CONTAINS` under MySQL's collation). Without a
-  signed-in request it is 401. **Differs from OpenEMR**, whose page hides
-  the search form when no patient matched, so a search that finds no one
-  cannot be changed; here the form is always shown.
+  `GET smart/patient-select` answers `303` to the front end's page,
+  `/oauth/patient`. Without a signed-in request it is 401. The page searches
+  by first, middle and last name over the patients, listing for each its
+  `uuid`, `fname`, `mname`, `lname`, `email`, `DOB` and `sex`, the first 100
+  and a note that there are more. Each name sent matches the patients whose
+  name contains it, ignoring case (`SearchModifier::CONTAINS` under MySQL's
+  collation). **Differs from OpenEMR**, whose page hides the search form
+  when no patient matched, so a search that finds no one cannot be changed;
+  here the form is always shown. Amended 2026-12-07: the server rendered
+  the page itself before (`W0.42`).
 - **AC4.172** The user MUST hold ACL `patients`/`demo` (`AC4.1`) to search
   or choose; without it the request ends with `access_denied` ("No access
   to patient data for this user") sent to the request's redirect URI (when
@@ -911,10 +981,20 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
   administrator for assistance".
 - **AC4.173** `POST smart/patient-select-confirm` takes `patient_id` (a
   patient UUID) and `csrf_token` (`AC4.100`'s token; a mismatch is 401),
-  checks `AC4.172`, holds the patient for the request, and answers 307 to
-  `<base>/scope-authorize-confirm`. **Differs from OpenEMR:** a UUID that
-  names no patient is refused as `AC4.172`'s other failure; OpenEMR holds
-  it and issues a token for a patient that does not exist.
+  checks `AC4.172`, holds the patient for the request, and answers `303` to
+  `<base>/scope-authorize-confirm` (`303` for the reason in `AC4.106`).
+  **Differs from OpenEMR:** a UUID that names no patient is refused as
+  `AC4.172`'s other failure (`303` back to `<base>/smart/patient-select`);
+  OpenEMR holds it and issues a token for a patient that does not exist.
+- **AC4.186** `GET smart/patient-select/state`, with `search[fname]`,
+  `search[mname]` and `search[lname]`, answers the page's JSON,
+  `Cache-Control: no-store`: `csrf_token`; `patients` (`AC4.171`); `more`;
+  and `message`, the English constant of `AC4.172`'s failure, given once, or
+  `null`. Without a signed-in request it is a `404` problem document, and
+  without `AC4.172`'s access a `403` one. The message never comes from the
+  request, so a link cannot choose what the page says. The page keeps the
+  names searched for out of its own address, and neither the answer nor the
+  query is kept in the logs (`AU5.22`, `AU5.23`).
 - **AC4.174** `GET smart/smart-style` answers the SMART style object
   (`application/json`): OpenEMR's `templates/api/smart/smart-style_light.json.twig`
   values (colours, dimensions, fonts) with `logo_primary` the site's primary
@@ -998,4 +1078,11 @@ screens, which makes launch tokens), with the user interface (`UI8`).
 
 ## Evidence
 
-Not yet implemented; this pass is the specification.
+The tests are in `openemr-server`: the live tests of `tests/oauth.rs` and
+`tests/u2f.rs`, 26 golden cases recorded from OpenEMR
+(`tests/golden/oauth/`), and the unit tests of `registration`, `authorize`,
+`assertion` and `client_keys`; in `openemr-core`, `scope` and `consent`; and
+in the browser, `openemr-web/e2e/oauth.spec.ts`. Which requirement each covers
+is in the rows of [`index.md`](index.md), "Evidence", or in the test, which
+names it. Not every requirement is named by one:
+[`../parity-matrix.md`](../parity-matrix.md) counts them.

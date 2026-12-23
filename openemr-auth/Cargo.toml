@@ -5,13 +5,14 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+readme = "README.md"
 
 [dependencies]
 bcrypt = "0.19"
 argon2 = "0.6"
 sha-crypt = "0.6"
-getrandom = "0.3"
+getrandom = "0.4"
 thiserror.workspace = true
 cbc = { version = "0.2", features = ["alloc"] }
 aes = "0.9"
@@ -30,6 +31,7 @@ hkdf = "0.13"
 rsa = { version = "0.10", features = ["pkcs5", "pkcs1v15"] }
 
 [dev-dependencies]
+proptest.workspace = true
 serde_json.workspace = true
 
 [lints]

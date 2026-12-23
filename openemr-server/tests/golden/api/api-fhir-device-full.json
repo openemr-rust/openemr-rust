@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000-0000-4000-c000-000000009795",
+    "meta": {
+      "versionId": "1",
+      "lastUpdated": "2025-08-01T09:05:00+00:00"
+    },
+    "resourceType": "Device",
+    "udiCarrier": [
+      {
+        "deviceIdentifier": "00000000000001",
+        "carrierHRF": "(01)00000000000001(17)300101(10)SYNLOT(21)SYNSERIAL"
+      }
+    ],
+    "distinctIdentifier": "SYNDONOR",
+    "manufactureDate": "2019-06-01",
+    "expirationDate": "2030-01-01",
+    "lotNumber": "SYNLOT",
+    "serialNumber": "SYNSERIAL",
+    "type": {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "14106009"
+        }
+      ]
+    },
+    "patient": {
+      "reference": "Patient/00000000-0000-4000-8000-000000009801",
+      "type": "Patient"
+    }
+  }
+}

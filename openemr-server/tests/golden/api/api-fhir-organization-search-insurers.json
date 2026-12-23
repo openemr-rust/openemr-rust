@@ -1,0 +1,150 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 3,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Organization"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Organization",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"> <p>Synthetic Mutual</p></div>"
+          },
+          "identifier": [
+            {
+              "system": "http://hl7.org/fhir/v2/0203",
+              "value": "SYN01"
+            },
+            {
+              "system": "http://hl7.org/fhir/v2/0203",
+              "value": "ALT01"
+            }
+          ],
+          "active": true,
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                  "code": "ins",
+                  "display": "Insurance Company"
+                }
+              ]
+            }
+          ],
+          "name": "Synthetic Mutual",
+          "telecom": [
+            {
+              "system": "phone",
+              "value": "+15550100200",
+              "use": "work"
+            },
+            {
+              "system": "fax",
+              "value": "0201",
+              "use": "work"
+            }
+          ],
+          "address": [
+            {
+              "line": [
+                "10 Payer Way",
+                "Suite 2"
+              ],
+              "city": "Lakeside",
+              "state": "CA",
+              "postalCode": "90210",
+              "country": "US",
+              "period": {
+                "start": "2025-12-08T05:12:30.071+00:00"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Organization",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"> <p>Synthetic Bare</p></div>"
+          },
+          "active": false,
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                  "code": "ins",
+                  "display": "Insurance Company"
+                }
+              ]
+            }
+          ],
+          "name": "Synthetic Bare"
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Organization",
+          "text": {
+            "status": "generated",
+            "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"> <p>Synthetic Reference Lab</p></div>"
+          },
+          "identifier": [
+            {
+              "system": "http://hl7.org/fhir/sid/us-npi",
+              "value": "1700000003"
+            }
+          ],
+          "active": true,
+          "type": [
+            {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/organization-type",
+                  "code": "prov",
+                  "display": "Healthcare Provider"
+                }
+              ]
+            }
+          ],
+          "name": "Synthetic Reference Lab"
+        }
+      }
+    ]
+  }
+}

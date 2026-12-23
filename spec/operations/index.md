@@ -67,6 +67,11 @@ migrations, and serving the user interface. Multi-site layout is still open
   client MUST never receive HTML for a mistyped API path. `OPENEMR_WEB_DIR`
   set but empty, naming no directory, or naming one without `200.html` MUST
   stop the start, naming the variable. Unset serves no interface.
+- **OS1.11** No page of the interface may be shown inside another site's
+  frame, a sign-in page above all: each file `openemr-server` serves from
+  `OPENEMR_WEB_DIR` carries `X-Frame-Options: DENY` and
+  `Content-Security-Policy: frame-ancestors 'none'`. Whoever serves the
+  build another way (`W0.44`) MUST send them too.
 
 ## Evidence
 
@@ -79,3 +84,4 @@ migrations, and serving the user interface. Multi-site layout is still open
 | OS1.5 | live `migrations_apply_and_apply_again` |
 | OS1.6 | `Cargo.lock` holds one `sqlx` |
 | OS1.8 | `openemr-server/tests/web.rs`; `openemr-server` unit tests for `web_dir_from` |
+| OS1.11 | `openemr-server/tests/web.rs` |

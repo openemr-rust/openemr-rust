@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Observation.code \"9279-1\" does not match the code this id identifies (\"8867-4\")"
+    }
+  }
+}

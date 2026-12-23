@@ -359,3 +359,66 @@ fn every_early_refusal_has_its_log_text() {
         );
     }
 }
+
+/// Expiry counts from the day after the last allowed one; a setting that is
+/// off or negative, an LDAP user and an unknown date never expire
+/// (`AC4.33`, `checkPasswordNotExpired`).
+#[test]
+fn a_password_expires_after_its_days_and_grace() {
+    let expired = |days: i64, grace: i64, since: Option<i64>, ldap: bool| {
+        let facts = Facts {
+            expiration_days: days,
+            grace_days: grace,
+            days_since_password_change: since,
+            uses_ldap: ldap,
+            ..facts()
+        };
+        let out = decide(
+            Mode::Login,
+            "alice",
+            "s3cret!",
+            &facts,
+            &limits(),
+            &policy(),
+        );
+        out.failure == Some(Failure::Expired)
+    };
+    assert!(!expired(90, 30, Some(120), false), "the last day of grace");
+    assert!(expired(90, 30, Some(121), false), "the day after");
+    assert!(!expired(90, 0, Some(90), false), "no grace, the last day");
+    assert!(expired(90, 0, Some(91), false), "no grace, the day after");
+    assert!(expired(1, 0, Some(2), false));
+    assert!(!expired(0, 30, Some(9_999), false), "expiry is off");
+    assert!(!expired(-1, 30, Some(9_999), false), "not a number of days");
+    assert!(!expired(90, -1, Some(9_999), false), "not a number of days");
+    assert!(
+        !expired(90, 30, Some(9_999), true),
+        "LDAP keeps the password"
+    );
+    assert!(!expired(90, 30, None, false), "no date of change");
+}
+
+/// `AC4.34`: what `password_get_info` knows, and the two older forms.
+#[test]
+fn each_kind_of_hash_openemr_knows_is_valid() {
+    let bcrypt = format!("$2y$12${}", "a".repeat(53));
+    for hash in [
+        bcrypt.as_str(),
+        "$argon2i$v=19$m=65536,t=4,p=1$c2FsdA$aGFzaA",
+        "$argon2id$v=19$m=65536,t=4,p=1$c2FsdA$aGFzaA",
+        "$2a$05$abc",
+        "$6$rounds=100000$salt$hash",
+    ] {
+        assert!(hash_valid(hash), "{hash}");
+    }
+    for hash in [
+        &bcrypt[..59],
+        &"a".repeat(60),
+        "$2a$12$abc",
+        "$6$salt$hash",
+        "$1$salt$hash",
+        "",
+    ] {
+        assert!(!hash_valid(hash), "{hash}");
+    }
+}

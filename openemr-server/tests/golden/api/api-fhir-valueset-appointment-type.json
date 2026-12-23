@@ -1,0 +1,47 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "appointment-type",
+    "resourceType": "ValueSet",
+    "compose": {
+      "include": [
+        {
+          "concept": [
+            {
+              "code": "no_show",
+              "display": "No Show"
+            },
+            {
+              "code": "office_visit",
+              "display": "Office Visit"
+            },
+            {
+              "code": "established_patient",
+              "display": "Established Patient"
+            },
+            {
+              "code": "new_patient",
+              "display": "New Patient"
+            },
+            {
+              "code": "health_and_behavioral_assessment",
+              "display": "Health and Behavioral Assessment"
+            },
+            {
+              "code": "preventive_care_services",
+              "display": "Preventive Care Services"
+            },
+            {
+              "code": "ophthalmological_services",
+              "display": "Ophthalmological Services"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

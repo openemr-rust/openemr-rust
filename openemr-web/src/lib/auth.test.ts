@@ -9,7 +9,9 @@ import {
   REFUSED,
   registrations,
   session,
+  signedIn,
   startTotp,
+  allowed,
 } from "./auth.ts";
 
 const signed = { username: "tess", group: "Default", csrf_token: "t0k" };
@@ -61,6 +63,13 @@ describe("session and logout", () => {
   it("reads the session or null", async () => {
     expect(await session(async () => json(200, signed))).toEqual(signed);
     expect(await session(async () => json(401, {}))).toBeNull();
+  });
+  it("is signed out only on a 401: any other failure says nothing of it (UI8.47)", async () => {
+    expect(await signedIn(async () => json(200, signed))).toEqual({ kind: "signed", signed });
+    expect(await signedIn(async () => json(401, {}))).toEqual({ kind: "signed-out" });
+    expect(await signedIn(async () => json(500, {}))).toEqual({ kind: "unreachable" });
+    expect(await signedIn(async () => new Response("<html>", { status: 200 }))).toEqual({ kind: "unreachable" });
+    expect(await signedIn(async () => { throw new TypeError("network"); })).toEqual({ kind: "unreachable" });
   });
   it("sends the token on logout", async () => {
     let token: string | null = null;
@@ -150,5 +159,21 @@ describe("managing second factors", () => {
       return new Response(null, { status: 204 });
     });
     expect(JSON.parse(body)).toEqual({ method: "TOTP", name: "App Based 2FA", password: "pw" });
+  });
+});
+
+describe("allowed (UI8.45)", () => {
+  it("asks the ACL route, and is no on a refusal, a failure, or an odd answer", async () => {
+    let asked = "";
+    const yes = async (url: RequestInfo | URL) => {
+      asked = String(url);
+      return new Response(JSON.stringify({ allowed: true }));
+    };
+    expect(await allowed("admin", "super", yes)).toBe(true);
+    expect(asked).toBe("/auth/acl/admin/super");
+    expect(await allowed("admin", "super", async () => new Response(JSON.stringify({ allowed: false })))).toBe(false);
+    expect(await allowed("admin", "super", async () => new Response("{}", { status: 401 }))).toBe(false);
+    expect(await allowed("admin", "super", async () => new Response(JSON.stringify({ allowed: "yes" })))).toBe(false);
+    expect(await allowed("admin", "super", async () => { throw new Error("down"); })).toBe(false);
   });
 });

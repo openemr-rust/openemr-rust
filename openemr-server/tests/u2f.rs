@@ -146,9 +146,11 @@ async fn stored(pool: &sqlx::PgPool) -> String {
         .expect("var1")
 }
 
-#[tokio::test]
-#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
-async fn a_u2f_key_signs_in_through_webauthn() {
+/// The live tests share the user and its key, so they take turns.
+static USER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// The user with one security key, and a server over them.
+async fn fixture() -> (sqlx::PgPool, axum::Router, tempfile::TempDir) {
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let pool = sqlx::PgPool::connect(&url).await.expect("connect");
     openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
@@ -194,6 +196,15 @@ async fn a_u2f_key_signs_in_through_webauthn() {
         Some(&sessions),
     )
     .expect("router");
+
+    (pool, app, site)
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_u2f_key_signs_in_through_webauthn() {
+    let _turn = USER.lock().await;
+    let (pool, app, _site) = fixture().await;
 
     // The challenge names the key and OpenEMR's app id.
     let (jar, challenge) = held(&app).await;
@@ -249,6 +260,156 @@ async fn a_u2f_key_signs_in_through_webauthn() {
     let replay = send(&app, respond(&jar, &challenge, &good)).await;
     assert_eq!(replay.status(), StatusCode::UNPROCESSABLE_ENTITY);
 
+    sqlx::raw_sql(CLEANUP)
+        .execute(&pool)
+        .await
+        .expect("cleanup");
+}
+
+/// A form post to the authorization server from the same host and address.
+fn form(path: &str, body: &str, cookies: &str) -> Request<Body> {
+    let mut request = post(path, body, cookies);
+    request.headers_mut().insert(
+        header::CONTENT_TYPE,
+        "application/x-www-form-urlencoded".parse().expect("value"),
+    );
+    request
+}
+
+async fn get(app: &axum::Router, path: &str, jar: &str) -> axum::response::Response {
+    let request = Request::get(path)
+        .header(header::HOST, HOST)
+        .header(header::COOKIE, jar)
+        .body(Body::empty())
+        .expect("request");
+    send(app, request).await
+}
+
+/// `jar` with the cookies `response` sets.
+fn kept(jar: &str, response: &axum::response::Response) -> String {
+    let new = cookies(response);
+    if new.is_empty() { jar.to_owned() } else { new }
+}
+
+/// An application's request, signed in to with the password: the cookies and
+/// what the sign-in page then reads.
+async fn asked_for_the_key(app: &axum::Router) -> (String, serde_json::Value) {
+    let registration = serde_json::json!({
+        "client_name": "AC4 key test",
+        "redirect_uris": ["https://app.example/cb"],
+        "scope": "openid",
+    });
+    let registered = send(
+        app,
+        post(
+            "/oauth2/default/registration",
+            &registration.to_string(),
+            "",
+        ),
+    )
+    .await;
+    let id = json(registered).await["client_id"]
+        .as_str()
+        .expect("id")
+        .to_owned();
+    let authorized = get(app, &format!("/oauth2/default/authorize?response_type=code&client_id={id}&scope=openid&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"), "").await;
+    let jar = cookies(&authorized);
+    let state = get(app, "/oauth2/default/login/state", &jar).await;
+    let jar = kept(&jar, &state);
+    let token = json(state).await["csrf_token"]
+        .as_str()
+        .expect("token")
+        .to_owned();
+    let signed = send(
+        app,
+        form(
+            "/oauth2/default/login",
+            &format!(
+                "username=ac67_kim&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+            &jar,
+        ),
+    )
+    .await;
+    assert_eq!(signed.status(), StatusCode::SEE_OTHER);
+    let jar = kept(&jar, &signed);
+    let state = get(app, "/oauth2/default/login/state", &jar).await;
+    let jar = kept(&jar, &state);
+    (jar, json(state).await)
+}
+
+/// The page's post of a key's answer.
+fn key_post(jar: &str, page: &serde_json::Value, answered: &str) -> Request<Body> {
+    let token = page["csrf_token"].as_str().expect("token");
+    let answered = openemr_server::authorize::form_encode(answered);
+    form(
+        "/oauth2/default/login",
+        &format!("user_role=api&mfa_type=U2F&mfa_token={answered}&csrf_token_form={token}"),
+        jar,
+    )
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn an_applications_sign_in_takes_a_security_key() {
+    let _turn = USER.lock().await;
+    let (pool, app, _site) = fixture().await;
+    sqlx::query("DELETE FROM globals WHERE gl_name IN ('rest_api', 'site_addr_oath')")
+        .execute(&pool)
+        .await
+        .expect("clear");
+    sqlx::query("INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1'), ('site_addr_oath', 0, $1)")
+        .bind(APP_ID)
+        .execute(&pool)
+        .await
+        .expect("globals");
+
+    let (jar, page) = asked_for_the_key(&app).await;
+    assert_eq!(
+        (page["step"].as_str(), &page["totp"]),
+        (Some("code"), &serde_json::json!(false)),
+        "AC4.183: {page}"
+    );
+    assert_eq!(page["u2f"]["app_id"], APP_ID);
+    let challenge = page["u2f"]["challenge"].as_str().expect("challenge");
+
+    // Refused: not JSON, and a counter that has not moved on (AC4.103).
+    let mut jar = jar;
+    for answered in [
+        "not json".to_owned(),
+        serde_json::to_string(&answer(challenge, 4)).expect("json"),
+    ] {
+        let refused = send(&app, key_post(&jar, &page, &answered)).await;
+        assert_eq!(refused.status(), StatusCode::SEE_OTHER);
+        jar = kept(&jar, &refused);
+        let state = get(&app, "/oauth2/default/login/state", &jar).await;
+        jar = kept(&jar, &state);
+        let again = json(state).await;
+        assert_eq!(again["message"], "Sorry, Invalid code!", "{answered}");
+        assert_eq!(again["step"], "code");
+    }
+    let counted: Option<i64> =
+        sqlx::query_scalar("SELECT mfa_fail_counter FROM users_secure WHERE id = 9403")
+            .fetch_one(&pool)
+            .await
+            .expect("counter");
+    assert_eq!(counted, Some(2), "each refusal counts");
+
+    let good = serde_json::to_string(&answer(challenge, 5)).expect("json");
+    let ok = send(&app, key_post(&jar, &page, &good)).await;
+    assert_eq!(ok.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        ok.headers()["location"],
+        "https://emr.example.test/oauth2/default/scope-authorize-confirm",
+        "AC4.106"
+    );
+
+    for sql in [
+        "DELETE FROM oauth_clients WHERE client_name = 'AC4 key test'",
+        "DELETE FROM globals WHERE gl_name IN ('rest_api', 'site_addr_oath')",
+    ] {
+        sqlx::query(sql).execute(&pool).await.expect("cleanup");
+    }
     sqlx::raw_sql(CLEANUP)
         .execute(&pool)
         .await

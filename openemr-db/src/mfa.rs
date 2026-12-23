@@ -557,7 +557,10 @@ async fn u2f_registrations(
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the database fails.
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "each is one of the check's separate inputs, as OpenEMR's"
+)]
 pub async fn check_u2f(
     conn: &mut PgConnection,
     user_id: i64,

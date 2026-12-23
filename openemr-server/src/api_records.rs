@@ -435,20 +435,43 @@ fn allowed_field(allowed: &[&'static str], name: &str) -> Option<&'static str> {
     allowed.iter().copied().find(|f| *f == name)
 }
 
+/// What a create or update came to.
+pub(crate) enum Recorded {
+    /// Refused, with the validation messages.
+    Refused(Value),
+    /// A check that could not run.
+    Broken,
+    /// Inserted: the row's id and uuid.
+    Created(i64, uuid::Uuid),
+    /// Updated.
+    Updated,
+}
+
+impl Recorded {
+    /// The standard API's answer to a refusal or failure; `None` otherwise.
+    fn refusal(self) -> Option<Response> {
+        match self {
+            Recorded::Refused(messages) => Some(refused(messages)),
+            Recorded::Broken => Some(crate::api::server_error()),
+            Recorded::Created(..) | Recorded::Updated => None,
+        }
+    }
+}
+
 /// A create (`AP6.38`, `AP6.39`): the body's `allowed` fields checked by
 /// `chains`, then inserted into `table`.
-async fn create_record(
+async fn create_rows(
     conn: &mut PgConnection,
     table: Table,
     allowed: &[&'static str],
     chains: &[Chain],
     fields: &Map<String, Value>,
-) -> Result<Response, openemr_db::Error> {
+) -> Result<Recorded, openemr_db::Error> {
     let Ok(messages) = validate(chains, fields) else {
-        return Ok(crate::api::server_error());
+        return Ok(Recorded::Broken);
     };
     if !messages.is_empty() {
-        return Ok(refused(Value::Object(messages)));
+        return Ok(Recorded::Refused(Value::Object(messages)));
     }
     let values: Vec<(&'static str, Option<String>)> = fields
         .iter()
@@ -461,27 +484,41 @@ async fn create_record(
         })
         .collect();
     let (id, uuid) = records::insert(conn, table, &values).await?;
-    Ok(processing(
-        StatusCode::CREATED,
-        json!([]),
-        json!({ "id": id, "uuid": uuid.to_string() }),
-        json!([]),
-    ))
+    Ok(Recorded::Created(id, uuid))
+}
+
+async fn create_record(
+    conn: &mut PgConnection,
+    table: Table,
+    allowed: &[&'static str],
+    chains: &[Chain],
+    fields: &Map<String, Value>,
+) -> Result<Response, openemr_db::Error> {
+    Ok(
+        match create_rows(conn, table, allowed, chains, fields).await? {
+            Recorded::Created(id, uuid) => processing(
+                StatusCode::CREATED,
+                json!([]),
+                json!({ "id": id, "uuid": uuid.to_string() }),
+                json!([]),
+            ),
+            other => other.refusal().unwrap_or_else(crate::api::server_error),
+        },
+    )
 }
 
 /// An update (`AP6.40`): the body's `allowed` fields checked by `chains`,
 /// none required, and the path's uuid (named `uuid_name`), then set on
-/// the row of `table`. `None` when it was set, for the caller to answer
-/// the row.
-async fn update_record(
+/// the row of `table`.
+async fn update_rows(
     conn: &mut PgConnection,
     table: Table,
     (allowed, chains): (&[&'static str], Vec<Chain>),
     (uuid_name, given): (&'static str, &str),
     mut fields: Map<String, Value>,
-) -> Result<Option<Response>, openemr_db::Error> {
+) -> Result<Recorded, openemr_db::Error> {
     if fields.is_empty() {
-        return Ok(Some(refused(json!("Invalid Data"))));
+        return Ok(Recorded::Refused(json!("Invalid Data")));
     }
     let parsed = uuid::Uuid::parse_str(given).ok();
     let exists = match parsed {
@@ -508,16 +545,30 @@ async fn update_record(
         rules: vec![Rule::Callback(exists), Rule::Uuid],
     });
     let Ok(messages) = validate(&chains, &fields) else {
-        return Ok(Some(crate::api::server_error()));
+        return Ok(Recorded::Broken);
     };
     if !messages.is_empty() {
-        return Ok(Some(refused(Value::Object(messages))));
+        return Ok(Recorded::Refused(Value::Object(messages)));
     }
     let Some(uuid) = parsed else {
-        return Ok(Some(refused(json!([]))));
+        return Ok(Recorded::Refused(json!([])));
     };
     records::update_by_uuid(conn, table, &values, uuid).await?;
-    Ok(None)
+    Ok(Recorded::Updated)
+}
+
+/// [`update_rows`]; `None` when it was set, for the caller to answer the
+/// row.
+async fn update_record(
+    conn: &mut PgConnection,
+    table: Table,
+    checks: (&[&'static str], Vec<Chain>),
+    target: (&'static str, &str),
+    fields: Map<String, Value>,
+) -> Result<Option<Response>, openemr_db::Error> {
+    Ok(update_rows(conn, table, checks, target, fields)
+        .await?
+        .refusal())
 }
 
 /// `POST /api/facility` (`AP6.38`, `AP6.39`).
@@ -539,6 +590,62 @@ pub async fn create_facility(
         &fields,
     )
     .await
+}
+
+/// `FacilityService::insert` of `fields` (`AP6.38`, `AP6.39`), for FHIR.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn insert_facility(
+    conn: &mut PgConnection,
+    fields: &Map<String, Value>,
+) -> Result<Recorded, openemr_db::Error> {
+    records::fill_missing_uuids(conn, Table::Facility).await?;
+    let fields = filter(fields, &FACILITY_FIELDS);
+    create_rows(
+        conn,
+        Table::Facility,
+        &FACILITY_FIELDS,
+        &facility_chains(),
+        &fields,
+    )
+    .await
+}
+
+/// `FacilityService::update` of `fields` (`AP6.38`, `AP6.40`), for FHIR.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn change_facility(
+    conn: &mut PgConnection,
+    fuuid: &str,
+    fields: &Map<String, Value>,
+) -> Result<Recorded, openemr_db::Error> {
+    records::fill_missing_uuids(conn, Table::Facility).await?;
+    let fields = filter(fields, &FACILITY_FIELDS);
+    let chains = (&FACILITY_FIELDS[..], facility_chains());
+    update_rows(
+        conn,
+        Table::Facility,
+        chains,
+        ("Facility UUID", fuuid),
+        fields,
+    )
+    .await
+}
+
+/// Whether `uuid` names a facility.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn is_facility(
+    conn: &mut PgConnection,
+    uuid: uuid::Uuid,
+) -> Result<bool, openemr_db::Error> {
+    records::uuid_exists(conn, Table::Facility, uuid).await
 }
 
 /// `PUT /api/facility/:fuuid` (`AP6.38`, `AP6.40`).
@@ -594,9 +701,41 @@ async fn facility_named(
     if number.fract() != 0.0 || number < 1.0 || number > f64::from(i32::MAX) {
         return Ok(false);
     }
-    #[allow(clippy::cast_possible_truncation)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "whole, and within i32 as checked above"
+    )]
     let id = number as i64;
     records::id_exists(conn, Table::Facility, id).await
+}
+
+/// Why the body's `username` is refused (`AP6.41`): a new user's, when
+/// another user has it; an existing user's (`pruuid`), when it is not the
+/// one they have. The name is how sign-in, tokens and the ACL find a user,
+/// so changing it here would give one user's rights to another.
+async fn username_refused(
+    conn: &mut PgConnection,
+    pruuid: Option<&str>,
+    fields: &Map<String, Value>,
+) -> Result<Option<Recorded>, openemr_db::Error> {
+    let Some(name) = fields.get("username").and_then(column_text) else {
+        return Ok(None);
+    };
+    let allowed = match pruuid {
+        None => name.is_empty() || !records::username_taken(conn, &name).await?,
+        Some(pruuid) => match uuid::Uuid::parse_str(pruuid) {
+            Ok(uuid) => records::username_of(conn, uuid)
+                .await?
+                .is_none_or(|stored| stored.unwrap_or_default() == name),
+            // The uuid's own check answers.
+            Err(_) => true,
+        },
+    };
+    Ok((!allowed).then(|| {
+        Recorded::Refused(json!({
+            "username": {"Callback::INVALID_VALUE": "Username is invalid"}
+        }))
+    }))
 }
 
 /// `POST /api/practitioner` (`AP6.41`, `AP6.42`).
@@ -610,8 +749,58 @@ pub async fn create_practitioner(
 ) -> Result<Response, openemr_db::Error> {
     records::fill_missing_uuids(conn, Table::Users).await?;
     let fields = filter(&body_fields(body), &PRACTITIONER_FIELDS);
+    if let Some(taken) = username_refused(conn, None, &fields).await? {
+        return Ok(taken.refusal().unwrap_or_else(crate::api::server_error));
+    }
     let chains = practitioner_chains(facility_named(conn, &fields).await?);
     create_record(conn, Table::Users, &PRACTITIONER_FIELDS, &chains, &fields).await
+}
+
+/// `PractitionerService::insert` of `fields` (`AP6.41`, `AP6.42`), for FHIR.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn insert_practitioner(
+    conn: &mut PgConnection,
+    fields: &Map<String, Value>,
+) -> Result<Recorded, openemr_db::Error> {
+    records::fill_missing_uuids(conn, Table::Users).await?;
+    let fields = filter(fields, &PRACTITIONER_FIELDS);
+    if let Some(taken) = username_refused(conn, None, &fields).await? {
+        return Ok(taken);
+    }
+    let chains = practitioner_chains(facility_named(conn, &fields).await?);
+    create_rows(conn, Table::Users, &PRACTITIONER_FIELDS, &chains, &fields).await
+}
+
+/// `PractitionerService::update` of `fields` (`AP6.41`, `AP6.43`), for FHIR.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn change_practitioner(
+    conn: &mut PgConnection,
+    pruuid: &str,
+    fields: &Map<String, Value>,
+) -> Result<Recorded, openemr_db::Error> {
+    records::fill_missing_uuids(conn, Table::Users).await?;
+    let fields = filter(fields, &PRACTITIONER_FIELDS);
+    if let Some(changed) = username_refused(conn, Some(pruuid), &fields).await? {
+        return Ok(changed);
+    }
+    let chains = (
+        &PRACTITIONER_FIELDS[..],
+        practitioner_chains(facility_named(conn, &fields).await?),
+    );
+    update_rows(
+        conn,
+        Table::Users,
+        chains,
+        ("Practitioner UUID", pruuid),
+        fields,
+    )
+    .await
 }
 
 /// `PUT /api/practitioner/:pruuid` (`AP6.41`, `AP6.43`).
@@ -626,6 +815,9 @@ pub async fn update_practitioner(
 ) -> Result<Response, openemr_db::Error> {
     records::fill_missing_uuids(conn, Table::Users).await?;
     let fields = filter(&body_fields(body), &PRACTITIONER_FIELDS);
+    if let Some(changed) = username_refused(conn, Some(pruuid), &fields).await? {
+        return Ok(changed.refusal().unwrap_or_else(crate::api::server_error));
+    }
     let chains = (
         &PRACTITIONER_FIELDS[..],
         practitioner_chains(facility_named(conn, &fields).await?),

@@ -131,6 +131,10 @@ after `CREATE`), which is why a line-based count finds 295.
   `v_database` 589, `v_acl` 15. Migration `20261206002100_version_info.sql`
   is written by hand, as the installer's step is code, not SQL.
 
+- **SC2.24** Migration `20261222000100_lookup_indexes.sql`, written by hand,
+  adds indexes `database.sql` lacks: `form_care_plan` by `id` (its form)
+  and by `pid` and `encounter`; `log_comment_encrypt` and `api_log` by
+  `log_id`; and `log` by `date`. They change no answer.
 - **SC2.23** OpenEMR's installer creates its database with
   `utf8mb4_general_ci`, so MySQL compares and orders text without regard
   to case or accents. Migration `20261206002300_openemr_ci_collation.sql`
@@ -181,6 +185,7 @@ open until the first search endpoint), and the upgrade scripts
 | Id | Test |
 | --- | --- |
 | SC2.1 | `openemr-schema` `every_migration_is_the_generators_output`, `no_table_is_migrated_twice` |
+| SC2.24 | live `openemr-db` `the_lookup_indexes_are_there` |
 | SC2.23 | live `openemr-db` `tests/collation.rs` `openemr_ci_ignores_case_and_accents` (equality and `LIKE` without case or accents, near misses still differ, the default collation unchanged, the three documented differences, ordering); `TR13.9`'s menu ordered under it |
 | SC2.22 | live `openemr-db` `every_table_of_database_sql_exists_and_the_version_row_names_schema_589` (one row: 8, 6, 0, `-dev`, 589, 15) |
 | SC2.1 | `openemr-schema` `every_table_in_database_sql_is_migrated` (all 297) |

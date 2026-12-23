@@ -122,6 +122,9 @@ pub const KEYS: [(&str, &[&str]); 22] = [
     ("dsi_source_attributes", &[]),
 ];
 
+/// The longest `client_name`, the column's length.
+const MAX_CLIENT_NAME: usize = 80;
+
 /// The metadata OpenEMR stores `|`-joined and answers as arrays.
 pub const LIST_KEYS: [&str; 6] = [
     "contacts",
@@ -269,6 +272,8 @@ pub fn check(
     if let Some(logout) = data.get("post_logout_redirect_uris") {
         check_uris(logout, |m| Refusal::metadata(m))?;
     }
+    // Last, being this server's own check.
+    check_client_name(metadata.get("client_name"))?;
 
     Ok(Registration {
         confidential,
@@ -276,6 +281,20 @@ pub fn check(
         grant_types,
         metadata,
     })
+}
+
+/// `client_name`: given, and what its column holds (`AC4.188`).
+fn check_client_name(value: Option<&Value>) -> Result<(), Refusal> {
+    let name = value.and_then(php_string).unwrap_or_default();
+    if name.trim().is_empty() {
+        return Err(Refusal::metadata("client_name must be a non-empty string"));
+    }
+    if name.chars().count() > MAX_CLIENT_NAME {
+        return Err(Refusal::metadata(
+            "client_name must be at most 80 characters",
+        ));
+    }
+    Ok(())
 }
 
 /// `jwks`: an object, or a JSON string of one, with a `keys` list of
@@ -385,6 +404,11 @@ fn check_uris(value: &Value, refuse: impl Fn(&str) -> Refusal) -> Result<(), Ref
             if host(rest).is_none_or(str::is_empty) {
                 return Err(refuse("web redirect_uri must have a non-empty host"));
             }
+            if ambiguous(rest) {
+                return Err(refuse(
+                    "web redirect_uri must not contain user information or a backslash",
+                ));
+            }
         } else if !scheme.contains('.') {
             return Err(refuse(
                 "redirect_uri scheme must be http, https, or a reverse-domain private-use scheme (RFC 8252 §7.1)",
@@ -403,6 +427,14 @@ fn split_scheme(uri: &str) -> Option<(&str, &str)> {
     (first.is_ascii_alphabetic()
         && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')))
     .then_some((scheme, rest))
+}
+
+/// Whether the part after the scheme's `:` has user information or a
+/// backslash, which URI parsers read as different hosts (`AC4.87`).
+fn ambiguous(rest: &str) -> bool {
+    let after = rest.strip_prefix("//").unwrap_or(rest);
+    let end = after.find(['/', '?', '#']).unwrap_or(after.len());
+    after[..end].contains('@') || rest.contains('\\')
 }
 
 /// The host of the part after the scheme's `:`, when it has an authority.
@@ -545,6 +577,49 @@ mod tests {
         run(body).expect_err("refused").message
     }
 
+    /// `AC4.87`: a URI whose host parsers disagree on is refused.
+    #[test]
+    fn a_redirect_uri_names_one_host() {
+        for uri in [
+            "http://127.0.0.1:80@evil.example/cb",
+            "https://app.example@evil.example/cb",
+            "https://app.example\\@evil.example/cb",
+        ] {
+            assert_eq!(
+                message(
+                    &serde_json::json!({"client_name": "App", "scope": "openid", "redirect_uris": [uri]})
+                ),
+                "web redirect_uri must not contain user information or a backslash",
+                "{uri}"
+            );
+        }
+        let mail = serde_json::json!({"client_name": "App", "scope": "openid", "redirect_uris": ["https://app.example/cb?to=a@b.example"]});
+        assert!(run(&mail).is_ok(), "an @ after the host is only text");
+    }
+
+    /// `AC4.188`.
+    #[test]
+    fn a_client_has_a_name_its_column_holds() {
+        let named = |name: Value| serde_json::json!({"client_name": name, "scope": "openid", "redirect_uris": ["https://app.example/cb"]});
+        for name in [Value::Null, "".into(), "  ".into()] {
+            assert_eq!(
+                message(&named(name)),
+                "client_name must be a non-empty string"
+            );
+        }
+        assert_eq!(
+            message(
+                &serde_json::json!({"scope": "openid", "redirect_uris": ["https://app.example/cb"]})
+            ),
+            "client_name must be a non-empty string"
+        );
+        assert_eq!(
+            message(&named("n".repeat(81).into())),
+            "client_name must be at most 80 characters"
+        );
+        assert!(run(&named("\u{e9}".repeat(80).into())).is_ok());
+    }
+
     #[test]
     fn a_patient_app_registers() {
         let reg = run(&serde_json::json!({
@@ -657,7 +732,7 @@ mod tests {
 
     #[test]
     fn grant_types_are_resolved_as_openemr_does() {
-        let base = |grants: Value| serde_json::json!({"scope": "openid", "redirect_uris": ["https://a.example"], "grant_types": grants});
+        let base = |grants: Value| serde_json::json!({"client_name": "App", "scope": "openid", "redirect_uris": ["https://a.example"], "grant_types": grants});
         assert_eq!(
             run(&base(serde_json::json!(["password", "refresh_token"])))
                 .expect("ok")
@@ -773,5 +848,77 @@ mod tests {
             unsafe_address("240.0.0.1".parse().expect("ip")),
             Some("url host is a reserved address")
         );
+    }
+}
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a
+/// registration comes from anyone, before any client exists.
+#[cfg(test)]
+mod properties {
+    use super::{Refusal, check_uris, html_escape, jwks_uri_host, unsafe_address};
+    use proptest::prelude::*;
+    use serde_json::json;
+    use std::net::{IpAddr, Ipv4Addr};
+
+    fn refuse(message: &str) -> Refusal {
+        Refusal::metadata(message)
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn escaping_leaves_no_markup_and_is_idempotent(text in ".{0,32}|[&#;a-zA-Z0-9<>\"']{0,16}") {
+            let escaped = html_escape(&text);
+            prop_assert!(!escaped.contains(['<', '>', '"', '\'']));
+            prop_assert_eq!(html_escape(&escaped), escaped);
+        }
+
+        #[test]
+        fn any_redirect_uri_is_checked_without_a_panic(uri in ".{0,40}|(https?|[a-z]{1,6}(\\.[a-z]{1,6})?):(//)?[^/?#]{0,16}[/?#]?.{0,8}") {
+            if check_uris(&json!([uri]), refuse).is_ok() {
+                let (scheme, rest) = uri.split_once(':').expect("an accepted uri has a scheme");
+                let scheme = scheme.to_ascii_lowercase();
+                prop_assert!(scheme == "http" || scheme == "https" || scheme.contains('.'));
+                if !scheme.contains('.') {
+                    prop_assert!(rest.starts_with("//"));
+                }
+            }
+        }
+
+        #[test]
+        fn an_accepted_jwks_host_is_lower_case_and_not_local(url in ".{0,40}|[hH][tT][tT][pP][sS]?://([^/?#]{0,16}|\\[[0-9a-f:.]{0,20}\\])(:[0-9]{1,5})?[/?#]?.{0,8}") {
+            // An empty host in brackets (`https://[]`) passes, as in OpenEMR,
+            // and is refused when it does not resolve.
+            if let Ok(host) = jwks_uri_host(&url) {
+                prop_assert!(!host.contains(['/', '?', '#', '@']));
+                prop_assert_eq!(host.to_ascii_lowercase(), host.clone());
+                prop_assert!(host != "localhost" && !host.ends_with(".localhost"));
+                if let Ok(ip) = host.parse::<IpAddr>() {
+                    prop_assert_eq!(unsafe_address(ip), None);
+                }
+            }
+        }
+
+        #[test]
+        fn a_private_address_is_refused_however_written(
+            first in prop::sample::select(vec![0u8, 10, 127, 169, 172, 192, 240, 255]),
+            rest in any::<[u8; 3]>(),
+        ) {
+            let o = match first {
+                169 => [169, 254, rest[1], rest[2]],
+                172 => [172, 16 | (rest[0] & 15), rest[1], rest[2]],
+                192 => [192, 168, rest[1], rest[2]],
+                _ => [first, rest[0], rest[1], rest[2]],
+            };
+            let v4 = Ipv4Addr::from(o);
+            prop_assert!(unsafe_address(IpAddr::V4(v4)).is_some());
+            let url = format!("https://{v4}/keys");
+            prop_assert!(jwks_uri_host(&url).is_err());
+            let mapped = IpAddr::V6(v4.to_ipv6_mapped());
+            prop_assert_eq!(unsafe_address(mapped), unsafe_address(IpAddr::V4(v4)));
+            let url = format!("https://[{mapped}]/keys");
+            prop_assert!(jwks_uri_host(&url).is_err());
+        }
     }
 }

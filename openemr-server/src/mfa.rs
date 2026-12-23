@@ -189,6 +189,7 @@ pub(crate) async fn confirm_totp(
     if step == 0 {
         return Err(code_refused());
     }
+    keys.make_missing(&ctx.db).await.map_err(Error::wrap)?;
     let mut tx = ctx.db.begin().await?;
     let id = user_id(&mut tx, &user).await?;
     let encrypt = php_bool(

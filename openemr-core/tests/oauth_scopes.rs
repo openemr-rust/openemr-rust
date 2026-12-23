@@ -163,3 +163,34 @@ fn the_merge_order_matches_openemr() {
         "$oidcScopes, $requiredSmartScopes, $resourceV1Scopes, $resourceV2Scopes, $standardApiScopes, $standardApiScopesV2"
     );
 }
+
+/// Every resource of the SMART 1 FHIR lists and the SMART 2 API lists is
+/// among the known scopes, and `system/` ones only when asked for
+/// (`AC4.157`).
+#[test]
+fn each_listed_resource_is_a_known_scope() {
+    let (without, with) = (oauth::server_scopes(false), oauth::server_scopes(true));
+    let knows = |list: &[String], scope: &str| list.iter().any(|s| s == scope);
+    for resource in oauth::FHIR_V1_READ {
+        for context in ["patient", "user"] {
+            let scope = format!("{context}/{resource}.read");
+            assert!(knows(&without, &scope) && knows(&with, &scope), "{scope}");
+        }
+        let scope = format!("system/{resource}.read");
+        assert!(!knows(&without, &scope) && knows(&with, &scope), "{scope}");
+    }
+    for resource in oauth::FHIR_V1_WRITE {
+        assert!(knows(&without, &format!("user/{resource}.write")));
+        assert!(!knows(&without, &format!("system/{resource}.write")));
+        assert!(knows(&with, &format!("system/{resource}.write")));
+    }
+    for (resource, letters) in oauth::API_V2_USER {
+        assert!(knows(&without, &format!("user/{resource}.{letters}")));
+    }
+    for (resource, letters) in oauth::API_V2_PATIENT {
+        assert!(knows(&without, &format!("patient/{resource}.{letters}")));
+    }
+    for operation in oauth::API_V2_OPERATIONS {
+        assert!(knows(&without, operation), "{operation}");
+    }
+}

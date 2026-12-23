@@ -7,6 +7,9 @@ use openemr_auth::cryptogen::{CryptoError, KeyPair, encrypt};
 use openemr_db::site_keys::{KeyError, SiteKeys, version_word};
 use sqlx::Connection as _;
 
+/// The tests here write the same `keys` rows, so they take turns.
+static KEYS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn pair(a: u8, b: u8) -> KeyPair {
     KeyPair {
         encryption: vec![a; 32],
@@ -28,6 +31,7 @@ const OPENEMR_SITE: ([(&str, &str); 2], &str) = (
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn a_value_openemr_encrypted_reads() {
+    let _turn = KEYS.lock().await;
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
     let mut tx = conn.begin().await.expect("begin");
@@ -65,6 +69,7 @@ const OPENEMR_FILE: ([(&str, &str); 2], &str) = (
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn a_file_openemr_encrypted_reads_and_one_written_here_reads_back() {
+    let _turn = KEYS.lock().await;
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
     let mut tx = conn.begin().await.expect("begin");
@@ -117,6 +122,7 @@ fn versions_are_named_as_keyversion_names_them() {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn database_values_read_through_drive_and_database_keys() {
+    let _turn = KEYS.lock().await;
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
     let mut tx = conn.begin().await.expect("begin");
@@ -227,37 +233,50 @@ async fn database_values_read_through_drive_and_database_keys() {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn missing_keys_are_made_as_openemr_makes_them() {
+    let _turn = KEYS.lock().await;
     let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
-    let mut tx = conn.begin().await.expect("begin");
+    openemr_db::MIGRATOR.run(&mut conn).await.expect("migrate");
+    let saved: Vec<(String, Option<String>)> = sqlx::query_as(
+        r#"DELETE FROM "keys" WHERE "name" IN ('sevena', 'sevenb') RETURNING "name", "value""#,
+    )
+    .fetch_all(&mut conn)
+    .await
+    .expect("set aside");
     let temp = tempfile::tempdir().expect("tempdir");
     let site = std::env::var_os("OPENEMR_KEEP_SITE")
         .map_or_else(|| temp.path().to_owned(), std::path::PathBuf::from);
     let keys = SiteKeys::new(&site);
-    sqlx::query!(r#"DELETE FROM "keys" WHERE "name" IN ('sevena', 'sevenb')"#)
-        .execute(&mut *tx)
-        .await
-        .expect("clear");
+
+    // In a transaction none are made: a rollback would take the database
+    // keys and leave the files (AC4.61).
+    let mut tx = conn.begin().await.expect("begin");
+    assert!(matches!(
+        keys.encrypt_for_database(&mut tx, "x", true).await,
+        Err(KeyError::Missing(_))
+    ));
+    tx.rollback().await.expect("rollback");
+    assert!(!site.join("documents/logs_and_misc/methods/sevena").exists());
 
     assert_eq!(
-        keys.encrypt_for_database(&mut tx, "", true)
+        keys.encrypt_for_database(&mut conn, "", true)
             .await
             .expect("empty"),
         ""
     );
     assert_eq!(
-        keys.encrypt_for_database(&mut tx, "JBSWY3DPEHPK3PXP", false)
+        keys.encrypt_for_database(&mut conn, "JBSWY3DPEHPK3PXP", false)
             .await
             .expect("off"),
         "JBSWY3DPEHPK3PXP"
     );
     let value = keys
-        .encrypt_for_database(&mut tx, "JBSWY3DPEHPK3PXP", true)
+        .encrypt_for_database(&mut conn, "JBSWY3DPEHPK3PXP", true)
         .await
         .expect("encrypt");
     assert!(value.starts_with("007"), "{value}");
     assert_eq!(
-        keys.decrypt_from_database(&mut tx, &value)
+        keys.decrypt_from_database(&mut conn, &value)
             .await
             .expect("read"),
         b"JBSWY3DPEHPK3PXP"
@@ -276,11 +295,11 @@ async fn missing_keys_are_made_as_openemr_makes_them() {
         assert_eq!(mode & 0o777, 0o600);
     }
     let again = keys
-        .encrypt_for_database(&mut tx, "x", true)
+        .encrypt_for_database(&mut conn, "x", true)
         .await
         .expect("again");
     assert_eq!(
-        keys.decrypt_from_database(&mut tx, &again)
+        keys.decrypt_from_database(&mut conn, &again)
             .await
             .expect("read"),
         b"x"
@@ -293,12 +312,23 @@ async fn missing_keys_are_made_as_openemr_makes_them() {
     let rows: Vec<(String, Option<String>)> = sqlx::query_as(
         r#"SELECT "name", "value" FROM "keys" WHERE "name" IN ('sevena', 'sevenb') ORDER BY 1"#,
     )
-    .fetch_all(&mut *tx)
+    .fetch_all(&mut conn)
     .await
     .expect("rows");
     assert_eq!(rows.len(), 2);
     if std::env::var_os("OPENEMR_KEEP_SITE").is_some() {
         println!("KEEP {}", serde_json::json!({"keys": rows, "value": value}));
     }
-    tx.rollback().await.expect("rollback");
+    sqlx::query(r#"DELETE FROM "keys" WHERE "name" IN ('sevena', 'sevenb')"#)
+        .execute(&mut conn)
+        .await
+        .expect("clear");
+    for (name, value) in saved {
+        sqlx::query(r#"INSERT INTO "keys" ("name", "value") VALUES ($1, $2)"#)
+            .bind(name)
+            .bind(value)
+            .execute(&mut conn)
+            .await
+            .expect("restore");
+    }
 }

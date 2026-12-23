@@ -1,0 +1,176 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 4,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Immunization"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Immunization",
+          "status": "completed",
+          "vaccineCode": {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/sid/cvx",
+                "code": "207",
+                "display": "SARS-COV-2 (COVID-19) vaccine, mRNA, spike protein, LNP, preservative free, 100 mcg/0.5mL dose"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          },
+          "occurrenceDateTime": "2025-05-01T00:00:00+00:00",
+          "recorded": "<varies>",
+          "primarySource": false,
+          "doseQuantity": {
+            "value": 2,
+            "unit": "grams",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          }
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Immunization",
+          "status": "completed",
+          "vaccineCode": {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/sid/cvx",
+                "code": "207",
+                "display": "SARS-COV-2 (COVID-19) vaccine, mRNA, spike protein, LNP, preservative free, 100 mcg/0.5mL dose"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          },
+          "occurrenceDateTime": "2025-05-01T00:00:00+00:00",
+          "recorded": "<varies>",
+          "primarySource": false,
+          "lotNumber": "L-1",
+          "expirationDate": "2027-01-31T00:00:00+00:00",
+          "site": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ActSite",
+                "code": "LA",
+                "display": "Left Arm"
+              }
+            ]
+          },
+          "doseQuantity": {
+            "value": 0.5,
+            "unit": "mL",
+            "system": "http://unitsofmeasure.org",
+            "code": "mL"
+          },
+          "performer": [
+            {
+              "actor": {
+                "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+                "type": "Practitioner"
+              }
+            }
+          ],
+          "note": [
+            {
+              "text": "Given"
+            }
+          ]
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Immunization",
+          "status": "completed",
+          "vaccineCode": {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/sid/cvx",
+                "code": "207",
+                "display": "SARS-COV-2 (COVID-19) vaccine, mRNA, spike protein, LNP, preservative free, 100 mcg/0.5mL dose"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          },
+          "occurrenceDateTime": "2025-05-01T00:00:00+00:00",
+          "recorded": "<varies>",
+          "primarySource": false
+        }
+      },
+      {
+        "fullUrl": "<varies>",
+        "resource": {
+          "id": "<varies>",
+          "meta": {
+            "versionId": "1",
+            "lastUpdated": "<varies>"
+          },
+          "resourceType": "Immunization",
+          "status": "not-done",
+          "statusReason": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+                "code": "PATOBJ",
+                "display": "patient objection"
+              }
+            ]
+          },
+          "vaccineCode": {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/sid/cvx",
+                "code": "207",
+                "display": "SARS-COV-2 (COVID-19) vaccine, mRNA, spike protein, LNP, preservative free, 100 mcg/0.5mL dose"
+              }
+            ]
+          },
+          "patient": {
+            "reference": "Patient/00000000-0000-4000-8000-000000009804"
+          },
+          "occurrenceDateTime": "2025-05-01T00:00:00+00:00",
+          "recorded": "<varies>",
+          "primarySource": false
+        }
+      }
+    ]
+  }
+}

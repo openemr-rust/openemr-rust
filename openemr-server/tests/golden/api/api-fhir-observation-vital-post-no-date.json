@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "effectiveDateTime": "Observation.effectiveDateTime is required; it identifies the vitals reading being written"
+    }
+  }
+}

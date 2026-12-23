@@ -3,6 +3,17 @@
 //! The rules are `spec/schema/index.md` (`SC2`). The translator is strict:
 //! a type, attribute, key form, or table option it does not map is an error
 //! naming the table and column, never a silent skip (`SC2.2`).
+//!
+//! ```
+//! use openemr_schema::{DATABASE_SQL, generate};
+//!
+//! let ddl = generate(DATABASE_SQL, &["globals"]).unwrap();
+//! assert!(ddl.contains("CREATE TABLE"));
+//! assert!(ddl.contains("globals"));
+//!
+//! // A table that is not in the source is an error, not an empty answer.
+//! assert!(generate(DATABASE_SQL, &["no_such_table"]).is_err());
+//! ```
 
 mod gacl;
 mod lex;
@@ -10,6 +21,10 @@ mod parse;
 mod pg;
 
 pub use gacl::default_acl;
+
+/// OpenEMR 8.6.0's `sql/database.sql`, the source the translator reads
+/// (`upstream/README.md` says where it came from).
+pub const DATABASE_SQL: &str = include_str!("../upstream/database.sql");
 pub use parse::{
     Column, DefaultValue, Insert, Key, KeyKind, KeyPart, SqlType, Table, TypeArg, Value,
     parse_inserts, parse_tables,

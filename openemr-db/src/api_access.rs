@@ -73,6 +73,37 @@ pub async fn expired(
     Ok(row.and_then(|(expired,)| expired))
 }
 
+/// The launch context stored with the token `token_id`, JSON.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn token_context(
+    conn: &mut PgConnection,
+    token_id: &str,
+) -> Result<Option<String>, Error> {
+    let context: Option<Option<String>> =
+        sqlx::query_scalar("SELECT context FROM api_token WHERE token = $1 LIMIT 1")
+            .bind(token_id)
+            .fetch_optional(conn)
+            .await?;
+    Ok(context.flatten())
+}
+
+/// Whether `uuid` is a patient with a `pid` above 0.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn is_patient(conn: &mut PgConnection, uuid: Uuid) -> Result<bool, Error> {
+    let found: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM patient_data WHERE uuid = $1 AND pid > 0 LIMIT 1")
+            .bind(uuid)
+            .fetch_optional(conn)
+            .await?;
+    Ok(found.is_some())
+}
+
 /// The account a token's user names (`UuidUserAccount`, `AP6.18`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Account {
@@ -134,13 +165,34 @@ pub async fn account(conn: &mut PgConnection, uuid: Uuid) -> Result<Option<Accou
         .map(|pid| Account::Patient { pid }))
 }
 
-/// Whether `username` has a group: a `groups` row whose `user` is
-/// exactly it, with a name (`UserService::getAuthGroupForUser`, `AP6.20`).
+/// A staff user by username, for a signed-in session (`AP6.124`): `users.id`,
+/// `users.uuid`, and whether `active` is `1`.
 ///
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the query fails.
-pub async fn has_group(conn: &mut PgConnection, username: &str) -> Result<bool, Error> {
+pub async fn staff_by_name(
+    conn: &mut PgConnection,
+    username: &str,
+) -> Result<Option<(i64, Option<Uuid>, bool)>, Error> {
+    let row: Option<(i64, Option<Uuid>, Option<i16>)> = sqlx::query_as(
+        "SELECT id::int8, uuid, active FROM users WHERE username = $1 ORDER BY id LIMIT 1",
+    )
+    .bind(username)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row
+        .filter(|(id, ..)| *id != 0)
+        .map(|(id, uuid, active)| (id, uuid, active == Some(1))))
+}
+
+/// The name of `username`'s group: a `groups` row whose `user` is exactly
+/// it, with a name (`UserService::getAuthGroupForUser`, `AP6.20`).
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn group(conn: &mut PgConnection, username: &str) -> Result<Option<String>, Error> {
     let name: Option<Option<String>> =
         sqlx::query_scalar("SELECT name FROM groups WHERE \"user\" = $1 ORDER BY id LIMIT 1")
             .bind(username)
@@ -148,7 +200,7 @@ pub async fn has_group(conn: &mut PgConnection, username: &str) -> Result<bool, 
             .await?;
     Ok(name
         .flatten()
-        .is_some_and(|name| !name.is_empty() && name != "0"))
+        .filter(|name| !name.is_empty() && name != "0"))
 }
 
 /// The `version` row (`AP6.22`).

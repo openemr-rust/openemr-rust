@@ -62,7 +62,11 @@ fn refused(field: &str, message: &str) -> Response {
 }
 
 /// The patient `pid` begins with the number of, if there is one.
-#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "whole and within i64, as checked; i64::MAX as f64 is the bound PHP's float has"
+)]
 async fn patient(conn: &mut PgConnection, pid: &str) -> Result<Option<i64>, Failure> {
     let number = mysql_number(pid);
     if number.fract() != 0.0 || number < 1.0 || number > i64::MAX as f64 {
@@ -108,6 +112,7 @@ async fn category(conn: &mut PgConnection, path: &str) -> Result<Result<Option<i
 /// A [`Failure`] when the database fails.
 pub async fn list(
     conn: &mut PgConnection,
+    username: &str,
     pid: &str,
     query: Option<&str>,
 ) -> Result<Response, Failure> {
@@ -119,6 +124,24 @@ pub async fn list(
         return Ok(nothing());
     };
     let rows = documents::list(conn, category, pid).await?;
+    // Which documents there are says as much as their names.
+    let mut visible = Vec::with_capacity(rows.len());
+    let mut allowed = std::collections::HashMap::new();
+    for row in rows {
+        let mut may = true;
+        for spec in documents::access_specs(conn, row.id).await? {
+            let known = match allowed.get(&spec) {
+                Some(&known) => known,
+                None => access::check_aco_spec(conn, username, &spec, &[]).await?,
+            };
+            allowed.insert(spec, known);
+            may &= known;
+        }
+        if may {
+            visible.push(row);
+        }
+    }
+    let rows = visible;
     if rows.is_empty() {
         return Ok(nothing());
     }
@@ -162,7 +185,7 @@ fn denied() -> Response {
 
 /// The file under `<site>/documents` that `url` names with `depth`
 /// directories; nothing for a name that would leave it.
-fn file_of(site_dir: &Path, url: &str, depth: i16) -> Option<PathBuf> {
+pub(crate) fn file_of(site_dir: &Path, url: &str, depth: i16) -> Option<PathBuf> {
     let path = url.split_once("://").map_or(url, |(_, path)| path);
     let mut parts = path.rsplit('/');
     let name = parts.next().filter(|name| !name.is_empty())?;
@@ -212,7 +235,7 @@ fn attachment(name: &str) -> String {
     format!("attachment; filename={quoted}; filename*=utf-8''{encoded}")
 }
 
-fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<u8>) -> Response {
+pub(crate) fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<u8>) -> Response {
     let mimetype = mimetype
         .filter(|m| !m.is_empty())
         .unwrap_or("application/octet-stream");
@@ -240,7 +263,10 @@ fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<u8>) -> Res
 /// # Errors
 ///
 /// A [`Failure`] when the database or a key fails.
-#[allow(clippy::cast_possible_truncation)]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "a whole `did`; one out of range saturates and names no document"
+)]
 pub async fn one(
     conn: &mut PgConnection,
     site: &SiteKeys,
@@ -338,7 +364,10 @@ struct Accepted<'a> {
 }
 
 /// Write the file and its row (`AP6.95`, `AP6.96`).
-#[allow(clippy::cast_possible_truncation)]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the encounter saturates at the column's limit, as MySQL stores it"
+)]
 async fn store(
     conn: &mut PgConnection,
     site: &SiteKeys,
@@ -482,5 +511,100 @@ mod tests {
         assert!(admitted(&list, "application/pdf"));
         assert!(admitted(&list, "image/png"));
         assert!(!admitted(&list, "text/plain"));
+    }
+}
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item, uploads):
+/// a stored path, a file's name and an upload's body come from outside, so
+/// none may panic, leave the documents, or break a header.
+#[cfg(test)]
+mod properties {
+    use std::path::{Component, Path};
+
+    use axum::http::HeaderValue;
+    use proptest::prelude::*;
+
+    use super::{admitted, attachment, file_of, file_part};
+
+    /// A path-like text: separators, dots and names, or anything.
+    fn path_text() -> impl Strategy<Value = String> {
+        prop_oneof![
+            prop::collection::vec(
+                prop_oneof![
+                    Just("..".to_owned()),
+                    Just(".".to_owned()),
+                    Just(String::new()),
+                    "[a-z0-9]{1,6}",
+                    ".{1,4}",
+                ],
+                0..6
+            )
+            .prop_map(|parts| format!("file:///{}", parts.join("/"))),
+            ".{0,40}",
+        ]
+    }
+
+    /// A multipart body with one part, its name and file name chosen.
+    fn upload() -> impl Strategy<Value = (String, Vec<u8>)> {
+        (
+            prop_oneof![Just("document".to_owned()), "[a-z]{0,8}"],
+            prop_oneof!["[a-zA-Z0-9 ._/\\\\-]{0,16}", ".{0,16}"],
+            prop::collection::vec(any::<u8>(), 0..64),
+        )
+            .prop_map(|(field, name, content)| {
+                let mut body = format!(
+                    "--b\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{name}\"\r\n\r\n"
+                )
+                .into_bytes();
+                body.extend(content);
+                body.extend(b"\r\n--b--\r\n");
+                ("multipart/form-data; boundary=b".to_owned(), body)
+            })
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(512))]
+
+        #[test]
+        fn a_stored_path_stays_in_the_documents(url in path_text(), depth in any::<i16>()) {
+            let site = Path::new("/site");
+            if let Some(path) = file_of(site, &url, depth) {
+                prop_assert!(path.starts_with("/site/documents"), "{}", path.display());
+                let below = path.strip_prefix("/site/documents").unwrap();
+                prop_assert!(below.components().all(|c| matches!(c, Component::Normal(_))));
+            }
+        }
+
+        #[test]
+        fn any_name_is_a_valid_disposition(name in ".{0,40}") {
+            let disposition = attachment(&name);
+            prop_assert!(disposition.starts_with("attachment; filename="));
+            prop_assert!(HeaderValue::from_str(&disposition).is_ok(), "{disposition:?}");
+            prop_assert!(disposition.is_ascii());
+        }
+
+        #[test]
+        fn any_upload_gives_a_bare_name_or_none((content_type, body) in upload()) {
+            let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+            if let Some((name, _)) = runtime.block_on(file_part(Some(&content_type), &body)) {
+                prop_assert!(!name.is_empty());
+                prop_assert!(!name.contains('/') && !name.contains('\\'), "{name:?}");
+            }
+        }
+
+        #[test]
+        fn any_body_or_type_is_read_without_a_panic(
+            content_type in prop::option::of(".{0,40}"),
+            body in prop::collection::vec(any::<u8>(), 0..128),
+        ) {
+            let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+            let _ = runtime.block_on(file_part(content_type.as_deref(), &body));
+        }
+
+        #[test]
+        fn the_white_list_reads_any_type(kind in ".{0,20}", list in prop::collection::vec(".{0,12}", 0..4)) {
+            let _ = admitted(&list, &kind);
+            prop_assert!(admitted(std::slice::from_ref(&kind), &kind));
+        }
     }
 }

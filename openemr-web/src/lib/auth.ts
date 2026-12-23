@@ -71,13 +71,38 @@ export async function login(
   return { kind: "unreachable" };
 }
 
-/** The signed-in user, or `null`. */
-export async function session(fetcher: typeof fetch = fetch): Promise<Signed | null> {
+/** Who is signed in: only a `401` says no one is; any other failure says nothing about it (UI8.47). */
+export type SignedIn = { kind: "signed"; signed: Signed } | { kind: "signed-out" } | { kind: "unreachable" };
+
+/** Ask who is signed in. */
+export async function signedIn(fetcher: typeof fetch = fetch): Promise<SignedIn> {
   try {
     const response = await fetcher("/auth/session", { credentials: "same-origin" });
-    return response.ok ? ((await response.json()) as Signed) : null;
+    if (response.ok) {
+      return { kind: "signed", signed: (await response.json()) as Signed };
+    }
+    return response.status === 401 ? { kind: "signed-out" } : { kind: "unreachable" };
   } catch {
-    return null;
+    return { kind: "unreachable" };
+  }
+}
+
+/** The signed-in user, or `null`, also when that cannot be read. */
+export async function session(fetcher: typeof fetch = fetch): Promise<Signed | null> {
+  const who = await signedIn(fetcher);
+  return who.kind === "signed" ? who.signed : null;
+}
+
+/**
+ * Whether the signed-in user passes the ACL `section`/`value`
+ * (`GET /auth/acl/{section}/{value}`); no on any failure or when signed out.
+ */
+export async function allowed(section: string, value: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const response = await fetcher(`/auth/acl/${encodeURIComponent(section)}/${encodeURIComponent(value)}`, { credentials: "same-origin" });
+    return response.ok && ((await response.json()) as { allowed?: unknown }).allowed === true;
+  } catch {
+    return false;
   }
 }
 

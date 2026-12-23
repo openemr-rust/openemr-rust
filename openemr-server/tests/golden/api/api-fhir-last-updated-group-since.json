@@ -1,0 +1,40 @@
+{
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "meta": {
+      "lastUpdated": "<varies>"
+    },
+    "resourceType": "Bundle",
+    "type": "collection",
+    "total": 1,
+    "link": [
+      {
+        "relation": "self",
+        "url": "https://emr.example/apis/default/fhir/Group"
+      }
+    ],
+    "entry": [
+      {
+        "fullUrl": "https://emr.example/apis/default/fhir/Group/00000000-0000-4508-8000-000000009601",
+        "resource": {
+          "id": "00000000-0000-4508-8000-000000009601",
+          "meta": "<varies>",
+          "resourceType": "Group",
+          "name": "Gold Prac Patients",
+          "member": [
+            {
+              "entity": {
+                "reference": "Patient/00000000-0000-4000-8000-000000009801",
+                "type": "Patient"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

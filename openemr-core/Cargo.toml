@@ -5,13 +5,15 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+readme = "README.md"
 
 # No dependencies, by rule: W0.15.
 [dependencies]
 
 # Tests only: reading the parity fixtures.
 [dev-dependencies]
+proptest.workspace = true
 serde_json.workspace = true
 
 [lints]

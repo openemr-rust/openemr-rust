@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "code": "Observation.code \"2345-7\" cannot be written: laboratory results are written through their procedure order; Observation write for laboratory is not implemented yet"
+    }
+  }
+}

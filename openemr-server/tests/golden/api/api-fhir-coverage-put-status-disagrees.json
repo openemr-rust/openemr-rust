@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "headers": {
+    "cache-control": "no-cache, private",
+    "content-type": "application/json"
+  },
+  "body": {
+    "validationErrors": {
+      "status": "FHIR Coverage.status='cancelled' disagrees with the status derived from period dates ('active'). OpenEMR derives status from period.start / period.end at read time; adjust the dates or omit status."
+    }
+  }
+}

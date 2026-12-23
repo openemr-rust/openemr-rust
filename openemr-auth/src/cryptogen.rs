@@ -168,3 +168,48 @@ pub fn encrypt_with_iv(
     raw.extend_from_slice(&ciphertext);
     Ok(format!("{CURRENT_VERSION:03}{}", STANDARD.encode(raw)))
 }
+
+/// Properties over random input (the `tasks.md` "Fuzzing" item): a stored
+/// value is read back from a database anyone with access could change.
+#[cfg(test)]
+mod properties {
+    use super::{CURRENT_VERSION, CryptoError, KeyPair, decrypt, encrypt, version_of};
+    use proptest::prelude::*;
+
+    fn keys(seed: u8) -> KeyPair {
+        KeyPair {
+            encryption: vec![seed; 32],
+            authentication: vec![seed.wrapping_add(1); 32],
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        #[test]
+        fn a_value_reads_back(plaintext in prop::collection::vec(any::<u8>(), 0..64), seed in any::<u8>()) {
+            let value = encrypt(&plaintext, &keys(seed)).expect("encrypts");
+            prop_assert_eq!(version_of(&value), Ok(CURRENT_VERSION));
+            prop_assert_eq!(decrypt(&value, &keys(seed)), Ok(plaintext));
+        }
+
+        #[test]
+        fn a_changed_value_or_other_keys_are_refused(plaintext in prop::collection::vec(any::<u8>(), 1..32), at in any::<prop::sample::Index>(), seed in any::<u8>()) {
+            let value = encrypt(&plaintext, &keys(seed)).expect("encrypts");
+            prop_assert!(decrypt(&value, &keys(seed.wrapping_add(2))).is_err());
+            // Change one character after the version, to another base64 one.
+            let i = 3 + at.index(value.len() - 3);
+            let swapped = if &value[i..=i] == "A" { "B" } else { "A" };
+            let changed = format!("{}{swapped}{}", &value[..i], &value[i + 1..]);
+            prop_assert!(decrypt(&changed, &keys(seed)).is_err());
+        }
+
+        #[test]
+        fn any_value_is_read_without_a_panic(value in ".{0,80}|00[1-7][A-Za-z0-9+/=]{0,120}") {
+            match decrypt(&value, &keys(7)) {
+                Ok(plain) => prop_assert!(value.is_empty() && plain.is_empty()),
+                Err(e) => prop_assert_ne!(e, CryptoError::Random),
+            }
+        }
+    }
+}

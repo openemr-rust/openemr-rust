@@ -38,7 +38,7 @@ pub fn columns(table: &Table) -> Result<Vec<Column>, openemr_schema::Error> {
 mod tests {
     use super::*;
 
-    const SOURCE: &str = include_str!("../../openemr-schema/upstream/database.sql");
+    const SOURCE: &str = openemr_schema::DATABASE_SQL;
 
     #[test]
     fn every_column_of_database_sql_has_rules() {
