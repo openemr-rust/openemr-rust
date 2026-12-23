@@ -11,7 +11,7 @@ use sqlx::{AssertSqlSafe, Connection as _, PgConnection, PgTransaction};
 
 use crate::convert::{Counted, Refused, Source, convert};
 use crate::version::WrongVersion;
-use crate::{mysql, postgres, schema, shape};
+use crate::{mysql, postgres, schema, seeds, shape};
 
 /// What stops a run (`MG3.4`). The target is left as it was.
 #[derive(Debug, thiserror::Error)]
@@ -42,6 +42,11 @@ pub enum Error {
         "the target already holds rows in {0}; import only into a newly migrated database (MG3.1)"
     )]
     TargetNotEmpty(String),
+    /// `MG3.1`: a table the migrations seed holds other rows than theirs.
+    #[error(
+        "the target's rows in {0} are not the ones the migrations made, and an import would replace them; import only into a newly migrated database (MG3.1)"
+    )]
+    TargetChanged(String),
     /// `MG3.5`: a source table this schema does not have.
     #[error("the source has table {0}, which this schema does not have (MG3.5)")]
     UnknownSourceTable(String),
@@ -132,36 +137,16 @@ impl fmt::Display for Report {
     }
 }
 
-/// The tables the migrations seed (`MG3.1`): those `database.sql` inserts
-/// rows into (`SC2.18`), the ACL tables (`AC4.8`), and `version`
-/// (`SC2.22`).
-///
-/// # Errors
-///
-/// The schema's error when `database_sql` does not parse.
-pub fn seeded_tables(database_sql: &str) -> Result<BTreeSet<String>, openemr_schema::Error> {
-    let mut seeded: BTreeSet<String> = openemr_schema::parse_inserts(database_sql)?
-        .into_iter()
-        .map(|i| i.table.to_ascii_lowercase())
-        .collect();
-    for table in openemr_schema::parse_tables(database_sql)? {
-        let name = table.name.to_ascii_lowercase();
-        if name.starts_with("gacl_") || name == "version" {
-            seeded.insert(name);
-        }
-    }
-    Ok(seeded)
-}
-
-/// `MG3.1`: every schema table the migrations do not seed is empty.
-async fn check_target(
-    pg: &mut PgConnection,
-    tables: &[Table],
-    seeded: &BTreeSet<String>,
-) -> Result<(), Error> {
+/// `MG3.1`: every schema table holds what the migrations gave it: the rows
+/// they seed, or none.
+async fn check_target(pg: &mut PgConnection, tables: &[Table]) -> Result<(), Error> {
     for table in tables {
         let name = table.name.to_ascii_lowercase();
-        if seeded.contains(&name) {
+        if let Some((_, rows, hex)) = seeds::SEEDED.iter().find(|(seeded, ..)| *seeded == name) {
+            let found = seeds::digest(pg, table).await?;
+            if found.rows != *rows || found.hex() != *hex {
+                return Err(Error::TargetChanged(name));
+            }
             continue;
         }
         let sql = format!("SELECT EXISTS (SELECT 1 FROM {})", postgres::ident(&name));
@@ -284,8 +269,8 @@ async fn copy_table(
 }
 
 /// Run one import: the source at `from` into `pg`, for the schema
-/// `tables`, of which `seeded` are the tables the migrations seed and
-/// `allow_missing` those (lower case) the source may lack (`MG3.5`).
+/// `tables`, of which the source may lack `allow_missing` (lower case,
+/// `MG3.5`).
 ///
 /// # Errors
 ///
@@ -294,7 +279,6 @@ pub async fn run(
     from: &MySqlConnectOptions,
     pg: &mut PgConnection,
     tables: &[Table],
-    seeded: &BTreeSet<String>,
     allow_missing: &BTreeSet<String>,
 ) -> Result<Report, Error> {
     let mut source = mysql::connect_with(from).await?;
@@ -312,7 +296,7 @@ pub async fn run(
         ..Report::default()
     };
     let mut tx = pg.begin().await?;
-    check_target(&mut tx, tables, seeded).await?;
+    check_target(&mut tx, tables).await?;
     for table in tables {
         let name = table.name.to_ascii_lowercase();
         if shape.present.contains(&name) {
@@ -327,24 +311,6 @@ pub async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_seeded_tables_are_found_in_database_sql() {
-        let seeded = seeded_tables(openemr_schema::DATABASE_SQL).expect("seeded");
-        for name in [
-            "list_options",
-            "version",
-            "gacl_aro_groups",
-            "registry",
-            "lang_languages",
-        ] {
-            assert!(seeded.contains(name), "{name}");
-        }
-        // `globals` is written by OpenEMR's installer, not `database.sql`.
-        for name in ["patient_data", "log", "form_encounter", "globals"] {
-            assert!(!seeded.contains(name), "{name}");
-        }
-    }
 
     #[test]
     fn a_row_is_named_by_its_primary_key_or_position() {

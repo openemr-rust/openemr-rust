@@ -48,7 +48,8 @@ jobs:
           --health-retries 20
     env:
       OPENEMR_TEST_DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
-      OPENEMR_TEST_MYSQL_URL: mysql://migrate:migrate-pass@127.0.0.1:3306/openemr_src
+      # An account that may create databases: each test makes its own.
+      OPENEMR_TEST_MYSQL_URL: mysql://root:root-pass@127.0.0.1:3306/openemr_src
     steps:
       - uses: actions/checkout@v7
       - run: rustup show

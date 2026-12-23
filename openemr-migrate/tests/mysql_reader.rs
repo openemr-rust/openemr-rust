@@ -1,8 +1,11 @@
 //! The reader against a live MySQL or MariaDB (`MG3.2`, `MG3.3`,
-//! `MG3.7`–`MG3.12`): tables of its own, made and dropped here.
+//! `MG3.7`–`MG3.12`): tables in a database of its own.
 
 use openemr_migrate::convert::{Counted, Date, Refused, Source, Target, Time, convert};
 use openemr_migrate::{mysql, schema, version};
+
+mod own_source;
+use own_source::OwnSource;
 
 const TABLES: &str = "
 CREATE TABLE mg3_values (
@@ -21,14 +24,12 @@ CREATE TABLE mg3_values (
 ) ENGINE=InnoDB;
 ";
 
-/// The test's tables and rows, on a connection of its own, which also drops
-/// them at the end.
+/// The test's tables and rows, on a connection of its own.
 async fn make_tables(url: &str) -> sqlx::mysql::MySqlConnection {
     let mut setup = mysql::connect(url).await.expect("connect");
     sqlx::raw_sql(
         "SET SESSION sql_mode = '';
          SET time_zone = '+02:00';
-         DROP TABLE IF EXISTS mg3_values, mg3_latin, version;
          CREATE TABLE version (v_major int, v_database int, v_acl int);
          INSERT INTO version VALUES (8, 589, 15);
          CREATE TABLE mg3_latin (s varchar(5)) DEFAULT CHARSET=latin1;",
@@ -55,8 +56,9 @@ async fn make_tables(url: &str) -> sqlx::mysql::MySqlConnection {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_MYSQL_URL"]
 async fn rows_are_read_as_stored_and_judged_by_the_rules() {
-    let url = std::env::var("OPENEMR_TEST_MYSQL_URL").expect("OPENEMR_TEST_MYSQL_URL");
-    let mut setup = make_tables(&url).await;
+    let own = OwnSource::make().await;
+    let url = own.url.clone();
+    let setup = make_tables(&url).await;
 
     let mut conn = mysql::connect(&url).await.expect("connect");
     mysql::snapshot(&mut conn).await.expect("snapshot");
@@ -160,8 +162,6 @@ async fn rows_are_read_as_stored_and_judged_by_the_rules() {
     // End the snapshot first: its transaction holds the tables' metadata
     // locks, and the drop would wait on them.
     drop(conn);
-    sqlx::raw_sql("DROP TABLE mg3_values, mg3_latin, version")
-        .execute(&mut setup)
-        .await
-        .expect("drop");
+    drop(setup);
+    own.gone().await;
 }

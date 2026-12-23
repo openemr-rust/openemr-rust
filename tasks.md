@@ -373,7 +373,7 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       the crate, with the version check (`MG3.2`) and the value rules
       (`MG3.7`–`MG3.12`), no I/O; then the MySQL reader (session, snapshot,
       version, charset check, rows read as stored), live against MariaDB
-      (local: `mariadb-install-db` and `mariadbd` under
+      (an account that may create databases; local: `mariadb-install-db` and `mariadbd` under
       `target/mariadb-test`, port 55430; CI: a `mariadb:11` service).
       Then the PostgreSQL writer (`jsonb_populate_recordset` batches, so
       each value passes its column type's input function; identities
@@ -386,7 +386,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       (`MG3.14`, OpenEMR's `path_depth` lookup, SHA-1 or SHA3-512), live.
       The importer streams each table in batches of 1000. The verifier streams
       too (an order-free digest per table, a second pass only where it
-      differs). Next: CouchDB documents. Driver: sqlx's
+      differs). 2026-12-23: a target changed since its migration is refused,
+      its seeded rows compared with `seeds::SEEDED`; a migration that changes
+      seeded rows needs that list made again (`tests/seeds.rs` prints it).
+      Next: CouchDB documents. Driver: sqlx's
       `mysql` feature at the workspace's sqlx version, without its `rsa`
       feature (`rsa` 0.10 is a release candidate with the Marvin timing
       advisory history); so the source connection uses TLS, which

@@ -12,6 +12,7 @@ pub mod mysql;
 pub mod postgres;
 pub mod run;
 pub mod schema;
+pub mod seeds;
 mod shape;
 pub mod verify;
 pub mod version;

@@ -185,11 +185,13 @@ pub async fn empty(conn: &mut PgConnection, table: &Table) -> Result<(), sqlx::E
 }
 
 /// `MG3.6`: each identity column of `table` set past the highest value in
-/// it (`SC2.9`).
+/// it (`SC2.9`), within the values its type holds. The new position is part
+/// of the transaction, which `setval` would not be, so a run that stops
+/// puts it back (`MG3.4`).
 ///
 /// # Errors
 ///
-/// The database's error.
+/// The database's error; among them, that the role does not own the table.
 pub async fn move_identities(conn: &mut PgConnection, table: &Table) -> Result<(), sqlx::Error> {
     for column in table
         .columns
@@ -198,13 +200,20 @@ pub async fn move_identities(conn: &mut PgConnection, table: &Table) -> Result<(
     {
         let (t, c) = (ident(&table.name), ident(&column.name));
         let sql = format!(
-            "SELECT setval(pg_get_serial_sequence($1, $2), max({c})) FROM {t} HAVING max({c}) IS NOT NULL"
+            "SELECT greatest(least(max({c})::numeric + 1, seqmax), seqmin)::int8
+               FROM {t}, pg_sequence
+              WHERE seqrelid = pg_get_serial_sequence($1, $2)::regclass
+              GROUP BY seqmin, seqmax"
         );
-        sqlx::query(AssertSqlSafe(sql))
+        let next: Option<i64> = sqlx::query_scalar(AssertSqlSafe(sql))
             .bind(t.clone())
             .bind(column.name.to_ascii_lowercase())
-            .execute(&mut *conn)
+            .fetch_optional(&mut *conn)
             .await?;
+        if let Some(next) = next {
+            let sql = format!("ALTER TABLE {t} ALTER COLUMN {c} RESTART WITH {next}");
+            sqlx::query(AssertSqlSafe(sql)).execute(&mut *conn).await?;
+        }
     }
     Ok(())
 }

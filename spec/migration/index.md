@@ -12,7 +12,12 @@ column mapping is `SC2`'s; this document covers the values and the run.
   one PostgreSQL 19 database whose schema is this project's migrations at
   their latest version, and which holds no OpenEMR rows beyond those the
   migrations seed. It MUST refuse a target that holds anything else,
-  naming the first table that does.
+  naming the first table that does. A table the migrations seed holds
+  anything else when a row was added to it, changed in it or taken from it
+  since: its rows are compared with a digest, kept in the importer, of
+  those the migrations make. Nine columns that hold the time the migrations
+  ran (`seeds::MIGRATED_AT`) are left out, as they differ in every
+  database.
 - **MG3.2** The source's `version` row MUST say `v_database` 589 and
   `v_acl` 15 (`W0.9`). Any other version is refused, naming the value
   found and the one expected; the importer never upgrades a database. Run
@@ -26,7 +31,8 @@ column mapping is `SC2`'s; this document covers the values and the run.
   stops the run with the table, the column, the row's primary key (for a
   table without one, such as OpenEMR's `patient_data`, its identity
   column; failing that, its position), and the reason. The run writes in one
-  PostgreSQL transaction, so a stopped run leaves the target as it was.
+  PostgreSQL transaction, so a stopped run leaves the target as it was, the
+  next id of each identity column included.
 - **MG3.5** Seeded rows: a table the migrations seed (`SC2.18`) is
   emptied, in the run's transaction, before its source rows are copied, so
   the target holds the site's rows, not `database.sql`'s. Each source
@@ -50,7 +56,10 @@ column mapping is `SC2`'s; this document covers the values and the run.
     made it and named in the report (`MG3.15`); one that is in the source
     after all is copied and compared as any other.
 - **MG3.6** After the copy, each identity column is set past the highest
-  value copied into it (`SC2.9`). The sequence tables OpenEMR keeps
+  value copied into it (`SC2.9`), but to no value its type does not hold. It
+  is set in the run's transaction (`MG3.4`), by `ALTER TABLE … RESTART`,
+  which only the tables' owner may do: the importer connects as the role
+  that ran the migrations. The sequence tables OpenEMR keeps
   itself (`sequences`, `gacl_*_seq`, `categories_seq`, `edi_sequences`)
   are copied as rows and kept as tables: OpenEMR's code advances them.
 - **MG3.18** Rows are written in statements of at most 1000 rows and at
@@ -185,7 +194,9 @@ the verifier runs.
 | MG3.2, MG3.3, MG3.7–MG3.12 | `openemr-migrate` live `tests/mysql_reader.rs` `rows_are_read_as_stored_and_judged_by_the_rules` (MariaDB 13.1 locally, MariaDB 11 in CI, non-strict `sql_mode`): the version row; a `timestamp` inserted at +02:00 read in UTC and a `datetime` keeping its clock; an unsigned maximum refused; five accented characters in `varchar(5)`; a bad enum stored as `''` refused; zero and part-zero dates and an all-zero UUID to `NULL` with counts; `838:59:59` refused; a `latin1` column refused before any row |
 | (schema bridge) | `openemr-migrate` `schema::tests::every_column_of_database_sql_has_rules`: every column of OpenEMR 8.6.0's 297 tables gets its rules from `openemr-schema`'s own mapping |
 | MG3.4–MG3.6, MG3.11 | `openemr-migrate` live `tests/copy_table.rs` `a_table_is_copied_value_for_value`: a MariaDB table read, converted, and written into the PostgreSQL table `openemr-schema` generates for it (session zone New York), then read back: text, bytes with `0x00`, UUID, leap day, a `timestamp` as the same instant, decimal, double, time, `NULL`s and counted conversions; the identity moved past the copied ids (next id 10); fails when the writer drops the `timestamptz` zone |
-| MG3.1, MG3.5 | `openemr-migrate` `run::tests::the_seeded_tables_are_found_in_database_sql`: the seeded tables are those `database.sql` inserts into, the `gacl_*` tables and `version` (`globals` is the installer's, so not seeded) |
+| MG3.1 | `openemr-migrate` live `tests/seeds.rs` `the_seeded_rows_are_the_migrations`: every schema table of a newly migrated database, digested, is the importer's list (`seeds::SEEDED`, 60 tables). Live in `tests/import_run.rs` `a_changed_target_is_refused`: a language added, the facility renamed, and the custom lists deleted each stop the import, naming the table, and stay as they were; undone, the target is imported into |
+| MG3.4, MG3.6 (identities) | live `tests/import_run.rs`: after the refused run every sequence of the target stands where it did; fails with `setval`. Live `tests/copy_table.rs` `an_identity_stays_within_its_type`: the next id after no row, id 0, 41, and the type's highest |
+| (tests) | The live tests make their source tables in a database of their own; `tests/fixture_import.rs` checks that a table in the database `OPENEMR_TEST_MYSQL_URL` names is still there |
 | MG3.4 | `run::tests::a_row_is_named_by_its_primary_key_or_position` |
 | MG3.1, MG3.4–MG3.6, MG3.10, MG3.15 | `openemr-migrate` live `tests/import_run.rs` `an_import_copies_the_site_or_nothing`: a MariaDB source made from `database.sql`'s own `version`, `list_options` and `patient_data` definitions, into a PostgreSQL database newly made by `openemr_db::MIGRATOR`. A `0x00` in `fname` stops the run naming `patient_data`, `fname`, row 41, and leaves the target as migrated (the seeded `list_options` rows still there); the fixed source copies: two `list_options` rows replace the seeded ones, the version row, the patient with its UUID and its zero `DOB` made `NULL` and counted in the report, the next patient id 42, `form_encounter`, allowed to be missing, named as not in the source; a second run is refused as the target is no longer empty |
 | MG3.5, MG3.16 (source shape) | `openemr-migrate` `shape::tests`: extra columns named with their table, compared without regard to case; a missing table allowed only by name. `verify::tests::a_missing_table_fails_unless_allowed_and_is_named`. Live `tests/source_shape.rs` `nothing_is_left_behind_unseen`, running the command: a custom column on `patient_data` and one on `prescriptions` stop the import and `verify` with status 1, both named, the stored value not printed; with `prescriptions` dropped, the import stops naming it and writes nothing; with `--allow-missing` it completes and `verify` passes, naming it; `verify` without the option fails. By hand only (it needs an account that can grant): a table and a column hidden from the source's account, each refused (MariaDB 11, 2026-12-22) |

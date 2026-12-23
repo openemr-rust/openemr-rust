@@ -225,6 +225,16 @@ pub struct Digest {
 }
 
 impl Digest {
+    /// The sum in lower-case hex, its lowest 64 bits first.
+    #[must_use]
+    pub fn hex(&self) -> String {
+        self.sum.iter().fold(String::new(), |mut hex, limb| {
+            use std::fmt::Write as _;
+            let _ = write!(hex, "{limb:016x}");
+            hex
+        })
+    }
+
     /// Count one row with `hash`.
     pub fn add(&mut self, hash: &[u8; 32]) {
         self.rows += 1;
@@ -292,7 +302,17 @@ struct Reader<'a> {
     kinds: Vec<Kind>,
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
+    fn new(table: &'a Table) -> Result<Self, Error> {
+        let columns = schema::columns(table).map_err(|e| Error::Schema(e.to_string()))?;
+        Ok(Self {
+            table,
+            name: table.name.to_ascii_lowercase(),
+            kinds: columns.iter().map(|c| c.kind.clone()).collect(),
+            columns,
+        })
+    }
+
     /// Stream the source's rows, converted and canonical, into `each`.
     async fn source(
         &self,
@@ -360,6 +380,19 @@ impl Reader<'_> {
     }
 }
 
+/// The digest of the target's rows of `table`, over the columns it lists.
+///
+/// # Errors
+///
+/// [`Error`] when the table cannot be read.
+pub async fn target_digest(pg: &mut PgConnection, table: &Table) -> Result<Digest, Error> {
+    let mut digest = Digest::default();
+    Reader::new(table)?
+        .target(pg, |row| digest.add(&row_hash(row)))
+        .await?;
+    Ok(digest)
+}
+
 /// Verify the source at `from` against `pg` for the schema `tables`, of
 /// which the source may lack `allow_missing` (lower case, `MG3.5`), and the
 /// document files under `site_dir` (`MG3.14`).
@@ -392,14 +425,7 @@ pub async fn verify(
         if !shape.present.contains(&name) {
             continue;
         }
-        let columns = schema::columns(table).map_err(|e| Error::Schema(e.to_string()))?;
-        let kinds = columns.iter().map(|c| c.kind.clone()).collect();
-        let reader = Reader {
-            table,
-            name: name.clone(),
-            columns,
-            kinds,
-        };
+        let reader = Reader::new(table)?;
         let (mut from_source, mut from_target) = (Digest::default(), Digest::default());
         reader
             .source(&mut source, |row| from_source.add(&row_hash(row)))

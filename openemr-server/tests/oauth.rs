@@ -8412,6 +8412,56 @@ fn golden_cases() -> Vec<GoldenCase> {
     all
 }
 
+/// Each case's recorded answer, in the cases' order; or, when any cannot be
+/// read, every one that cannot, by its path (which has its suite and name).
+fn golden_recorded(cases: &[GoldenCase]) -> Result<Vec<serde_json::Value>, String> {
+    let mut answers = Vec::with_capacity(cases.len());
+    let mut unread = Vec::new();
+    for case in cases {
+        let path = format!("{}/{}.json", case.dir, case.name);
+        let answer = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()));
+        match answer {
+            Ok(answer) => answers.push(answer),
+            Err(e) => unread.push(format!("{path}: {e}")),
+        }
+    }
+    if unread.is_empty() {
+        Ok(answers)
+    } else {
+        Err(unread.join("\n"))
+    }
+}
+
+/// Every case has its recorded answer and every recorded answer its case, so
+/// the replay leaves none out (`W0.12`); one that is missing is named.
+#[test]
+fn every_golden_case_is_recorded() {
+    let mut cases = golden_cases();
+    golden_recorded(&cases).expect("recorded answers");
+    let mut listed = std::collections::BTreeSet::new();
+    for case in &cases {
+        let path = format!("{}/{}.json", case.dir, case.name);
+        assert!(listed.insert(path), "two cases named {}", case.name);
+    }
+    for suite in GOLDEN_SUITES {
+        for file in std::fs::read_dir(format!("{GOLDEN_ROOT}/{suite}")).expect("suite") {
+            let name = file.expect("file").file_name();
+            let name = name.to_str().expect("name");
+            let path = format!("{GOLDEN_ROOT}/{suite}/{name}");
+            assert!(
+                ["cases.json", "differences.json"].contains(&name) || listed.contains(&path),
+                "{path} is no case's answer"
+            );
+        }
+    }
+    cases[1].name = "no-such-recording".into();
+    let unread = golden_recorded(&cases).expect_err("one is missing");
+    assert_eq!(unread.lines().count(), 1, "{unread}");
+    assert!(unread.contains("/no-such-recording.json: "), "{unread}");
+}
+
 /// A response as recorded: status, the compared headers, the body (JSON
 /// when it is JSON, else `{"text": …}`), the varying members replaced.
 fn golden_answer(
@@ -9326,6 +9376,8 @@ async fn others_gone(pool: &sqlx::PgPool) {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn golden_oauth_matches_openemr() {
+    let cases = golden_cases();
+    let recorded = golden_recorded(&cases).expect("recorded answers");
     let live = Live::begin(&[
         ("rest_api", "1"),
         ("rest_fhir_api", "1"),
@@ -9339,11 +9391,7 @@ async fn golden_oauth_matches_openemr() {
     let documented = golden_documented();
     let mut unexplained = Vec::new();
     let mut stale = Vec::new();
-    for case in golden_cases() {
-        let Ok(text) = std::fs::read_to_string(format!("{}/{}.json", case.dir, case.name)) else {
-            continue;
-        };
-        let mut expected: serde_json::Value = serde_json::from_str(&text).expect("recorded");
+    for (case, mut expected) in cases.into_iter().zip(recorded) {
         let (headers, body) = golden_request(&case);
         let body = golden_json(&case, body, |table| uuids[table].clone());
         let path = golden_path(&case.path, |table| uuids[table].clone());

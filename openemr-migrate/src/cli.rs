@@ -138,9 +138,8 @@ pub async fn import(
     let target = connection::target(target_url)?;
     let mut pg = open_target(&target.options).await?;
     let tables = schema_tables()?;
-    let seeded = run::seeded_tables(DATABASE_SQL).map_err(|e| Error::Schema(e.to_string()))?;
     let started = now(&mut pg).await?;
-    let mut report = run::run(&source.options, &mut pg, &tables, &seeded, allow_missing).await?;
+    let mut report = run::run(&source.options, &mut pg, &tables, allow_missing).await?;
     report.source = source.label;
     report.target = target.label;
     report.started = started;

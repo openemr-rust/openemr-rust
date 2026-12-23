@@ -5,9 +5,9 @@ and PHP OpenEMR (`W0.4`). A finding is never deleted; a closed one says how
 and when.
 
 The [7 December 2026 Codex audit](../docs/audits/codex/2026-12-07.md)
-registers nine additional open findings. Items 1–4 and 6 cover the importer,
-its reports and its live fixture. Items 5 and 7 cover document and patient
-writes. Items 8 and 9 cover golden replay and the dependency advisory gate.
+registered nine findings. Items 1, 3, 6 and 8 are closed by `W-17`; item 2 by
+`W-12`; item 4 by `MG3.17`; item 7 by `W-13` (`AP6.132`, `AP6.135`); item 9 by
+`serde_json` 1.0.157. Item 5 is closed by `W-13` but for what `W-18` says.
 
 | Id | Status | Finding | Evidence | Resolution |
 | --- | --- | --- | --- | --- |
@@ -27,3 +27,5 @@ writes. Items 8 and 9 cover golden replay and the dependency advisory gate.
 | W-14 | open | Smaller findings of the audit. Fixed 2026-12-23: `_count` did not limit the work of the Encounter search, and it and the Patient search compared rows pairwise; one Observation by id read every patient's screening rows; several ids in `_id` found nothing for Goal and CarePlan (for MedicationRequest that is as OpenEMR does, `FH7.55`); `parity-matrix.md` (`W0.12`) did not exist; no CI job for mutation tests or coverage, nor Dependabot. Still open: test coverage is below 99%; the new CI job and Dependabot have not run. | `docs/audits/2026-12-22.md` A-14, A-16 to A-19 | `tasks.md` |
 | W-15 | open | Maintainer decisions from the audit. (1) A site's custom columns stop an import: keep refusing; add them to the target as `text`; copy them to a side table; or let the operator drop named ones. (2) `_revinclude` with `_count` skips resources, because the provenances count towards the page: count only the matches, which differs from OpenEMR; or keep it. (3) Translated pages declare `lang="en"`, against `W0.40` (WCAG 3.1.1), as `TR13.6` answers no language code and OpenEMR's are not all valid ("se" is its Swedish): the server answers a mapped language tag; or the raw code for the web app to map; or an exception is recorded. | `docs/audits/2026-12-22.md` A-1, A-9, A-18 | Maintainer decision |
 | W-16 | closed 2026-12-23 | In the web app, "New Patient" while editing a patient overwrote that patient; typed text could be lost; a diastolic without a systolic was drawn as one; a saved change could be reported as not made. | `docs/audits/2026-12-22.md` A-4, A-10, A-11, A-18 | `UI8.16`, `UI8.36`, `UI8.43`, `UI8.46`, `UI8.47`; `openemr-web/e2e/patients.spec.ts` |
+| W-17 | closed 2026-12-23 | An import replaced rows that a target had added to or changed in the tables the migrations seed; a refused import left the next ids moved; the importer's live tests dropped tables in the database `OPENEMR_TEST_MYSQL_URL` names, one of them every table; the golden replay passed over a case whose recorded answer could not be read. | [`docs/audits/codex/2026-12-07.md`](../docs/audits/codex/2026-12-07.md) items 1, 3, 6, 8 | `MG3.1`, `MG3.4`, `MG3.6`; `openemr-migrate/tests/{seeds,import_run,copy_table,fixture_import}.rs`; `every_golden_case_is_recorded` in `openemr-server/tests/oauth.rs`. |
+| W-18 | open | A document upload that fails after its file is written, at the document's number or at the commit, leaves the file on disk with no row naming it. No row names a missing file any more (`AP6.132`). | `openemr-server/src/api_documents.rs`, `store`; [`docs/audits/codex/2026-12-07.md`](../docs/audits/codex/2026-12-07.md) item 5 | Remove the file whenever the request's transaction is not kept. |

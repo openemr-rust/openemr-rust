@@ -9,7 +9,11 @@ use std::process::Command;
 use sqlx::mysql::MySqlConnection;
 
 mod common;
-use common::{all_but, ddl, fresh_target};
+use common::{all_but, ddl};
+mod fresh_target;
+use fresh_target::fresh_target;
+mod own_source;
+use own_source::OwnSource;
 
 /// The source's tables, but for `prescriptions`, which comes and goes.
 const KEPT: [&str; 4] = ["version", "patient_data", "documents", "api_log"];
@@ -49,17 +53,11 @@ async fn execute(my: &mut MySqlConnection, sql: String) {
         .expect("source");
 }
 
-async fn drop_tables(my: &mut MySqlConnection) {
-    let names = KEPT.join(", ");
-    execute(my, format!("DROP TABLE IF EXISTS prescriptions, {names}")).await;
-}
-
 /// One synthetic patient, and 1000 `api_log` rows of 280,000 characters:
 /// 280 MB, more than PostgreSQL holds in one `jsonb` array.
 async fn make_source(url: &str) -> MySqlConnection {
     let mut my = openemr_migrate::mysql::connect(url).await.expect("mysql");
     execute(&mut my, "SET SESSION sql_mode = ''".into()).await;
-    drop_tables(&mut my).await;
     for name in KEPT.iter().chain(&["prescriptions"]) {
         execute(&mut my, ddl(name).into()).await;
     }
@@ -149,7 +147,8 @@ async fn a_missing_table_needs_the_operators_word(
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
 async fn nothing_is_left_behind_unseen() {
-    let my_url = std::env::var("OPENEMR_TEST_MYSQL_URL").expect("OPENEMR_TEST_MYSQL_URL");
+    let own = OwnSource::make().await;
+    let my_url = own.url.clone();
     let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let (mut admin, target, target_url, mut pg) = fresh_target(&pg_url).await;
     let site = tempfile::tempdir().expect("site");
@@ -163,7 +162,8 @@ async fn nothing_is_left_behind_unseen() {
     a_missing_table_needs_the_operators_word(&mut my, &mut pg, &ends, site.path()).await;
 
     drop(pg);
-    drop_tables(&mut my).await;
+    drop(my);
+    own.gone().await;
     sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
         "DROP DATABASE {target} WITH (FORCE)"
     )))

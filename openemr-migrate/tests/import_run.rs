@@ -2,20 +2,28 @@
 //! source made from OpenEMR's own table definitions, into a PostgreSQL
 //! database newly made by this project's migrations.
 
-use std::collections::BTreeSet;
-
 use openemr_migrate::run::{self, Error};
 
 mod common;
-use common::{DATABASE_SQL, all_but, ddl, fresh_target};
+use common::{DATABASE_SQL, all_but, ddl};
+mod fresh_target;
+use fresh_target::fresh_target;
+mod own_source;
+use own_source::OwnSource;
 
-const SOURCE_TABLES: [&str; 4] = ["version", "list_options", "patient_data", "documents"];
+const SOURCE_TABLES: [&str; 5] = [
+    "version",
+    "list_options",
+    "patient_data",
+    "documents",
+    "lang_languages",
+];
 const HELLO_SHA1: &str = "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d";
 
 async fn source(url: &str, bad_name: bool) -> sqlx::mysql::MySqlConnection {
     let mut my = openemr_migrate::mysql::connect(url).await.expect("mysql");
     sqlx::raw_sql(
-        "SET SESSION sql_mode = ''; DROP TABLE IF EXISTS version, list_options, patient_data, documents;",
+        "SET SESSION sql_mode = ''; DROP TABLE IF EXISTS version, list_options, patient_data, documents, lang_languages;",
     )
     .execute(&mut my)
     .await
@@ -31,6 +39,7 @@ async fn source(url: &str, bad_name: bool) -> sqlx::mysql::MySqlConnection {
     };
     let rows = format!(
         "INSERT INTO version (v_major, v_minor, v_database, v_acl) VALUES (8, 6, 589, 15);
+         INSERT INTO lang_languages (lang_id, lang_code, lang_description) VALUES (99, 'zz', 'Synthetic');
          INSERT INTO list_options (list_id, option_id, title, seq) VALUES ('sex', 'Female', 'Female', 1), ('sex', 'Male', 'Male', 2);
          INSERT INTO list_options (list_id, option_id, title, seq)
            SELECT 'mg3_many', CONCAT('o', n), 'Many', n FROM
@@ -133,6 +142,56 @@ async fn schema_is_checked(my_url: &str, target_url: &str, pg: &mut sqlx::PgConn
     }
 }
 
+/// Where each identity stands: its position, and whether that id is given.
+/// Read from the sequences, as `pg_sequences` hides a position not yet used.
+async fn positions(pg: &mut sqlx::PgConnection) -> Vec<(String, i64, bool)> {
+    let each: String = sqlx::query_scalar(
+        "SELECT string_agg(format('SELECT %L, last_value, is_called FROM %s', oid::regclass, oid::regclass), ' UNION ALL ')
+           FROM pg_class WHERE relkind = 'S'",
+    )
+    .fetch_one(&mut *pg)
+    .await
+    .expect("sequences");
+    sqlx::query_as(sqlx::AssertSqlSafe(format!("{each} ORDER BY 1")))
+        .fetch_all(pg)
+        .await
+        .expect("positions")
+}
+
+/// MG3.1: a row added to, changed in, or taken from a table the migrations
+/// seed stops the import, naming the table, and is left as it is. Once
+/// undone, the target is a newly migrated one again.
+async fn a_changed_target_is_refused(my_url: &str, target_url: &str, pg: &mut sqlx::PgConnection) {
+    for (table, change, still, undo) in [
+        (
+            "lang_languages",
+            "INSERT INTO lang_languages (lang_id, lang_code, lang_description) VALUES (42, 'zz', 'Synthetic')",
+            "SELECT count(*) FROM lang_languages WHERE lang_id = 42",
+            "DELETE FROM lang_languages WHERE lang_id = 42",
+        ),
+        (
+            "facility",
+            "UPDATE facility SET name = name || ' changed'",
+            "SELECT count(*) FROM facility WHERE name LIKE '% changed'",
+            "UPDATE facility SET name = replace(name, ' changed', '')",
+        ),
+        (
+            "customlists",
+            "CREATE TABLE kept AS SELECT * FROM customlists; DELETE FROM customlists",
+            "SELECT 1 - count(*) FROM customlists",
+            "INSERT INTO customlists SELECT * FROM kept; DROP TABLE kept",
+        ),
+    ] {
+        sqlx::raw_sql(change).execute(&mut *pg).await.expect(change);
+        match openemr_migrate::cli::import(my_url, target_url, &all_but(&SOURCE_TABLES)).await {
+            Err(Error::TargetChanged(named)) => assert_eq!(named, table),
+            other => panic!("expected the changed target refused, got {other:?}"),
+        }
+        assert_eq!(count(pg, still).await, 1, "{table}");
+        sqlx::raw_sql(undo).execute(&mut *pg).await.expect(undo);
+    }
+}
+
 async fn count(pg: &mut sqlx::PgConnection, sql: &'static str) -> i64 {
     sqlx::query_scalar(sql).fetch_one(pg).await.expect(sql)
 }
@@ -175,21 +234,25 @@ async fn verifier_sees_a_change(
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
 async fn an_import_copies_the_site_or_nothing() {
-    let my_url = std::env::var("OPENEMR_TEST_MYSQL_URL").expect("OPENEMR_TEST_MYSQL_URL");
+    let own = OwnSource::make().await;
+    let my_url = own.url.clone();
     let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let (mut admin, target, target_url, mut pg) = fresh_target(&pg_url).await;
 
     let tables = openemr_schema::parse_tables(DATABASE_SQL).expect("tables");
-    let seeded: BTreeSet<String> = run::seeded_tables(DATABASE_SQL).expect("seeded");
     let from = my_url.parse().expect("source url");
     let allow_missing = all_but(&SOURCE_TABLES);
     let seeded_options = count(&mut pg, "SELECT count(*) FROM list_options").await;
     assert!(seeded_options > 100);
 
-    // MG3.4: a refused value stops the run, naming the row; nothing is written,
-    // though list_options was emptied and copied before patient_data.
     let my = source(&my_url, true).await;
-    match run::run(&from, &mut pg, &tables, &seeded, &allow_missing).await {
+    a_changed_target_is_refused(&my_url, &target_url, &mut pg).await;
+
+    // MG3.4: a refused value stops the run, naming the row; nothing is written,
+    // though lang_languages and list_options were emptied and copied before
+    // patient_data. The next ids are as they were too.
+    let next_ids = positions(&mut pg).await;
+    match run::run(&from, &mut pg, &tables, &allow_missing).await {
         Err(Error::Refused {
             table, column, key, ..
         }) => {
@@ -205,6 +268,7 @@ async fn an_import_copies_the_site_or_nothing() {
         seeded_options
     );
     assert_eq!(count(&mut pg, "SELECT count(*) FROM patient_data").await, 0);
+    assert_eq!(positions(&mut pg).await, next_ids);
     drop(my);
 
     let my = source(&my_url, false).await;
@@ -212,7 +276,7 @@ async fn an_import_copies_the_site_or_nothing() {
     let report = openemr_migrate::cli::import(&my_url, &target_url, &allow_missing)
         .await
         .expect("import");
-    assert!(!report.source.contains("migrate-pass") && report.source.contains(":***@"));
+    assert!(report.source.contains(":***@"), "{}", report.source);
     assert!(report.started.ends_with('Z') && report.finished >= report.started);
     assert_eq!(report.version, (589, 15));
     assert_eq!(report.tables["list_options"].rows, 2502);
@@ -260,7 +324,7 @@ async fn an_import_copies_the_site_or_nothing() {
         .expect("next");
     assert_eq!(next, 42);
     // MG3.1: the target now holds a site, so a second run is refused.
-    match run::run(&from, &mut pg, &tables, &seeded, &allow_missing).await {
+    match run::run(&from, &mut pg, &tables, &allow_missing).await {
         // The first non-empty table in schema order.
         Err(Error::TargetNotEmpty(table)) => assert_eq!(table, "documents"),
         other => panic!("expected the target refused, got {other:?}"),
@@ -270,13 +334,7 @@ async fn an_import_copies_the_site_or_nothing() {
 
     drop(pg);
     drop(my);
-    let mut my = openemr_migrate::mysql::connect(&my_url)
-        .await
-        .expect("mysql");
-    sqlx::raw_sql("DROP TABLE version, list_options, patient_data, documents")
-        .execute(&mut my)
-        .await
-        .expect("drop");
+    own.gone().await;
     sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
         "DROP DATABASE {target} WITH (FORCE)"
     )))

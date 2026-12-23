@@ -8,10 +8,14 @@ in the report. The rules are [`spec/migration`](https://github.com/openemr-rust/
 
 ```sh
 export OPENEMR_MIGRATE_SOURCE_URL='mysql://…'      # the OpenEMR database
-export OPENEMR_MIGRATE_TARGET_URL='postgres://…'   # migrated, still empty
+export OPENEMR_MIGRATE_TARGET_URL='postgres://…'   # migrated, not yet used
 openemr-migrate            # import; the report goes to standard output
 openemr-migrate verify     # compare the two, row by row
 ```
+
+The target must be as the migrations left it: any row added, changed or taken
+away since stops the import, which would otherwise replace it. Connect as the
+role that ran the migrations.
 
 The connection strings come only from the environment, so passwords stay out
 of the process list.

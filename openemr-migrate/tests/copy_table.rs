@@ -6,6 +6,9 @@ use openemr_migrate::convert::{Counted, Target, convert};
 use openemr_migrate::{mysql, postgres, schema};
 use sqlx::Connection as _;
 
+mod own_source;
+use own_source::OwnSource;
+
 const DDL: &str = "
 CREATE TABLE mg3_copy (
   id bigint(20) NOT NULL auto_increment,
@@ -37,15 +40,14 @@ type Copied = (
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
 async fn a_table_is_copied_value_for_value() {
-    let my_url = std::env::var("OPENEMR_TEST_MYSQL_URL").expect("OPENEMR_TEST_MYSQL_URL");
+    let own = OwnSource::make().await;
+    let my_url = own.url.clone();
     let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
     let mut setup = mysql::connect(&my_url).await.expect("mysql");
-    sqlx::raw_sql(
-        "SET SESSION sql_mode = ''; SET time_zone = '+02:00'; DROP TABLE IF EXISTS mg3_copy;",
-    )
-    .execute(&mut setup)
-    .await
-    .expect("session");
+    sqlx::raw_sql("SET SESSION sql_mode = ''; SET time_zone = '+02:00';")
+        .execute(&mut setup)
+        .await
+        .expect("session");
     sqlx::raw_sql(DDL).execute(&mut setup).await.expect("table");
     sqlx::raw_sql(
         "INSERT INTO mg3_copy (id, name, data, `uuid`, born, stamped, price, ratio, at_time) VALUES
@@ -133,8 +135,47 @@ async fn a_table_is_copied_value_for_value() {
         .expect("next");
     assert_eq!(next, 10);
     tx.rollback().await.expect("rollback");
-    sqlx::raw_sql("DROP TABLE mg3_copy")
-        .execute(&mut setup)
+    drop(setup);
+    own.gone().await;
+}
+
+/// MG3.6: the next id is one the column's type holds. OpenEMR's tables have
+/// rows with id 0, and a full column is full after the import too.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn an_identity_stays_within_its_type() {
+    let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
+    let ddl = "CREATE TABLE mg3_ids (id int NOT NULL auto_increment, PRIMARY KEY (id));";
+    let table = &openemr_schema::parse_tables(ddl).expect("parse")[0];
+    let mut pg = sqlx::PgConnection::connect(&pg_url)
         .await
-        .expect("drop");
+        .expect("postgres");
+    for (highest, next) in [
+        (None, 1),
+        (Some(0), 1),
+        (Some(41), 42),
+        (Some(i32::MAX), i32::MAX),
+    ] {
+        let mut tx = pg.begin().await.expect("begin");
+        let ddl = openemr_schema::to_postgresql(std::slice::from_ref(table)).expect("ddl");
+        sqlx::raw_sql(sqlx::AssertSqlSafe(ddl))
+            .execute(&mut *tx)
+            .await
+            .expect("create");
+        sqlx::query("INSERT INTO mg3_ids SELECT $1::int4 WHERE $1 IS NOT NULL")
+            .bind(highest)
+            .execute(&mut *tx)
+            .await
+            .expect("row");
+        postgres::move_identities(&mut tx, table)
+            .await
+            .expect("identities");
+        let given: i64 =
+            sqlx::query_scalar("SELECT nextval(pg_get_serial_sequence('mg3_ids', 'id'))")
+                .fetch_one(&mut *tx)
+                .await
+                .expect("next");
+        assert_eq!(given, i64::from(next), "after {highest:?}");
+        tx.rollback().await.expect("rollback");
+    }
 }

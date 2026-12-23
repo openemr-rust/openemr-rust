@@ -12,26 +12,27 @@ const DATABASE_SQL: &str = include_str!("../../openemr-schema/upstream/database.
 const EXAMPLE_PATIENTS: &str =
     include_str!("../../openemr-schema/upstream/example_patient_data.sql");
 
-/// Drop every table of the source database.
-async fn drop_all(my: &mut sqlx::mysql::MySqlConnection) {
-    let tables: Vec<String> = sqlx::query_scalar(
-        "SELECT CAST(table_name AS CHAR) FROM information_schema.tables WHERE table_schema = DATABASE()",
-    )
-    .fetch_all(&mut *my)
-    .await
-    .expect("tables");
-    for table in tables {
-        sqlx::raw_sql(sqlx::AssertSqlSafe(format!("DROP TABLE `{table}`")))
-            .execute(&mut *my)
-            .await
-            .expect("drop");
-    }
+mod own_source;
+use own_source::OwnSource;
+
+/// The database `OPENEMR_TEST_MYSQL_URL` names, which the test must not touch.
+async fn given_database() -> sqlx::mysql::MySqlConnection {
+    let url = std::env::var("OPENEMR_TEST_MYSQL_URL").expect("OPENEMR_TEST_MYSQL_URL");
+    openemr_migrate::mysql::connect(&url).await.expect("mysql")
 }
 
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
 async fn openemr_s_own_database_imports_and_verifies() {
-    let my_url = std::env::var("OPENEMR_TEST_MYSQL_URL").expect("OPENEMR_TEST_MYSQL_URL");
+    let mut given = given_database().await;
+    sqlx::raw_sql(
+        "DROP TABLE IF EXISTS mg3_bystander; CREATE TABLE mg3_bystander (n int); INSERT INTO mg3_bystander VALUES (7);",
+    )
+    .execute(&mut given)
+    .await
+    .expect("bystander");
+    let source = OwnSource::make().await;
+    let my_url = source.url.clone();
     let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
 
     let mut my = openemr_migrate::mysql::connect(&my_url)
@@ -41,7 +42,6 @@ async fn openemr_s_own_database_imports_and_verifies() {
         .execute(&mut my)
         .await
         .expect("mode");
-    drop_all(&mut my).await;
     sqlx::raw_sql(DATABASE_SQL)
         .execute(&mut my)
         .await
@@ -100,7 +100,18 @@ async fn openemr_s_own_database_imports_and_verifies() {
     assert_eq!(verified.tables.len(), report.tables.len());
 
     drop(pg);
-    drop_all(&mut my).await;
+    drop(my);
+    source.gone().await;
+    // The database the URL names is as it was: it may be somebody's.
+    let left: Vec<i32> = sqlx::query_scalar("SELECT n FROM mg3_bystander")
+        .fetch_all(&mut given)
+        .await
+        .expect("the bystander is still there");
+    assert_eq!(left, [7]);
+    sqlx::raw_sql("DROP TABLE mg3_bystander")
+        .execute(&mut given)
+        .await
+        .expect("drop the bystander");
     sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
         "DROP DATABASE {target} WITH (FORCE)"
     )))

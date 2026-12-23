@@ -15,6 +15,10 @@ with the application.
   have, and tables missing from the source unless named with
   `--allow-missing`. `verify` fails for the same reasons. An earlier import
   is worth verifying again.
+- **The importer refuses a target somebody has changed**, also in the tables
+  the migrations fill, whose rows it would replace. An import that stops leaves
+  the next ids as they were. It now has to connect as the role that ran the
+  migrations.
 - A text longer than its column is a `400`, where it was a `500`.
 - **The web app** no longer writes a new patient over the one being edited, and
   asks before unsaved text is left.

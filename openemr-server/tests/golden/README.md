@@ -33,4 +33,6 @@ Answers recorded from PHP OpenEMR 8.6.0, the oracle for this server.
 To record again: `docker compose -p openemr-golden -f golden/compose.yaml up -d`,
 wait for the install, `golden/configure.sh`, then
 `OPENEMR_GOLDEN_URL=http://127.0.0.1:58086 cargo test -p openemr-server --test oauth -- --ignored golden_record`.
-The replay, `golden_oauth_matches_openemr`, runs with the live tests.
+The replay, `golden_oauth_matches_openemr`, runs with the live tests. It
+fails when a case has no recorded answer it can read; so does
+`every_golden_case_is_recorded`, which needs no database.
