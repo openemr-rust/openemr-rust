@@ -1,11 +1,11 @@
 //! The document routes' handlers against PostgreSQL and a temporary site
-//! (`AP6.94`–`AP6.96`), with synthetic rows in a transaction that is rolled
+//! (`AP6.94`–`AP6.96`, `AP6.137`), with synthetic rows in a transaction that is rolled
 //! back. The recorded answers cannot show the file on disk or a user the
 //! category refuses.
 
 use axum::response::Response;
 use openemr_db::site_keys::SiteKeys;
-use openemr_server::api_documents::{Upload, create, one};
+use openemr_server::api_documents::{Failure, NewFile, Upload, create, one};
 use sqlx::{Connection as _, PgConnection};
 
 async fn read(response: Response) -> (u16, Vec<u8>) {
@@ -29,7 +29,7 @@ fn multipart(name: &str, content: &[u8]) -> Vec<u8> {
     body
 }
 
-async fn upload(conn: &mut PgConnection, site: &SiteKeys, name: &str) -> (u16, Vec<u8>) {
+async fn send(conn: &mut PgConnection, site: &SiteKeys, name: &str) -> Result<Response, Failure> {
     let body = multipart(name, PICTURE);
     let upload = Upload {
         query: Some("path=/lab_report"),
@@ -37,7 +37,60 @@ async fn upload(conn: &mut PgConnection, site: &SiteKeys, name: &str) -> (u16, V
         body: &body,
         username: "synthetic-nobody",
     };
-    read(create(conn, site, "9971", &upload).await.expect("create")).await
+    create(conn, site, "9971", &upload).await
+}
+
+/// An upload whose file is kept, as after a commit.
+async fn upload(conn: &mut PgConnection, site: &SiteKeys, name: &str) -> (u16, Vec<u8>) {
+    let mut response = send(conn, site, name).await.expect("create");
+    if let Some(file) = response.extensions_mut().remove::<NewFile>() {
+        file.keep();
+    }
+    read(response).await
+}
+
+/// How many files the patient has.
+fn files(site: &SiteKeys) -> usize {
+    std::fs::read_dir(site.site_dir().join("documents/9971")).map_or(0, Iterator::count)
+}
+
+/// `AP6.137`: no file is left by an upload that fails once it is written, or
+/// whose answer is not kept.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn an_upload_that_is_not_kept_leaves_no_file() {
+    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
+    let mut conn = PgConnection::connect(&url).await.expect("connect");
+    openemr_db::MIGRATOR.run(&mut conn).await.expect("migrate");
+    let mut tx = conn.begin().await.expect("begin");
+    sqlx::query(
+        "INSERT INTO patient_data (pid, fname, lname) VALUES (9971, 'Synthetic', 'Documents')",
+    )
+    .execute(&mut *tx)
+    .await
+    .expect("patient");
+    let dir = tempfile::tempdir().expect("site");
+    let site = SiteKeys::new(dir.path());
+
+    let response = send(&mut tx, &site, "dropped.png").await.expect("create");
+    assert_eq!((response.status().as_u16(), files(&site)), (200, 1));
+    drop(response);
+    assert_eq!(files(&site), 0, "not kept");
+
+    // This connection's own `sequences`, in front of the real one, has no
+    // next number: the step after the file is written fails.
+    sqlx::raw_sql(
+        "CREATE TEMP TABLE sequences (id bigint CHECK (id < 2)) ON COMMIT DROP; \
+         INSERT INTO pg_temp.sequences (id) VALUES (1);",
+    )
+    .execute(&mut *tx)
+    .await
+    .expect("sequences");
+    let failed = send(&mut tx, &site, "unnumbered.png").await;
+    assert!(matches!(failed, Err(Failure::Db(_))), "no number");
+    assert!(dir.path().join("documents/9971").is_dir(), "it was written");
+    assert_eq!(files(&site), 0, "no number");
+    tx.rollback().await.expect("rollback");
 }
 
 #[tokio::test]

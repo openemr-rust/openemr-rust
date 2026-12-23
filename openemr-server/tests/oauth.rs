@@ -9359,6 +9359,54 @@ async fn a_large_document_is_taken() {
     assert_eq!(other.status().as_u16(), 413);
 }
 
+/// `AP6.137`: an upload refused at the commit is a "Server Error" and leaves
+/// neither row nor file; the next one leaves both.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn an_upload_refused_at_the_commit_leaves_no_file() {
+    const GONE: &str = "DROP TRIGGER IF EXISTS zz_refuse_late ON documents; \
+                        DROP FUNCTION IF EXISTS zz_refuse_late();";
+    const REFUSE: &str = "CREATE FUNCTION zz_refuse_late() RETURNS trigger LANGUAGE plpgsql \
+         AS $$ BEGIN RAISE EXCEPTION 'synthetic'; END $$; \
+         CREATE CONSTRAINT TRIGGER zz_refuse_late AFTER INSERT ON documents \
+         DEFERRABLE INITIALLY DEFERRED FOR EACH ROW \
+         WHEN (NEW.name = 'zz-late.txt') EXECUTE FUNCTION zz_refuse_late();";
+    let live = Live::begin(&[("rest_api", "1"), ("oauth_password_grant", "1")]).await;
+    let (staff_client, staff) = golden_staff(&live).await;
+    let (_, unnamed) = golden_uuids(&live.pool).await;
+    for sql in [GONE, REFUSE] {
+        sqlx::raw_sql(sql).execute(&live.pool).await.expect("late");
+    }
+    let mut seen = Vec::new();
+    for name in ["zz-late.txt", "zz-kept.txt"] {
+        let (headers, body) = golden_multipart(&GoldenUpload {
+            field: "document".to_owned(),
+            name: name.to_owned(),
+            content: "synthetic".to_owned(),
+        });
+        let request = Request::post("/apis/default/api/patient/9801/document?path=/ccd")
+            .header(headers[0].0, &headers[0].1)
+            .header("authorization", format!("Bearer {staff}"))
+            .body(Body::from(body))
+            .expect("request");
+        let (status, _, _) = send(&live.app, request).await;
+        let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM documents WHERE name = $1")
+            .bind(name)
+            .fetch_one(&live.pool)
+            .await
+            .expect("rows");
+        let files = std::fs::read_dir(live.site.path().join("documents/9801"))
+            .expect("the file was written")
+            .count();
+        seen.push((status.as_u16(), rows, files));
+    }
+    sqlx::raw_sql(GONE).execute(&live.pool).await.expect("gone");
+    forget_staff(&live.pool, &staff_client).await;
+    golden_uuids_back(&live.pool, &unnamed).await;
+    live.finish().await;
+    assert_eq!(seen, [(500, 0, 0), (200, 1, 1)]);
+}
+
 /// Replay each recorded case against this server: every difference MUST
 /// be one `differences.json` documents, and each documented one MUST
 /// still differ.

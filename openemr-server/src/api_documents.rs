@@ -4,6 +4,8 @@
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use axum::Json;
 use axum::http::{StatusCode, header};
@@ -338,8 +340,48 @@ fn admitted(white_list: &[String], kind: &str) -> bool {
         .any(|entry| entry == kind || Some(entry) == all.as_ref())
 }
 
+/// A file whose row is not committed yet (`AP6.137`). The answer carries it
+/// among its extensions; it is removed when the last copy is dropped, unless
+/// [`NewFile::keep`] was called.
+#[derive(Clone)]
+pub struct NewFile(Arc<Unkept>);
+
+struct Unkept {
+    path: PathBuf,
+    kept: AtomicBool,
+}
+
+impl NewFile {
+    fn new(path: PathBuf) -> Self {
+        let kept = AtomicBool::new(false);
+        Self(Arc::new(Unkept { path, kept }))
+    }
+
+    /// Leave the file where it is: its row is committed.
+    pub fn keep(self) {
+        self.0.kept.store(true, Ordering::Release);
+    }
+
+    /// The file's own name, a uuid; its directory names the patient.
+    pub(crate) fn name(&self) -> String {
+        let name = self.0.path.file_name().unwrap_or_default();
+        name.to_string_lossy().into_owned()
+    }
+}
+
+impl Drop for Unkept {
+    fn drop(&mut self) {
+        if *self.kept.get_mut() {
+            return;
+        }
+        if let Err(error) = std::fs::remove_file(&self.path) {
+            tracing::error!(cause = %error.kind(), "a file with no document was not removed");
+        }
+    }
+}
+
 /// Write a new file that only its owner can read.
-fn write_private(dir: &Path, name: &str, content: &[u8]) -> std::io::Result<()> {
+fn write_private(dir: &Path, name: &str, content: &[u8]) -> std::io::Result<NewFile> {
     let mut builder = std::fs::DirBuilder::new();
     builder.recursive(true);
     let mut options = std::fs::OpenOptions::new();
@@ -351,7 +393,12 @@ fn write_private(dir: &Path, name: &str, content: &[u8]) -> std::io::Result<()> 
         options.mode(0o600);
     }
     builder.create(dir)?;
-    options.open(dir.join(name))?.write_all(content)
+    let path = dir.join(name);
+    let mut opened = options.open(&path)?;
+    // From here the file is this request's to remove, half-written or whole.
+    let file = NewFile::new(path);
+    opened.write_all(content)?;
+    Ok(file)
 }
 
 /// A file accepted for storing.
@@ -363,7 +410,8 @@ struct Accepted<'a> {
     category: Option<i64>,
 }
 
-/// Write the file and its row (`AP6.95`, `AP6.96`).
+/// Write the file and its row (`AP6.95`, `AP6.96`); the file is removed
+/// unless what this answers is kept (`AP6.137`).
 #[allow(
     clippy::cast_possible_truncation,
     reason = "the encounter saturates at the column's limit, as MySQL stores it"
@@ -373,7 +421,7 @@ async fn store(
     site: &SiteKeys,
     upload: &Upload<'_>,
     file: &Accepted<'_>,
-) -> Result<(), Failure> {
+) -> Result<NewFile, Failure> {
     let encrypted = php_bool(&global(conn, "drive_encryption", "1").await?);
     let written = site
         .encrypt_for_filesystem(conn, file.content, encrypted)
@@ -384,7 +432,7 @@ async fn store(
         .join("documents")
         .join(file.pid.to_string());
     let disk_name = drive_uuid.to_string();
-    write_private(&dir, &disk_name, &written)?;
+    let on_disk = write_private(&dir, &disk_name, &written)?;
     let url = format!("file://{}", dir.join(&disk_name).display());
     let hash = Sha3_512::digest(file.content)
         .iter()
@@ -408,15 +456,13 @@ async fn store(
         encrypted,
         category: file.category,
     };
-    if let Err(error) = documents::insert(conn, &new).await {
-        // The row was not made, so nothing would ever name the file.
-        std::fs::remove_file(dir.join(&disk_name))?;
-        return Err(error.into());
-    }
-    Ok(())
+    documents::insert(conn, &new).await?;
+    Ok(on_disk)
 }
 
-/// `POST /api/patient/:pid/document` (`AP6.95`).
+/// `POST /api/patient/:pid/document` (`AP6.95`). An answer that stored a
+/// document carries its [`NewFile`], to keep once `conn`'s transaction is
+/// committed.
 ///
 /// # Errors
 ///
@@ -463,15 +509,36 @@ pub async fn create(
         mimetype,
         category,
     };
-    store(conn, site, upload, &file).await?;
-    Ok(Json(true).into_response())
+    let on_disk = store(conn, site, upload, &file).await?;
+    let mut answer = Json(true).into_response();
+    answer.extensions_mut().insert(on_disk);
+    Ok(answer)
 }
 
 #[cfg(test)]
 mod tests {
     use std::path::Path;
 
-    use super::{admitted, attachment, file_of};
+    use super::{admitted, attachment, file_of, write_private};
+
+    /// `AP6.137`: a file stays only when it is kept, and one that was there
+    /// before is not removed.
+    #[test]
+    fn a_new_file_is_removed_unless_kept() {
+        let dir = tempfile::tempdir().expect("directory");
+        let path = dir.path().join("a");
+        let file = write_private(dir.path(), "a", b"one").expect("write");
+        let copy = file.clone();
+        drop(file);
+        assert!(path.exists(), "a copy is left");
+        drop(copy);
+        assert!(!path.exists(), "removed");
+        let file = write_private(dir.path(), "a", b"two").expect("write");
+        assert_eq!(file.name(), "a");
+        file.keep();
+        assert!(write_private(dir.path(), "a", b"three").is_err());
+        assert_eq!(std::fs::read(&path).expect("kept"), b"two");
+    }
 
     #[test]
     fn a_name_is_given_as_symfony_gives_it() {

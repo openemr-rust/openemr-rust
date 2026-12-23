@@ -81,7 +81,7 @@ From [`api/index.md`](api/index.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.136` | 5 of 13 | 0 of 13 | Specified |
+| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.137` | 6 of 14 | 0 of 14 | Specified |
 | Bearer tokens | `AP6.10`–`AP6.21` | 12 of 12 | 0 of 12 | Implemented |
 | Resource scopes and ACL | `AP6.24`–`AP6.27` | 4 of 4 | 0 of 4 | Implemented |
 | Version and product | `AP6.22`–`AP6.23` | 2 of 2 | 0 of 2 | Implemented |

@@ -7,6 +7,7 @@ use futures_util::FutureExt as _;
 use sqlx::{Postgres, Transaction};
 
 use crate::api::{failure, server_error};
+use crate::api_documents::NewFile;
 
 /// Why something failed, in words that hold no value from a request or a
 /// row: a database's own message can quote one (`W0.30`).
@@ -150,8 +151,10 @@ fn stays(answer: &Response) -> bool {
 }
 
 /// End a write's transaction as its answer says (`AP6.132`): kept when the
-/// answer is a success, undone when it is a refusal or a failure.
-pub(crate) async fn settle(mut tx: Transaction<'_, Postgres>, answer: Response) -> Response {
+/// answer is a success, undone when it is a refusal or a failure. The file it
+/// wrote goes the same way (`AP6.137`): dropped here, it is removed.
+pub(crate) async fn settle(mut tx: Transaction<'_, Postgres>, mut answer: Response) -> Response {
+    let file = answer.extensions_mut().remove::<NewFile>();
     if !stays(&answer) {
         if let Err(error) = tx.rollback().await {
             tracing::error!(cause = %error.cause(), "a refused write was not rolled back at once");
@@ -164,9 +167,29 @@ pub(crate) async fn settle(mut tx: Transaction<'_, Postgres>, answer: Response) 
         return failed(error);
     }
     match tx.commit().await {
-        Ok(()) => answer,
-        Err(error) => failed(error),
+        Ok(()) => {
+            if let Some(file) = file {
+                file.keep();
+            }
+            answer
+        }
+        Err(error) => {
+            if let Some(file) = file.filter(|_| in_doubt(&error)) {
+                tracing::error!(
+                    file = file.name(),
+                    "a file is kept that may have no document"
+                );
+                file.keep();
+            }
+            failed(error)
+        }
     }
+}
+
+/// Whether a `COMMIT` that failed with `error` may have landed all the same:
+/// the database did not say that it refused it.
+fn in_doubt(error: &sqlx::Error) -> bool {
+    error.as_database_error().is_none()
 }
 
 /// `work`, or `None` when it panicked: the request is then still answered
@@ -195,6 +218,12 @@ mod tests {
         assert!(!stays(&failure(StatusCode::BAD_REQUEST, "no", 0)));
         assert!(stays(&kept(server_error())));
         assert!(stays(&Response::default()));
+    }
+
+    #[test]
+    fn a_commit_that_was_not_answered_is_in_doubt() {
+        let lost = std::io::Error::from(std::io::ErrorKind::ConnectionReset);
+        assert!(in_doubt(&sqlx::Error::Io(lost)));
     }
 
     #[tokio::test]

@@ -78,6 +78,15 @@ implemented; this document fixes the surface every route shares.
   written. No text is cut. **Differs from OpenEMR**, where MySQL cuts it or
   the request is a `500`.
 
+- **AP6.137** The file of an upload (`AP6.96`) goes with its transaction
+  (`AP6.132`): when that is not kept, at whichever step it ends, the file is
+  removed, one written in part too. When the database's answer to the commit
+  is lost, so that the document may be stored, the file stays, and the
+  service log names it by its uuid. A server that stops between writing the
+  file and the commit leaves the file. **Differs from OpenEMR**
+  (`library/classes/Document.class.php`, `createDocument`), which writes the
+  file first and leaves it when the row then fails.
+
 ## Bearer tokens
 
 From `SiteSetupListener`, `AuthorizationListener`,
@@ -1633,6 +1642,7 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.113–AP6.118 | golden cases `api-message-*` and `api-transaction-*` (each validation message, each write and refusal, what the writes leave in a list, with the stated differences); `openemr-db` live `tests/notes.rs` (what a message write stores) |
 | AP6.41 | `openemr-server` live `a_practitioner_write_cannot_take_a_username` |
 | AP6.132, AP6.133, AP6.136 | `openemr-server` live `a_failed_write_leaves_the_database_as_it_was`; `work::tests` |
+| AP6.137 | `openemr-server` live `an_upload_that_is_not_kept_leaves_no_file`, `an_upload_refused_at_the_commit_leaves_no_file`; `api_documents::tests`, `work::tests` |
 | AP6.134, AP6.135 | `openemr-db` live `tests/together.rs` `a_missing_uuid_is_given_once`, `two_new_patients_get_two_numbers` |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |
 | AP6.9 | `openemr-schema` `tests/api_routes.rs` `the_route_table_lists_openemrs_routes`: the table's rows, methods, paths, and ACLs equal those read from OpenEMR 8.6.0's route file, when that file is present |
