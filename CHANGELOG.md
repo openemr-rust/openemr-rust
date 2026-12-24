@@ -26,6 +26,8 @@ with the application.
 - The OAuth 2 discovery document lists every way a client may authenticate,
   including `private_key_jwt`, and no longer lists response modes and claims
   that are not served (`AC4.80`).
+- A request to the authorization server that fails by a panic is written to
+  the audit log, as one to the APIs is (`AU5.21`).
 
 ## 0.3.0 — 2026-12-24
 

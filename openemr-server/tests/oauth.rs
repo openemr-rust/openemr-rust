@@ -8393,6 +8393,46 @@ async fn api_log_options(pool: &sqlx::PgPool, app: &axum::Router, token: &str) {
     }
 }
 
+/// AU5.19: a caller who leaves while the work is under way is audited, the
+/// work held until they have gone.
+async fn a_caller_who_leaves_is_audited(live: &Live, token: &str) {
+    const WAITING: &str = "SELECT count(*) FROM pg_locks WHERE NOT granted \
+         AND relation = 'patient_data'::regclass \
+         AND database = (SELECT oid FROM pg_database WHERE datname = current_database())";
+    let pool = &live.pool;
+    let url = "/apis/default/api/patient?fname=au519";
+    let mut held = pool.begin().await.expect("begin");
+    sqlx::raw_sql("LOCK TABLE patient_data IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *held)
+        .await
+        .expect("lock");
+    let call = tokio::spawn(live.app.clone().oneshot(read_with(url, token)));
+    let mut tries = 0;
+    while sqlx::query_scalar::<_, i64>(WAITING)
+        .fetch_one(&mut *held)
+        .await
+        .expect("locks")
+        == 0
+    {
+        tries += 1;
+        assert!(tries < 1200, "the request never reached the table");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    call.abort();
+    assert!(call.await.expect_err("gone").is_cancelled());
+    assert_eq!(api_rows(pool, url).await.len(), 0);
+    held.rollback().await.expect("release");
+    let mut rows = Vec::new();
+    for _ in 0..1200 {
+        rows = api_rows(pool, url).await;
+        if !rows.is_empty() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(rows.len(), 1, "one row, though no one was there to answer");
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn each_api_request_is_one_api_log_row() {
@@ -8487,6 +8527,7 @@ async fn each_api_request_is_one_api_log_row() {
         Some("{\"fname\":\"Syn\u{fffd}thetic\"}")
     );
 
+    a_caller_who_leaves_is_audited(&live, &token).await;
     api_log_options(&pool, &app, &token).await;
 
     forget_client(&pool, &id).await;

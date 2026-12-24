@@ -627,7 +627,9 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       that no test or line of evidence names. OAuth 2 done 2026-12-24, with
       new tests, but for `AC4.170`, which is not built; three requirements
       the code did not hold to came to light (`AC4.80`, `AC4.147`,
-      `AC4.161`). Nine other areas remain.
+      `AC4.161`). API requests, values, generation, types and
+      configuration done the same day, with one more (`AU5.21`). Four other
+      areas remain: the two APIs' first rules, and the web app's.
 - [ ] **Decide (maintainer): custom columns, paging with `_revinclude`, and
       the language of translated pages** (S). The options are in `W-15`.
 

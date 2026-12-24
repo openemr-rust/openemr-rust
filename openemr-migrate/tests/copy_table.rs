@@ -238,3 +238,71 @@ async fn a_deleted_log_id_is_not_given_again() {
         tx.rollback().await.expect("rollback");
     }
 }
+
+/// MG3.13: what PHP or `CryptoGen` made is copied as stored, not parsed,
+/// tidied, decrypted or hashed again. All made up.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
+async fn serialized_and_encrypted_values_are_copied_as_stored() {
+    const TEXTS: [&str; 8] = [
+        r#"a:2:{s:4:"name";s:4:"Zoë";i:0;b:1;}"#,
+        r#"a:1:{s:3:"cut"#,
+        r#"{ "b" : 1.50,   "a": "\u00e9", "a": null }"#,
+        "006bm90IGEga2V5LCBub3IgYSBzZWNyZXQ=",
+        "$2y$12$abcdefghijklmnopqrstuuJ0Q8Zc3Yv1mN5tR7wXkLdPqS9eBfGhK",
+        " spaces kept \r\n\t\n",
+        r#"back\slash 'quote' "double" %_"#,
+        "",
+    ];
+    const DDL: &str = "CREATE TABLE mg3_kept (id int NOT NULL, note longtext, data longblob, \
+                       PRIMARY KEY (id));";
+    let own = OwnSource::make().await;
+    let mut my = mysql::connect(&own.url).await.expect("mysql");
+    sqlx::raw_sql(DDL).execute(&mut my).await.expect("table");
+    for (id, text) in (0i32..).zip(TEXTS) {
+        sqlx::query("INSERT INTO mg3_kept VALUES (?, ?, ?)")
+            .bind(id)
+            .bind(text)
+            .bind(text.as_bytes())
+            .execute(&mut my)
+            .await
+            .expect("row");
+    }
+    let table = &openemr_schema::parse_tables(DDL).expect("parse")[0];
+    let columns = schema::columns(table).expect("columns");
+    let kinds: Vec<_> = columns.iter().map(|c| c.kind.clone()).collect();
+    let rows: Vec<Vec<Target>> = mysql::rows(&mut my, table, &kinds)
+        .await
+        .expect("rows")
+        .into_iter()
+        .map(|row| {
+            row.into_iter()
+                .zip(&columns)
+                .map(|(value, column)| convert(column, value).expect("converts").0)
+                .collect()
+        })
+        .collect();
+    drop(my);
+    own.gone().await;
+
+    let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
+    let mut pg = sqlx::PgConnection::connect(&pg_url)
+        .await
+        .expect("postgres");
+    let mut tx = pg.begin().await.expect("begin");
+    let ddl = openemr_schema::to_postgresql(std::slice::from_ref(table)).expect("ddl");
+    sqlx::raw_sql(sqlx::AssertSqlSafe(ddl))
+        .execute(&mut *tx)
+        .await
+        .expect("create");
+    postgres::insert(&mut tx, table, &rows)
+        .await
+        .expect("insert");
+    let got: Vec<(String, Vec<u8>)> = sqlx::query_as("SELECT note, data FROM mg3_kept ORDER BY id")
+        .fetch_all(&mut *tx)
+        .await
+        .expect("read back");
+    let expected = TEXTS.map(|t| (t.to_owned(), t.as_bytes().to_vec()));
+    assert_eq!(got, expected);
+    tx.rollback().await.expect("rollback");
+}

@@ -251,6 +251,7 @@ request middleware that will call `record_api`.
 | AU5.1–AU5.5 | live `logins_count_lock_rehash_and_expire_as_in_openemr`: every attempt's row, comment, and recomputed checksum |
 | AU5.21–AU5.23 | `openemr-server` live `tests/oauth.rs` `the_authorization_server_audits_without_secrets`; `api_log_redact::tests` |
 | AU5.16–AU5.18, AU5.20 | `openemr-server` live `tests/oauth.rs` `each_api_request_is_one_api_log_row`; `api_log::tests` (which bodies are stored) |
+| AU5.19 | `api_log::tests::only_a_get_is_refused_when_its_event_cannot_be_written`; live `tests/oauth.rs` `each_api_request_is_one_api_log_row` (`a_caller_who_leaves_is_audited`: the caller gone while the work waits); live `tests/audit_always.rs` `a_request_that_panics_is_answered_and_audited` (the authorization server); `work::tests::a_panic_is_no_answer` |
 | AU5.7 | `openemr-db` `audit::tests::api_checksums_match_openemrs` (two rows, from PHP 8.6) |
 | AU5.8 | `openemr-db` `audit::tests::the_report_judges_rows_as_openemr_does` (legacy SHA-1 value from PHP 8.6); live `tests/audit.rs` `the_tamper_report_finds_edits_and_deletions`: untouched rows pass, an edited `log` row fails Main, an edited `api_log` row fails API, a deleted `log` row is reported by id; `a_report_says_when_it_did_not_check_everything` |
 | AU5.6 | live `the_tamper_report_finds_edits_and_deletions`: the stored `checksum_api`, `client_id`, and `created_time` |

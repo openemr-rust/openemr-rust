@@ -635,10 +635,11 @@ impl Parser<'_> {
                 }
             };
             match attribute.as_str() {
-                "UNSIGNED" => column.ty.unsigned = true,
+                // MySQL makes a zero-filled column unsigned.
+                "UNSIGNED" | "ZEROFILL" => column.ty.unsigned = true,
                 "BINARY" => column.binary_collation = true,
-                // Signedness, zero-fill, and an explicit NULL change nothing here.
-                "SIGNED" | "ZEROFILL" | "NULL" => {}
+                // An explicit SIGNED or NULL changes nothing here.
+                "SIGNED" | "NULL" => {}
                 "NOT" => {
                     self.expect_word("NULL", &context)?;
                     column.not_null = true;

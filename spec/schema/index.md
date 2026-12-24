@@ -63,7 +63,8 @@ after `CREATE`), which is why a line-based count finds 295.
   collation: compare bytes, so case matters) becomes `COLLATE "C"`, which
   compares the same way. On any other column it stops generation.
 - **SC2.7** Display widths (`int(11)`) and `ZEROFILL` are dropped; they do
-  not change what is stored.
+  not change what is stored. A `ZEROFILL` column is `unsigned`, as MySQL
+  makes it, and mapped so (`SC2.6`).
 
 ## Nullability, defaults, identity
 
@@ -190,6 +191,8 @@ open until the first search endpoint), and the upgrade scripts
 | SC2.22 | live `openemr-db` `every_table_of_database_sql_exists_and_the_version_row_names_schema_589` (one row: 8, 6, 0, `-dev`, 589, 15) |
 | SC2.1 | `openemr-schema` `every_table_in_database_sql_is_migrated` (all 297) |
 | SC2.2 | `openemr-schema` `every_table_in_database_sql_translates` and the unit tests for each refusal |
+| SC2.3 | `openemr-schema` `tables_and_columns_keep_the_order_of_the_source`: every table and column of the migrations against `database.sql`, read apart from the parser |
+| SC2.7 | `openemr-schema` `display_widths_and_zerofill_are_dropped` |
 | SC2.4–SC2.16 | `openemr-schema` unit tests; `openemr-db` live tests over the migration |
 | SC2.18 | `every_insert_in_database_sql_translates`, `every_rows_migration_is_the_generators_output`, `rows_are_seeded_only_for_migrated_tables`; live `the_seed_rows_are_present`; all rows applied to PostgreSQL 19 in one transaction with matching counts per table (2026-12-05) |
 | SC2.19–SC2.21 | `openemr-schema` unit tests `rows_*`, `now_and_hex_follow_the_column_type`, `an_identity_gets_default_*`; live `a_new_row_after_seeding_gets_an_unused_id` |

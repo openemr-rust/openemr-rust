@@ -20,8 +20,8 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 65 |
-| Specified | 10 |
+| Implemented | 70 |
+| Specified | 5 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
 APIs only: other areas are also checked against values made by OpenEMR or PHP
@@ -208,7 +208,7 @@ From [`audit-log/index.md`](audit-log/index.md).
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
 | Events | `AU5.1`–`AU5.5` | 5 of 5 | 0 of 5 | Implemented |
-| API requests | `AU5.6`–`AU5.7`, `AU5.16`–`AU5.23` | 9 of 10 | 0 of 10 | Specified |
+| API requests | `AU5.6`–`AU5.7`, `AU5.16`–`AU5.23` | 10 of 10 | 0 of 10 | Implemented |
 | Tamper report | `AU5.8`–`AU5.9` | 2 of 2 | 0 of 2 | Implemented |
 | SQL statements | `AU5.10`–`AU5.12` | 3 of 3 | 0 of 3 | Implemented |
 | Requests | `AU5.13` | 1 of 1 | 0 of 1 | Implemented |
@@ -233,7 +233,7 @@ From [`migration/index.md`](migration/index.md).
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
 | The run | `MG3.1`–`MG3.6`, `MG3.18` | 7 of 7 | 0 of 7 | Implemented |
-| Values | `MG3.7`–`MG3.13` | 6 of 7 | 0 of 7 | Specified |
+| Values | `MG3.7`–`MG3.13` | 7 of 7 | 0 of 7 | Implemented |
 | Files | `MG3.14` | 1 of 1 | 0 of 1 | Implemented |
 | Report and verifier | `MG3.15`–`MG3.16` | 2 of 2 | 0 of 2 | Implemented |
 | The command | `MG3.17` | 1 of 1 | 0 of 1 | Implemented |
@@ -244,9 +244,9 @@ From [`schema/index.md`](schema/index.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Generation | `SC2.1`–`SC2.3` | 2 of 3 | 0 of 3 | Specified |
+| Generation | `SC2.1`–`SC2.3` | 3 of 3 | 0 of 3 | Implemented |
 | Names | `SC2.4`–`SC2.5` | 2 of 2 | 0 of 2 | Implemented |
-| Types | `SC2.6`–`SC2.7`, `SC2.17` | 2 of 3 | 0 of 3 | Specified |
+| Types | `SC2.6`–`SC2.7`, `SC2.17` | 3 of 3 | 0 of 3 | Implemented |
 | Nullability, defaults, identity | `SC2.8`–`SC2.12` | 5 of 5 | 0 of 5 | Implemented |
 | Keys and comments | `SC2.13`–`SC2.16` | 4 of 4 | 0 of 4 | Implemented |
 | Seed rows | `SC2.18`–`SC2.24` | 7 of 7 | 0 of 7 | Implemented |
@@ -258,7 +258,7 @@ From [`operations/index.md`](operations/index.md).
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
 | Database server | `OS1.1`, `OS1.6` | 2 of 2 | 0 of 2 | Implemented |
-| Configuration | `OS1.3` | 0 of 1 | 0 of 1 | Specified |
+| Configuration | `OS1.3` | 1 of 1 | 0 of 1 | Implemented |
 | Transport | `OS1.4`, `OS1.7`, `OS1.10` | 3 of 3 | 0 of 3 | Implemented |
 | Health | `OS1.2` | 1 of 1 | 0 of 1 | Implemented |
 | Migrations | `OS1.5` | 1 of 1 | 0 of 1 | Implemented |

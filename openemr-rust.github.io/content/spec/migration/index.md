@@ -197,6 +197,7 @@ the verifier runs.
 | --- | --- |
 | MG3.2 | `openemr-migrate` `version::tests::only_589_and_15_are_read` |
 | MG3.7–MG3.10, MG3.12 | `openemr-migrate` `convert::tests`: integers to `i64::MAX` and one above refused; UTF-8, `0x00`, and character length; enum values; zero and part-zero dates to `NULL` with a count, refused when `NOT NULL`; leap days and impossible dates and times; empty and all-zero UUIDs |
+| MG3.13 | live `openemr-migrate` `tests/copy_table.rs` `serialized_and_encrypted_values_are_copied_as_stored`: PHP-serialized text, whole and cut short, JSON as it was spaced, an encrypted value, a password hash, and white space, as text and as bytes |
 | MG3.11 | `convert::tests::datetimes_keep_the_clock_and_timestamps_the_instant` |
 | MG3.2, MG3.3, MG3.7–MG3.12 | `openemr-migrate` live `tests/mysql_reader.rs` `rows_are_read_as_stored_and_judged_by_the_rules` (MariaDB 13.1 and MySQL 8.4 locally, MariaDB 11 and MySQL 8.4 in CI, non-strict `sql_mode`): the version row; a `timestamp` inserted at +02:00 read in UTC and a `datetime` keeping its clock; an unsigned maximum refused; five accented characters in `varchar(5)`; a bad enum stored as `''` refused; zero and part-zero dates and an all-zero UUID to `NULL` with counts; `838:59:59` refused; a `latin1` column refused before any row |
 | (schema bridge) | `openemr-migrate` `schema::tests::every_column_of_database_sql_has_rules`: every column of OpenEMR 8.6.0's 297 tables gets its rules from `openemr-schema`'s own mapping |

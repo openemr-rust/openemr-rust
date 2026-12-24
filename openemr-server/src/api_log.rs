@@ -139,7 +139,9 @@ pub async fn oauth(State(ctx): State<AppContext>, request: Request, next: Next) 
     let request = Request::from_parts(parts, Body::from(body.clone()));
     // A task of its own, as for the API (`AU5.19`).
     let work = tokio::spawn(async move {
-        let answer = next.run(request).await;
+        let answer = crate::work::unpanicked(next.run(request))
+            .await
+            .unwrap_or_else(server_error);
         record(&ctx.db, &Who::default(), &asked, &body, answer).await
     });
     work.await.unwrap_or_else(crate::work::failed)
@@ -169,7 +171,41 @@ pub async fn record(
 
 #[cfg(test)]
 mod tests {
-    use super::{HeaderMap, header, request_stored, response_stored, stored};
+    use super::{
+        Asked, HeaderMap, Method, StatusCode, Who, header, record, request_stored, response_stored,
+        stored,
+    };
+    use axum::response::IntoResponse as _;
+
+    /// AU5.19: data goes out only with its event; a change that was made is
+    /// not denied.
+    #[tokio::test]
+    async fn only_a_get_is_refused_when_its_event_cannot_be_written() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://openemr:unused@127.0.0.1:1/none")
+            .expect("lazy pool");
+        pool.close().await;
+        for (method, status, kept) in [
+            (Method::GET, StatusCode::INTERNAL_SERVER_ERROR, false),
+            (Method::POST, StatusCode::CREATED, true),
+            (Method::PUT, StatusCode::CREATED, true),
+            (Method::DELETE, StatusCode::CREATED, true),
+        ] {
+            let asked = Asked {
+                method: method.clone(),
+                url: "/apis/default/api/patient".to_owned(),
+                ip: "127.0.0.1".to_owned(),
+                content_type: None,
+            };
+            let answer = (StatusCode::CREATED, "the data").into_response();
+            let given = record(&pool, &Who::default(), &asked, &[], answer).await;
+            assert_eq!(given.status(), status, "{method}");
+            let body = axum::body::to_bytes(given.into_body(), 1 << 16)
+                .await
+                .expect("body");
+            assert_eq!(body.as_ref() == b"the data", kept, "{method}");
+        }
+    }
 
     #[test]
     fn only_json_and_form_bodies_are_stored() {

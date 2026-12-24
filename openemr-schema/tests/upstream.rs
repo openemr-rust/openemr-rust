@@ -818,3 +818,76 @@ fn the_defaults_have_openemrs_counts() {
     assert_eq!(rows("gacl_acl"), 18);
     assert_eq!(rows("gacl_aro_sections"), 1);
 }
+
+/// The tables of `sql` with their columns, lower case, in the order they are
+/// written. Read from the lines, not with the parser under test.
+fn tables_in_order(sql: &str) -> Vec<(String, Vec<String>)> {
+    const NOT_COLUMNS: [&str; 12] = [
+        "PRIMARY",
+        "KEY",
+        "UNIQUE",
+        "INDEX",
+        "FULLTEXT",
+        "CONSTRAINT",
+        "FOREIGN",
+        "CHECK",
+        // The rest of a column, on a line of its own, and the next statement.
+        "ON",
+        "COMMENT",
+        "DROP",
+        ")",
+    ];
+    let mut tables: Vec<(String, Vec<String>)> = Vec::new();
+    let mut inside = false;
+    for line in sql.lines() {
+        // Some tables are written with the comma first.
+        let line = line.trim().trim_start_matches(',').trim_start();
+        // Some lines have two spaces between the words.
+        let words = line.split_whitespace().collect::<Vec<_>>().join(" ");
+        if let Some(rest) = words.strip_prefix("CREATE TABLE ") {
+            let name = rest.trim_start_matches("IF NOT EXISTS ");
+            let name = name.split([' ', '(']).next().unwrap_or_default();
+            tables.push((name.trim_matches(['`', '"']).to_lowercase(), Vec::new()));
+            inside = true;
+        } else if inside {
+            let word = words.split([' ', '(']).next().unwrap_or_default();
+            let ends = line.starts_with(')');
+            let skipped = word.is_empty()
+                || line.starts_with("--")
+                || NOT_COLUMNS.contains(&word.to_uppercase().as_str());
+            if !ends && !skipped {
+                // The type can follow the closing quote without a space.
+                let name = word.trim_start_matches(['`', '"']);
+                let name = name.split(['`', '"', ',']).next().unwrap_or_default();
+                tables
+                    .last_mut()
+                    .expect("a table")
+                    .1
+                    .push(name.to_lowercase());
+            }
+            inside = !ends;
+        }
+    }
+    tables
+}
+
+/// SC2.3, on the migrations themselves: the tables, and the columns of each.
+#[test]
+fn tables_and_columns_keep_the_order_of_the_source() {
+    // `form_taskman` has lines with two columns.
+    let source = tables_in_order(&SOURCE.replace("NULL, `", "NULL,\n`"));
+    assert_eq!(source.len(), 297);
+    for (name, sql, _) in MIGRATIONS {
+        let made = tables_in_order(sql);
+        let expected: Vec<_> = source
+            .iter()
+            .filter(|(table, _)| made.iter().any(|(m, _)| m == table))
+            .cloned()
+            .collect();
+        assert!(!made.is_empty(), "{name}");
+        assert_eq!(made.len(), expected.len(), "{name}");
+        for (made, expected) in made.iter().zip(&expected) {
+            assert_eq!(made, expected, "{name}");
+        }
+    }
+}

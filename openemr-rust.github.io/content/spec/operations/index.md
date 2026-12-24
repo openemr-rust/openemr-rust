@@ -16,8 +16,9 @@ migrations, and serving the user interface. Multi-site layout is still open
 ## Configuration
 
 - **OS1.3** Settings MUST be read from the environment through Axa's
-  `Config`. The database is `DB_URL`. Axa 0.24 no longer reads
-  `DATABASE_URL` and warns when it is set; sqlx's build-time macros still
+  `Config`. The database is `DB_URL`. Axa does not read
+  `DATABASE_URL`: it warns when it is set, and in a production-like
+  environment refuses to start. sqlx's build-time macros still
   use `DATABASE_URL`, which is a different, development-only setting. Axa
   refuses to start a production-like environment on an invalid setting;
   this service MUST NOT weaken that.
@@ -84,6 +85,7 @@ migrations, and serving the user interface. Multi-site layout is still open
 | --- | --- |
 | OS1.1 | `openemr-db` unit tests `postgresql_19_0_and_later_are_accepted`, `postgresql_18_is_refused_naming_the_version`; live `the_server_is_postgresql_19_or_later` |
 | OS1.2 | `openemr-server/tests/health.rs` |
+| OS1.3 | `openemr-server/tests/settings.rs` `production_does_not_start_on_an_invalid_setting`: the service itself, run with no `DB_URL`, with `DATABASE_URL`, and with a bad `PORT` or `HTTP_HSTS`, stops and names the setting, never the password |
 | OS1.4 | `openemr-db` unit tests `production_accepts_only_one_verify_full`, `a_transport_refusal_never_quotes_the_password` |
 | OS1.10 | live `openemr-server/tests/tls.rs` `only_a_verified_server_is_reached`: the trusted name connects with `pg_stat_ssl.ssl` true; refused with "certificate not valid for name" for `127.0.0.1`, "UnknownIssuer" for the other CA, "server does not support TLS" for the plain server (2026-12-06); in CI after `scripts/tls-postgres.sh` |
 | OS1.7 | `cargo deny check bans` refuses a build with `ring`; live `openemr-server/tests/tls.rs`: the server from `scripts/tls-postgres.sh` takes only `X25519MLKEM768` |

@@ -801,6 +801,27 @@ mod tests {
         }
     }
 
+    /// SC2.7: a display width changes nothing; ZEROFILL only makes the
+    /// column unsigned, as MySQL does.
+    #[test]
+    fn display_widths_and_zerofill_are_dropped() {
+        for (shown, plain) in [
+            ("int(11)", "int"),
+            ("tinyint(4)", "tinyint"),
+            ("smallint(5) unsigned", "smallint unsigned"),
+            ("bigint(20)", "bigint"),
+            ("int(4) unsigned zerofill", "int unsigned"),
+            ("int(4) zerofill", "int unsigned"),
+        ] {
+            let of = |ty: &str| one(&format!("CREATE TABLE t (a {ty} NOT NULL);"));
+            assert_eq!(of(shown), of(plain), "{shown}");
+        }
+        assert_ne!(
+            one("CREATE TABLE t (a int zerofill);"),
+            one("CREATE TABLE t (a int);")
+        );
+    }
+
     #[test]
     fn uuid_columns_are_uuid_and_their_empty_default_is_dropped_with_a_note() {
         let out =
