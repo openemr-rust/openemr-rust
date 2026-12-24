@@ -34,8 +34,8 @@ export type Consent = {
   cards: Card[];
   /** Scopes sent as given, with no choice. */
   carried: string[];
-  /** The other choices. */
-  scopes: string[];
+  /** The other choices, each with what it allows as an English constant. */
+  scopes: { value: string; label: string }[];
   offline_until: string | null;
 };
 

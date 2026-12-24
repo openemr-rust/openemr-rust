@@ -620,9 +620,10 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       `spec/parity-matrix.md`, checked against the specifications by
       `the_parity_matrix_has_every_area`.
 - [~] **Name a test for each requirement** (M). The matrix counts those
-      that no test or line of evidence names. Five OAuth 2 areas done
-      2026-12-24, with new tests; two requirements the code did not hold to
-      came to light (`AC4.80`, `AC4.147`).
+      that no test or line of evidence names. OAuth 2 done 2026-12-24, with
+      new tests, but for `AC4.170`, which is not built; three requirements
+      the code did not hold to came to light (`AC4.80`, `AC4.147`,
+      `AC4.161`). Nine other areas remain.
 - [ ] **Decide (maintainer): custom columns, paging with `_revinclude`, and
       the language of translated pages** (S). The options are in `W-15`.
 

@@ -255,6 +255,58 @@ pub fn category_constraint(query: &str) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
+/// What a scope that makes no card allows, in English (to translate), when
+/// OpenEMR has words for it (`ScopeRepository::lookupDescriptionForScope`,
+/// `AC4.161`).
+#[must_use]
+pub fn scope_description(scope: &str) -> Option<&'static str> {
+    Some(match scope {
+        "openid" => "Permission to retrieve information about the current logged-in user",
+        "fhirUser" => {
+            "Identity Information - Permission to retrieve information about the current logged-in user"
+        }
+        "online_access" => {
+            "Request ability to access data while the current logged-in user remains logged in"
+        }
+        "offline_access" => {
+            "Request ability to access data even when the current logged-in user has logged out"
+        }
+        "launch" => {
+            "Permission to obtain information from the EHR for the current session context when app is launched from an EHR."
+        }
+        "launch/patient" => {
+            "When launching outside the EHR, ask for a patient to be selected at launch time."
+        }
+        "api:oemr" => "Permission to use the OpenEMR standard api.",
+        "api:fhir" => "Permission to use the OpenEMR FHIR api",
+        "api:port" => "Permission to use the OpenEMR apis from inside the patient portal",
+        _ => return operation_description(&Scope::parse(scope).ok()?),
+    })
+}
+
+/// `lookupDescriptionForResourceOperation`, for the operations the server
+/// knows (`AC4.157`).
+fn operation_description(scope: &Scope) -> Option<&'static str> {
+    Some(match (scope.operation()?, scope.resource()?) {
+        ("$export", "*") => "Permission to export the entire system dataset that is exportable",
+        ("$export", "Patient") => "Permission to export Patient Compartment resources",
+        ("$export", "Group") => {
+            "Permission to export Patient Compartment resources connected to a Patient Group"
+        }
+        ("$bulkdata-status", "*") => "Permission to check the job status of a bulkdata export",
+        ("$docref", "DocumentReference") => {
+            "Create a Clinical Summary of Care Document (CCD) or retrieve the most current CCD"
+        }
+        ("$swap-insurance", "insurance") => {
+            "Permission to swap the insurance position for a patient (such as primary and secondary insurance)"
+        }
+        ("$run", "background_service") => {
+            "Permission to trigger execution of a named background service"
+        }
+        _ => return None,
+    })
+}
+
 fn query_of(scope: &str) -> Option<&str> {
     scope.split_once('?').map(|(_, q)| q)
 }

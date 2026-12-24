@@ -809,6 +809,76 @@ mod tests {
         );
     }
 
+    /// `AC4.84`: each member has its type, and one not listed is ignored.
+    #[test]
+    fn each_member_has_its_type() {
+        let with = |name: &str, value: Value| {
+            let mut body = serde_json::json!({"client_name": "App", "scope": "openid", "redirect_uris": ["https://a.example"]});
+            body[name] = value;
+            body
+        };
+        for name in LIST_KEYS.iter().filter(|n| **n != "redirect_uris") {
+            for wrong in ["text".into(), serde_json::json!([["nested"]])] {
+                assert_eq!(
+                    message(&with(name, wrong)),
+                    format!("{name} must be an array")
+                );
+            }
+        }
+        for name in ["logo_uri", "policy_uri", "client_name", "require_auth_time"] {
+            assert_eq!(
+                message(&with(name, serde_json::json!(["x"]))),
+                format!("{name} must be a scalar")
+            );
+        }
+        assert_eq!(
+            message(&with("scope", serde_json::json!({"a": 1}))),
+            "scope must be a string"
+        );
+        for name in ["token_endpoint_auth_method", "dsi_type"] {
+            assert_eq!(
+                message(&with(name, "none of these".into())),
+                format!("Unsupported {name} value : none of these")
+            );
+        }
+        let kept = run(&with("software_id", serde_json::json!({"any": ["thing"]}))).expect("ok");
+        assert!(!kept.metadata.contains_key("software_id"));
+    }
+
+    /// `AC4.85`: a key set is an object, or a string of one.
+    #[test]
+    fn a_key_set_is_an_object_or_its_text() {
+        let with = |jwks: Value| serde_json::json!({"application_type": "private", "client_name": "App", "scope": "openid", "redirect_uris": ["https://a.example"], "jwks": jwks});
+        let text = r#"{"keys":[{"kty":"RSA"}]}"#;
+        assert_eq!(
+            run(&with(text.into())).expect("ok").text("jwks").as_deref(),
+            Some(text)
+        );
+        for wrong in [
+            Value::Null,
+            serde_json::json!({}),
+            serde_json::json!([]),
+            serde_json::json!({"keys": {}}),
+            "[]".into(),
+        ] {
+            assert_eq!(
+                message(&with(wrong.clone())),
+                "jwks must be a JSON object containing a keys array",
+                "{wrong}"
+            );
+        }
+        for key in [
+            serde_json::json!({"kty": ""}),
+            serde_json::json!({"kty": 1}),
+            "RSA".into(),
+        ] {
+            assert_eq!(
+                message(&with(serde_json::json!({"keys": [key]}))),
+                "jwks contains an invalid JSON Web Key"
+            );
+        }
+    }
+
     #[test]
     fn unsafe_jwks_uris_are_named() {
         assert_eq!(

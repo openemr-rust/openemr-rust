@@ -54,8 +54,13 @@
         {/each}
       </Fieldset>
     {/each}
-    {#each consent.scopes as scope (scope)}
-      <p><label><CheckboxInput name={`scope[${scope}]`} value={scope} label={scope} checked /> {scope}</label></p>
+    {#each consent.scopes as scope (scope.value)}
+      <p>
+        <label>
+          <CheckboxInput name={`scope[${scope.value}]`} value={scope.value} label={i18n.xl(scope.label)} checked />
+          {i18n.xl(scope.label)}
+        </label>
+      </p>
     {/each}
     {#if consent.offline_until !== null}
       {const offline = $derived(`${i18n.xl("Offline access until")} ${consent.offline_until}`)}

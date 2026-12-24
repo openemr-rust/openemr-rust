@@ -177,7 +177,7 @@ struct Shown {
     csrf_token: String,
     cards: Vec<ShownCard>,
     carried: Vec<String>,
-    scopes: Vec<String>,
+    scopes: Vec<Choice>,
     offline_until: Option<String>,
 }
 
@@ -271,7 +271,11 @@ pub async fn state(
         if identity_scope(&scope) {
             carried.push(scope);
         } else if consent::has_supported_constraint(&scope) {
-            scopes.push(scope);
+            scopes.push(Choice {
+                label: consent::scope_description(&scope)
+                    .map_or_else(|| scope.clone(), str::to_owned),
+                value: scope,
+            });
         }
     }
     let shown = Shown {

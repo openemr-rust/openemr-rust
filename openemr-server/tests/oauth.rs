@@ -100,8 +100,32 @@ async fn discovery_follows_the_globals() {
             .any(|g| g == "password")
     );
 
+    // System scopes are on for exactly 1 (AC4.182).
+    for (value, on) in [("1", true), ("2", false), ("01", false)] {
+        set(
+            &pool,
+            &[("rest_api", "1"), ("rest_system_scopes_api", value)],
+        )
+        .await;
+        let (_, body) = get(&app, path).await;
+        let doc: serde_json::Value = serde_json::from_slice(&body).expect("json");
+        let scopes = doc["scopes_supported"].as_array().expect("scopes");
+        assert_eq!(
+            scopes.iter().any(|s| s == "system/*.$export"),
+            on,
+            "{value}"
+        );
+    }
+
     let (status, _) = get(&app, "/oauth2/other/.well-known/openid-configuration").await;
     assert_eq!(status, StatusCode::NOT_FOUND, "AC4.181");
+    // Each path is matched whole (AC4.74); OpenEMR answers these.
+    for path in ["registration/token", "jwk/more", "tokens", "userinfo", ""] {
+        let (status, body) = get(&app, &format!("/oauth2/default/{path}")).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+        let problem: serde_json::Value = serde_json::from_slice(&body).expect("a problem document");
+        assert_eq!(problem["status"], 404, "{path}");
+    }
 
     set(&pool, &[]).await;
     for (name, index, value) in saved {
@@ -245,6 +269,24 @@ async fn keys_are_made_kept_and_remade_when_one_is_missing() {
     }
 }
 
+/// The generated values and dates of a registration's answer (`AC4.90`,
+/// `AC4.91`), each unpadded base64url.
+fn registration_answered(body: &serde_json::Value, id: &str) {
+    assert_eq!(id.len(), 43, "32 bytes");
+    let token = body["registration_access_token"].as_str().expect("token");
+    assert_eq!(token.len(), 43, "32 bytes");
+    let uri = body["registration_client_uri"].as_str().expect("uri");
+    let path = uri
+        .strip_prefix("https://emr.example/oauth2/default/client/")
+        .expect("under the base");
+    assert_eq!(path.len(), 22, "16 bytes");
+    for value in [id, token, path] {
+        assert!(!value.contains(['=', '+', '/']), "{value}");
+    }
+    assert!(body["client_id_issued_at"].as_u64().expect("seconds") > 1_700_000_000);
+    assert_eq!(body["client_secret_expires_at"], 0);
+}
+
 /// `AC4.149`: a 2048-bit RSA key, with no `kid` or `alg`.
 fn the_jwk_is_a_bare_rsa_key(key: &serde_json::Value) {
     let mut members: Vec<&str> = key
@@ -373,12 +415,7 @@ async fn clients_register_as_in_openemr() {
     assert_eq!(body["contacts"], serde_json::json!(["a@example.com"]));
     assert_eq!(body["dsi_type"], "none");
     let patient_id = body["client_id"].as_str().expect("client_id").to_owned();
-    assert_eq!(patient_id.len(), 43, "32 bytes, unpadded base64url");
-    let uri = body["registration_client_uri"].as_str().expect("uri");
-    assert!(
-        uri.starts_with("https://emr.example/oauth2/default/client/"),
-        "{uri}"
-    );
+    registration_answered(&body, &patient_id);
     let (enabled, secret, role, redirect): (i16, Option<String>, String, String) = sqlx::query_as(
         "SELECT is_enabled, client_secret, client_role, redirect_uri FROM oauth_clients WHERE client_id = $1",
     )
@@ -1781,7 +1818,13 @@ async fn consent_state(app: &axum::Router, jar: &str) -> String {
         serde_json::json!(["openid"]),
         "carried as given"
     );
-    assert_eq!(page["scopes"], serde_json::json!(["fhirUser"]));
+    assert_eq!(
+        page["scopes"],
+        serde_json::json!([{
+            "value": "fhirUser",
+            "label": "Identity Information - Permission to retrieve information about the current logged-in user",
+        }])
+    );
     assert!(
         page["offline_until"]
             .as_str()
@@ -1821,6 +1864,63 @@ fn consent_post(jar: &str, body: &str) -> Request<Body> {
         .header("content-type", "application/x-www-form-urlencoded")
         .body(Body::from(body.to_owned()))
         .expect("request")
+}
+
+/// `AC4.113`: a failure while the code is issued says nothing of itself,
+/// sends no code, and ends the request.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_failure_at_consent_ends_the_request() {
+    const GONE: &str = "DROP TRIGGER IF EXISTS zz_refuse_consent ON oauth_trusted_user; \
+                        DROP FUNCTION IF EXISTS zz_refuse_consent();";
+    const REFUSE: &str = "CREATE FUNCTION zz_refuse_consent() RETURNS trigger LANGUAGE plpgsql \
+         AS $$ BEGIN RAISE EXCEPTION 'synthetic detail'; END $$; \
+         CREATE TRIGGER zz_refuse_consent BEFORE INSERT ON oauth_trusted_user \
+         FOR EACH ROW EXECUTE FUNCTION zz_refuse_consent();";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let app = &live.app;
+    login_fixture(&live.pool).await;
+    let (jar, token, id) = open_login_for(app, "AC4 failure test", "openid", "openid").await;
+    let signed = app
+        .clone()
+        .oneshot(login_post(
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        ))
+        .await
+        .expect("response");
+    let jar = merge_cookies(&jar, &signed);
+    for sql in [GONE, REFUSE] {
+        sqlx::raw_sql(sql).execute(&live.pool).await.expect("late");
+    }
+    let answer = format!("csrf_token_form={token}&proceed=1&scope%5Bopenid%5D=openid");
+    let failed = app
+        .clone()
+        .oneshot(consent_post(&jar, &answer))
+        .await
+        .expect("response");
+    sqlx::raw_sql(GONE).execute(&live.pool).await.expect("gone");
+    let status = failed.status();
+    let to = failed.headers().get("location").cloned();
+    let body = text(failed).await;
+    let again = app
+        .clone()
+        .oneshot(consent_post(&jar, &answer))
+        .await
+        .expect("response");
+    forget_client(&live.pool, &id).await;
+    live.finish().await;
+    assert_eq!((status, to), (StatusCode::INTERNAL_SERVER_ERROR, None));
+    let problem: serde_json::Value = serde_json::from_str(&body).expect("a problem document");
+    assert_eq!(problem["code"], "internal_server_error");
+    assert!(!body.contains("synthetic"), "{body}");
+    assert_eq!(again.status(), StatusCode::NO_CONTENT, "nothing held");
 }
 
 /// `deny` sends `access_denied` after the request's `state` (`AC4.109`);
@@ -1865,8 +1965,14 @@ async fn consent_proceeds(
     asked: &str,
 ) -> (String, String, Option<String>) {
     // Again, to proceed with a narrowed answer.
-    let (jar, token, id2, secret) =
-        open_login_with(app, "AC4 consent test 2", registered, asked, true).await;
+    let (jar, token, id2, secret) = open_login_with(
+        app,
+        "AC4 consent test 2",
+        registered,
+        &format!("{asked}&nonce=n-0S6"),
+        true,
+    )
+    .await;
     let signed = app
         .clone()
         .oneshot(login_post(
@@ -1988,7 +2094,8 @@ async fn code_exchanged(live: &Live, id: &str, code: &str, secret: Option<&str>)
     assert_eq!(body["expires_in"], 3600);
     assert_eq!(
         body["scope"],
-        "openid fhirUser offline_access patient/Patient.r patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory"
+        "openid fhirUser offline_access patient/Patient.r patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory nonce",
+        "with the nonce AC4.159 adds"
     );
     let access = body["access_token"].as_str().expect("access token");
     let claims = jwt_part(access, 1);
@@ -2045,6 +2152,7 @@ async fn code_exchanged(live: &Live, id: &str, code: &str, secret: Option<&str>)
         format!("https://emr.example/apis/default/fhir/Person/{user}")
     );
     assert!(identity.get("email_verified").is_none());
+    assert_eq!(identity["nonce"], "n-0S6", "AC4.98");
 
     let old_jti = claims["jti"].as_str().expect("jti").to_owned();
     refreshed(live, id, &secret, refresh, &old_jti).await;
@@ -2375,7 +2483,8 @@ async fn refreshed(live: &Live, id: &str, secret: &str, refresh: &str, old_jti: 
     assert_eq!(body["expires_in"], 3600, "AC4.77");
     let renewed = body["refresh_token"].as_str().expect("a new refresh token");
     assert_ne!(renewed, refresh);
-    assert!(body["id_token"].is_string());
+    let identity = jwt_part(body["id_token"].as_str().expect("id token"), 1);
+    assert!(identity.get("nonce").is_none(), "AC4.128: {identity}");
     let revoked: i16 = sqlx::query_scalar("SELECT revoked FROM api_token WHERE token = $1")
         .bind(old_jti)
         .fetch_one(&live.pool)

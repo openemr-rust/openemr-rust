@@ -127,6 +127,9 @@ test("an application that needs a patient has one chosen before consent", async 
   expect(await violations(page), "patient selection").toEqual([]);
   await page.getByRole("button", { name: "Select patient: Synthetic Zzyzxe2e" }).click();
   await onConsent(page);
+  // What is asked for is said in words, not as the scope's name (AC4.161).
+  await expect(page.getByRole("checkbox", { name: /ask for a patient to be selected/ })).toBeChecked();
+  await expect(page.getByText("launch/patient")).toHaveCount(0);
   const back = toApplication(page);
   await page.getByRole("button", { name: "Authorize" }).click();
   expect(new URL((await back).url()).searchParams.get("code")).toBeTruthy();

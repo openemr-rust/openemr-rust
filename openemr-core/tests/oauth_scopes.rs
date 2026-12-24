@@ -155,6 +155,36 @@ fn the_api_v2_resources_and_operations_match_openemr() {
     same(&oauth::API_V2_OPERATIONS, &operations, "operations");
 }
 
+/// Each SMART scope is described in OpenEMR's words (`AC4.161`), and each
+/// known scope that makes no card is described, but for the one OpenEMR has
+/// no words for.
+#[test]
+fn scopes_are_described_as_in_openemr() {
+    use openemr_core::{consent, scope::Scope};
+    let words = literals(block(
+        "function lookupDescriptionForFullScopeString",
+        "$requiredSmart = [",
+        "];",
+    ));
+    let (pairs, rest) = words.as_chunks::<2>();
+    assert_eq!(rest, [""; 0]);
+    assert_eq!(pairs.len(), oauth::REQUIRED_SMART.len());
+    for [scope, text] in pairs {
+        assert_eq!(
+            consent::scope_description(scope),
+            Some(text.as_str()),
+            "{scope}"
+        );
+    }
+    let silent: Vec<String> = oauth::server_scopes(true)
+        .into_iter()
+        .filter(|s| !oauth::OPENID_CONNECT.contains(&s.as_str()))
+        .filter(|s| !Scope::parse(s).expect("known").is_resource_permission())
+        .filter(|s| consent::scope_description(s).is_none())
+        .collect();
+    assert_eq!(silent, ["user/insurance.$reopen-charges"]);
+}
+
 #[test]
 fn the_merge_order_matches_openemr() {
     let order = block("getAllSupportedScopesList", "array_merge(", ");");

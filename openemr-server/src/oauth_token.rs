@@ -1338,6 +1338,41 @@ async fn id_token(
 mod tests {
     use super::*;
 
+    /// `AC4.159`: narrowed to the registration, then by the grant.
+    #[test]
+    fn scopes_are_narrowed_before_tokens_are_issued() {
+        let asked: Vec<String> = [
+            "openid",
+            "patient/Patient.r",
+            "patient/Patient.rs",
+            "patient/Condition.rs",
+            "user/Patient.rs",
+            "system/Patient.rs",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        let registered = "openid patient/Patient.r user/Patient.rs system/Patient.rs";
+        assert_eq!(
+            finalize(&asked, registered, "authorization_code", false),
+            [
+                "openid",
+                "patient/Patient.r",
+                "user/Patient.rs",
+                "system/Patient.rs"
+            ]
+        );
+        assert_eq!(
+            finalize(&asked, registered, "client_credentials", false),
+            ["openid", "system/Patient.rs"]
+        );
+        assert_eq!(
+            finalize(&asked[..1], registered, "authorization_code", true),
+            ["openid", "nonce"]
+        );
+        let none: [&str; 0] = [];
+        assert_eq!(finalize(&asked, "", "refresh_token", false), none);
+    }
+
     #[test]
     fn s256_is_rfc_7636s() {
         assert_eq!(

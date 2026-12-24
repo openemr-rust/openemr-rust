@@ -20,6 +20,9 @@ with the application.
 - **After moving from OpenEMR, users authorize their connected apps again.**
   The refresh tokens OpenEMR issued are not accepted. This has always been so,
   but the specification said the opposite (`AC4.147`).
+- **The consent page says in words what an app asks for.** It showed the bare
+  names of scopes such as `launch/patient`, `api:fhir` and
+  `system/*.$export`; now it shows OpenEMR's descriptions (`AC4.161`).
 - The OAuth 2 discovery document lists every way a client may authenticate,
   including `private_key_jwt`, and no longer lists response modes and claims
   that are not served (`AC4.80`).

@@ -20,8 +20,8 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 58 |
-| Specified | 17 |
+| Implemented | 65 |
+| Specified | 10 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
 APIs only: other areas are also checked against values made by OpenEMR or PHP
@@ -55,13 +55,13 @@ From [`access/oauth2.md`](access/oauth2.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Endpoints | `AC4.74`–`AC4.75`, `AC4.181`–`AC4.182` | 2 of 4 | 0 of 4 | Specified |
+| Endpoints | `AC4.74`–`AC4.75`, `AC4.181`–`AC4.182` | 4 of 4 | 0 of 4 | Implemented |
 | Grants and lifetimes | `AC4.76`–`AC4.78` | 3 of 3 | 0 of 3 | Implemented |
 | Discovery | `AC4.79`–`AC4.80` | 2 of 2 | 0 of 2 | Implemented |
-| Client registration | `AC4.81`–`AC4.91`, `AC4.188` | 4 of 12 | 0 of 12 | Specified |
-| The authorization request | `AC4.92`–`AC4.99`, `AC4.187` | 5 of 9 | 0 of 9 | Specified |
+| Client registration | `AC4.81`–`AC4.91`, `AC4.188` | 12 of 12 | 0 of 12 | Implemented |
+| The authorization request | `AC4.92`–`AC4.99`, `AC4.187` | 9 of 9 | 0 of 9 | Implemented |
 | Login | `AC4.100`–`AC4.106`, `AC4.183`–`AC4.184`, `AC4.190` | 10 of 10 | 0 of 10 | Implemented |
-| Consent and the code | `AC4.107`–`AC4.113`, `AC4.185` | 6 of 8 | 0 of 8 | Specified |
+| Consent and the code | `AC4.107`–`AC4.113`, `AC4.185` | 8 of 8 | 0 of 8 | Implemented |
 | The token endpoint and client authentication | `AC4.114`–`AC4.121` | 8 of 8 | 0 of 8 | Implemented |
 | The password and refresh grants | `AC4.122`–`AC4.128` | 7 of 7 | 0 of 7 | Implemented |
 | The tokens | `AC4.129`–`AC4.135` | 7 of 7 | 0 of 7 | Implemented |
@@ -69,10 +69,10 @@ From [`access/oauth2.md`](access/oauth2.md).
 | Logout | `AC4.142`–`AC4.145` | 4 of 4 | 0 of 4 | Implemented |
 | The server's keys | `AC4.146`–`AC4.149` | 4 of 4 | 0 of 4 | Implemented |
 | The scope grammar | `AC4.150`–`AC4.156` | 7 of 7 | 0 of 7 | Implemented |
-| The server's scopes | `AC4.157`–`AC4.162` | 1 of 6 | 0 of 6 | Specified |
-| The consent cards | `AC4.163`–`AC4.167` | 1 of 5 | 0 of 5 | Specified |
-| The SMART paths | `AC4.168`–`AC4.174`, `AC4.186` | 5 of 8 | 0 of 8 | Specified |
-| Reading a registration | `AC4.175`–`AC4.179` | 2 of 5 | 0 of 5 | Specified |
+| The server's scopes | `AC4.157`–`AC4.162` | 6 of 6 | 0 of 6 | Implemented |
+| The consent cards | `AC4.163`–`AC4.167` | 5 of 5 | 0 of 5 | Implemented |
+| The SMART paths | `AC4.168`–`AC4.174`, `AC4.186` | 7 of 8 | 0 of 8 | Specified |
+| Reading a registration | `AC4.175`–`AC4.179` | 5 of 5 | 0 of 5 | Implemented |
 | Error bodies | `AC4.180` | 1 of 1 | 0 of 1 | Implemented |
 
 ## Standard API

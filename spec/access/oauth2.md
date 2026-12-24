@@ -394,7 +394,8 @@ From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
   `cards` (`AC4.164`), each its `key`, `name`, `context`, `description`
   (English constants, `AC4.161`), requested `actions` (`value`, `label`)
   and `categories` (`value`, `label`, `selected`); `carried`, the scopes
-  sent as given; `scopes`, the other choices; and `offline_until`, the date,
+  sent as given; `scopes`, the other choices, each its `value` and `label`
+  (its description, `AC4.161`); and `offline_until`, the date,
   or `null`. With nothing to consent to (`AC4.107`'s `400`) it is a `404`
   problem document. The page translates the constants (`TR13`).
 - **AC4.108** A consent submission with no held request is 204 with no
@@ -871,18 +872,16 @@ From `ServerScopeListEntity`, `ScopeRepository`, `ScopeValidatorFactory`,
   use the same groups: a client may register only known scopes, and the
   page offers only scopes the registration grants.
 - **AC4.161** Each scope's description on the consent page is OpenEMR's
-  text through `xl()` (`TR13`): a fixed text for the SMART scopes and the
-  bulk export operations; for an operation, its text by operation and
-  resource; for a resource permission scope, "Permission to do the
-  following actions" and the permission phrases (SMART 1 read "View, search
-  and access" or write "Create or modify", then "Create new records",
-  "Update existing records", "Delete records", "Search existing records",
-  "Access or retrieve an existing record", as held), then "on the following
-  resources" and the resource's phrase, with ". Application is requesting
-  access to all patient data for this resource you have access to" for
-  `user/` and ". Application is requesting access to all data in entire
-  system for this resource" for `system/`. The phrases are those of
-  `ScopeRepository` and `ServerScopeListEntity`.
+  text through `xl()` (`TR13`): a fixed text for the SMART scopes, and for
+  an operation its text by operation and resource (one OpenEMR has no text
+  for, `user/insurance.$reopen-charges`, is shown as the scope itself); for
+  a card (`AC4.164`), the resource's phrase, with ". Application is
+  requesting access to all patient data for this resource you have access
+  to" for `user/` and ". Application is requesting access to all data in
+  entire system for this resource" for `system/`, and each action's label.
+  The phrases are those of `ScopeRepository` and `ServerScopeListEntity`.
+  (Amended 2026-12-24: the sentence `ScopeRepository` builds for a resource
+  permission scope is left out, since the page shows those as cards.)
 - **AC4.162** Patient write scopes (`patient/<R>.cu`, and any `patient/`
   scope that only creates or updates one of the patient-writable
   resources) follow OpenEMR's patient write policy, specified with FHIR

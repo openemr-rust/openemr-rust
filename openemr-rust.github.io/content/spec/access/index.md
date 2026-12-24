@@ -644,7 +644,15 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.79, AC4.80 | `openemr-server` `discovery_is_openemrs_but_for_what_differs` (every member against OpenEMR's recorded document), `endpoints_are_under_the_base`, `password_appears_only_while_allowed`; live `discovery_follows_the_globals` |
 | AC4.122–AC4.128 | `openemr-server` live `staff_use_the_password_grant` (each missing parameter, the roles each setting allows, the second factor, patients refused, the record with and without an ID token), `consent_issues_a_code_or_denies` (rotation, each refusal of a refresh token) |
 | AC4.146–AC4.149 | `openemr-auth` `tests/oauth_keys.rs` (OpenEMR's own key read, its signature and JWK reproduced) and `oauth_keys::tests`; `openemr-server` live `keys_are_made_kept_and_remade_when_one_is_missing` (modes, audit rows, a damaged key refused and not replaced), `consent_issues_a_code_or_denies` (a refresh token of OpenEMR's form refused) |
-| AC4.150–AC4.156 | `openemr-core` `scope::tests` and `scope::properties` |
+| AC4.150–AC4.156 | `openemr-core` `tests/scope_parity.rs` (against OpenEMR's own classes), `scope::tests` and `scope::properties` |
+| AC4.74, AC4.75, AC4.181, AC4.182 | `openemr-server` live `discovery_follows_the_globals` (paths matched whole, another site, the APIs off, system scopes for exactly `1`) |
+| AC4.81–AC4.91 | `openemr-server` `registration::tests` and `registration::properties`; `openemr-db` `approval_follows_openemr` (AC4.89); live `clients_register_as_in_openemr` |
+| AC4.92–AC4.99 | `openemr-server` `authorize::tests`; live `the_authorization_request_is_checked_and_held`, `consent_issues_a_code_or_denies` (the `nonce` in the ID token, none in a refreshed one) |
+| AC4.111, AC4.113 | `openemr-server` live `consent_issues_a_code_or_denies` (a code of random bytes, kept as its digest, redeemed once), `a_failure_at_consent_ends_the_request` |
+| AC4.157–AC4.162 | `openemr-core` `tests/oauth_scopes.rs` (the scopes and their descriptions against OpenEMR's file), `scope::tests`; `openemr-server` `scopes_are_narrowed_before_tokens_are_issued` |
+| AC4.163–AC4.167 | `openemr-core` `tests/consent_parity.rs` (against OpenEMR's own classes); `openemr-server` `the_answer_is_read_from_bracketed_names`; live `consent_issues_a_code_or_denies` |
+| AC4.168, AC4.169, AC4.174 | `openemr-server` `launch::tests`, `a_site_logo_wins`; live `an_ehr_launch_carries_its_context`, `the_smart_style_is_an_object` |
+| AC4.175–AC4.179 | `openemr-server` live `a_registration_is_read_and_its_token_rotated` |
 | AC4.87, AC4.96, AC4.188 | `openemr-server` `a_redirect_uri_names_one_host`, `a_client_has_a_name_its_column_holds`, `a_loopback_redirect_is_its_whole_authority` |
 | AC4.112 (one row) | live `openemr-db` `tests/together.rs` `a_user_and_client_have_one_trusted_row` |
 | AC4.117, AC4.118 | `openemr-server` `the_claims_are_checked_before_the_key` and the `client_keys` unit tests; live `openemr-db` `tests/together.rs` `an_assertion_is_used_once` |
