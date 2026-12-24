@@ -212,6 +212,40 @@ mod tests {
         assert!(!openemr_db::Error::Sqlx(error).cause().contains("Ada"));
     }
 
+    /// `AP6.133`: a failure's words in the log quote nothing: not a panic's
+    /// message, nor a value that could not be read or sent.
+    #[tokio::test]
+    async fn every_cause_leaves_the_value_out() {
+        let panicked = tokio::spawn(async { panic!("Ada Lovelace") });
+        assert_eq!(
+            panicked.await.expect_err("a panic").cause(),
+            "the request's task panicked"
+        );
+        let cancelled = tokio::spawn(std::future::pending::<()>());
+        cancelled.abort();
+        assert_eq!(
+            cancelled.await.expect_err("cancelled").cause(),
+            "the request's task was cancelled"
+        );
+        let column = sqlx::Error::ColumnDecode {
+            index: "lname".to_owned(),
+            source: "Ada Lovelace".into(),
+        };
+        assert_eq!(column.cause(), "column lname could not be read");
+        assert_eq!(column.too_long(), None);
+        let sent = sqlx::Error::Encode("Ada Lovelace".into());
+        assert_eq!(
+            crate::api_documents::Failure::Sqlx(sent).cause(),
+            "a value could not be sent"
+        );
+        let file = crate::api_documents::Failure::File(std::io::ErrorKind::StorageFull);
+        assert_eq!(file.too_long(), None);
+        assert!(
+            file.cause()
+                .starts_with("a document file could not be written")
+        );
+    }
+
     #[test]
     fn an_error_undoes_the_write_unless_it_was_whole() {
         assert!(!stays(&server_error()));

@@ -86,11 +86,13 @@ jobs:
       # These two need no database. A fault that keeps a loop from ending can
       # take all the memory before it times out, and the runner with it, so
       # there is a limit (in KiB). cargo-mutants ends with 2 for a fault
-      # missed and 3 for one timed out; the next step judges those.
+      # missed and 3 for one timed out; the next step judges those. Each part
+      # takes every fourth fault, as the slow password tests are all in one
+      # crate.
       - run: |
           ulimit -v 12582912
           status=0
-          cargo mutants --package openemr-core --package openemr-auth --shard ${{ matrix.shard }}/4 || status=$?
+          cargo mutants --package openemr-core --package openemr-auth --shard ${{ matrix.shard }}/4 --sharding round-robin || status=$?
           case "$status" in 0 | 2 | 3) ;; *) exit "$status" ;; esac
       - run: scripts/check-mutants.sh mutants.out | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash

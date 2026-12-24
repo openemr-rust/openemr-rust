@@ -73,15 +73,30 @@ pub fn target(uri: &str) -> Option<Target> {
 ///
 /// Why it could not be had; never the body.
 pub async fn fetch(uri: &str, addresses: &[IpAddr]) -> Result<Vec<u8>, String> {
-    tokio::time::timeout(TIMEOUT, get(uri, addresses))
+    let mut roots = rustls::RootCertStore::empty();
+    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    within(TIMEOUT, uri, addresses, roots).await
+}
+
+/// `get`, given up after `limit`.
+async fn within(
+    limit: Duration,
+    uri: &str,
+    addresses: &[IpAddr],
+    roots: rustls::RootCertStore,
+) -> Result<Vec<u8>, String> {
+    tokio::time::timeout(limit, get(uri, addresses, roots))
         .await
         .map_err(|_| "timed out".to_owned())?
 }
 
-async fn get(uri: &str, addresses: &[IpAddr]) -> Result<Vec<u8>, String> {
+/// The body of `uri`, from a server whose certificate one of `roots` signed.
+async fn get(
+    uri: &str,
+    addresses: &[IpAddr],
+    roots: rustls::RootCertStore,
+) -> Result<Vec<u8>, String> {
     let target = target(uri).ok_or("not an https URL")?;
-    let mut roots = rustls::RootCertStore::empty();
-    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     let provider = rustls::crypto::aws_lc_rs::default_provider();
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
         .with_safe_default_protocol_versions()
@@ -144,7 +159,234 @@ async fn get(uri: &str, addresses: &[IpAddr]) -> Result<Vec<u8>, String> {
 
 #[cfg(test)]
 mod tests {
+    use rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer};
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
     use super::*;
+
+    const HERE: IpAddr = IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
+
+    /// One DER value: its tag, its length, and its parts.
+    fn der(tag: u8, parts: &[&[u8]]) -> Vec<u8> {
+        let body = parts.concat();
+        let length = match u8::try_from(body.len()) {
+            Ok(short @ 0..=127) => vec![short],
+            Ok(long) => vec![0x81, long],
+            Err(_) => [
+                vec![0x82],
+                u16::try_from(body.len())
+                    .expect("short")
+                    .to_be_bytes()
+                    .to_vec(),
+            ]
+            .concat(),
+        };
+        [vec![tag], length, body].concat()
+    }
+
+    /// A certificate for `name` that signs itself, with its key (PKCS#8).
+    fn certificate(name: &str) -> (CertificateDer<'static>, PrivatePkcs8KeyDer<'static>) {
+        use p256::ecdsa::signature::Signer as _;
+        use p256::ecdsa::{Signature, SigningKey};
+
+        const SECRET: [u8; 32] = [0x17; 32];
+        let key = SigningKey::from_slice(&SECRET).expect("key");
+        let point = key.verifying_key().to_sec1_point(false);
+        let point = der(0x03, &[&[0], point.as_bytes()]);
+        // id-ecPublicKey on prime256v1; ecdsa-with-SHA256; commonName; subjectAltName.
+        let curve = der(
+            0x30,
+            &[
+                &der(0x06, &[&[0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01]]),
+                &der(0x06, &[&[0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07]]),
+            ],
+        );
+        let signed_with = der(
+            0x30,
+            &[&der(
+                0x06,
+                &[&[0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02]],
+            )],
+        );
+        let common_name = [der(0x06, &[&[0x55, 0x04, 0x03]]), der(0x0c, &[b"test"])].concat();
+        let who = der(0x30, &[&der(0x31, &[&der(0x30, &[&common_name])])]);
+        let valid = der(
+            0x30,
+            &[
+                &der(0x17, &[b"260101000000Z"]),
+                &der(0x18, &[b"21000101000000Z"]),
+            ],
+        );
+        let names = der(0x04, &[&der(0x30, &[&der(0x82, &[name.as_bytes()])])]);
+        let names = der(0x30, &[&der(0x06, &[&[0x55, 0x1d, 0x11]]), &names]);
+        let certified = der(
+            0x30,
+            &[
+                &der(0xa0, &[&der(0x02, &[&[2]])]),
+                &der(0x02, &[&[1]]),
+                &signed_with,
+                &who,
+                &valid,
+                &who,
+                &der(0x30, &[&curve, &point]),
+                &der(0xa3, &[&der(0x30, &[&names])]),
+            ],
+        );
+        let signature: Signature = key.sign(&certified);
+        let signature = der(0x03, &[&[0], signature.to_der().as_bytes()]);
+        let secret = der(
+            0x30,
+            &[
+                &der(0x02, &[&[1]]),
+                &der(0x04, &[&SECRET]),
+                &der(0xa1, &[&point]),
+            ],
+        );
+        (
+            der(0x30, &[&certified, &signed_with, &signature]).into(),
+            der(0x30, &[&der(0x02, &[&[0]]), &curve, &der(0x04, &[&secret])]).into(),
+        )
+    }
+
+    /// A server of one request, certified for `keys.example` and answering
+    /// `answer`; what it was asked, and the roots that trust it.
+    async fn server(
+        answer: Vec<u8>,
+    ) -> (
+        u16,
+        tokio::task::JoinHandle<Option<String>>,
+        rustls::RootCertStore,
+    ) {
+        let (certificate, key) = certificate("keys.example");
+        let mut roots = rustls::RootCertStore::empty();
+        roots.add(certificate.clone()).expect("a root");
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let config = rustls::ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .expect("versions")
+            .with_no_client_auth()
+            .with_single_cert(vec![certificate], key.into())
+            .expect("a certificate");
+        let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(config));
+        let listener = tokio::net::TcpListener::bind((HERE, 0))
+            .await
+            .expect("listen");
+        let port = listener.local_addr().expect("address").port();
+        let asked = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.expect("accept");
+            let mut stream = acceptor.accept(stream).await.ok()?;
+            let mut asked = Vec::new();
+            while !asked.ends_with(b"\r\n\r\n") {
+                asked.push(stream.read_u8().await.ok()?);
+            }
+            // The client may hang up before a body that is too long ends.
+            let _ = stream.write_all(&answer).await;
+            let _ = stream.shutdown().await;
+            Some(String::from_utf8(asked).expect("text"))
+        });
+        (port, asked, roots)
+    }
+
+    fn answer(head: &str, body: &[u8]) -> Vec<u8> {
+        let head = format!("HTTP/1.1 {head}\r\ncontent-length: {}\r\n\r\n", body.len());
+        [head.as_bytes(), body].concat()
+    }
+
+    /// `AC4.117`: over HTTPS, to the addresses given, as the URL says.
+    #[tokio::test]
+    async fn a_key_set_is_fetched() {
+        let (port, asked, roots) = server(answer("200 OK", b"{\"keys\":[]}")).await;
+        let uri = format!("https://keys.example:{port}/a/jwks.json?x=1#part");
+        // An address where nothing answers is passed over.
+        let addresses = [IpAddr::V6(std::net::Ipv6Addr::LOCALHOST), HERE];
+        let got = within(TIMEOUT, &uri, &addresses, roots).await;
+        assert_eq!(got, Ok(b"{\"keys\":[]}".to_vec()));
+        let asked = asked.await.expect("asked").expect("a request");
+        assert!(
+            asked.starts_with("GET /a/jwks.json?x=1 HTTP/1.1\r\n"),
+            "{asked}"
+        );
+        assert!(
+            asked.contains(&format!("host: keys.example:{port}\r\n")),
+            "{asked}"
+        );
+    }
+
+    /// `AC4.117`: a redirect is not followed, nor any other answer believed.
+    #[tokio::test]
+    async fn only_a_success_is_a_key_set() {
+        for (head, reason) in [
+            (
+                "302 Found\r\nlocation: https://127.0.0.1/",
+                "status 302 Found",
+            ),
+            ("404 Not Found", "status 404 Not Found"),
+            (
+                "500 Internal Server Error",
+                "status 500 Internal Server Error",
+            ),
+        ] {
+            let (port, _, roots) = server(answer(head, b"{\"keys\":[]}")).await;
+            let uri = format!("https://keys.example:{port}/");
+            assert_eq!(
+                within(TIMEOUT, &uri, &[HERE], roots).await,
+                Err(reason.to_owned())
+            );
+        }
+    }
+
+    /// `AC4.117`: at most 262,144 bytes, whether the length is told or not.
+    #[tokio::test]
+    async fn a_key_set_has_a_most_size() {
+        let most = vec![b' '; MAX_JWKS_BYTES];
+        let over = vec![b' '; MAX_JWKS_BYTES + 1];
+        let untold = [b"HTTP/1.1 200 OK\r\n\r\n".as_slice(), &over].concat();
+        let refused = Err("the key set could not be read within the size limit".to_owned());
+        for (sent, expected) in [
+            (answer("200 OK", &most), Ok(most.len())),
+            (answer("200 OK", &over), refused.clone()),
+            (untold, refused),
+        ] {
+            let (port, _, roots) = server(sent).await;
+            let uri = format!("https://keys.example:{port}/");
+            let got = within(TIMEOUT, &uri, &[HERE], roots).await;
+            assert_eq!(got.map(|body| body.len()), expected);
+        }
+    }
+
+    /// `AC4.117`: a server is believed only with a certificate for the
+    /// host's name, signed by a trusted root, and is asked nothing before.
+    #[tokio::test]
+    async fn a_server_shows_who_it_is() {
+        let (port, asked, roots) = server(answer("200 OK", b"{}")).await;
+        let other = format!("https://other.example:{port}/");
+        let error = within(TIMEOUT, &other, &[HERE], roots)
+            .await
+            .expect_err("the name");
+        assert!(error.contains("not valid for name"), "{error}");
+        assert_eq!(asked.await.expect("ended"), None);
+        // The public roots, which production trusts, did not sign it.
+        let (port, asked, _) = server(answer("200 OK", b"{}")).await;
+        let uri = format!("https://keys.example:{port}/");
+        let error = fetch(&uri, &[HERE]).await.expect_err("the root");
+        assert!(error.contains("UnknownIssuer"), "{error}");
+        assert_eq!(asked.await.expect("ended"), None);
+    }
+
+    /// `AC4.117`: a server that never answers is given up.
+    #[tokio::test]
+    async fn a_fetch_ends() {
+        let silent = tokio::net::TcpListener::bind((HERE, 0))
+            .await
+            .expect("listen");
+        let port = silent.local_addr().expect("address").port();
+        let uri = format!("https://keys.example:{port}/");
+        let roots = rustls::RootCertStore::empty();
+        let limit = Duration::from_millis(50);
+        let got = within(limit, &uri, &[HERE], roots).await;
+        assert_eq!(got, Err("timed out".to_owned()));
+        assert_eq!(TIMEOUT, Duration::from_secs(10));
+    }
 
     #[tokio::test]
     async fn a_key_set_that_cannot_be_had_says_why() {
