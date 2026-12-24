@@ -27,12 +27,17 @@ Requirement ids are `FH7.n` (`W0`).
   **any**, no ACL check and no patient restriction (organizations, roles,
   medications); **directory view**, the practitioner list as OpenEMR shows it
   to patients; **refused**; **ACL applies**, the staff check of `FH7.2`; and
-  **no restriction**, as for everyone.
+  **no restriction**, as for everyone. **Differs from OpenEMR:** where the
+  ACL applies, such a token is refused here: the list of every drug is not
+  a patient's to have, and the exports are not built.
 - **FH7.4** A write OpenEMR does not implement answers `405` with an
   `OperationOutcome` of severity `error` and code `not-supported`, its
   `details.text` the route file's reason.
 - **FH7.5** Of the writes, only `QuestionnaireResponse`'s take a patient's
   token, as patient app writes held for review; any other write refuses it.
+  The server offers no `patient/` scope to write with (`access:AC4.162`), so
+  the refusal is `401`. **Not yet:** the patient app writes, which are
+  refused with the rest.
 
 ## Requests
 
@@ -63,8 +68,7 @@ standard API's error bodies (`AP6.5`), not `OperationOutcome`s, and carry
   resource only in that context (a request in a patient's context,
   `FH7.3`). Without it, `401` "Unauthorized". Then `FH7.2`'s checks.
 - **FH7.11** **Interim:** a route not yet built answers `501` "Not
-  implemented" after these checks, in a patient's context as well
-  (`FH7.28`). Each FHIR
+  implemented" after these checks, in a patient's context as well. Each FHIR
   request is audited as `AU5.16`–`AU5.19` audit the standard API's.
   **Not yet:** a client limited to an address book entry (`AP6.15`) may call
   nothing here, where OpenEMR lets it read its Tasks and referrals.
@@ -86,8 +90,8 @@ and OpenEMR's answers to a token bound to a synthetic patient.
 - **FH7.28** `GET /fhir/Patient/:uuid` answers the token's patient (the uuid
   in either case) and refuses any other, existing or not, with "patient id
   invalid"; `GET /fhir/Patient` finds only the token's patient, every search
-  parameter holding as well. Nothing else is built for a patient's context
-  (`501`).
+  parameter holding as well. The other routes answer as `FH7.3`'s table and
+  their own sections say.
 - **FH7.29** **Differs from OpenEMR:** the refusal of another patient is
   `403`, where OpenEMR answers `500`; and an `_id` naming another patient finds
   no one, where OpenEMR replaces it with the token's patient.
@@ -2880,4 +2884,5 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | FH7.17–FH7.22 | golden cases `api-fhir-search-*` (recorded from OpenEMR, which patients and in what order); `fhir_search::tests`; `openemr-db` live `tests/patient_search.rs` (pages) |
 | FH7.12–FH7.16 | golden cases `api-fhir-patient-*` (recorded from OpenEMR); `fhir_patient::tests` |
 | FH7.4, FH7.7–FH7.10 | golden cases `api-fhir-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_requests_pass_the_same_gate`; `fhir::tests` |
-| FH7.3, FH7.5 | none yet: read from the route file and `FhirGenericRestController`, not built or compared with a running OpenEMR |
+| FH7.3, FH7.5 | `openemr-server` live `every_fhir_route_keeps_to_the_tokens_patient`: each of the 136 routes, read from this table, asked with every read scope a patient can grant, among another patient's records. Not compared with a running OpenEMR |
+| FH7.6, FH7.11 | `openemr-server` live `fhir_requests_pass_the_same_gate`: another site; the setting off, public paths too; a route not built, after the token and the ACL, each audited; a client limited to an address book entry |

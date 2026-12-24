@@ -39,10 +39,12 @@ implemented; this document fixes the surface every route shares.
   message "Organization policy does not have permit access resource" and
   code `0`. **Open:** `W0.18` asks for RFC 9457 problem documents; this
   follows OpenEMR so existing clients keep working (audit `W-06`).
-- **AP6.6** On the four routes marked "patient scope", a request made for a
-  patient (a patient-context token) uses the token's patient in place of the
-  patient in the path. For `GET /api/patient/:puuid/employer` the ACL check
-  applies only to a request not made for a patient.
+- **AP6.6** On the four routes marked "patient scope", OpenEMR's route file
+  puts the token's patient in place of the one in the path for a request made
+  for a patient, and `GET /api/patient/:puuid/employer` then checks no ACL.
+  No such request arrives: the server offers no `patient/` scope for these
+  resources, and a patient request is refused before its route (`AP6.26`). So
+  the path's patient and the ACL check always hold.
 - **AP6.7** `GET /api/patient/:puuid/employer` refuses a `puuid` that is
   not a UUID with `400` and `{"validationErrors": {"uuid": ["Invalid UUID
   format"]}}`.
@@ -1620,6 +1622,12 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 
 | Id | Test |
 | --- | --- |
+| AP6.1 | `api::tests` (`route_patterns_match_one_segment_per_parameter`, `routes_resolve_in_table_order`, `the_route_table_is_the_specs`, `sites_are_checked_before_tokens`); live `staff_call_the_standard_api` (a path and a method not in the table) |
+| AP6.2, AP6.3 | live `staff_call_the_standard_api` (`version` and `product` with `api:oemr` alone, refused without it) and `api_scopes_and_acl` (the resource scope, the ACL, and a route's second check) |
+| AP6.4, AP6.5 | golden `api` suite: the four keys, `400`, `500` and the lists' links; the error body, in each refusal |
+| AP6.6 | `api::tests::no_patient_scope_reaches_the_patient_scope_routes`; live `api_scopes_and_acl` (a patient request) |
+| AP6.7 | golden case `api-employer-bad-uuid` |
+| AP6.8 | golden case `api-list-unknown` |
 | AP6.10, AP6.12 | golden `api` suite (`openemr-server/tests/golden/api`): unknown sites, no token, unparsable and foreign tokens, recorded against OpenEMR 8.6.0 |
 | AP6.11–AP6.23 | `openemr-server` `tests/oauth.rs` `staff_call_the_standard_api` and its helpers `api_refusals*`: each check in order, with a password-grant token |
 | AP6.71, AP6.72 | `api_validate::tests` (date and time); golden cases `api-medication-*`, `api-surgery-*`, `api-dental-*` (lists, none, a loose pid, one, a loose id, another patient's, another type's; posts, invalid, empty, a bad pid, the created row; puts, another patient's, invalid; deletes, another patient's, none) |

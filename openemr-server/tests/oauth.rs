@@ -3344,7 +3344,7 @@ async fn the_smart_style_is_an_object() {
 /// access token, by the password grant.
 /// What [`api_token`]'s client registers; each token asks for some.
 const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read user/background_service.rs \
-     patient/patient.read user/list.read user/facility.read user/facility.write user/practitioner.read \
+     user/Questionnaire.write user/insurance.$reopen-charges patient/patient.read user/list.read user/facility.read user/facility.write user/practitioner.read \
      user/practitioner.write user/user.read user/patient.read user/patient.write \
      user/encounter.read user/encounter.write user/soap_note.read user/soap_note.write \
      user/vital.read user/vital.write user/medical_problem.read user/medical_problem.write \
@@ -8093,6 +8093,131 @@ async fn a_patient_token_reaches_only_its_patient() {
     live.finish().await;
 }
 
+/// The rows of `spec/fhir`'s route table: method, path, and what becomes of
+/// a token in a patient's context.
+fn fhir_table() -> Vec<(&'static str, &'static str, &'static str)> {
+    let rows: Vec<_> = include_str!("../../spec/fhir/index.md")
+        .lines()
+        .filter_map(|line| {
+            let cells: Vec<_> = line
+                .split('|')
+                .map(|c| c.trim().trim_matches('`'))
+                .collect();
+            match cells.as_slice() {
+                ["", number, method, path, _, context, ""] if number.parse::<u32>().is_ok() => {
+                    Some((*method, *path, *context))
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    assert_eq!(rows.len(), 136);
+    rows
+}
+
+/// Each route as the table says it treats a patient's context (`FH7.3`,
+/// `FH7.5`), asked with every read scope a patient can grant.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn every_fhir_route_keeps_to_the_tokens_patient() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const WALT: &str = "9a0e0000-0000-4000-8000-0000000000bb";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let gone = [CHART_GONE, PROBLEMS_GONE, REPORTS_GONE, VISITS_GONE];
+    for sql in gone
+        .into_iter()
+        .chain([VISITS, PROBLEMS, OPERATIONS, CHART])
+    {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let mut scope = "openid launch/patient".to_owned();
+    let mut grants = String::new();
+    let newer = ["Media", "MedicationDispense", "Specimen"];
+    for resource in openemr_core::oauth::FHIR_V1_READ.into_iter().chain(newer) {
+        use std::fmt::Write as _;
+        write!(scope, " patient/{resource}.rs").expect("scope");
+        for letter in ["r", "s"] {
+            write!(
+                grants,
+                "&grant%5Bpatient-{resource}%5D%5Bactions%5D%5B%5D={letter}"
+            )
+            .expect("grants");
+        }
+    }
+    // These two are granted by category.
+    for (resource, category) in [
+        ("Condition", "condition-category|problem-list-item"),
+        ("Observation", "observation-category|vital-signs"),
+    ] {
+        use std::fmt::Write as _;
+        let value = format!("http://terminology.hl7.org/CodeSystem/{category}");
+        let value = openemr_server::authorize::form_encode(&value);
+        write!(
+            grants,
+            "&grant%5Bpatient-{resource}%5D%5Bcategories%5D%5B%5D={value}"
+        )
+        .expect("grants");
+    }
+    let (client, tokens) = launched_for(&app, VERA, &scope, &grants).await;
+    let token = tokens["access_token"].as_str().expect("token");
+    let mut wrong = Vec::new();
+    for (method, path, context) in fhir_table() {
+        let one = path.contains(':');
+        let asked = path.replace(":uuid", WALT).replace(":id", WALT);
+        let asked = asked.replace(":operation", "none");
+        let query = match path {
+            "/fhir/Observation" => "?category=vital-signs",
+            // Searched by id alone (FH7.166).
+            "/fhir/Provenance" => "?_id=,",
+            _ => "",
+        };
+        let url = format!("/apis/default{asked}{query}");
+        let request = Request::builder()
+            .method(method)
+            .uri(url)
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .expect("request");
+        let response = app.clone().oneshot(request).await.expect("answer");
+        let status = response.status();
+        let text = text(response).await;
+        let held = match context {
+            "its patient" | "its own record" if one || method != "GET" => {
+                !status.is_success() && !text.contains("Walt")
+            }
+            "its patient" => {
+                status == StatusCode::OK
+                    && !text.contains(WALT)
+                    && !text.contains("9a0e0000-0000-4000-8000-0000000000c4")
+            }
+            "any" | "directory view" | "no restriction" if one => {
+                ![StatusCode::UNAUTHORIZED, StatusCode::FORBIDDEN].contains(&status)
+            }
+            "any" | "directory view" | "no restriction" => status == StatusCode::OK,
+            _ => [StatusCode::UNAUTHORIZED, StatusCode::FORBIDDEN].contains(&status),
+        };
+        if !held {
+            let shown: String = text.chars().take(160).collect();
+            wrong.push(format!("{method} {path} ({context}): {status} {shown}"));
+        }
+    }
+    let (status, _) = fhir_get(&app, token, &format!("/Patient/{VERA}")).await;
+
+    forget_client(&pool, &client).await;
+    for sql in gone.into_iter().chain([LOGIN_CLEANUP]) {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+    assert_eq!(status, StatusCode::OK, "its own record");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_describes_what_is_built() {
@@ -8198,6 +8323,41 @@ async fn fhir_every_search_parameter_claimed_is_answered() {
     live.finish().await;
 }
 
+/// `FH7.11`: a route not built says so only to a caller who may use it, and
+/// is audited. `Questionnaire`'s create is such a route.
+async fn not_built_is_said_after_the_checks(pool: &sqlx::PgPool, app: &axum::Router, token: &str) {
+    let post = async |token: Option<&str>, mark: &str| {
+        let path = format!("/apis/default/fhir/Questionnaire?mark={mark}");
+        let (status, _, _) = api_call(app, token, "POST", &path).await;
+        let rows = api_rows(pool, &path).await;
+        let named: Vec<_> = rows.into_iter().map(|r| (r.method, r.request)).collect();
+        (status, named)
+    };
+    let row = |resource: &str| vec![("POST".to_owned(), resource.to_owned())];
+    assert_eq!(
+        post(None, "none").await,
+        (StatusCode::UNAUTHORIZED, row("")),
+        "no token"
+    );
+    assert_eq!(
+        post(Some(token), "acl").await,
+        (StatusCode::FORBIDDEN, row("Questionnaire")),
+        "admin/super"
+    );
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(pool)
+        .await
+        .expect("administrator");
+    assert_eq!(
+        post(Some(token), "built").await,
+        (StatusCode::NOT_IMPLEMENTED, row("Questionnaire"))
+    );
+    sqlx::raw_sql("DELETE FROM gacl_groups_aro_map WHERE group_id = 11 AND aro_id = 9450")
+        .execute(pool)
+        .await
+        .expect("no administrator");
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_requests_pass_the_same_gate() {
@@ -8211,7 +8371,8 @@ async fn fhir_requests_pass_the_same_gate() {
     .await;
     let (pool, app) = (live.pool.clone(), live.app.clone());
     login_fixture(&pool).await;
-    let scope = "openid%20user%2FPatient.rs%20user%2FCoverage.crus%20user%2FGroup.cruds";
+    let scope = "openid%20user%2FPatient.rs%20user%2FCoverage.crus%20user%2FGroup.cruds\
+                 %20user%2FQuestionnaire.write";
     let (id, token) = api_token(&live, scope).await;
     let call = async |token: Option<&str>, method: &str, path: &str| {
         let path = format!("/apis/default/fhir{path}");
@@ -8249,6 +8410,34 @@ async fn fhir_requests_pass_the_same_gate() {
         "FH7.11: {rows:?}"
     );
 
+    not_built_is_said_after_the_checks(&pool, &app, &token).await;
+
+    // A site is checked before the token, for a public path too.
+    for path in ["/apis/nosite/fhir/Patient", "/apis/nosite/fhir/metadata"] {
+        let (status, _, body) = api_call(&app, Some(&token), "GET", path).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "FH7.6: {path}");
+        let message = body["message"].as_str().expect("message");
+        assert!(message.contains("api site error"), "FH7.6: {message}");
+    }
+    // A client limited to an address book entry is let nowhere (FH7.11).
+    exec(
+        &pool,
+        "UPDATE oauth_clients SET address_book_uuid = \
+         '9a0e0000-0000-4000-8000-0000000000ab' WHERE client_id = $1",
+        &id,
+    )
+    .await;
+    for path in ["/Patient", "/Task"] {
+        let (status, _) = call(Some(&token), "GET", path).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "FH7.11: {path}");
+    }
+    exec(
+        &pool,
+        "UPDATE oauth_clients SET address_book_uuid = NULL WHERE client_id = $1",
+        &id,
+    )
+    .await;
+
     // Off with the FHIR setting alone.
     exec(
         &pool,
@@ -8256,8 +8445,14 @@ async fn fhir_requests_pass_the_same_gate() {
         "0",
     )
     .await;
-    let (status, _) = call(Some(&token), "GET", "/Patient").await;
-    assert_eq!(status, StatusCode::NOT_FOUND, "FH7.6");
+    for path in ["/Patient", "/metadata", "/.well-known/smart-configuration"] {
+        let (status, body) = call(Some(&token), "GET", path).await;
+        assert_eq!(
+            (status, body["message"].as_str()),
+            (StatusCode::NOT_FOUND, Some("Route not found")),
+            "FH7.6: {path}"
+        );
+    }
 
     forget_client(&pool, &id).await;
     sqlx::raw_sql(LOGIN_CLEANUP)
@@ -8578,6 +8773,19 @@ async fn api_scopes_and_acl() {
             "Organization policy does not have permit access resource".to_owned()
         ),
         "AP6.27: admin/super"
+    );
+    // Two checks, of which a physician passes the first (AP6.3).
+    assert_eq!(
+        call(
+            "openid%20api%3Aoemr%20user%2Finsurance.%24reopen-charges",
+            "GET",
+            "/apis/default/api/patient/9a0e0000-0000-4000-8000-0000000000ba/insurance/\
+             9a0e0000-0000-4000-8000-0000000000bb/$reopen-charges"
+        )
+        .await
+        .0,
+        StatusCode::FORBIDDEN,
+        "AP6.3: patients/demo, and acct/bill to write"
     );
     assert_eq!(
         call(broad, "POST", "/apis/default/api/patient").await,

@@ -442,3 +442,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-24 | `AC4.147` corrected: `oauth2key` is kept and encrypts nothing, so a refresh token OpenEMR issued is refused after a migration. `AC4.79`, `AC4.80` amended: the discovery document names each way a client may authenticate, and no response mode or claim that is not served. |
 | 2026-12-24 | `AC4.161` and `AC4.185` amended: the consent page says in words what a scope without a card allows, as OpenEMR's does. |
 | 2026-12-24 | `SC2.7` amended: a `ZEROFILL` column is unsigned. `OS1.3` amended: `DATABASE_URL` stops the start in a production-like environment. |
+| 2026-12-24 | `FH7.3`, `FH7.5`, `FH7.28` and `AP6.6` amended to say what a request for a patient is answered: the FHIR reads are built, no write takes such a token yet, and the standard API takes none. |

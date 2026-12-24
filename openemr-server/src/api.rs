@@ -1704,6 +1704,30 @@ mod tests {
         ));
     }
 
+    /// AP6.6: what these routes do for a patient's request is never reached,
+    /// as no scope makes one.
+    #[test]
+    fn no_patient_scope_reaches_the_patient_scope_routes() {
+        let marked: Vec<&str> = include_str!("../../spec/api/index.md")
+            .lines()
+            .filter(|line| line.starts_with("| ") && line.contains("patient scope (`AP6.6`)"))
+            .map(|line| line.split('`').nth(3).expect("path"))
+            .collect();
+        assert_eq!(marked.len(), 4, "{marked:?}");
+        let offered = openemr_core::oauth::server_scopes(true);
+        for path in marked {
+            assert!(ROUTES.iter().any(|(_, p, _)| *p == path), "{path}");
+            let needed = needed_scope(path, &["1", "1"], "GET");
+            let resource = needed.resource().expect("resource");
+            let of_patients = format!("patient/{resource}.");
+            assert!(
+                !offered.iter().any(|s| s.starts_with(&of_patients)),
+                "{path}"
+            );
+            assert!(offered.contains(&format!("user/{resource}.read")), "{path}");
+        }
+    }
+
     #[test]
     fn sites_are_checked_before_tokens() {
         assert!(site_served("default"));

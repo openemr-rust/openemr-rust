@@ -20,8 +20,8 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 70 |
-| Specified | 5 |
+| Implemented | 73 |
+| Specified | 2 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
 APIs only: other areas are also checked against values made by OpenEMR or PHP
@@ -81,7 +81,7 @@ From [`api/index.md`](api/index.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.138` | 7 of 15 | 0 of 15 | Specified |
+| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.138` | 15 of 15 | 4 of 15 | Implemented |
 | Bearer tokens | `AP6.10`–`AP6.21` | 12 of 12 | 0 of 12 | Implemented |
 | Resource scopes and ACL | `AP6.24`–`AP6.27` | 4 of 4 | 0 of 4 | Implemented |
 | Version and product | `AP6.22`–`AP6.23` | 2 of 2 | 0 of 2 | Implemented |
@@ -121,8 +121,8 @@ From [`fhir/index.md`](fhir/index.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Routes and access | `FH7.1`–`FH7.5` | 3 of 5 | 1 of 5 | Specified |
-| Requests | `FH7.6`–`FH7.11` | 4 of 6 | 4 of 6 | Specified |
+| Routes and access | `FH7.1`–`FH7.5` | 5 of 5 | 1 of 5 | Implemented |
+| Requests | `FH7.6`–`FH7.11` | 6 of 6 | 4 of 6 | Implemented |
 | A request in a patient's context | `FH7.26`–`FH7.29` | 4 of 4 | 0 of 4 | Implemented |
 | What the server says it can do | `FH7.23`–`FH7.25` | 3 of 3 | 0 of 3 | Implemented |
 | Patient | `FH7.12`–`FH7.16` | 5 of 5 | 5 of 5 | Parity-tested |
