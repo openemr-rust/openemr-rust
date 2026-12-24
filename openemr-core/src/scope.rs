@@ -626,6 +626,88 @@ mod tests {
         assert!(!known.grants(&scope("patient/Patient.cu")), "AC4.162");
     }
 
+    /// `AC4.150` to `AC4.152`: which part is an operation, which a
+    /// permission, and what a SMART 2 string counts as.
+    #[test]
+    fn operations_and_permissions_are_told_apart() {
+        let op = scope("patient/DocumentReference.$docref");
+        assert_eq!(op.operation(), Some("$docref"));
+        assert_eq!(op.permissions(), Permissions::default());
+        assert_eq!(scope("site:default").lookup_key(), "site/default");
+        assert_eq!(
+            Scope::parse("9abc").unwrap_err().to_string(),
+            "Invalid scope format: 9abc"
+        );
+        let smart1 = |s: &str| {
+            let p = scope(s).permissions();
+            (p.v1_read, p.v1_write)
+        };
+        assert_eq!(smart1("user/Patient.cud"), (false, true));
+        assert_eq!(smart1("user/Patient.rs"), (true, false));
+        assert_eq!(smart1("user/Patient.cruds"), (true, true));
+        assert_eq!(smart1("user/Patient.cu"), (false, false));
+        assert_eq!(smart1("user/Patient.r"), (false, false));
+        for bad in ["user/Patient.", "user/Patient.READ", "user/Patient.rw"] {
+            assert!(Scope::parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    /// `AC4.153`: which constraints are the same, and what a query holds.
+    #[test]
+    fn constraints_are_compared_by_name_and_value() {
+        let same = |a: &str, b: &str| {
+            scope(&format!("user/Condition.rs?{a}"))
+                .same_constraints(&scope(&format!("user/Condition.rs?{b}")))
+        };
+        assert!(same(
+            "category[]=a&category[]=b",
+            "category[]=b&category[]=a"
+        ));
+        assert!(same("a=1&b=2", "b=2&a=1"));
+        assert!(!same("a=1", "a=1&b=2"));
+        assert!(!same("a=1", "b=1"));
+        assert!(!same("n[k]=v", "n[k]=v"), "nested is never the same");
+        assert!(same("a=1?b=2", "a=1"), "a second ? ends the query");
+        assert!(same("a[b=1", "a_b=1"), "an unclosed [ is _");
+    }
+
+    /// `AC4.155`, `AC4.156`: what a scope does not contain, and a group does
+    /// not grant.
+    #[test]
+    fn nothing_is_granted_that_was_not_given() {
+        let wide = scope("user/Patient.cruds");
+        for other in [
+            "patient/Patient.rs",
+            "user/Condition.rs",
+            "user/Patient.$export",
+        ] {
+            assert!(!wide.contains(&scope(other)), "{other}");
+        }
+        assert!(
+            !scope("user/Patient.cud").contains(&scope("user/Patient.read")),
+            "writing is not reading"
+        );
+
+        let groups = Groups::new([
+            "system/*.$export",
+            "user/Condition.r",
+            "user/Condition.s?a=1",
+        ]);
+        assert!(groups.grants(&scope("system/*.$export")));
+        assert!(!groups.grants(&scope("system/*.$import")));
+        assert!(
+            !groups.grants(&scope("user/Condition")),
+            "it asks for nothing"
+        );
+        assert!(groups.grants(&scope("user/Condition.r")));
+        assert!(
+            !groups.grants(&scope("user/Condition.rs")),
+            "searching is given only where a=1"
+        );
+        assert!(groups.grants(&scope("user/Condition.rs?a=1")));
+        assert!(!groups.grants(&scope("user/Condition.rs?a=2")));
+    }
+
     #[test]
     fn parse_str_reads_as_php_does() {
         let c = parse_str("a.b=1&a.b=2&l[]=x&l[]=y&n[k]=v&s=%41+b");

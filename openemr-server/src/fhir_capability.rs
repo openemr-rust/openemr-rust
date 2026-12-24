@@ -363,8 +363,6 @@ pub fn smart_configuration(settings: &Settings) -> Value {
     let discovery = discovery_document(settings);
     let mut out = json!({
         "capabilities": CAPABILITIES,
-        "token_endpoint_auth_methods_supported":
-            ["client_secret_basic", "client_secret_post", "private_key_jwt"],
     });
     for member in [
         "issuer",
@@ -376,6 +374,7 @@ pub fn smart_configuration(settings: &Settings) -> Value {
         "response_types_supported",
         "code_challenge_methods_supported",
         "grant_types_supported",
+        "token_endpoint_auth_methods_supported",
     ] {
         out[member] = discovery[member].clone();
     }

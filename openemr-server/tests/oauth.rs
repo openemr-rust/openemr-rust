@@ -183,9 +183,7 @@ async fn keys_are_made_kept_and_remade_when_one_is_missing() {
     assert_eq!(status, StatusCode::OK);
     let jwk: serde_json::Value = serde_json::from_slice(&body).expect("json");
     let n = jwk["keys"][0]["n"].clone();
-    assert_eq!(jwk["keys"][0]["kty"], "RSA");
-    assert_eq!(jwk["keys"][0]["e"], "AQAB");
-    assert!(jwk["keys"][0].get("kid").is_none());
+    the_jwk_is_a_bare_rsa_key(&jwk["keys"][0]);
     assert_eq!(
         last_oauth2_comment(&pool).await,
         "Attempt create the first oauth2 keys: Successful"
@@ -198,6 +196,7 @@ async fn keys_are_made_kept_and_remade_when_one_is_missing() {
             .mode()
             & 0o777
     };
+    assert_eq!(mode(""), 0o750, "the directory");
     assert_eq!(mode("oaprivate.key"), 0o640);
     assert_eq!(mode("oapublic.key"), 0o660);
     let stored: String =
@@ -227,6 +226,7 @@ async fn keys_are_made_kept_and_remade_when_one_is_missing() {
         last_oauth2_comment(&pool).await,
         "Missing oauth2 keys (public key), so attempt remove and recreate all the oauth2 keys: Successful"
     );
+    a_key_that_does_not_decrypt_is_kept(&pool, &app_with_site(&pool, &sessions().await)).await;
 
     sqlx::query("DELETE FROM keys WHERE NOT (name = ANY($1))")
         .bind(before.as_slice())
@@ -243,6 +243,45 @@ async fn keys_are_made_kept_and_remade_when_one_is_missing() {
             .await
             .expect("restore");
     }
+}
+
+/// `AC4.149`: a 2048-bit RSA key, with no `kid` or `alg`.
+fn the_jwk_is_a_bare_rsa_key(key: &serde_json::Value) {
+    let mut members: Vec<&str> = key
+        .as_object()
+        .expect("a key")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    members.sort_unstable();
+    assert_eq!(members, ["e", "kty", "n", "use"]);
+    assert_eq!(
+        (&key["kty"], &key["e"], &key["use"]),
+        (&"RSA".into(), &"AQAB".into(), &"sig".into())
+    );
+    let n = key["n"].as_str().expect("n");
+    assert!(n.len() == 342 && !n.contains(['=', '+', '/']), "{n}");
+}
+
+/// `AC4.148`: a key that is there and does not decrypt stops the OAuth 2
+/// server, audited, and is never replaced; mended, the server goes on.
+async fn a_key_that_does_not_decrypt_is_kept(pool: &sqlx::PgPool, app: &axum::Router) {
+    let row = "SELECT value FROM keys WHERE name = 'oauth2key'";
+    let good: String = sqlx::query_scalar(row).fetch_one(pool).await.expect("key");
+    let put = "UPDATE keys SET value = $1 WHERE name = 'oauth2key'";
+    let bad = format!("{}AAA=", &good[..good.len() - 4]);
+    exec(pool, put, &bad).await;
+    let (status, _) = get(app, "/oauth2/default/jwk").await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(
+        last_oauth2_comment(pool).await,
+        "oauth2 ConfigKeyPairs: oauth2 encryption key decryption failed"
+    );
+    let kept: String = sqlx::query_scalar(row).fetch_one(pool).await.expect("key");
+    assert_eq!(kept, bad);
+    exec(pool, put, &good).await;
+    let (status, _) = get(app, "/oauth2/default/jwk").await;
+    assert_eq!(status, StatusCode::OK, "a failure is not remembered");
 }
 
 async fn post_json(
@@ -1931,6 +1970,7 @@ async fn code_exchanged(live: &Live, id: &str, code: &str, secret: Option<&str>)
     use base64::Engine as _;
     let app = &live.app;
     let secret = token_refusals(app, id, code, secret).await;
+    a_code_lives_a_minute(live, id, code, &secret).await;
     let exchange = format!(
         "grant_type=authorization_code&code={code}&client_id={id}&client_secret={}&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
         openemr_server::authorize::form_encode(&secret)
@@ -2014,6 +2054,49 @@ async fn code_exchanged(live: &Live, id: &str, code: &str, secret: Option<&str>)
         body["hint"], "Authorization code has been revoked",
         "a code is redeemed once"
     );
+}
+
+/// `AC4.77`: a code is good for 60 seconds, and refused after.
+async fn a_code_lives_a_minute(live: &Live, id: &str, code: &str, secret: &str) {
+    let find = "SELECT session_cache FROM oauth_trusted_user WHERE client_id = $1";
+    let kept: String = sqlx::query_scalar(find)
+        .bind(id)
+        .fetch_one(&live.pool)
+        .await
+        .expect("trusted user");
+    let mut cache: serde_json::Value = serde_json::from_str(&kept).expect("json");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("now")
+        .as_secs();
+    let until = cache["expires_at"].as_u64().expect("expiry");
+    assert!((now..=now + 60).contains(&until), "{until} from {now}");
+    cache["expires_at"] = (now - 1).into();
+    let put = async |cache: &str| {
+        sqlx::query("UPDATE oauth_trusted_user SET session_cache = $1 WHERE client_id = $2")
+            .bind(cache)
+            .bind(id)
+            .execute(&live.pool)
+            .await
+            .expect("cache");
+    };
+    put(&cache.to_string()).await;
+    let (status, body) = token_answer(
+        &live.app,
+        &format!(
+            "grant_type=authorization_code&code={code}&client_id={id}&client_secret={}&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+            openemr_server::authorize::form_encode(secret)
+        ),
+    )
+    .await;
+    assert_eq!(
+        (status, body["hint"].as_str()),
+        (
+            StatusCode::BAD_REQUEST,
+            Some("Authorization code has expired")
+        )
+    );
+    put(&kept).await;
 }
 
 /// The token request's refusals before the code is spent; the secret.
@@ -2238,7 +2321,7 @@ async fn refreshed(live: &Live, id: &str, secret: &str, refresh: &str, old_jti: 
         }
         body
     };
-    let (status, body) = token_answer(app, &ask("nonsense", None)).await;
+    let (status, body) = token_answer(app, &ask("def50200c0ffee", None)).await;
     assert_eq!(
         (status, body["hint"].as_str()),
         (
@@ -2248,6 +2331,40 @@ async fn refreshed(live: &Live, id: &str, secret: &str, refresh: &str, old_jti: 
     );
     let (_, body) = token_answer(app, &ask(refresh, Some("openid patient/Patient.rs"))).await;
     assert_eq!(body["error"], "invalid_scope", "no wider than before");
+    // It lives three months (AC4.77), and not a moment longer.
+    let digest = openemr_server::oauth_consent::code_digest(refresh);
+    let three_months: bool = sqlx::query_scalar(
+        "SELECT expiry BETWEEN LOCALTIMESTAMP + INTERVAL '3 months' - INTERVAL '10 minutes' \
+         AND LOCALTIMESTAMP + INTERVAL '3 months' FROM api_refresh_token WHERE token = $1",
+    )
+    .bind(&digest)
+    .fetch_one(&live.pool)
+    .await
+    .expect("expiry");
+    assert!(three_months);
+    for (change, hint) in [
+        (
+            "UPDATE api_refresh_token SET expiry = expiry - INTERVAL '4 months' WHERE token = $1",
+            "Token has expired",
+        ),
+        (
+            "UPDATE api_refresh_token SET expiry = expiry + INTERVAL '4 months', client_id = 'another' WHERE token = $1",
+            "Token is not linked to client",
+        ),
+    ] {
+        exec(&live.pool, change, &digest).await;
+        let (status, body) = token_answer(app, &ask(refresh, None)).await;
+        assert_eq!(
+            (status, body["hint"].as_str()),
+            (StatusCode::BAD_REQUEST, Some(hint))
+        );
+    }
+    sqlx::query("UPDATE api_refresh_token SET client_id = $1 WHERE token = $2")
+        .bind(id)
+        .bind(&digest)
+        .execute(&live.pool)
+        .await
+        .expect("restore");
     let (status, body) = token_answer(
         app,
         &ask(refresh, Some("openid offline_access patient/Patient.r")),
@@ -2255,6 +2372,7 @@ async fn refreshed(live: &Live, id: &str, secret: &str, refresh: &str, old_jti: 
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["scope"], "openid offline_access patient/Patient.r");
+    assert_eq!(body["expires_in"], 3600, "AC4.77");
     let renewed = body["refresh_token"].as_str().expect("a new refresh token");
     assert_ne!(renewed, refresh);
     assert!(body["id_token"].is_string());
@@ -2369,13 +2487,94 @@ async fn staff_use_the_password_grant() {
         (body["id_token"].as_str().expect("id token"), "password")
     );
 
+    assert_eq!(body["expires_in"], 3600, "AC4.77");
+    password_requirements(&live, &id, &ask).await;
     password_mfa(&live, &ask).await;
+    no_password_grant_while_it_is_off(&live, &ask).await;
     forget_client(&pool, &id).await;
     sqlx::raw_sql(LOGIN_CLEANUP)
         .execute(&pool)
         .await
         .expect("cleanup");
     live.finish().await;
+}
+
+/// What the password grant asks for (`AC4.122`, `AC4.123`), and its answer
+/// without `offline_access` and `openid` (`AC4.126`).
+async fn password_requirements(live: &Live, id: &str, ask: &dyn Fn(&str) -> String) {
+    let app = &live.app;
+    for (sent, missing) in [
+        ("&username=ac4_oli&user_role=users", "password"),
+        ("&username=ac4_oli&password=correct+horse", "user_role"),
+        (
+            "&username=ac4_oli&password=correct+horse&user_role=patient",
+            "email",
+        ),
+    ] {
+        let (status, body) = token_answer(app, &ask(sent)).await;
+        assert_eq!(
+            (status, body["error"].as_str(), body["hint"].as_str()),
+            (
+                StatusCode::BAD_REQUEST,
+                Some("invalid_request"),
+                Some(format!("Check the `{missing}` parameter").as_str())
+            )
+        );
+    }
+    let staff = "&username=ac4_oli&password=correct+horse&user_role=users";
+    let setting = "UPDATE globals SET gl_value = $1 WHERE gl_name = 'oauth_password_grant'";
+    let refused = (Some("invalid_grant"), Some("Failed Authentication"));
+    for (allowed, role, granted) in [
+        ("2", "users", false),
+        ("3", "users", true),
+        ("1", "admin", false),
+        ("1", "users", true),
+    ] {
+        exec(&live.pool, setting, allowed).await;
+        let asked = ask(&staff.replace("user_role=users", &format!("user_role={role}")));
+        let (status, body) = token_answer(app, &asked).await;
+        if granted {
+            assert_eq!(status, StatusCode::OK, "{allowed} {role}: {body}");
+        } else {
+            let answer = (body["error"].as_str(), body["hint"].as_str());
+            assert_eq!(answer, refused, "{allowed} {role}");
+        }
+    }
+
+    let bare = ask(staff).replace("openid%20offline_access%20", "");
+    let (status, body) = token_answer(app, &bare).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body.get("refresh_token").is_none() && body.get("id_token").is_none());
+    let claims = jwt_part(body["access_token"].as_str().expect("access token"), 1);
+    let (code, scope, persist): (String, String, i16) = sqlx::query_as(
+        "SELECT code, scope, persist_login FROM oauth_trusted_user WHERE client_id = $1",
+    )
+    .bind(id)
+    .fetch_one(&live.pool)
+    .await
+    .expect("trusted user");
+    assert_eq!(
+        (code.as_str(), scope.as_str(), persist),
+        (claims["jti"].as_str().expect("jti"), "api:oemr", 0)
+    );
+}
+
+/// While the setting is off there is no such grant (`AC4.76`).
+async fn no_password_grant_while_it_is_off(live: &Live, ask: &dyn Fn(&str) -> String) {
+    for off in ["0", ""] {
+        exec(
+            &live.pool,
+            "UPDATE globals SET gl_value = $1 WHERE gl_name = 'oauth_password_grant'",
+            off,
+        )
+        .await;
+        let (_, body) = token_answer(
+            &live.app,
+            &ask("&username=ac4_oli&password=correct+horse&user_role=users"),
+        )
+        .await;
+        assert_eq!(body["error"], "unsupported_grant_type", "{off:?}");
+    }
 }
 
 /// A user with TOTP sends the code with the password (`AC4.124`).

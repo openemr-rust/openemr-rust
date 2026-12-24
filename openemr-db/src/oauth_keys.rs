@@ -10,7 +10,7 @@ use crate::audit::new_event;
 use crate::login::global;
 use crate::site_keys::SiteKeys;
 
-/// The `keys` row holding the token encryption key.
+/// The `keys` row of the key OpenEMR encrypts tokens with (`AC4.147`).
 pub const ENCRYPTION_KEY_ROW: &str = "oauth2key";
 /// The `keys` row holding the private key's passphrase.
 pub const PASSPHRASE_ROW: &str = "oauth2passphrase";
@@ -22,7 +22,8 @@ pub struct OauthKeys {
     pub signer: Signer,
     /// The public half, for `jwk` and for checking the server's own tokens.
     pub verifier: Verifier,
-    /// The token encryption key (`AC4.147`), as stored: base64.
+    /// OpenEMR's token encryption key, base64: kept, and used for nothing
+    /// (`AC4.147`).
     pub encryption_key: String,
 }
 

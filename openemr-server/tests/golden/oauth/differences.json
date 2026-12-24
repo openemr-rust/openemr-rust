@@ -10,7 +10,7 @@
     {
       "part": "body",
       "spec": "AC4.80",
-      "reason": "The discovery document describes this server as it behaves: S256 only, code only, client_credentials listed, no userinfo_endpoint, a boolean require_request_uri_registration. Also user/insurance.$reopen-charges (AC4.157), which the recorded image (database 583) predates."
+      "reason": "The discovery document describes this server as it behaves: S256 only, code only, client_credentials listed, no userinfo_endpoint, a boolean require_request_uri_registration, the client authentication methods, response modes and claims it serves (discovery_is_openemrs_but_for_what_differs compares each member). Also user/insurance.$reopen-charges (AC4.157), which the recorded image (database 583) predates."
     }
   ],
   "introspect-empty": [

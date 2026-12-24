@@ -17,6 +17,12 @@ with the application.
   `log_comment_encrypt`.
 - Two consents given at once for one user and app leave one record, so signing
   out removes it (`AC4.112`).
+- **After moving from OpenEMR, users authorize their connected apps again.**
+  The refresh tokens OpenEMR issued are not accepted. This has always been so,
+  but the specification said the opposite (`AC4.147`).
+- The OAuth 2 discovery document lists every way a client may authenticate,
+  including `private_key_jwt`, and no longer lists response modes and claims
+  that are not served (`AC4.80`).
 
 ## 0.3.0 — 2026-12-24
 

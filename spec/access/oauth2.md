@@ -79,13 +79,11 @@ marks each deliberate difference.
   `registration_endpoint`, `end_session_endpoint` and
   `introspection_endpoint` at `<base>/authorize`, `/token`, `/jwk`,
   `/registration`, `/logout` and `/introspect`; `scopes_supported` the
-  scopes of `AC4.157`; `response_modes_supported`
-  `query`, `fragment`, `form_post`; `subject_types_supported` `public`;
-  `claims_supported` `profile`, `email`, `email_verified`, `phone`,
-  `phone_verified`, `family_name`, `given_name`, `fhirUser`, `locale`,
+  scopes of `AC4.157`; `subject_types_supported` `public`;
+  `claims_supported` `profile`, `email`, `phone`,
+  `family_name`, `given_name`, `fhirUser`, `locale`,
   `api:oemr`, `api:fhir`, `api:port`, `aud`, `iat`, `iss`, `exp`, `sub`;
   `id_token_signing_alg_values_supported` `RS256`;
-  `token_endpoint_auth_methods_supported` `client_secret_post`;
   `token_endpoint_auth_signing_alg_values_supported` `RS256`, `RS384`;
   `claims_locales_supported` and `ui_locales_supported` `en-US`.
 - **AC4.80** The discovery document describes the server as it behaves
@@ -96,6 +94,12 @@ marks each deliberate difference.
   grant is enabled); `grant_types_supported` lists `authorization_code`,
   `password` while `AC4.76` allows it, `refresh_token`, and
   `client_credentials` (OpenEMR omits the last, which it serves);
+  `token_endpoint_auth_methods_supported` is `client_secret_basic`,
+  `client_secret_post` and `private_key_jwt`, the ways of `AC4.115` (OpenEMR
+  lists the second alone); `response_modes_supported` is `["query"]` (OpenEMR
+  also lists `fragment` and `form_post`, which it does not read);
+  `claims_supported` leaves out `email_verified` and `phone_verified`, which
+  are not sent (`AC4.135`);
   `userinfo_endpoint` is absent until a userinfo endpoint is served (no
   OpenEMR route answers it); and `require_request_uri_registration` is the
   boolean `false` (OpenEMR writes the array `["false"]`).
@@ -743,11 +747,15 @@ From `OAuth2KeyConfig` and `OAuth2PublicJsonWebKeyController`.
   `oapublic.key` beside it, and in `keys` the rows `oauth2passphrase` (60
   characters from `A-Z a-z 0-9`) and `oauth2key` (32 random bytes,
   base64), each encrypted for the database (`AC4.56`).
-- **AC4.147** `oauth2key` encrypts and decrypts the authorization codes and
-  refresh tokens, as league/oauth2-server 8 does with a string key
-  (defuse/php-encryption's password mode), so a refresh token OpenEMR
-  issued can still be redeemed after migration. **To confirm with the
-  golden harness.**
+- **AC4.147** `oauth2key` is kept, so that a site has the keys OpenEMR
+  expects, and MUST be readable (`AC4.148`), but nothing is encrypted with
+  it. **Differs from OpenEMR**, where league/oauth2-server encrypts
+  authorization codes and refresh tokens with it: here both are random and
+  stored as digests (`AC4.112`, `AC4.121`). So a refresh token OpenEMR issued
+  is refused after a migration (`invalid_grant`, "Cannot decrypt the refresh
+  token"), and each connected application's user authorizes it again.
+  (Corrected 2026-12-24: this said that such a token could still be
+  redeemed.)
 - **AC4.148** When any of the four is missing, all four are deleted and made
   again, audited (event `oauth2`, success, "Attempt create the first oauth2
   keys: Successful" for a new site, else "Missing oauth2 keys (<which>), so

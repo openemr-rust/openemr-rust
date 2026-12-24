@@ -28,13 +28,12 @@ use tokio::sync::OnceCell;
 /// The only site served until multi-site is specified (`AC4.181`).
 pub const SITE: &str = "default";
 
-/// The claims OpenEMR's `ClaimRepository` supports (`AC4.79`).
-pub const SUPPORTED_CLAIMS: [&str; 17] = [
+/// The claims OpenEMR's `ClaimRepository` supports (`AC4.79`), without the
+/// two that are never sent (`AC4.135`).
+pub const SUPPORTED_CLAIMS: [&str; 15] = [
     "profile",
     "email",
-    "email_verified",
     "phone",
-    "phone_verified",
     "family_name",
     "given_name",
     "fhirUser",
@@ -202,12 +201,13 @@ pub fn discovery_document(settings: &Settings) -> Value {
         "response_types_supported": ["code"],
         "code_challenge_methods_supported": ["S256"],
         "grant_types_supported": grants,
-        "response_modes_supported": ["query", "fragment", "form_post"],
+        "response_modes_supported": ["query"],
         "subject_types_supported": ["public"],
         "claims_supported": SUPPORTED_CLAIMS,
         "require_request_uri_registration": false,
         "id_token_signing_alg_values_supported": ["RS256"],
-        "token_endpoint_auth_methods_supported": ["client_secret_post"],
+        "token_endpoint_auth_methods_supported":
+            ["client_secret_basic", "client_secret_post", "private_key_jwt"],
         "token_endpoint_auth_signing_alg_values_supported": ["RS256", "RS384"],
         "claims_locales_supported": ["en-US"],
         "ui_locales_supported": ["en-US"],
@@ -884,6 +884,68 @@ mod tests {
         assert!(doc.get("userinfo_endpoint").is_none(), "AC4.80");
         assert_eq!(doc["require_request_uri_registration"], false);
         assert_eq!(doc["code_challenge_methods_supported"], json!(["S256"]));
+    }
+
+    /// `AC4.79`, `AC4.80`: member by member, OpenEMR's recorded document but
+    /// for what is listed here.
+    #[test]
+    fn discovery_is_openemrs_but_for_what_differs() {
+        let recorded: Value =
+            serde_json::from_str(include_str!("../tests/golden/oauth/discovery.json"))
+                .expect("json");
+        let theirs = recorded["body"].as_object().expect("a document");
+        let base = theirs["issuer"].as_str().expect("issuer");
+        let ours = discovery_document(&Settings {
+            site_address: base.trim_end_matches("/oauth2/default").to_owned(),
+            apis_on: true,
+            password_grant: true,
+            system_scopes: false,
+        });
+        let ours = ours.as_object().expect("a document");
+        let mut differ: Vec<&str> = theirs
+            .keys()
+            .chain(ours.keys())
+            .filter(|name| theirs.get(*name) != ours.get(*name))
+            .map(String::as_str)
+            .collect();
+        differ.sort_unstable();
+        differ.dedup();
+        assert_eq!(
+            differ,
+            [
+                "claims_supported",
+                "code_challenge_methods_supported",
+                "grant_types_supported",
+                "require_request_uri_registration",
+                "response_modes_supported",
+                "response_types_supported",
+                "scopes_supported",
+                "token_endpoint_auth_methods_supported",
+                "userinfo_endpoint",
+            ]
+        );
+        assert_eq!(ours["response_modes_supported"], json!(["query"]));
+        assert_eq!(ours["response_types_supported"], json!(["code"]));
+        assert_eq!(
+            ours["token_endpoint_auth_methods_supported"],
+            json!([
+                "client_secret_basic",
+                "client_secret_post",
+                "private_key_jwt"
+            ])
+        );
+        let list = |document: &serde_json::Map<String, Value>, name: &str| -> Vec<String> {
+            serde_json::from_value(document[name].clone()).expect("a list")
+        };
+        let mut claims = list(theirs, "claims_supported");
+        claims.retain(|c| c != "email_verified" && c != "phone_verified");
+        assert_eq!(list(ours, "claims_supported"), claims, "AC4.135");
+        let known = list(theirs, "scopes_supported");
+        let added: Vec<String> = list(ours, "scopes_supported")
+            .into_iter()
+            .filter(|scope| !known.contains(scope))
+            .collect();
+        assert_eq!(added, ["user/insurance.$reopen-charges"], "AC4.157");
     }
 
     #[test]

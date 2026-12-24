@@ -2,7 +2,7 @@
 //! formats: an RSA 2048-bit signing key, its private half as encrypted
 //! PKCS#8 PEM (PBES2: PBKDF2-HMAC-SHA-256 and AES-256-CBC, as OpenSSL
 //! writes for `openssl_pkey_export`), its public half as SPKI PEM; the
-//! passphrase; and the token encryption key.
+//! passphrase; and `oauth2key`.
 
 use base64::Engine as _;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
@@ -90,7 +90,8 @@ pub fn new_passphrase() -> Result<Zeroizing<String>, KeyError> {
     Ok(out)
 }
 
-/// A new token encryption key: 32 random bytes, base64 (`AC4.147`).
+/// A new `oauth2key`: 32 random bytes, base64. It is kept for the site and
+/// encrypts nothing here (`AC4.147`).
 ///
 /// # Errors
 ///

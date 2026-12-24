@@ -1,7 +1,7 @@
 # Parity matrix
 
 How far each area is, by the ladder of `W0.12` in [`index.md`](index.md). As of
-2026-12-23, against OpenEMR 8.6.0 (`W0.9`). It claims nothing beyond the
+2026-12-24, against OpenEMR 8.6.0 (`W0.9`). It claims nothing beyond the
 evidence each specification names (`W0.13`).
 
 An area has the highest level that **every** one of its requirements reaches:
@@ -20,8 +20,8 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 53 |
-| Specified | 22 |
+| Implemented | 58 |
+| Specified | 17 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
 APIs only: other areas are also checked against values made by OpenEMR or PHP
@@ -56,19 +56,19 @@ From [`access/oauth2.md`](access/oauth2.md).
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
 | Endpoints | `AC4.74`–`AC4.75`, `AC4.181`–`AC4.182` | 2 of 4 | 0 of 4 | Specified |
-| Grants and lifetimes | `AC4.76`–`AC4.78` | 0 of 3 | 0 of 3 | Specified |
-| Discovery | `AC4.79`–`AC4.80` | 1 of 2 | 0 of 2 | Specified |
+| Grants and lifetimes | `AC4.76`–`AC4.78` | 3 of 3 | 0 of 3 | Implemented |
+| Discovery | `AC4.79`–`AC4.80` | 2 of 2 | 0 of 2 | Implemented |
 | Client registration | `AC4.81`–`AC4.91`, `AC4.188` | 4 of 12 | 0 of 12 | Specified |
 | The authorization request | `AC4.92`–`AC4.99`, `AC4.187` | 5 of 9 | 0 of 9 | Specified |
 | Login | `AC4.100`–`AC4.106`, `AC4.183`–`AC4.184`, `AC4.190` | 10 of 10 | 0 of 10 | Implemented |
 | Consent and the code | `AC4.107`–`AC4.113`, `AC4.185` | 6 of 8 | 0 of 8 | Specified |
 | The token endpoint and client authentication | `AC4.114`–`AC4.121` | 8 of 8 | 0 of 8 | Implemented |
-| The password and refresh grants | `AC4.122`–`AC4.128` | 3 of 7 | 0 of 7 | Specified |
+| The password and refresh grants | `AC4.122`–`AC4.128` | 7 of 7 | 0 of 7 | Implemented |
 | The tokens | `AC4.129`–`AC4.135` | 7 of 7 | 0 of 7 | Implemented |
 | Introspection | `AC4.136`–`AC4.141` | 6 of 6 | 0 of 6 | Implemented |
 | Logout | `AC4.142`–`AC4.145` | 4 of 4 | 0 of 4 | Implemented |
-| The server's keys | `AC4.146`–`AC4.149` | 0 of 4 | 0 of 4 | Specified |
-| The scope grammar | `AC4.150`–`AC4.156` | 0 of 7 | 0 of 7 | Specified |
+| The server's keys | `AC4.146`–`AC4.149` | 4 of 4 | 0 of 4 | Implemented |
+| The scope grammar | `AC4.150`–`AC4.156` | 7 of 7 | 0 of 7 | Implemented |
 | The server's scopes | `AC4.157`–`AC4.162` | 1 of 6 | 0 of 6 | Specified |
 | The consent cards | `AC4.163`–`AC4.167` | 1 of 5 | 0 of 5 | Specified |
 | The SMART paths | `AC4.168`–`AC4.174`, `AC4.186` | 5 of 8 | 0 of 8 | Specified |

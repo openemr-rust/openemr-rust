@@ -574,13 +574,19 @@ mod tests {
                 "launch parameter was incorrectly formatted or did not originate from this server"
             )
         );
-        assert_eq!(
-            with(&[("code_challenge", CHALLENGE)])
-                .unwrap_err()
-                .hint
-                .as_deref(),
-            Some("Code challenge method must be one of `S256`")
-        );
+        for method in [None, Some("plain"), Some("S512"), Some("s256"), Some("")] {
+            let mut asked = vec![("code_challenge", CHALLENGE)];
+            asked.extend(method.map(|m| ("code_challenge_method", m)));
+            let refusal = with(&asked).unwrap_err();
+            assert_eq!(
+                (refusal.code, refusal.hint.as_deref()),
+                (
+                    "invalid_request",
+                    Some("Code challenge method must be one of `S256`")
+                ),
+                "{method:?}"
+            );
+        }
         assert!(
             with(&[
                 ("code_challenge", CHALLENGE),

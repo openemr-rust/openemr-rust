@@ -439,3 +439,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-24 | `AP6.138` written: the standard API's reads leave out what belongs to an encounter whose sensitivity the user may not see. |
 | 2026-12-24 | `OS1.7` amended: TLS uses `aws-lc-rs` with the hybrid post-quantum key exchange first, and `ring` is not built. |
 | 2026-12-24 | `AU5.8`, `AU5.14`, `AU5.15` amended: a tamper report that did not check every entry says so. `MG3.6` amended: a deleted `log` row's id is not given again. `AC4.112` amended: a user has one trusted row for a client. |
+| 2026-12-24 | `AC4.147` corrected: `oauth2key` is kept and encrypts nothing, so a refresh token OpenEMR issued is refused after a migration. `AC4.79`, `AC4.80` amended: the discovery document names each way a client may authenticate, and no response mode or claim that is not served. |

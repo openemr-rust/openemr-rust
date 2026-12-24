@@ -34,6 +34,9 @@ openemr-migrate --allow-missing erx_ttl_touch
 openemr-migrate verify --allow-missing erx_ttl_touch
 ```
 
+After the move, users authorize their connected apps again: the refresh tokens
+OpenEMR issued are not accepted (`AC4.147`).
+
 [API documentation](https://docs.rs/openemr-migrate).
 
 ## Status
