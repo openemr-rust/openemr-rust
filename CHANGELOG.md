@@ -10,6 +10,22 @@ with the application.
 
 Nothing yet.
 
+## 0.3.0 — 2026-12-24
+
+Not compatible with 0.2.1: functions of `openemr-server` take other
+parameters.
+
+- **The standard API hides sensitive visits**, as the FHIR API does
+  (`AP6.138`). A user whose permissions do not cover a visit's sensitivity no
+  longer gets the visit, nor its notes, vitals, problems, surgeries, dental
+  issues, procedures or documents. OpenEMR's own API returns them. Allergies
+  and medications are always shown. Until this release, a client could read
+  what the user's screens hide: upgrade if your site marks visits as
+  sensitive.
+- **TLS is on `aws-lc-rs`**, with a post-quantum key exchange offered first
+  (`OS1.7`); `ring` is no longer built. To use it with PostgreSQL 19, add
+  `X25519MLKEM768` to the server's `ssl_groups`. Axa is 0.27.1.
+
 ## 0.2.1 — 2026-12-24
 
 Compatible with 0.2.0. Only the importer changes.

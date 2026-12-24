@@ -47,7 +47,7 @@ do next. The rest of this file is the full task list.
 1. Name and trademark position for "OpenEMR" (`TRADEMARKS.md`).
 2. Multi-site: one database per site, or one schema per site (`OS1.9`
    onward).
-3. `W-01`: ask Axa for an `aws-lc-rs` TLS provider so `ring` can go.
+3. ~~`W-01`: an `aws-lc-rs` TLS provider~~: done 2026-12-24.
 
 ### What exists
 
@@ -56,8 +56,8 @@ do next. The rest of this file is the full task list.
 | `plan.md` | goal, decisions, architecture, phases, comparison with openehr-rust | — |
 | `spec/index.md` | root spec, `W0.1`–`W0.40`, prefix register, parity ladder | — |
 | `spec/operations/index.md` | `OS1.1`–`OS1.8` with an evidence table | tests named there |
-| `spec/audit.md` | `W-01` open, `W-02` closed, `W-03` closed | — |
-| `spec/crypto-inventory.md` | derived from `Cargo.lock` and `cargo tree -i ring` | — |
+| `spec/audit.md` | the audit register | — |
+| `spec/crypto-inventory.md` | derived from `Cargo.lock` and `cargo tree` | — |
 | `openemr-core` | parity constants; no dependencies (`W0.15`) | 1 unit test |
 | `openemr-db` | PostgreSQL ≥ 19 check, production `sslmode=verify-full` check, empty `MIGRATOR` | 5 unit, 3 live tests |
 | `openemr-server` | Axa app, health probes, serves `OPENEMR_WEB_DIR` | 4 unit, 6 integration (1 live) |
@@ -109,8 +109,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
   `cargo sqlx prepare`.
 - **Axa's default port is 1241**, and it binds `localhost`, which may be
   IPv6 `::1` only: use `curl http://localhost:1241`, not `127.0.0.1`.
-- **Axa installs `ring`** process-wide (`axa::tls::install_provider`); see
-  `W-01`. Do not add a second rustls provider without resolving it.
+- **Axa installs `aws-lc-rs`** process-wide (`axa::tls::install_provider`,
+  `OS1.7`). A dependency that brings `ring` fails `cargo deny check`.
 - **SvelteKit 3 is not SvelteKit 2**: no `svelte.config.js` (configuration
   goes in `sveltekit({...})` in `vite.config.ts`); `tsconfig.json` extends
   `$app/tsconfig`; `$lib` is gone, use `#lib` from `package.json`
@@ -188,7 +188,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       0.1.3 on 2026-12-18 (FHIR Patient, Practitioner, Organization writes);
       at 0.2.0 on 2026-12-23 (the other FHIR writes, more FHIR searches, and
       the fixes of the 2026-12-22 audit);
-      at 0.2.1 on 2026-12-24 (TLS in the importer built alone, `W-19`).
+      at 0.2.1 on 2026-12-24 (TLS in the importer built alone, `W-19`), and
+      at 0.3.0 the same day (`AP6.138`, `OS1.7`).
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
@@ -240,8 +241,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `sslmode=verify-full` (`OS1.4`, unit-tested, 2026-12-05). Live test
       2026-12-06 (`OS1.10`): against `scripts/tls-postgres.sh` the trusted
       name connects; the wrong name, an unknown CA, and a plaintext server
-      are refused, each for that reason; run in CI. The provider is still
-      Axa's `ring` (audit `W-01`, its own task).
+      are refused, each for that reason; run in CI. The provider is
+      `aws-lc-rs` since 2026-12-24 (`OS1.7`).
 - [~] **CI** (M). `.github/workflows/ci.yml`: fmt, clippy with
       `-D warnings`, tests including the live ones on a `postgres:19`
       service, `sqlx prepare --check`, `cargo deny`, and the
@@ -274,9 +275,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       from `Cargo.lock` and `cargo tree -i ring` on 2026-12-05.
 - [x] **License allow-list** (S). `deny.toml`; `cargo deny check` passes
       (advisories, bans, licenses, sources) on 2026-12-05 (`W0.37`).
-- [ ] **Raise `W-01` with Axa** (S, maintainer). An `aws-lc-rs` provider
-      option in Axa and `axa-postgres-sqlx` would let this project drop
-      `ring`.
+- [x] **Raise `W-01` with Axa** (S, maintainer). Axa has been on
+      `aws-lc-rs` since 0.25; this project since 2026-12-24.
 
 ## P1 — importer, identity, standard API
 
@@ -893,18 +893,12 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       2026-12-18: `POST /fhir/AllergyIntolerance` creates through
       `AllergyIntoleranceService::insert`; its update meets the allergy PUT
       question still waiting on the maintainer.
-- [ ] **Decide (maintainer): the TLS crypto provider.** Since `axa` 0.25,
-      `axa-postgres-sqlx` 0.2.2 and `axa-web-session` 0.3.3, the Axa family
-      builds sqlx and rustls on `aws-lc-rs` (a C library, with `aws-lc-sys`),
-      with no feature to keep `ring`, which W-01 chose and
-      `spec/crypto-inventory.md` lists alone. The 2026-12-20 dependency update
-      therefore holds `axa` at 0.24.2, `axa-postgres-sqlx` at 0.2.1 and
-      `axa-web-session` at =0.3.2; everything else is at its latest. Options:
-      (a) keep the hold, and ask Axa for a feature that selects the provider;
-      (b) move to `aws-lc-rs` (Axa 0.27, sqlx 0.9.1): add it to the crypto
-      inventory, drop `ring` where nothing else needs it, and install one
-      process-wide rustls provider; (c) keep both. Recommended: (a) if Axa
-      can add the feature, else (b), since two providers is the worst of both.
+- [x] **Decide (maintainer): the TLS crypto provider.** Decided and done
+      2026-12-24: `aws-lc-rs` everywhere (`OS1.7`, audit `W-01`), with
+      `axa` 0.27.1, `axa-postgres-sqlx` 0.2.3 and `axa-web-session` 0.3.5.
+- [ ] **Axa 0.28** (S). A security release of 2026-12-23: with
+      `axa-web-session` 0.4 a sign-out ends the session on every replica at
+      once, where a replica could go on with its copy.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
