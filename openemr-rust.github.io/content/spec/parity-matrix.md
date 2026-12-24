@@ -40,7 +40,7 @@ From [`access/index.md`](access/index.md).
 | Passwords | `AC4.20`–`AC4.24` | 5 of 5 | 0 of 5 | Implemented |
 | Login | `AC4.30`–`AC4.36` | 7 of 7 | 0 of 7 | Implemented |
 | Login in the database | `AC4.37`–`AC4.40`, `AC4.189` | 5 of 5 | 0 of 5 | Implemented |
-| Signing in | `AC4.41`–`AC4.46` | 6 of 6 | 0 of 6 | Implemented |
+| Signing in | `AC4.41`–`AC4.46`, `AC4.191` | 7 of 7 | 0 of 7 | Implemented |
 | Checking access on routes | `AC4.47`–`AC4.48` | 2 of 2 | 0 of 2 | Implemented |
 | The sign-in page | `AC4.49` | 1 of 1 | 0 of 1 | Implemented |
 | Block notices | `AC4.50` | 1 of 1 | 0 of 1 | Implemented |
