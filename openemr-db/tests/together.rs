@@ -122,6 +122,44 @@ async fn an_assertion_is_used_once() {
         .expect("clean");
 }
 
+/// `AC4.112`: consents given at once for one user and client leave one row,
+/// so signing out forgets them all.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_user_and_client_have_one_trusted_row() {
+    let pool = pool().await;
+    let gone = "DELETE FROM oauth_trusted_user WHERE client_id = 'zz-trusted'";
+    sqlx::raw_sql(gone).execute(&pool).await.expect("clean");
+    let saves: Vec<_> = (0..8)
+        .map(|_| {
+            let pool = pool.clone();
+            tokio::spawn(async move {
+                let mut tx = pool.begin().await.expect("begin");
+                let trusted = openemr_db::oauth_clients::TrustedUser {
+                    client_id: "zz-trusted",
+                    user_id: "zz-user",
+                    scope: "openid",
+                    persist_login: false,
+                    code: None,
+                    session_cache: "{}",
+                    grant_type: "authorization_code",
+                };
+                let id = openemr_db::oauth_clients::save_trusted_user(&mut tx, &trusted)
+                    .await
+                    .expect("save");
+                tx.commit().await.expect("commit");
+                id
+            })
+        })
+        .collect();
+    let mut ids = std::collections::BTreeSet::new();
+    for one in saves {
+        ids.insert(one.await.expect("task"));
+    }
+    assert_eq!(ids.len(), 1);
+    sqlx::raw_sql(gone).execute(&pool).await.expect("clean");
+}
+
 /// `SC2.24`.
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]

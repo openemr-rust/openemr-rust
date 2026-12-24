@@ -93,6 +93,11 @@
   </Form>
 
   {#if report}
+    {#if !report.complete}
+      <p role="alert">
+        {i18n.xl("There are more than 5000 entries, and only the first 5000 were checked. Choose a shorter range to check the rest.")}
+      </p>
+    {/if}
     {#if report.lines.length > 0}
       <p role="status">{i18n.xl("Following rows in the audit log have been tampered")}</p>
     {/if}
@@ -144,7 +149,11 @@
           {/if}
         {:else}
           <tr>
-            <td colspan={checksums ? 8 : 6}>{i18n.xl("No audit log tampering detected in the selected date range.")}</td>
+            <td colspan={checksums ? 8 : 6}>
+              {report.complete
+                ? i18n.xl("No audit log tampering detected in the selected date range.")
+                : i18n.xl("No tampering among the entries checked.")}
+            </td>
           </tr>
         {/each}
       </tbody>

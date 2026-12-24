@@ -15,7 +15,8 @@ export type TamperLine =
       api: Mismatch | null;
     };
 
-export type TamperReport = { start_date: string; end_date: string; lines: TamperLine[] };
+/** `complete` is false when only the first 5000 entries were checked (AU5.8). */
+export type TamperReport = { start_date: string; end_date: string; lines: TamperLine[]; complete: boolean };
 
 export type TamperQuery = {
   start_date?: string;

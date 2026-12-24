@@ -422,7 +422,7 @@ From `AuthorizationController::scopeAuthorizeConfirm`, `authorizeUser`,
   and registered when the user has none), requested scopes,
   `persist_login` (from the login), the code, the held request's state,
   and grant `authorization_code`, replacing the row for the same client
-  and user. **Differs from OpenEMR:** `code` holds the code's SHA-256
+  and user; two recorded at once take turns, so there is one row. **Differs from OpenEMR:** `code` holds the code's SHA-256
   (hex), never the code, and `session_cache` holds what the code binds
   (`AC4.111`) as JSON rather than PHP's session; the token
   endpoint reads it (the grants pass). A failure to record it is a failure

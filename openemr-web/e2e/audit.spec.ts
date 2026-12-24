@@ -87,3 +87,17 @@ test("a tampered row is reported, with its checksums", async ({ page }) => {
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect(page.getByRole("alert")).toHaveText("Start Date should not be greater than End Date");
 });
+
+test("a report that did not check every entry says so", async ({ page }) => {
+  await signIn(page);
+  await page.route("**/audit/tamper*", (route) =>
+    route.fulfill({
+      json: { start_date: "2097-01-02 00:00:00", end_date: "2097-01-02 23:59:59", lines: [], complete: false },
+    }),
+  );
+  await page.goto("/reports/audit-tamper");
+  await expect(page.getByRole("alert")).toContainText("only the first 5000 were checked");
+  await expect(page.getByText("No tampering among the entries checked.")).toBeVisible();
+  await expect(page.getByText("No audit log tampering detected")).toHaveCount(0);
+  expect(await violations(page), "not complete").toEqual([]);
+});

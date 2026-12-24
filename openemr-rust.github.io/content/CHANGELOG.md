@@ -8,7 +8,15 @@ with the application.
 
 ## Unreleased
 
-Nothing yet.
+- **The audit log tamper report says when it did not check everything.** It
+  checks 5000 entries at most, as OpenEMR's does, and used to say nothing of
+  the rest (`AU5.8`).
+- **An import never gives a deleted log row's id to a new one**, which would
+  have shown the deletion as a change (`MG3.6`). A database imported earlier
+  is worth a look: its next `log` id should be above every `log_id` in
+  `log_comment_encrypt`.
+- Two consents given at once for one user and app leave one record, so signing
+  out removes it (`AC4.112`).
 
 ## 0.3.0 — 2026-12-24
 

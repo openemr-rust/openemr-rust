@@ -189,6 +189,11 @@ pub async fn empty(conn: &mut PgConnection, table: &Table) -> Result<(), sqlx::E
 /// of the transaction, which `setval` would not be, so a run that stops
 /// puts it back (`MG3.4`).
 ///
+/// The next `log` id is also past every one the audit evidence names: a row
+/// deleted from the end of `log` is known by its checksum, and a new row with
+/// its id would pass for it, changed (`AU5.8`). The last of the three tables
+/// copied settles it.
+///
 /// # Errors
 ///
 /// The database's error; among them, that the role does not own the table.
@@ -198,22 +203,58 @@ pub async fn move_identities(conn: &mut PgConnection, table: &Table) -> Result<(
         .iter()
         .filter(|c| c.auto_increment || c.ty.name == "serial")
     {
-        let (t, c) = (ident(&table.name), ident(&column.name));
-        let sql = format!(
-            "SELECT greatest(least(max({c})::numeric + 1, seqmax), seqmin)::int8
-               FROM {t}, pg_sequence
-              WHERE seqrelid = pg_get_serial_sequence($1, $2)::regclass
-              GROUP BY seqmin, seqmax"
-        );
-        let next: Option<i64> = sqlx::query_scalar(AssertSqlSafe(sql))
-            .bind(t.clone())
-            .bind(column.name.to_ascii_lowercase())
-            .fetch_optional(&mut *conn)
-            .await?;
-        if let Some(next) = next {
-            let sql = format!("ALTER TABLE {t} ALTER COLUMN {c} RESTART WITH {next}");
-            sqlx::query(AssertSqlSafe(sql)).execute(&mut *conn).await?;
-        }
+        let name = column.name.to_ascii_lowercase();
+        move_past(conn, &table.name, &name, &[(&table.name, &name)]).await?;
+    }
+    if LOG_IDS
+        .iter()
+        .any(|(name, _)| table.name.eq_ignore_ascii_case(name))
+    {
+        move_past(conn, "log", "id", &LOG_IDS).await?;
+    }
+    Ok(())
+}
+
+/// Where a `log` row's id is written.
+const LOG_IDS: [(&str, &str); 3] = [
+    ("log", "id"),
+    ("log_comment_encrypt", "log_id"),
+    ("api_log", "log_id"),
+];
+
+/// Set the identity `column` of `table` past the highest value of the
+/// columns `held`; left as it is when they have none.
+async fn move_past(
+    conn: &mut PgConnection,
+    table: &str,
+    column: &str,
+    held: &[(&str, &str)],
+) -> Result<(), sqlx::Error> {
+    let (t, c) = (ident(table), ident(column));
+    let values: Vec<String> = held
+        .iter()
+        .map(|(table, column)| {
+            format!(
+                "SELECT max({})::numeric AS id FROM {}",
+                ident(column),
+                ident(table)
+            )
+        })
+        .collect();
+    let sql = format!(
+        "SELECT greatest(least(highest + 1, seqmax), seqmin)::int8
+           FROM pg_sequence, (SELECT max(id) AS highest FROM ({}) held) h
+          WHERE seqrelid = pg_get_serial_sequence($1, $2)::regclass AND highest IS NOT NULL",
+        values.join(" UNION ALL ")
+    );
+    let next: Option<i64> = sqlx::query_scalar(AssertSqlSafe(sql))
+        .bind(t.clone())
+        .bind(column)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(next) = next {
+        let sql = format!("ALTER TABLE {t} ALTER COLUMN {c} RESTART WITH {next}");
+        sqlx::query(AssertSqlSafe(sql)).execute(&mut *conn).await?;
     }
     Ok(())
 }

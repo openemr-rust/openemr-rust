@@ -44,6 +44,8 @@ pub struct TamperReport {
     pub end_date: String,
     /// The lines, as `AU5.8` finds them.
     pub lines: Vec<Tampered>,
+    /// Whether every entry in the range was checked.
+    pub complete: bool,
 }
 
 fn bad(code: &str, title: &str) -> Error {
@@ -104,13 +106,14 @@ async fn tamper(
         event: query.eventname,
         sort_by,
     };
-    let lines = tamper_report_filtered(&mut conn, &start, &end, &filters)
+    let report = tamper_report_filtered(&mut conn, &start, &end, &filters)
         .await
         .map_err(Error::wrap)?;
     Ok(Json(TamperReport {
         start_date: start,
         end_date: end,
-        lines,
+        lines: report.lines,
+        complete: report.complete,
     }))
 }
 

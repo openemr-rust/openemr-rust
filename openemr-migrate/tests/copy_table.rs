@@ -179,3 +179,62 @@ async fn an_identity_stays_within_its_type() {
         tx.rollback().await.expect("rollback");
     }
 }
+
+/// MG3.6: a log id the audit evidence still names is not given again, in
+/// whatever order the three tables are copied.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_deleted_log_id_is_not_given_again() {
+    let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
+    let tables =
+        openemr_schema::parse_tables(include_str!("../../openemr-schema/upstream/database.sql"))
+            .expect("tables");
+    let table = |name: &str| {
+        tables
+            .iter()
+            .find(|t| t.name.eq_ignore_ascii_case(name))
+            .expect("table")
+    };
+    let mut pg = sqlx::PgConnection::connect(&pg_url)
+        .await
+        .expect("postgres");
+    openemr_db::MIGRATOR.run(&mut pg).await.expect("migrate");
+    let log = "INSERT INTO log (id, date) VALUES (2000000000, '2098-01-01')";
+    let checksum = "INSERT INTO log_comment_encrypt (log_id) VALUES (2000000005)";
+    let api = "INSERT INTO api_log (log_id, user_id, patient_id, ip_address, method, request) \
+               VALUES (2000000007, 0, 0, '', '', '')";
+    for (order, next) in [
+        (vec![("log", log)], 2_000_000_001),
+        (
+            vec![("log", log), ("log_comment_encrypt", checksum)],
+            2_000_000_006,
+        ),
+        (
+            vec![
+                ("api_log", api),
+                ("log", log),
+                ("log_comment_encrypt", checksum),
+            ],
+            2_000_000_008,
+        ),
+        (
+            vec![("log_comment_encrypt", checksum), ("log", log)],
+            2_000_000_006,
+        ),
+    ] {
+        let mut tx = pg.begin().await.expect("begin");
+        for (name, row) in &order {
+            sqlx::raw_sql(*row).execute(&mut *tx).await.expect("row");
+            postgres::move_identities(&mut tx, table(name))
+                .await
+                .expect("identities");
+        }
+        let given: i64 =
+            sqlx::query_scalar("INSERT INTO log (date) VALUES ('2098-01-01') RETURNING id")
+                .fetch_one(&mut *tx)
+                .await
+                .expect("next");
+        assert_eq!(given, next, "{order:?}");
+        tx.rollback().await.expect("rollback");
+    }
+}

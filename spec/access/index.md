@@ -641,6 +641,7 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.60 | `openemr-server` live `sign_in_session_and_sign_out` (`assert_mfa_sign_in`: challenge not a session, wrong id `401`, wrong code `422` and logged, right code signs in, replay `401`); `openemr-web` `auth.test.ts` ("second factor") and `pnpm check` |
 | AC4.61 | live `openemr-db` `tests/site_keys.rs` `missing_keys_are_made_as_openemr_makes_them` (none made inside a transaction), `tests/together.rs` `site_keys_outlive_a_rollback`; `openemr-server` live `a_refused_first_registration_leaves_the_site_usable` |
 | AC4.87, AC4.96, AC4.188 | `openemr-server` `a_redirect_uri_names_one_host`, `a_client_has_a_name_its_column_holds`, `a_loopback_redirect_is_its_whole_authority` |
+| AC4.112 (one row) | live `openemr-db` `tests/together.rs` `a_user_and_client_have_one_trusted_row` |
 | AC4.117, AC4.118 | `openemr-server` `the_claims_are_checked_before_the_key` and the `client_keys` unit tests; live `openemr-db` `tests/together.rs` `an_assertion_is_used_once` |
 | AC4.187 | `openemr-server` live `each_authorization_request_has_its_own_sign_in` |
 | AC4.189 | `openemr-db` `a_password_is_hashed_on_another_thread` |

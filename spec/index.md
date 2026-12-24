@@ -438,3 +438,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-24 | `MG3.17` amended: the importer has TLS however it is built, and says when a source takes a password only under encryption. |
 | 2026-12-24 | `AP6.138` written: the standard API's reads leave out what belongs to an encounter whose sensitivity the user may not see. |
 | 2026-12-24 | `OS1.7` amended: TLS uses `aws-lc-rs` with the hybrid post-quantum key exchange first, and `ring` is not built. |
+| 2026-12-24 | `AU5.8`, `AU5.14`, `AU5.15` amended: a tamper report that did not check every entry says so. `MG3.6` amended: a deleted `log` row's id is not given again. `AC4.112` amended: a user has one trusted row for a client. |

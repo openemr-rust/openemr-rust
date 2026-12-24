@@ -2,7 +2,7 @@
 //! `AU5.9`), live. Each test runs in a transaction it rolls back.
 
 use openemr_db::audit::{
-    Api, Entry, Filters, SortBy, Tampered, record, record_api, tamper_report,
+    Api, Entry, Filters, REPORT_ROWS, SortBy, Tampered, record, record_api, tamper_report,
     tamper_report_filtered,
 };
 
@@ -17,6 +17,7 @@ async fn ours_in(tx: &mut sqlx::PgConnection, from: &str, to: &str, ours: &[i64]
     tamper_report(tx, from, to)
         .await
         .expect("report")
+        .lines
         .into_iter()
         .filter(|t| match t {
             Tampered::Deleted { log_id } => ours.contains(&i64::from(*log_id)),
@@ -138,6 +139,7 @@ async fn filtered(tx: &mut sqlx::PgConnection, filters: &Filters, ours: &[i64]) 
     tamper_report_filtered(tx, "2098-01-01 00:00:00", "2098-01-03 00:00:00", filters)
         .await
         .expect("report")
+        .lines
         .into_iter()
         .map(|t| match t {
             Tampered::Deleted { log_id } => i64::from(log_id),
@@ -256,5 +258,46 @@ async fn the_tamper_report_filters_and_sorts_as_get_events_does() {
             .await
             .contains(&zoe)
     );
+    tx.rollback().await.expect("rollback");
+}
+
+/// `AU5.8`: a report that could not check every entry says so. The oldest of
+/// one entry too many was edited: the report does not find it, and is not
+/// complete.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_report_says_when_it_did_not_check_everything() {
+    let pool = pool().await;
+    let mut tx = pool.begin().await.expect("begin");
+    sqlx::query(
+        "WITH l AS (INSERT INTO log (date, event, \"user\", comments)
+                    SELECT '2098-06-01 00:00:00', 'view', 'au5_many', '' FROM generate_series(1, $1)
+                    RETURNING id)
+         INSERT INTO log_comment_encrypt (log_id, checksum)
+         SELECT id, CASE WHEN id = (SELECT min(id) FROM l) THEN repeat('a', 128) END FROM l",
+    )
+    .bind(REPORT_ROWS + 1)
+    .execute(&mut *tx)
+    .await
+    .expect("rows");
+    let many = Filters {
+        user: Some("au5_many".to_owned()),
+        ..Filters::default()
+    };
+    let (from, to) = ("2098-06-01 00:00:00", "2098-06-01 00:00:00");
+    let report = tamper_report_filtered(&mut tx, from, to, &many)
+        .await
+        .expect("report");
+    assert!(report.lines.is_empty() && !report.complete);
+
+    // One fewer, and it is found.
+    sqlx::query("DELETE FROM log_comment_encrypt WHERE log_id = (SELECT max(id) FROM log WHERE \"user\" = 'au5_many')")
+        .execute(&mut *tx)
+        .await
+        .expect("delete");
+    let report = tamper_report_filtered(&mut tx, from, to, &many)
+        .await
+        .expect("report");
+    assert!(report.lines.len() == 1 && report.complete);
     tx.rollback().await.expect("rollback");
 }

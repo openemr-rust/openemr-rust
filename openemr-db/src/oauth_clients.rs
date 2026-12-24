@@ -2,7 +2,7 @@
 //! as OpenEMR's `ClientRepository::insertNewClient` writes them, with their
 //! decision support source attributes (`AC4.179`).
 
-use sqlx::PgConnection;
+use sqlx::{Connection as _, PgConnection};
 
 use crate::Error;
 
@@ -331,7 +331,8 @@ pub struct TrustedUser<'a> {
     pub grant_type: &'a str,
 }
 
-/// Save `trusted`; its row id.
+/// Save `trusted`; its row id. A user has one row for a client: two saved at
+/// once take turns, and the second changes the first's row.
 ///
 /// # Errors
 ///
@@ -340,12 +341,20 @@ pub async fn save_trusted_user(
     conn: &mut PgConnection,
     trusted: &TrustedUser<'_>,
 ) -> Result<i64, Error> {
+    let mut tx = conn.begin().await?;
+    sqlx::query(
+        "SELECT pg_advisory_xact_lock(hashtextextended('oauth_trusted_user' || chr(10) || $1 || chr(10) || $2, 0))",
+    )
+    .bind(trusted.client_id)
+    .bind(trusted.user_id)
+    .execute(&mut *tx)
+    .await?;
     let existing: Option<i64> = sqlx::query_scalar(
         "SELECT id FROM oauth_trusted_user WHERE client_id = $1 AND user_id = $2 ORDER BY id LIMIT 1",
     )
     .bind(trusted.client_id)
     .bind(trusted.user_id)
-    .fetch_optional(&mut *conn)
+    .fetch_optional(&mut *tx)
     .await?;
     let query = match existing {
         Some(_) => sqlx::query_scalar(
@@ -369,7 +378,9 @@ pub async fn save_trusted_user(
         Some(id) => query.bind(id),
         None => query,
     };
-    Ok(query.fetch_one(&mut *conn).await?)
+    let id = query.fetch_one(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(id)
 }
 
 #[cfg(test)]

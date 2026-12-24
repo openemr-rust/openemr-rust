@@ -98,7 +98,8 @@ What OpenEMR 8.6.0 writes when it records an event, from
   from `getEvents`, for a date range (both ends inclusive): every
   `log_comment_encrypt` row, joined to its `log` and `api_log` rows,
   where the `log` row's `date` is in range or the `log` row is gone;
-  newest `log_id` first, at most 5000. Each column is read as text, a null
+  newest `log_id` first, at most 5000 (when there are more, the report says
+  that it is not complete). Each column is read as text, a null
   as empty. Then, for each row:
   - no `log` row: reported as deleted, by `log_id`;
   - an empty `checksum` (PHP `empty`: `""` or `"0"`): not reported;
@@ -114,7 +115,9 @@ What OpenEMR 8.6.0 writes when it records an event, from
   - a row with either value different from what is stored is reported, as
     "Main", "API", or both, with the stored and the new values.
 
-  **Differs from OpenEMR:** the report here returns the stored
+  **Differs from OpenEMR:** OpenEMR stops at 5000 without a word, and can
+  then say that no tampering was detected in rows it did not read. The
+  report here returns the stored
   `comments`; OpenEMR's page also decrypts and translates them for display,
   and joins `oauth_clients` for the client's name (not yet migrated). The
   user, patient, and event filters of the page are not yet ported.
@@ -206,7 +209,8 @@ What OpenEMR 8.6.0 writes when it records an event, from
   that form and an unknown sort. The answer is the range used and the
   lines, each `kind` `deleted` (with `log_id`) or `changed` (with `id`,
   `date`, `user`, `patient_id`, `comments`, and `main` and `api`, each
-  `null` or `{old, new}`). **Differs from OpenEMR:** dates are taken only
+  `null` or `{old, new}`), and `complete`: `false` when there were more
+  entries than the report checks (`AU5.8`). **Differs from OpenEMR:** dates are taken only
   in that form, not in the site's date format; the page converts.
 
 ## Tamper report page
@@ -223,7 +227,9 @@ What OpenEMR 8.6.0 writes when it records an event, from
   row's Log Types is "Main and API", "Main", or "API"; a deleted row is
   "The log entry with following id has been deleted: <id>". With lines, the
   page says "Following rows in the audit log have been tampered"; without,
-  "No audit log tampering detected in the selected date range." A comment
+  "No audit log tampering detected in the selected date range." When the
+  report is not complete the page says so in an alert, and then never that no
+  tampering was detected in the range. A comment
   is shown base64-decoded, trimmed, bytes that are not UTF-8 as `?`, and a
   leading `success` or `failure` and ` encounter` translated. A refusal
   shows its reason; anyone not signed in is sent to sign in; a user without
@@ -246,7 +252,7 @@ request middleware that will call `record_api`.
 | AU5.21–AU5.23 | `openemr-server` live `tests/oauth.rs` `the_authorization_server_audits_without_secrets`; `api_log_redact::tests` |
 | AU5.16–AU5.18, AU5.20 | `openemr-server` live `tests/oauth.rs` `each_api_request_is_one_api_log_row`; `api_log::tests` (which bodies are stored) |
 | AU5.7 | `openemr-db` `audit::tests::api_checksums_match_openemrs` (two rows, from PHP 8.6) |
-| AU5.8 | `openemr-db` `audit::tests::the_report_judges_rows_as_openemr_does` (legacy SHA-1 value from PHP 8.6); live `tests/audit.rs` `the_tamper_report_finds_edits_and_deletions`: untouched rows pass, an edited `log` row fails Main, an edited `api_log` row fails API, a deleted `log` row is reported by id |
+| AU5.8 | `openemr-db` `audit::tests::the_report_judges_rows_as_openemr_does` (legacy SHA-1 value from PHP 8.6); live `tests/audit.rs` `the_tamper_report_finds_edits_and_deletions`: untouched rows pass, an edited `log` row fails Main, an edited `api_log` row fails API, a deleted `log` row is reported by id; `a_report_says_when_it_did_not_check_everything` |
 | AU5.6 | live `the_tamper_report_finds_edits_and_deletions`: the stored `checksum_api`, `client_id`, and `created_time` |
 | AU5.4 | `openemr-schema` golden test for `20261205000700_audit_checksums.sql` |
 | AU5.9 | `openemr-db` live `the_tamper_report_filters_and_sorts_as_get_events_does` (user and patient patterns ignoring case and accents, event prefix, empty filters off, four sorts with `NULL` first and ties by `log_id`, an unknown sort refused, a deleted row left out by a user filter) |

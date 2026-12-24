@@ -14,7 +14,7 @@ describe("tamper report", () => {
 
   it("asks with the fields given and reads each answer", async () => {
     let asked = "";
-    const report = { start_date: "a", end_date: "b", lines: [] };
+    const report = { start_date: "a", end_date: "b", lines: [], complete: true };
     const fetcher = (async (url: string) => {
       asked = url;
       return answer(200, report)();

@@ -462,19 +462,28 @@ impl ReportRow {
     }
 }
 
+/// How many entries one tamper report checks, as in OpenEMR (`AU5.8`).
+pub const REPORT_ROWS: i64 = 5000;
+
+/// What a tamper report found, and whether it looked at everything.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    /// The entries that do not match, in the order asked for.
+    pub lines: Vec<Tampered>,
+    /// Whether every entry asked for was checked: `false` when there are more
+    /// than [`REPORT_ROWS`], and nothing is known of the rest.
+    pub complete: bool,
+}
+
 /// The tamper report from `from` to `to` (`Y-m-d H:i:s`, both
 /// inclusive) (`AU5.8`): `getEvents`' rows, newest `log_id` first, at
-/// most 5000, each judged by [`ReportRow::verdict`]. A row whose `log`
+/// most [`REPORT_ROWS`], each judged by [`ReportRow::verdict`]. A row whose `log`
 /// row is gone is always in range.
 ///
 /// # Errors
 ///
 /// [`Error::Sqlx`] when the query fails.
-pub async fn tamper_report(
-    conn: &mut PgConnection,
-    from: &str,
-    to: &str,
-) -> Result<Vec<Tampered>, Error> {
+pub async fn tamper_report(conn: &mut PgConnection, from: &str, to: &str) -> Result<Report, Error> {
     tamper_report_filtered(conn, from, to, &Filters::default()).await
 }
 
@@ -557,9 +566,10 @@ pub async fn tamper_report_filtered(
     from: &str,
     to: &str,
     filters: &Filters,
-) -> Result<Vec<Tampered>, Error> {
+) -> Result<Report, Error> {
     const TS: &str = "YYYY-MM-DD HH24:MI:SS";
-    let rows = sqlx::query!(
+    // One more than is checked, to know whether there are more.
+    let mut rows = sqlx::query!(
         r#"SELECT * FROM (SELECT DISTINCT
                   coalesce(l.id::text, '') AS "id!", el.log_id AS "log_id_hash!",
                   coalesce(to_char(l.date, $3), '') AS "date!", coalesce(l.event, '') AS "event!",
@@ -596,7 +606,7 @@ pub async fn tamper_report_filtered(
               CASE WHEN $7 = 'comments' THEN r.s_comments END COLLATE openemr_ci NULLS FIRST,
               CASE WHEN $7 = 'checksum' THEN r."checksum!" END COLLATE openemr_ci NULLS FIRST,
               r."log_id_hash!" DESC
-            LIMIT 5000"#,
+            LIMIT $8"#,
         from,
         to,
         TS,
@@ -604,10 +614,14 @@ pub async fn tamper_report_filtered(
         filter(filters.patient.as_ref()),
         filter(filters.event.as_ref()),
         filters.sort_by.map_or("", SortBy::name),
+        REPORT_ROWS + 1,
     )
     .fetch_all(&mut *conn)
     .await?;
-    Ok(rows
+    let checked = usize::try_from(REPORT_ROWS).unwrap_or(usize::MAX);
+    let complete = rows.len() <= checked;
+    rows.truncate(checked);
+    let lines = rows
         .into_iter()
         .filter_map(|r| {
             ReportRow {
@@ -644,7 +658,8 @@ pub async fn tamper_report_filtered(
             }
             .verdict()
         })
-        .collect())
+        .collect();
+    Ok(Report { lines, complete })
 }
 
 #[cfg(test)]

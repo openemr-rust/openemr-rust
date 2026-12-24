@@ -56,7 +56,10 @@ column mapping is `SC2`'s; this document covers the values and the run.
     made it and named in the report (`MG3.15`); one that is in the source
     after all is copied and compared as any other.
 - **MG3.6** After the copy, each identity column is set past the highest
-  value copied into it (`SC2.9`), but to no value its type does not hold. It
+  value copied into it (`SC2.9`), but to no value its type does not hold.
+  The next `log` id is also past every `log_id` in `log_comment_encrypt`
+  and `api_log`: a row deleted from the end of `log` is known by its
+  checksum (`AU5.8`), and a new row given its id would hide that. It
   is set in the run's transaction (`MG3.4`), by `ALTER TABLE … RESTART`,
   which only the tables' owner may do: the importer connects as the role
   that ran the migrations. The sequence tables OpenEMR keeps
@@ -199,7 +202,7 @@ the verifier runs.
 | (schema bridge) | `openemr-migrate` `schema::tests::every_column_of_database_sql_has_rules`: every column of OpenEMR 8.6.0's 297 tables gets its rules from `openemr-schema`'s own mapping |
 | MG3.4–MG3.6, MG3.11 | `openemr-migrate` live `tests/copy_table.rs` `a_table_is_copied_value_for_value`: a MariaDB table read, converted, and written into the PostgreSQL table `openemr-schema` generates for it (session zone New York), then read back: text, bytes with `0x00`, UUID, leap day, a `timestamp` as the same instant, decimal, double, time, `NULL`s and counted conversions; the identity moved past the copied ids (next id 10); fails when the writer drops the `timestamptz` zone |
 | MG3.1 | `openemr-migrate` live `tests/seeds.rs` `the_seeded_rows_are_the_migrations`: every schema table of a newly migrated database, digested, is the importer's list (`seeds::SEEDED`, 60 tables). Live in `tests/import_run.rs` `a_changed_target_is_refused`: a language added, the facility renamed, and the custom lists deleted each stop the import, naming the table, and stay as they were; undone, the target is imported into |
-| MG3.4, MG3.6 (identities) | live `tests/import_run.rs`: after the refused run every sequence of the target stands where it did; fails with `setval`. Live `tests/copy_table.rs` `an_identity_stays_within_its_type`: the next id after no row, id 0, 41, and the type's highest |
+| MG3.4, MG3.6 (identities) | live `tests/import_run.rs`: after the refused run every sequence of the target stands where it did; fails with `setval`. Live `tests/copy_table.rs` `an_identity_stays_within_its_type`: the next id after no row, id 0, 41, and the type's highest; `a_deleted_log_id_is_not_given_again` |
 | (tests) | The live tests make their source tables in a database of their own; `tests/fixture_import.rs` checks that a table in the database `OPENEMR_TEST_MYSQL_URL` names is still there |
 | MG3.4 | `run::tests::a_row_is_named_by_its_primary_key_or_position` |
 | MG3.1, MG3.4–MG3.6, MG3.10, MG3.15 | `openemr-migrate` live `tests/import_run.rs` `an_import_copies_the_site_or_nothing`: a MariaDB source made from `database.sql`'s own `version`, `list_options` and `patient_data` definitions, into a PostgreSQL database newly made by `openemr_db::MIGRATOR`. A `0x00` in `fname` stops the run naming `patient_data`, `fname`, row 41, and leaves the target as migrated (the seeded `list_options` rows still there); the fixed source copies: two `list_options` rows replace the seeded ones, the version row, the patient with its UUID and its zero `DOB` made `NULL` and counted in the report, the next patient id 42, `form_encounter`, allowed to be missing, named as not in the source; a second run is refused as the target is no longer empty |
