@@ -247,9 +247,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `openemr-web` check, test, and build. Green on `4be32b3`,
       [run 47570937331](https://github.com/openemr-rust/openemr-rust/actions/runs/47570937331)
       (2026-12-05). The first run, on `0f8a61f`, failed in the web job:
-      `pnpm/action-setup` read the root `package.json`. **Red again** on every
+      `pnpm/action-setup` read the root `package.json`. Red again on every
       push from `c523f15` through `f433d19` (audit `W-08`); fixed and
-      passing locally 2026-12-06, not yet run in CI.
+      green again since, last on `e1c3c33`
+      ([run 51461896500](https://github.com/openemr-rust/openemr-rust/actions/runs/51461896500), 2026-12-23).
 - [x] **CI checks still missing** (S). 2026-12-06,
       `openemr-schema/tests/repository.rs`, run by `cargo test` in CI: the
       crypto inventory against `Cargo.lock` (it found 18 crates missing,
@@ -391,6 +392,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       differs). 2026-12-23: a target changed since its migration is refused,
       its seeded rows compared with `seeds::SEEDED`; a migration that changes
       seeded rows needs that list made again (`tests/seeds.rs` prints it).
+      2026-12-24: read live from MySQL 8.4 for the first time; built alone it
+      had no TLS and could not sign in (audit `W-19`), fixed, not yet
+      released; CI's `mysql8` job is new and has not run yet.
       Next: CouchDB documents. Driver: sqlx's
       `mysql` feature at the workspace's sqlx version, without its `rsa`
       feature (`rsa` 0.10 is a release candidate with the Marvin timing

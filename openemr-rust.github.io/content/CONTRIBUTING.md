@@ -57,7 +57,13 @@ find which test it is.
 
 A live test MUST leave the database as it found it. The importer's make
 their MySQL or MariaDB source in a database of their own, so the account in
-`OPENEMR_TEST_MYSQL_URL` must be allowed to create one.
+`OPENEMR_TEST_MYSQL_URL` must be allowed to create one, and on MySQL to
+create a user.
+
+Test a change to the importer's connections with the importer built alone
+(`cargo test -p openemr-migrate -- --include-ignored`) on a MySQL 8 server
+just started, as CI's `mysql8` job does: beside the server it borrows the
+server's features, and MySQL lets an account it remembers in without TLS.
 
 The fuzz targets in `fuzz/` (`W0.34`) need the nightly toolchain, which
 `fuzz/rust-toolchain.toml` selects, and `cargo install cargo-fuzz`. A

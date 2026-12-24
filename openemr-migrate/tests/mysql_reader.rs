@@ -1,8 +1,9 @@
 //! The reader against a live MySQL or MariaDB (`MG3.2`, `MG3.3`,
-//! `MG3.7`–`MG3.12`): tables in a database of its own.
+//! `MG3.7`–`MG3.12`): tables in a database of its own. And an account's
+//! first sign-in to MySQL 8 (`MG3.17`).
 
 use openemr_migrate::convert::{Counted, Date, Refused, Source, Target, Time, convert};
-use openemr_migrate::{mysql, schema, version};
+use openemr_migrate::{connection, mysql, schema, version};
 
 mod own_source;
 use own_source::OwnSource;
@@ -163,5 +164,51 @@ async fn rows_are_read_as_stored_and_judged_by_the_rules() {
     // locks, and the drop would wait on them.
     drop(conn);
     drop(setup);
+    own.gone().await;
+}
+
+/// MySQL 8 asks for the whole password the first time an account signs in,
+/// and later compares a digest it has kept, so only a new account shows that
+/// the importer can sign in at all. The importer must be built alone here
+/// (`cargo test -p openemr-migrate`): with the server beside it, Axa brings
+/// the TLS that the importer has to have of its own (audit W-19).
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_MYSQL_URL"]
+async fn a_new_account_signs_in_over_tls_only() {
+    let own = OwnSource::make().await;
+    let mut admin = mysql::connect(&own.url).await.expect("connect");
+    let server: String = sqlx::query_scalar("SELECT VERSION()")
+        .fetch_one(&mut admin)
+        .await
+        .expect("version");
+    // MariaDB's accounts sign in without sending the password.
+    if !server.contains("MariaDB") {
+        let user = format!("mg3_new_{}", std::process::id());
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+            "CREATE USER {user}@'%' IDENTIFIED WITH caching_sha2_password BY 'first-pass';
+             GRANT SELECT ON {}.* TO {user}@'%'",
+            own.name
+        )))
+        .execute(&mut admin)
+        .await
+        .expect("an account that may create a user");
+        let (_, place) = own.url.rsplit_once('@').expect("account in url");
+        let (place, _) = place.split_once('?').unwrap_or((place, ""));
+        let url = |mode: &str| format!("mysql://{user}:first-pass@{place}{mode}");
+
+        let plain = connection::source(&url("?ssl-mode=DISABLED")).expect("this machine");
+        let refused = connection::open_source(&plain.options).await.err();
+        let first = connection::source(&url("")).expect("this machine");
+        let signed_in = connection::open_source(&first.options).await.err();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(format!("DROP USER {user}@'%'")))
+            .execute(&mut admin)
+            .await
+            .expect("drop user");
+
+        let refused = refused.expect("no TLS").to_string();
+        assert!(refused.contains("only over TLS"), "{refused}");
+        assert!(signed_in.is_none(), "{signed_in:?}");
+    }
+    drop(admin);
     own.gone().await;
 }

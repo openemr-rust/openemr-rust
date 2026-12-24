@@ -412,7 +412,7 @@ pub async fn verify(
     allow_missing: &BTreeSet<String>,
     site_dir: &Path,
 ) -> Result<Verification, Error> {
-    let mut source = mysql::connect_with(from).await?;
+    let mut source = crate::connection::open_source(from).await?;
     mysql::snapshot(&mut source).await?;
     let shape = shape::read(&mut source, tables, allow_missing).await?;
     let mut report = Verification {

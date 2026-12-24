@@ -281,7 +281,7 @@ pub async fn run(
     tables: &[Table],
     allow_missing: &BTreeSet<String>,
 ) -> Result<Report, Error> {
-    let mut source = mysql::connect_with(from).await?;
+    let mut source = crate::connection::open_source(from).await?;
     mysql::snapshot(&mut source).await?;
     let version = mysql::version(&mut source).await?;
     crate::version::check(version.0, version.1)?;

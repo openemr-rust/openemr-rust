@@ -9,9 +9,10 @@ use std::borrow::Cow;
 use std::fmt::Display;
 
 use sqlx::ConnectOptions as _;
-use sqlx::mysql::{MySqlConnectOptions, MySqlSslMode};
+use sqlx::mysql::{MySqlConnectOptions, MySqlConnection, MySqlSslMode};
 use sqlx::postgres::{PgConnectOptions, PgSslMode};
 
+use crate::mysql;
 use crate::run::Error;
 
 /// A connection that passed the transport rules of `MG3.17`.
@@ -87,6 +88,32 @@ pub fn source(url: &str) -> Result<Checked<MySqlConnectOptions>, Error> {
         &extra,
     );
     Ok(Checked { options, label })
+}
+
+/// Open the source, its session set as `MG3.3` asks.
+///
+/// # Errors
+///
+/// [`Error::Transport`] when the server wants the password sent under
+/// encryption and the connection has none; [`Error::Source`] for any other
+/// failure.
+pub async fn open_source(options: &MySqlConnectOptions) -> Result<MySqlConnection, Error> {
+    mysql::connect_with(options).await.map_err(|e| {
+        if wants_tls_to_sign_in(&e) {
+            Error::Transport(
+                "the source takes this account's password only over TLS, as MySQL 8 does by default (caching_sha2_password), and the connection has none: let the server offer TLS, and do not set ssl-mode=DISABLED (MG3.17)"
+                    .into(),
+            )
+        } else {
+            e.into()
+        }
+    })
+}
+
+/// The driver is built without `mysql-rsa`, and says so, in words for
+/// programmers, when a server without TLS asks for the whole password.
+fn wants_tls_to_sign_in(error: &mysql::Error) -> bool {
+    matches!(error, mysql::Error::Sqlx(sqlx::Error::Configuration(e)) if e.to_string().contains("RSA"))
 }
 
 fn tcp(host: impl Display, port: u16) -> String {

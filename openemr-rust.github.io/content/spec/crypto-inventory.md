@@ -2,14 +2,14 @@
 
 Every cryptographic dependency in `Cargo.lock` (`W0.28`). Derived
 2026-12-05 from `Cargo.lock` and `cargo tree -i ring`, brought up to date
-2026-12-06. `openemr-schema/tests/repository.rs` fails when a crypto crate
+2026-12-24. `openemr-schema/tests/repository.rs` fails when a crypto crate
 in `Cargo.lock` is missing here, or a crate here is gone from it.
 
 | Crate | Pulled in by | Use | Status |
 | --- | --- | --- | --- |
 | `rustls-webpki` | `rustls` | certificate chain and host name verification | allowed |
 | `rustls`, `tokio-rustls` | `axa`, `sqlx-core`, `lettre` | TLS, including SMTP TLS and STARTTLS for the email queue (`AC4.65`) | allowed |
-| `ring` | `rustls` (`ring` feature, from `axa`; `tls-rustls-ring-webpki`, from `axa-postgres-sqlx`; `ring`, from `lettre`) | rustls crypto provider, installed process-wide by Axa | **exception**, audit `W-01`, `OS1.7` |
+| `ring` | `rustls` (`ring` feature, from `axa`; `tls-rustls-ring-webpki`, from `axa-postgres-sqlx` and `openemr-migrate`; `ring`, from `lettre`) | rustls crypto provider, installed process-wide by Axa; in the importer, chosen by sqlx (`W-19`) | **exception**, audit `W-01`, `OS1.7` |
 | `webpki-roots` | `sqlx-core`, `lettre` | trust roots for database and SMTP TLS | allowed |
 | `sha2`, `hmac`, `hkdf`, `digest`, `subtle` | `sqlx-postgres` | SCRAM-SHA-256 authentication | allowed |
 | `sha1`, `sha2`, `digest` | `sqlx-mysql`, via `openemr-migrate` | the importer's source connection: `mysql_native_password` (SHA-1) and `caching_sha2_password` (SHA-256) scrambles; built without `mysql-rsa`, so `caching_sha2_password` needs TLS (`MG3`) | allowed |

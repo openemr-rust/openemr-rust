@@ -11,8 +11,10 @@ readme = "README.md"
 [dependencies]
 openemr-schema.workspace = true
 # The workspace's sqlx with its MySQL driver, without `mysql-rsa`: the
-# source connection uses TLS (tasks.md, openemr-migrate).
-sqlx = { workspace = true, features = ["mysql"] }
+# source connection uses TLS (tasks.md, openemr-migrate). The TLS is named
+# here, as Axa's `axa-postgres-sqlx` names it for the server (audit W-01):
+# built alone, as `cargo install` does, nothing else brings it (W-19).
+sqlx = { workspace = true, features = ["mysql", "tls-rustls-ring-webpki"] }
 futures-util = { version = "0.3", default-features = false }
 openemr-db.workspace = true
 serde_json.workspace = true

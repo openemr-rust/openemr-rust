@@ -8,7 +8,13 @@ with the application.
 
 ## Unreleased
 
-Nothing yet.
+- **`openemr-migrate` has TLS when it is installed on its own.** Every release
+  up to 0.2.0 lacked it, so `cargo install openemr-migrate` gave a command
+  that could not read MySQL 8 with an account of the default kind, nor reach a
+  source or target on another machine. It stopped with an error and copied
+  nothing. It is now tested against MySQL 8.4 as well as MariaDB.
+- The importer says so when a source takes a password only over TLS and offers
+  none.
 
 ## 0.2.0 — 2026-12-23
 

@@ -79,6 +79,47 @@ jobs:
           SQLX_OFFLINE: "false"
           DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
 
+  # The importer built alone, as `cargo install` builds it, against MySQL 8
+  # with no account signed in before (W-19). The job above reads MariaDB, with
+  # what the server's crates bring.
+  mysql8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: openemr
+          POSTGRES_PASSWORD: openemr
+          POSTGRES_DB: openemr
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U openemr"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: openemr_src
+          MYSQL_ROOT_PASSWORD: root-pass
+        ports:
+          - 3306:3306
+        # No password: "access denied" is an answer too, and signs nobody in.
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      OPENEMR_TEST_DATABASE_URL: postgres://openemr:openemr@localhost:5432/openemr
+      OPENEMR_TEST_MYSQL_URL: mysql://root:root-pass@127.0.0.1:3306/openemr_src
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - run: cargo test -p openemr-migrate --locked -- --include-ignored
+
   # The oldest Rust the crates say they build with (Cargo.toml).
   msrv:
     runs-on: ubuntu-latest

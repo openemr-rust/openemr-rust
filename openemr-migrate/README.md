@@ -18,7 +18,11 @@ away since stops the import, which would otherwise replace it. Connect as the
 role that ran the migrations.
 
 The connection strings come only from the environment, so passwords stay out
-of the process list.
+of the process list. A database on another machine needs verified TLS: add
+`?ssl-mode=VERIFY_IDENTITY` to the source, `?sslmode=verify-full` to the
+target, and `&ssl-ca=…` or `&sslrootcert=…` for a CA of your own. MySQL 8
+wants TLS for an account's first sign-in, also on this machine; it offers TLS
+unless that was turned off.
 
 Nothing in the source is left behind unseen. A table or column this schema
 does not have, such as a custom field's, stops both commands and is named. A
