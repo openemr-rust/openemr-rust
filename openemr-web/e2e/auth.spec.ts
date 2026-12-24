@@ -59,6 +59,8 @@ test("the password is changed, and only the new one then signs in", async ({ pag
   await page.getByLabel("New password again").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page.getByText("Your password has been changed.")).toBeVisible();
+  // The form has gone, so the focus is on the page's heading (UI8.3).
+  await expect(page.getByRole("heading", { name: "Change password", level: 1 })).toBeFocused();
   // This session stays signed in after its own change (AC4.63).
   await page.getByRole("link", { name: "Continue" }).click();
   await expect(page.getByText(`Signed in as ${USERNAME}`)).toBeVisible();
@@ -82,14 +84,18 @@ test("an authenticator app is registered, asked for at sign-in, and deleted", as
   const secret = (await page.locator("code").textContent()) ?? "";
   expect(secret).toMatch(/^[A-Z2-7]{32}$/);
   const registered = totp(secret);
+  // Each step's field has the focus (UI8.3).
+  await expect(page.getByRole("textbox", { name: "Code", exact: true })).toBeFocused();
   await page.getByRole("textbox", { name: "Code", exact: true }).fill(registered);
   await page.getByRole("button", { name: "Register" }).click();
   await expect(page.getByText("Your authenticator app is registered.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Multi-factor authentication" })).toBeFocused();
   await expect(page.getByRole("cell", { name: "App Based 2FA" })).toBeVisible();
   await signOut(page);
 
   await signIn(page, NEW_PASSWORD);
   await expect(page.getByText("Enter the six-digit code from your authenticator app.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Code", exact: true })).toBeFocused();
   // The code used to register cannot be used again (AC4.58).
   await page.getByRole("textbox", { name: "Code", exact: true }).fill(registered);
   await page.getByRole("button", { name: "Verify" }).click();
@@ -100,9 +106,14 @@ test("an authenticator app is registered, asked for at sign-in, and deleted", as
 
   await page.getByRole("link", { name: "Multi-factor authentication" }).click();
   await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByLabel("Password")).toBeFocused();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Delete" })).toBeFocused();
+  await page.getByRole("button", { name: "Delete" }).click();
   await page.getByLabel("Password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Delete" }).last().click();
   await expect(page.getByText("Delete successful.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Multi-factor authentication" })).toBeFocused();
   await expect(page.getByText("None registered.")).toBeVisible();
   await signOut(page);
 

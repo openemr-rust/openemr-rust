@@ -142,7 +142,7 @@
     {#each problems as problem (problem)}
       <ErrorMessage role="alert">{i18n.xl(problem)}</ErrorMessage>
     {/each}
-    <Button type="submit" disabled={busy}>{form.editing !== null ? i18n.xl("Save") : i18n.xl("Add Patient")}</Button>
+    <Button type="submit" disabled={busy} disabledFocusable>{form.editing !== null ? i18n.xl("Save") : i18n.xl("Add Patient")}</Button>
   </Form>
 {:else}
   <p role="status">{i18n.xl("Loading…")}</p>

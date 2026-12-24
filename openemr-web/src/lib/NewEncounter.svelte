@@ -76,6 +76,6 @@
     {#each refusals as refusal (refusal)}
       <ErrorMessage role="alert">{i18n.xl(refusal)}</ErrorMessage>
     {/each}
-    <Button type="submit" disabled={busy}>{i18n.xl("Open encounter")}</Button>
+    <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Open encounter")}</Button>
   </Form>
 {/if}

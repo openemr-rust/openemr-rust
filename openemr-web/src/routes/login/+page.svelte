@@ -5,6 +5,7 @@
   import { askSecurityKey } from "#lib/u2f.ts";
   import { loadLoginLanguages, type LoginLanguages } from "#lib/translation.ts";
   import { onMount } from "svelte";
+  import { focusOn } from "#lib/focus.ts";
   import { i18n } from "#lib/i18n.svelte.ts";
 
   let username = $state("");
@@ -43,6 +44,7 @@
       await signedIn(result.signed);
     } else if (result.kind === "challenge") {
       challenge = result.challenge;
+      void focusOn("totp", "u2f");
     } else if (result.kind === "refused") {
       message = result.message;
     } else {
@@ -87,6 +89,7 @@
     } else if (result.kind === "expired") {
       challenge = null;
       message = REFUSED;
+      void focusOn("username");
     } else {
       message = UNREACHABLE;
     }
@@ -104,7 +107,7 @@
     {#if message && !challenge.methods.includes("TOTP")}
       <ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>
     {/if}
-    <Button type="submit" disabled={busy}>{i18n.xl("Use security key")}</Button>
+    <Button type="submit" id="u2f" disabled={busy} disabledFocusable>{i18n.xl("Use security key")}</Button>
   </Form>
 {/if}
 {#if challenge && challenge.methods.includes("TOTP")}
@@ -116,7 +119,7 @@
     {#if message}
       <ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>
     {/if}
-    <Button type="submit" disabled={busy}>{i18n.xl("Verify")}</Button>
+    <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Verify")}</Button>
   </Form>
 {:else if challenge && !challenge.u2f}
   <p role="alert">{i18n.xl("Your account needs a security key, which this version cannot use yet. Ask an administrator.")}</p>
@@ -141,6 +144,6 @@
     {#if message}
       <ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>
     {/if}
-    <Button type="submit" disabled={busy}>{i18n.xl("Sign in")}</Button>
+    <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Sign in")}</Button>
   </Form>
 {/if}

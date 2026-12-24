@@ -3,7 +3,8 @@
   there are none ("None recorded", not allowed to view it, or not readable).
 -->
 <script lang="ts" generics="T">
-  import type { Snippet } from "svelte";
+  import { setContext, type Snippet } from "svelte";
+  import { HEADING } from "#lib/focus.ts";
   import { i18n } from "#lib/i18n.svelte.ts";
   import type { Shown } from "#lib/api.ts";
 
@@ -23,9 +24,13 @@
     empty?: string;
     rows: Snippet<[T[]]>;
   } = $props();
+
+  // Where the focus goes when an entry's own button has gone with it (UI8.3).
+  let title: HTMLElement | undefined = $state();
+  setContext(HEADING, () => title);
 </script>
 
-<h2>{heading}</h2>
+<h2 bind:this={title}>{heading}</h2>
 {#if list === "denied"}
   <p>{i18n.xl(denied)}</p>
 {:else if list === "unavailable"}

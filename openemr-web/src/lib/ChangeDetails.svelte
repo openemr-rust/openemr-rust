@@ -9,6 +9,7 @@
   import { refusalOf } from "#lib/api.ts";
   import { changeDetails, detailsNotChanged, typeOf, UNCHECKED, type Transaction } from "#lib/transactions.ts";
   import { hold } from "#lib/unsaved.ts";
+  import { focusOn } from "#lib/focus.ts";
 
   let {
     transaction,
@@ -32,6 +33,7 @@
   let start = untrack(() => details);
   onMount(() => hold("transaction", () => details.trim() !== start.trim()));
   const id = $derived(`change-tx-${transaction.form_id}`);
+  onMount(() => void focusOn(id));
 
   async function save() {
     busy = true;
@@ -71,6 +73,6 @@
   {#if unchecked}
     <p role="status">{i18n.xl(UNCHECKED)}</p>
   {/if}
-  <Button type="submit" disabled={busy}>{i18n.xl("Save transaction")}</Button>
+  <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Save transaction")}</Button>
   <Button type="button" onclick={oncancel}>{i18n.xl("Cancel")}</Button>
 </Form>

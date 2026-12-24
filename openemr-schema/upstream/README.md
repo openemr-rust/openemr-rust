@@ -28,6 +28,12 @@ the same commit, unchanged, copied 2026-12-06: fourteen made-up patients.
 into MySQL or MariaDB and imports the result (`MG3`). It is GPL-3.0 data
 from OpenEMR.
 
+`menus/` holds OpenEMR's menus, `interface/main/tabs/menu/menus/*.json` and
+(as `patient.json`) its `patient_menus/standard.json`, at the same commit,
+unchanged, copied 2026-12-24. `tests/menus.rs` checks the inventory of
+`spec/ui/index.md` (`UI8.1`) against them. They are GPL-3.0 code from
+OpenEMR.
+
 `ServerScopeListEntity.php` is OpenEMR's
 `src/Common/Auth/OpenIDConnect/Entities/ServerScopeListEntity.php` at the
 same commit, unchanged, copied 2026-12-06. `openemr-core/tests/oauth_scopes.rs`

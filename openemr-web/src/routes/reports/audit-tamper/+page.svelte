@@ -89,7 +89,7 @@
     {#if message}
       <ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>
     {/if}
-    <Button type="submit" disabled={busy}>{i18n.xl("Refresh")}</Button>
+    <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Refresh")}</Button>
   </Form>
 
   {#if report}

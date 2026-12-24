@@ -50,5 +50,5 @@
   {#if saved}
     <p role="status">{i18n.xl("The referral was saved.")}</p>
   {/if}
-  <Button type="submit" disabled={busy}>{i18n.xl("Add referral")}</Button>
+  <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Add referral")}</Button>
 </Form>

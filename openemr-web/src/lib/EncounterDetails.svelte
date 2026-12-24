@@ -10,6 +10,7 @@
   import { i18n } from "#lib/i18n.svelte.ts";
   import { refusalOf } from "#lib/api.ts";
   import { signedIn } from "#lib/auth.ts";
+  import { focusOn, refocus } from "#lib/focus.ts";
   import { differs, hold } from "#lib/unsaved.ts";
   import {
     changeOfEncounter,
@@ -63,6 +64,7 @@
     saved = false;
     refusals = [];
     untaken = [];
+    void focusOn("enc-date");
     // Each list is offered when it can be read; without one, that field is not asked.
     const [offered, kinds] = await Promise.all([listVisitCategories(), listClasses()]);
     categories = offered.kind === "done" ? offered.value : [];
@@ -82,6 +84,7 @@
       busy = false;
       changing = untaken.length > 0;
       saved = true;
+      await refocus("enc-change");
     } else {
       busy = false;
       refusals = refusalOf(sent, "You do not have permission to change encounters.");
@@ -158,11 +161,11 @@
           {/if}
         </ErrorMessage>
       {/if}
-      <Button type="submit" disabled={busy}>{i18n.xl("Save encounter")}</Button>
-      <Button type="button" onclick={() => (changing = false)}>{i18n.xl("Cancel")}</Button>
+      <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Save encounter")}</Button>
+      <Button type="button" onclick={() => { changing = false; void focusOn("enc-change"); }}>{i18n.xl("Cancel")}</Button>
     </Form>
   {:else}
-    <Button type="button" onclick={() => change(current)}>{i18n.xl("Change encounter")}</Button>
+    <Button type="button" id="enc-change" onclick={() => change(current)}>{i18n.xl("Change encounter")}</Button>
   {/if}
 {:else if encounter === null}
   <p>{i18n.xl("No such encounter.")}</p>

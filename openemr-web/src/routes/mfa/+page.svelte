@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "#lib/i18n.svelte.ts";
+  import { focusOn, refocus } from "#lib/focus.ts";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import {
@@ -58,6 +59,7 @@
     busy = false;
     if (result.kind === "done") {
       started = result.value;
+      void focusOn("totp-code");
     } else {
       message = result.kind === "refused" ? result.message : UNREACHABLE;
     }
@@ -74,9 +76,20 @@
       started = null;
       notice = "Your authenticator app is registered.";
       await refresh();
+      await refocus();
     } else {
       message = result.kind === "refused" ? result.message : UNREACHABLE;
     }
+  }
+
+  // The button that asked, to go back to on Cancel (UI8.3).
+  let opener: EventTarget | null = null;
+
+  function ask(registration: Registration, from: EventTarget | null) {
+    removing = registration;
+    message = "";
+    opener = from;
+    void focusOn("delete-password");
   }
 
   async function remove() {
@@ -90,6 +103,7 @@
       removing = null;
       notice = "Delete successful.";
       await refresh();
+      await refocus();
     } else {
       message = result.kind === "refused" ? result.message : UNREACHABLE;
     }
@@ -113,7 +127,7 @@
       <tr>
         <td>{registration.method}</td>
         <td>{registration.name}</td>
-        <td><Button type="button" onclick={() => { removing = registration; message = ""; }}>{i18n.xl("Delete")}</Button></td>
+        <td><Button type="button" onclick={(event) => ask(registration, event.currentTarget)}>{i18n.xl("Delete")}</Button></td>
       </tr>
     {:else}
       <tr><td colspan="3">{i18n.xl("None registered.")}</td></tr>
@@ -128,8 +142,8 @@
       <PasswordInput id="delete-password" label={i18n.xl("Password")} required bind:value={password} />
     </Field>
     {#if message}<ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>{/if}
-    <Button type="submit" disabled={busy || !signed}>{i18n.xl("Delete")}</Button>
-    <Button type="button" onclick={() => { removing = null; }}>{i18n.xl("Cancel")}</Button>
+    <Button type="submit" disabled={busy || !signed} disabledFocusable>{i18n.xl("Delete")}</Button>
+    <Button type="button" onclick={() => { removing = null; void focusOn(opener as HTMLElement | null); }}>{i18n.xl("Cancel")}</Button>
   </Form>
 {:else if started}
   <Form label={i18n.xl("Register an authenticator app")} onsubmit={confirm}>
@@ -142,7 +156,7 @@
       <TextInput id="totp-code" label={i18n.xl("Code")} inputmode="numeric" autocomplete="one-time-code" maxlength={6} required bind:value={code} />
     </Field>
     {#if message}<ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>{/if}
-    <Button type="submit" disabled={busy || !signed}>{i18n.xl("Register")}</Button>
+    <Button type="submit" disabled={busy || !signed} disabledFocusable>{i18n.xl("Register")}</Button>
   </Form>
 {:else if !hasTotp}
   <Form label={i18n.xl("Add an authenticator app")} onsubmit={start}>
@@ -151,6 +165,6 @@
       <PasswordInput id="totp-password" label={i18n.xl("Password")} required bind:value={password} />
     </Field>
     {#if message}<ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>{/if}
-    <Button type="submit" disabled={busy || !signed}>{i18n.xl("Continue")}</Button>
+    <Button type="submit" disabled={busy || !signed} disabledFocusable>{i18n.xl("Continue")}</Button>
   </Form>
 {/if}

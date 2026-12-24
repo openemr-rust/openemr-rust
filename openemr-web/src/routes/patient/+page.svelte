@@ -23,6 +23,8 @@
   import { industryOf, listEmployers, occupationOf, periodOf, placeOf, type Employer } from "#lib/employers.ts";
   import { refusalOf, shown, type Shown } from "#lib/api.ts";
   import { differs, hold, mayReplace, type Ask } from "#lib/unsaved.ts";
+  import Asked from "#lib/Asked.svelte";
+  import { focusOn, refocus } from "#lib/focus.ts";
   import Listing from "#lib/Listing.svelte";
   import NewEncounter from "#lib/NewEncounter.svelte";
   import { Button, DateInput, ErrorMessage, Field, Form, Table, TextInput } from "@lilydesignsystem/svelte-headless";
@@ -54,10 +56,17 @@
   const ask: Ask = (question) => confirm(i18n.xl(question));
 
   /** Opens a transaction's change form, asking first when it replaces one with unsaved text (UI8.46). */
-  function changeTransaction(transaction: Transaction) {
+  function changeTransaction(transaction: Transaction, from: EventTarget | null) {
     if (referralChanging?.form_id !== transaction.form_id && mayReplace("transaction", ask)) {
       referralChanging = transaction;
+      transactionOpener = from;
     }
+  }
+  // The button that opened it, to go back to when the form closes (UI8.3).
+  let transactionOpener: EventTarget | null = null;
+  function closeTransaction() {
+    referralChanging = null;
+    void refocus(transactionOpener as HTMLElement | null);
   }
 
   /** Reads the transactions again, and answers the one being changed, if it could be read. */
@@ -130,23 +139,25 @@
   // The entry being changed in each list, when one is (UI8.19).
   let changing: Record<Key, Issue | null> = $state(each(() => null));
 
-  function change(key: Key, issue: Issue) {
+  // The button that opened each, to go back to on Cancel (UI8.3).
+  const openers: Record<Key, EventTarget | null> = each(() => null);
+
+  function change(key: Key, issue: Issue, from: EventTarget | null) {
     if (!mayReplace(key, ask)) {
       return;
     }
+    openers[key] = from;
     changing[key] = issue;
     drafts[key] = draftOf(issue);
     starts[key] = draftOf(issue);
     recorded[key] = false;
     refusals[key] = [];
+    void focusOn(`${key}-title`);
   }
 
-  // The entry a person asked to delete, until they confirm or cancel (UI8.20).
-  let removing: Record<Key, Issue | null> = $state(each(() => null));
-
-  async function remove(key: Key) {
-    const issue = removing[key];
-    if (!patient || !issue) {
+  /** Deletes an entry a person has confirmed (UI8.20). */
+  async function remove(key: Key, issue: Issue) {
+    if (!patient) {
       return;
     }
     refusals[key] = [];
@@ -155,7 +166,6 @@
       key === "medical_problem"
         ? await removeProblem(patient.uuid, issue.uuid ?? "")
         : await removeIssue(patient.pid, key, issue.id);
-    removing[key] = null;
     if (sent.kind === "done") {
       if (changing[key]?.id === issue.id) {
         cancel(key);
@@ -168,12 +178,11 @@
     }
   }
 
-  // The allergy being written, and the one a person asked to delete (UI8.21).
+  // The allergy being written (UI8.21).
   let allergen = $state(blankProblem());
   let allergyRefusals: string[] = $state([]);
   let allergySaved = $state(false);
   let allergyBusy = $state(false);
-  let dropping: string | null = $state(null);
 
   async function allergic(remove: string | null) {
     if (!patient) {
@@ -184,7 +193,6 @@
     allergyRefusals = [];
     const sent = remove === null ? await addAllergy(patient.uuid, allergen) : await removeAllergy(patient.uuid, remove);
     allergyBusy = false;
-    dropping = null;
     if (sent.kind === "done") {
       if (remove === null) {
         allergen = blankProblem();
@@ -199,8 +207,7 @@
     }
   }
 
-  // The prescription a person asked to stop, until they confirm or keep it (UI8.35).
-  let stopping: string | null = $state(null);
+  // Stopping a prescription a person has confirmed (UI8.35).
   let prescriptionRefusals: string[] = $state([]);
 
   async function stop(uuid: string) {
@@ -209,7 +216,6 @@
     }
     prescriptionRefusals = [];
     const sent = await stopPrescription(patient.uuid, uuid);
-    stopping = null;
     if (sent.kind === "done") {
       prescriptions = shown(await listPrescriptions(patient.uuid));
     } else if (sent.kind === "signed-out") {
@@ -219,8 +225,7 @@
     }
   }
 
-  // The appointment a person asked to delete, until they confirm or keep it (UI8.29).
-  let unbooking: number | null = $state(null);
+  // Deleting an appointment a person has confirmed (UI8.29).
   let appointmentRefusals: string[] = $state([]);
 
   async function unbook(eid: number) {
@@ -229,7 +234,6 @@
     }
     appointmentRefusals = [];
     const sent = await removeAppointment(patient.pid, eid);
-    unbooking = null;
     if (sent.kind === "done") {
       appointments = shown(await listAppointments(patient.pid));
     } else if (sent.kind === "signed-out") {
@@ -359,16 +363,8 @@
           {#each list as issue (issue.id)}
             <li>
               <span>{issue.title ?? ""}{period(issue) ? ` (${period(issue)})` : ""}</span>
-              <Button type="button" aria-label={`${i18n.xl("Edit")} ${issue.title ?? ""}`} onclick={() => change(kind.key, issue)}>{i18n.xl("Edit")}</Button>
-              {#if removing[kind.key]?.id === issue.id}
-                <span role="group" aria-label={`${i18n.xl("Delete")} ${issue.title ?? ""}`}>
-                  {i18n.xl("Delete this entry?")}
-                  <Button type="button" onclick={() => remove(kind.key)}>{i18n.xl("Yes, delete")}</Button>
-                  <Button type="button" onclick={() => (removing[kind.key] = null)}>{i18n.xl("Keep")}</Button>
-                </span>
-              {:else}
-                <Button type="button" aria-label={`${i18n.xl("Delete")} ${issue.title ?? ""}`} onclick={() => (removing[kind.key] = issue)}>{i18n.xl("Delete")}</Button>
-              {/if}
+              <Button type="button" aria-label={`${i18n.xl("Edit")} ${issue.title ?? ""}`} onclick={(event) => change(kind.key, issue, event.currentTarget)}>{i18n.xl("Edit")}</Button>
+              <Asked action="Delete" subject={issue.title ?? ""} question="Delete this entry?" yes="Yes, delete" onyes={() => remove(kind.key, issue)} />
             </li>
           {/each}
         </ul>
@@ -395,9 +391,9 @@
       {#if recorded[kind.key]}
         <p role="status">{i18n.xl(kind.saved)}</p>
       {/if}
-      <Button type="submit" disabled={recording[kind.key]}>{changing[kind.key] ? i18n.xl("Save") : i18n.xl(kind.add)}</Button>
+      <Button type="submit" disabled={recording[kind.key]} disabledFocusable>{changing[kind.key] ? i18n.xl("Save") : i18n.xl(kind.add)}</Button>
       {#if changing[kind.key]}
-        <Button type="button" onclick={() => cancel(kind.key)}>{i18n.xl("Cancel")}</Button>
+        <Button type="button" onclick={() => { cancel(kind.key); void focusOn(openers[kind.key] as HTMLElement | null); }}>{i18n.xl("Cancel")}</Button>
       {/if}
     </Form>
   {/each}
@@ -407,15 +403,7 @@
         {#each allergies as allergy (allergy.id)}
           <li>
             <span>{allergy.substance}{allergy.reactions.length > 0 ? ` — ${allergy.reactions.join(", ")}` : ""}{allergy.status ? ` (${allergy.status})` : ""}</span>
-            {#if dropping === allergy.id}
-              <span role="group" aria-label={`${i18n.xl("Delete")} ${allergy.substance}`}>
-                {i18n.xl("Delete this entry?")}
-                <Button type="button" onclick={() => allergic(allergy.id)}>{i18n.xl("Yes, delete")}</Button>
-                <Button type="button" onclick={() => (dropping = null)}>{i18n.xl("Keep")}</Button>
-              </span>
-            {:else}
-              <Button type="button" aria-label={`${i18n.xl("Delete")} ${allergy.substance}`} onclick={() => (dropping = allergy.id)}>{i18n.xl("Delete")}</Button>
-            {/if}
+            <Asked action="Delete" subject={allergy.substance} question="Delete this entry?" yes="Yes, delete" onyes={() => allergic(allergy.id)} />
           </li>
         {/each}
       </ul>
@@ -441,7 +429,7 @@
     {#if allergySaved}
       <p role="status">{i18n.xl("The allergy was saved.")}</p>
     {/if}
-    <Button type="submit" disabled={allergyBusy}>{i18n.xl("Add allergy")}</Button>
+    <Button type="submit" disabled={allergyBusy} disabledFocusable>{i18n.xl("Add allergy")}</Button>
   </Form>
   <Listing heading={i18n.xl("Immunizations")} list={doses}>
     {#snippet rows(doses)}
@@ -539,16 +527,9 @@
               <td>{i18n.xl(prescription.status ?? "")}</td>
               <td>{(prescription.date_added ?? "").slice(0, 10)}</td>
               <td>
-                {#if !stoppable(prescription)}
-                  <!-- Already stopped: nothing to do. -->
-                {:else if stopping === prescription.uuid}
-                  <span role="group" aria-label={`${i18n.xl("Stop")} ${prescription.drug ?? ""}`}>
-                    {i18n.xl("Stop this prescription?")}
-                    <Button type="button" onclick={() => stop(prescription.uuid)}>{i18n.xl("Yes, stop")}</Button>
-                    <Button type="button" onclick={() => (stopping = null)}>{i18n.xl("Keep")}</Button>
-                  </span>
-                {:else}
-                  <Button type="button" aria-label={`${i18n.xl("Stop")} ${prescription.drug ?? ""}`} onclick={() => (stopping = prescription.uuid)}>{i18n.xl("Stop")}</Button>
+                <!-- One already stopped has nothing to do. -->
+                {#if stoppable(prescription)}
+                  <Asked action="Stop" subject={prescription.drug ?? ""} question="Stop this prescription?" yes="Yes, stop" onyes={() => stop(prescription.uuid)} />
                 {/if}
               </td>
             </tr>
@@ -611,7 +592,7 @@
               <td>{transaction.refer_risk_level ?? ""}</td>
               <td>
                 {#if (transaction.title === "LBTref" || isOther(transaction)) && transaction.form_id !== null}
-                  <Button type="button" aria-label={`${i18n.xl("Change")} ${transaction.body ?? ""}`} onclick={() => changeTransaction(transaction)}>{i18n.xl("Change")}</Button>
+                  <Button type="button" aria-label={`${i18n.xl("Change")} ${transaction.body ?? ""}`} onclick={(event) => changeTransaction(transaction, event.currentTarget)}>{i18n.xl("Change")}</Button>
                 {/if}
               </td>
             </tr>
@@ -623,9 +604,9 @@
   {#if referralChanging}
     {#key referralChanging.form_id}
       {#if referralChanging.title === "LBTref"}
-        <ChangeReferral transaction={referralChanging} onsaved={rereadChanged} oncancel={() => (referralChanging = null)} />
+        <ChangeReferral transaction={referralChanging} onsaved={rereadChanged} oncancel={closeTransaction} />
       {:else}
-        <ChangeDetails transaction={referralChanging} onsaved={rereadChanged} oncancel={() => (referralChanging = null)} />
+        <ChangeDetails transaction={referralChanging} onsaved={rereadChanged} oncancel={closeTransaction} />
       {/if}
     {/key}
   {/if}
@@ -657,15 +638,7 @@
               <td>{appointment.facility_name ?? ""}</td>
               <td>{appointment.pc_apptstatus ?? ""}</td>
               <td>
-                {#if unbooking === appointment.pc_eid}
-                  <span role="group" aria-label={`${i18n.xl("Delete")} ${appointment.pc_title ?? ""}`}>
-                    {i18n.xl("Delete this appointment?")}
-                    <Button type="button" onclick={() => unbook(appointment.pc_eid)}>{i18n.xl("Yes, delete")}</Button>
-                    <Button type="button" onclick={() => (unbooking = null)}>{i18n.xl("Keep")}</Button>
-                  </span>
-                {:else}
-                  <Button type="button" aria-label={`${i18n.xl("Delete")} ${appointment.pc_title ?? ""}`} onclick={() => (unbooking = appointment.pc_eid)}>{i18n.xl("Delete")}</Button>
-                {/if}
+                <Asked action="Delete" subject={appointment.pc_title ?? ""} question="Delete this appointment?" yes="Yes, delete" onyes={() => unbook(appointment.pc_eid)} />
               </td>
             </tr>
           {/each}

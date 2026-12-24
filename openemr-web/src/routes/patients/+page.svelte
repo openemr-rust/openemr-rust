@@ -71,7 +71,7 @@
     {#if message}
       <ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>
     {/if}
-    <Button type="submit" disabled={busy}>{i18n.xl("Search")}</Button>
+    <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Search")}</Button>
   </Form>
 
   {#if rows}
@@ -105,8 +105,8 @@
       </Table>
     {/if}
     <nav aria-label={i18n.xl("Pages")}>
-      <Button type="button" disabled={busy || offset === 0} onclick={() => load(Math.max(0, offset - PAGE))}>{i18n.xl("Previous")}</Button>
-      <Button type="button" disabled={busy || !more} onclick={() => load(offset + PAGE)}>{i18n.xl("Next")}</Button>
+      <Button type="button" disabled={busy || offset === 0} disabledFocusable onclick={() => load(Math.max(0, offset - PAGE))}>{i18n.xl("Previous")}</Button>
+      <Button type="button" disabled={busy || !more} disabledFocusable onclick={() => load(offset + PAGE)}>{i18n.xl("Next")}</Button>
     </nav>
   {/if}
 {/if}

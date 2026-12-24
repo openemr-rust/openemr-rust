@@ -13,21 +13,40 @@ System, only the specified API, WCAG 2.2 AA.
 
 ## Rules
 
-- **UI8.1** Every screen of OpenEMR's `interface/` that a person reaches from
-  the menus (`interface/main/tabs/menu_json.php`) MUST be in the inventory
-  below, as built, as replaced by another screen, or as dropped with a reason.
+- **UI8.1** Every screen of OpenEMR that a person reaches from the menus
+  (`interface/main/tabs/menu/menus/*.json` and its `patient_menus/standard.json`)
+  MUST be in the inventory below, as built, as waiting for its API, as
+  replaced by another screen, or as dropped with a reason.
   A screen that is only a popup, an AJAX endpoint, or an include is listed
-  with the screen that uses it, not on its own.
+  with the screen that uses it, not on its own. The inventory's paths start
+  at `interface/`, or at the source's root where a menu's address does.
+  Evidence: `openemr-schema` `tests/menus.rs` (each address of the five
+  menu files).
 - **UI8.2** A screen reads and writes only through the endpoints the API
   specification names (`W0.39`). A screen whose endpoint is not yet specified
   is marked **no API yet**, and the endpoint is specified first (`W0.41`).
+  Evidence: `src/lib/specified.test.ts` (each address in the app's source is
+  a route of `AP6.9` or `FH7.1`, is named in the specification, or is one of
+  the app's own pages; only `src/lib/` calls `fetch`).
 - **UI8.3** Each screen meets WCAG 2.2 AA at the least (`W0.40`): every
   control reachable and operable by keyboard alone, every field with a label,
   every status shown by more than colour, and focus never lost when a
-  dialog opens or closes.
+  dialog opens or closes. The same holds for a control that goes away or is
+  disabled when it is used. A question takes the focus to the answer that
+  changes nothing, and gives it back to its button, or to its list's heading
+  when the button went with its entry; a form that opens takes it to its
+  first field, and Cancel gives it back to the button that opened the form;
+  a button that is disabled while it works, or on the last page of a list,
+  keeps it. Evidence: `e2e/keyboard.spec.ts` and `e2e/auth.spec.ts` (the
+  keyboard and the focus), `e2e/a11y.spec.ts` and the axe-core checks in the
+  other browser tests (labels, names and contrast; axe-core cannot see every
+  use of colour alone).
 - **UI8.4** OpenEMR's themes (`light`, `manila`, the `color_*` variants and
   their `rtl_` forms) are replaced by Lily's tokens. Right-to-left languages
-  MUST still lay out correctly (`TR13`). **Not yet:** a translated page still
+  MUST still lay out correctly (`TR13`). Evidence: `e2e/translation.spec.ts`
+  (a right-to-left page starts at the right and does not overflow, with
+  axe-core), `src/lib/specified.test.ts` (no colour is written in the app's own
+  source). **Not yet:** a translated page still
   declares `lang="en"`, against `W0.40` (WCAG 3.1.1): `TR13.6` answers no
   language code, and OpenEMR's own codes (`lang_languages.lang_code`) are not
   all those `lang` takes ("se" is its Swedish, "el" its Latin American
@@ -35,7 +54,11 @@ System, only the specified API, WCAG 2.2 AA.
 - **UI8.5** The calendar, the patient finder, and the encounter forms are the
   screens a clinician uses all day; each MUST be usable with the keyboard
   without the pointer, and each MUST show its first rows before the rest of
-  the page has loaded.
+  the page has loaded: a list is shown as soon as its own answer comes,
+  whatever the others do. A week or a month of the calendar is one list
+  (`UI8.30`, `UI8.41`), shown when its days have all been read. Evidence:
+  `e2e/keyboard.spec.ts` (the finder, a chart, an encounter's forms and the
+  day view without a pointer; a slow list held back while the others show).
 
 - **UI8.6** The **patient finder**, `/patients`, calls the standard API with
   the signed-in session (`AP6.124`) and no other source. It searches
@@ -637,25 +660,28 @@ means none is written.
 | Laboratory data | `summary/labdata.php` | `/fhir/Observation`, `/fhir/DiagnosticReport`; results listed **built** (`UI8.32`) |
 | Advance directives | `summary/advancedirectives.php` | `/fhir/Observation` |
 | Amendments, disclosures | `summary/list_amendments.php`, `record_disclosure.php` | no API yet |
-| Reminders | `summary/clinical_reminders_fragment.php`, `patient_reminders_fragment.php` | no API yet |
+| Reminders | `summary/clinical_reminders_fragment.php`, `patient_reminders_fragment.php`, `patient_file/reminder/patient_reminders.php` | no API yet |
+| History and social needs | `patient_file/history/history.php`, `history_sdoh_widget.php` | no API yet for writes |
+| Questionnaires and patient-reported outcomes | `patient_file/assessment/fhir_assessments.php`, `easipro/pro.php` | `/fhir/Questionnaire`, `/fhir/QuestionnaireResponse` |
+| Patient report | `patient_file/report/patient_report.php` | no API yet |
 | Vitals | `summary/vitals_fragment.php` | `/fhir/Observation?category=vital-signs`; the most recent and the history **built** (`UI8.38`, `UI8.42`) |
 | Patient portal login | `summary/create_portallogin.php` | no API yet |
-| Letters, labels, education | `patient_file/letter.php`, `label.php`, `education.php` | no API yet |
+| Letters, labels, education | `patient_file/letter.php`, `label.php`, `barcode_label.php`, `addr_label.php`, `education.php` | no API yet |
 | Transactions (referrals) | `patient_file/transaction/` | `/patient/:pid/transaction`; read **built** (`UI8.26`), adding a referral **built** (`UI8.31`) |
-| Documents | `main/display_documents.php` | `/patient/:pid/document` |
+| Documents | `main/display_documents.php`, `controller.php?document` | `/patient/:pid/document` |
 | Delete, void | `patient_file/deleter.php`, `void_dialog.php` | the matching `DELETE` routes |
 
 ### Encounters and forms
 
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
-| Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php` | `/patient/:puuid/encounter`; list **built** (`UI8.8`) |
+| Encounter list and header | `patient_file/encounter/forms.php`, `encounter_top.php`, `encounter_bottom.php`, `patient_file/history/encounters.php` | `/patient/:puuid/encounter`; list **built** (`UI8.8`) |
 | New encounter | `forms/newpatient/` | `POST /patient/:puuid/encounter`, `GET /visit_category`; basic form **built** (`UI8.28`) |
 | SOAP note | `forms/soap/` | `/patient/:pid/encounter/:eid/soap_note`; read **built** (`UI8.9`), write **built** (`UI8.10`) |
 | Vitals form | `forms/vitals/` | `/patient/:pid/encounter/:eid/vital`; read **built** (`UI8.9`), write **built** (`UI8.11`) |
 | Layout-based forms (LBF) | `forms/LBF/`, `super/edit_layout.php` | no API yet |
 | Other forms: care plan, clinical notes, review of systems, physical exam, SDOH, PHQ-9, GAD-7, eye, procedure order, fee sheet, track anything, and the rest of the `forms/` directory | `forms/*` | each form's own route, by form; most have no API yet |
-| Coding and the fee sheet | `encounter/coding.php`, `forms/fee_sheet/`, `encounter/find_code_*.php` | no API yet (`BL9`) |
+| Coding and the fee sheet | `encounter/coding.php`, `encounter/load_form.php`, `patient_file/printed_fee_sheet.php`, `forms/fee_sheet/`, `encounter/find_code_*.php` | no API yet (`BL9`) |
 | Issues of an encounter | `patient_file/problem_encounter.php` | no API yet |
 
 ### Scheduling
@@ -663,6 +689,7 @@ means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | Calendar | `main/calendar/index.php`, `add_edit_event.php`, `find_appt_popup.php` | `/appointment`, `/patient/:pid/appointment`, `/fhir/Appointment`; a patient's list **built** (`UI8.13`), one day **built** (`UI8.27`), deleting **built** (`UI8.29`), one week **built** (`UI8.30`) |
+| Holidays | `main/holidays/import_holidays.php` | no API yet |
 | Patient tracker (flow board) | `patient_tracker/patient_tracker.php` | no API yet |
 | Therapy groups | `therapy_groups/` | no API yet |
 
@@ -672,6 +699,12 @@ means none is written.
 | --- | --- | --- |
 | Messages | `main/messages/messages.php` | `/patient/:pid/message` |
 | Trusted (Direct) messages | `main/messages/trusted-messages.php` | no API yet (`IO10`) |
+| Authorizations | `main/authorizations/authorizations.php` | no API yet |
+| Fax and scan | `fax/faxq.php` | no API yet |
+| Batch communication | `batchcom/batchcom.php` | no API yet |
+| Portal dashboard | `portal/patient/provider` | no API yet |
+| Dicom viewer | `library/dicom_frame.php` | no API yet |
+| Chart tracker | `custom/chart_tracker.php` | no API yet |
 | Patient app submissions | `main/patient_app_submissions.php` | no API yet (held writes, `FH7`) |
 | Procedure orders and results | `orders/` | `/procedure`, `/fhir/ServiceRequest`, `/fhir/DiagnosticReport` |
 | Prescriptions, drugs | `drugs/`, `eRx*.php` | `/prescription`, `/drug`; a patient's prescriptions read and stopped **built** (`UI8.23`, `UI8.35`) |
@@ -687,7 +720,8 @@ means none is written.
 | Screen | OpenEMR source | API |
 | --- | --- | --- |
 | The reports listed in `reports/` (patient list, appointments, encounters, collections, inventory, clinical, CQM, AMC, immunization, referrals, prescriptions, audit tamper report, and the rest) | `reports/*.php` | no API yet (`CQ11`, `AU5`) |
-| Log viewer | `logview/logview.php` | no API yet (`AU5`) |
+| Blank demographics form | `patient_file/summary/demographics_print.php` | no API yet |
+| Log viewer, eRx log | `logview/logview.php`, `logview/erx_logview.php` | no API yet (`AU5`) |
 
 ### Administration
 
@@ -696,7 +730,14 @@ means none is written.
 | Users, groups, ACL | `usergroup/usergroup_admin.php`, `user_admin.php`, `adminacl.php` | `/user` (read only); no API yet for writes |
 | Facilities | `usergroup/facilities.php`, `facility_admin.php` | `/facility` |
 | Address book | `usergroup/addrbook_list.php`, `addrbook_edit.php` | `/practitioner` |
-| Globals, lists, layouts, codes, document templates, questionnaires | `super/*.php` | no API yet |
+| Globals, lists, layouts, document templates, questionnaires | `super/*.php` | no API yet |
+| Codes and code sets | `patient_file/encounter/superbill_custom_full.php`, `code_systems/dataloads_ajax.php` | no API yet |
+| Forms administration, track configuration | `forms_admin/forms_admin.php`, `forms/track_anything/create.php` | no API yet |
+| Practice settings | `controller.php?practice_settings` | no API yet |
+| Clinical rules and alerts | `super/rules/index.php` | no API yet (`CQ11`) |
+| API clients | `smart/admin-client.php` | no API yet |
+| Export and import | `main/ippf_export.php`, `custom/export_xml.php`, `custom/import_xml.php` | no API yet |
+| Email test | `usergroup/email_send_test.php` | no API yet |
 | Background services | `reports/background_services.php` | `/background_service` |
 | Modules, webhooks, product registration | `modules/`, `webhooks/`, `product_registration/` | no API yet |
 | Language and translation | `language/` | `TR13` |

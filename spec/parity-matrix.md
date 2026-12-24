@@ -20,8 +20,8 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 73 |
-| Specified | 2 |
+| Implemented | 74 |
+| Specified | 1 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
 APIs only: other areas are also checked against values made by OpenEMR or PHP
@@ -199,7 +199,10 @@ From [`ui/index.md`](ui/index.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Rules | `UI8.1`–`UI8.47` | 33 of 47 | 0 of 47 | Specified |
+| Rules | `UI8.1`–`UI8.47` | 47 of 47 | 0 of 47 | Implemented |
+
+`UI8.4` is not built in full: a translated page still says `lang="en"`, which
+waits for a decision (`W-15`).
 
 ## Audit log
 

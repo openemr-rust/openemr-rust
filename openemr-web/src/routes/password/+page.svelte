@@ -4,6 +4,7 @@
   import { goto } from "$app/navigation";
   import { Button, ErrorMessage, Field, Form, PasswordInput, SuccessPanel } from "@lilydesignsystem/svelte-headless";
   import { changePassword, session, type Signed } from "#lib/auth.ts";
+  import { focusOn } from "#lib/focus.ts";
 
   let signed: Signed | null = $state(null);
   let current = $state("");
@@ -38,6 +39,7 @@
     busy = false;
     if (result.kind === "changed") {
       changed = true;
+      void focusOn();
     } else if (result.kind === "refused") {
       message = result.message;
     } else {
@@ -74,6 +76,6 @@
       <ErrorMessage role="alert">{i18n.xl(message)}</ErrorMessage>
     {/if}
     <!-- Disabled until the session has loaded: before then a submit would do nothing. -->
-    <Button type="submit" disabled={busy || !signed}>{i18n.xl("Change password")}</Button>
+    <Button type="submit" disabled={busy || !signed} disabledFocusable>{i18n.xl("Change password")}</Button>
   </Form>
 {/if}

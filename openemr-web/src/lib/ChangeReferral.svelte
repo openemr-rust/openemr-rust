@@ -9,6 +9,7 @@
   import { i18n } from "#lib/i18n.svelte.ts";
   import { refusalOf } from "#lib/api.ts";
   import { changeReferral, notChanged, referralDraftOf, UNCHECKED, type Transaction } from "#lib/transactions.ts";
+  import { focusOn } from "#lib/focus.ts";
   import { differs, hold } from "#lib/unsaved.ts";
   import ReferralFields from "#lib/ReferralFields.svelte";
 
@@ -33,6 +34,7 @@
   // What the form started with, to know what is typed and not saved (UI8.46).
   let start = untrack(() => referralDraftOf(transaction));
   onMount(() => hold("transaction", () => differs(draft, start)));
+  onMount(() => void focusOn(`change-ref-${transaction.form_id}-date`));
 
   async function save() {
     busy = true;
@@ -73,6 +75,6 @@
   {#if unchecked}
     <p role="status">{i18n.xl(UNCHECKED)}</p>
   {/if}
-  <Button type="submit" disabled={busy}>{i18n.xl("Save referral")}</Button>
+  <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Save referral")}</Button>
   <Button type="button" onclick={oncancel}>{i18n.xl("Cancel")}</Button>
 </Form>

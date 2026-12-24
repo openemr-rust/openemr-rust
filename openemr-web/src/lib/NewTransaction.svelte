@@ -56,5 +56,5 @@
   {#if saved}
     <p role="status">{i18n.xl("The transaction was saved.")}</p>
   {/if}
-  <Button type="submit" disabled={busy}>{i18n.xl("Add transaction")}</Button>
+  <Button type="submit" disabled={busy} disabledFocusable>{i18n.xl("Add transaction")}</Button>
 </Form>

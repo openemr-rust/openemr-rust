@@ -163,7 +163,7 @@ fn markdown_files() -> Vec<String> {
                 if !name.starts_with('.')
                     && !matches!(
                         name.as_str(),
-                        "target" | "node_modules" | "upstream" | "build"
+                        "target" | "node_modules" | "upstream" | "build" | "test-results"
                     )
                 {
                     pending.push(path);

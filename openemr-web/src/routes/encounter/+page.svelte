@@ -9,6 +9,7 @@
   import { addSoapNote, addVitals, ENTERED, shown, updateSoapNote, soapNotes, vitals, type SoapNote, type Vitals } from "#lib/notes.ts";
   import { UUID } from "#lib/patient.ts";
   import { differs, hold, mayReplace } from "#lib/unsaved.ts";
+  import { focusOn } from "#lib/focus.ts";
   import EncounterDetails from "#lib/EncounterDetails.svelte";
 
   let patient = $state("");
@@ -57,14 +58,22 @@
 
   async function load() {
     const { pid, eid } = identity;
-    const [soap, vital] = await Promise.all([soapNotes(pid, eid), vitals(pid, eid)]);
-    const [a, b] = [outcome(soap), outcome(vital)];
+    // Each list is shown as soon as it comes (UI8.5).
+    const [a, b] = await Promise.all([
+      soapNotes(pid, eid).then((reply) => {
+        const got = outcome(reply);
+        notes = got === "signed-out" ? notes : got;
+        return got;
+      }),
+      vitals(pid, eid).then((reply) => {
+        const got = outcome(reply);
+        taken = got === "signed-out" ? taken : got;
+        return got;
+      }),
+    ]);
     if (a === "signed-out" || b === "signed-out") {
       await goto("/login");
-      return;
     }
-    notes = a;
-    taken = b;
   }
 
   async function record() {
@@ -82,7 +91,10 @@
     }
   }
 
-  function change(note: SoapNote) {
+  // The button that opened a note, to go back to on Cancel (UI8.3).
+  let opener: EventTarget | null = null;
+
+  function change(note: SoapNote, from: EventTarget | null) {
     if (!mayReplace("note", (question) => confirm(i18n.xl(question)))) {
       return;
     }
@@ -96,6 +108,8 @@
       plan: note.plan ?? "",
     };
     start = { ...draft };
+    opener = from;
+    void focusOn("new-subjective");
   }
 
   /** Empty the note's form, for a new note. */
@@ -108,6 +122,7 @@
   function cancel() {
     clear();
     problems = [];
+    void focusOn(opener as HTMLElement | null);
   }
 
   async function save() {
@@ -179,7 +194,7 @@
     {#if readingSaved}
       <p role="status">{i18n.xl("The vitals were saved.")}</p>
     {/if}
-    <Button type="submit" disabled={recording}>{i18n.xl("Save vitals")}</Button>
+    <Button type="submit" disabled={recording} disabledFocusable>{i18n.xl("Save vitals")}</Button>
   </Form>
 
   <Listing heading={i18n.xl("SOAP Note")} list={notes} denied="You do not have permission to view notes." failed="The notes could not be read." empty="No notes recorded">
@@ -197,7 +212,7 @@
             <dt>{i18n.xl("Plan")}</dt>
             <dd>{note.plan ?? ""}</dd>
           </dl>
-          <Button type="button" onclick={() => change(note)}>{i18n.xl("Edit note")}</Button>
+          <Button type="button" onclick={(event) => change(note, event.currentTarget)}>{i18n.xl("Edit note")}</Button>
         </section>
       {/each}
     {/snippet}
@@ -223,7 +238,7 @@
     {#if saved}
       <p role="status">{i18n.xl("The note was saved.")}</p>
     {/if}
-    <Button type="submit" disabled={saving}>{i18n.xl("Save")}</Button>
+    <Button type="submit" disabled={saving} disabledFocusable>{i18n.xl("Save")}</Button>
     {#if changing !== null}
       <Button type="button" onclick={cancel}>{i18n.xl("Cancel")}</Button>
     {/if}

@@ -135,6 +135,8 @@ test("signed out, the finder sends the person to sign in", async ({ page }) => {
 });
 
 test("a signed-in user finds patients by name and page through them", async ({ page }) => {
+  // Many screens, each checked with axe-core: over half a minute on a busy machine.
+  test.slow();
   await page.goto("/login");
   await page.getByLabel("Username").fill(USERNAME);
   await page.getByLabel("Password").fill(PASSWORD);

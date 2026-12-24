@@ -28,6 +28,11 @@ with the application.
   that are not served (`AC4.80`).
 - A request to the authorization server that fails by a panic is written to
   the audit log, as one to the APIs is (`AU5.21`).
+- **The web app keeps the keyboard's place.** Deleting, stopping, editing,
+  cancelling and saving used to lose the focus, so the next Tab started again
+  from the top of the page (`UI8.3`). A form that opens now takes the focus,
+  and a question starts on the answer that changes nothing.
+- An encounter's notes no longer wait for its vitals to be read (`UI8.5`).
 
 ## 0.3.0 — 2026-12-24
 
