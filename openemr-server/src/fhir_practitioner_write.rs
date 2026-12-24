@@ -15,7 +15,7 @@ use crate::api::server_error;
 use crate::api_records::{Recorded, change_practitioner, insert_practitioner};
 use crate::fhir_encounter::Asking;
 use crate::fhir_patient_write::{
-    construct, ends, invalid, items, period, set, text, thrown, validated,
+    chosen_address, construct, invalid, items, period, set, text, thrown, validated,
 };
 use crate::fhir_practitioner;
 
@@ -79,36 +79,6 @@ fn deserialized(body: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// The end `getPeriodTimestamps` finds for an address, which may have no
-/// period.
-fn end_of(address: &Value) -> Result<Option<i64>, String> {
-    match set(Some(address), "period") {
-        Some(period) => Ok(ends(period)?.0),
-        None => Ok(None),
-    }
-}
-
-/// The address `parseFhirResource` keeps (`FH7.209`): the last with no end,
-/// else, when the first has an end, the one ending last.
-fn chosen_address(addresses: &[&Value]) -> Result<Option<Value>, String> {
-    let Some(&first) = addresses.first() else {
-        return Ok(None);
-    };
-    let mut active = first;
-    let mut latest = end_of(first)?;
-    for &address in addresses {
-        match (end_of(address)?, latest) {
-            (None, _) => active = address,
-            (Some(end), Some(most)) if end > most => {
-                latest = Some(end);
-                active = address;
-            }
-            _ => {}
-        }
-    }
-    Ok(Some(active.clone()))
-}
-
 /// PHP's `uniqid($prefix)`: the prefix, then the time in seconds and
 /// microseconds as hex.
 fn uniqid(prefix: &str) -> String {
@@ -134,14 +104,14 @@ fn fields(body: &Value) -> Result<Map<String, Value>, String> {
         data.insert("mname".to_owned(), json!(text(given.get(1).copied())));
     }
     let addresses = items(set(Some(body), "address"));
-    if let Some(address) = chosen_address(&addresses)? {
-        let lines: Vec<String> = items(set(Some(&address), "line"))
+    if let Some(address) = chosen_address(&addresses, true)? {
+        let lines: Vec<String> = items(set(Some(address), "line"))
             .into_iter()
             .map(|line| text(Some(line)))
             .collect();
         data.insert("street".to_owned(), json!(lines.join("\n")));
         for (member, column) in [("postalCode", "zip"), ("city", "city"), ("state", "state")] {
-            data.insert(column.to_owned(), json!(text(set(Some(&address), member))));
+            data.insert(column.to_owned(), json!(text(set(Some(address), member))));
         }
     }
     for point in items(set(Some(body), "telecom")) {

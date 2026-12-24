@@ -1231,7 +1231,198 @@ pub(crate) async fn update(
 
 #[cfg(test)]
 mod tests {
-    use super::{absolute_url, canonical, transition_problem};
+    use super::{
+        INPUT_TYPES, INPUT_VALUES, OUTPUT_TYPES, OUTPUT_VALUES, absolute_url, canonical, parameter,
+        parameters, part_of, transition_problem,
+    };
+    use serde_json::{Map, Value, json};
+
+    const FHIR: &str = "https://emr.example/apis/default/fhir";
+    const UUID: &str = "9a0e0000-0000-4000-8000-0000000000aa";
+
+    /// An input with a good type and this value.
+    fn input(element: &str, value: &Value) -> Value {
+        json!({ "type": { "text": "Form" }, element: value })
+    }
+
+    /// The columns that hold something.
+    fn held(row: &super::Row) -> Vec<(&'static str, String)> {
+        row.iter()
+            .filter_map(|(column, value)| value.clone().map(|v| (*column, v)))
+            .collect()
+    }
+
+    /// `FH7.302`: a reference and a coded value each keep all they say.
+    #[test]
+    fn a_parameters_value_is_kept_whole() {
+        let row = |entry: &Value| {
+            held(&parameter(entry, &INPUT_VALUES, &INPUT_TYPES, FHIR).expect("a row"))
+        };
+        let reference = json!({
+            "type": { "coding": [{ "system": "http://s.example", "code": "c", "display": "D" }] },
+            "valueReference": { "reference": format!("Questionnaire/{UUID}"), "display": "PHQ-9" },
+        });
+        assert_eq!(
+            row(&reference),
+            [
+                ("type_system", "http://s.example".to_owned()),
+                ("type_code", "c".to_owned()),
+                ("type_display", "D".to_owned()),
+                ("value_element", "valueReference".to_owned()),
+                ("value_type", "Questionnaire".to_owned()),
+                ("value_uuid", UUID.to_owned()),
+                ("value_display", "PHQ-9".to_owned()),
+            ]
+        );
+        let concept = json!({
+            "coding": [{ "system": "http://v.example", "code": "v", "display": "V" }],
+            "text": "In words",
+        });
+        assert_eq!(
+            row(&input("valueCodeableConcept", &concept)),
+            [
+                ("type_text", "Form".to_owned()),
+                ("value_element", "valueCodeableConcept".to_owned()),
+                ("value_system", "http://v.example".to_owned()),
+                ("value_code", "v".to_owned()),
+                ("value_display", "V".to_owned()),
+                ("value_text", "In words".to_owned()),
+            ]
+        );
+    }
+
+    /// `FH7.302`: what a row cannot hold whole is refused, in OpenEMR's words.
+    #[test]
+    fn a_parameter_a_row_cannot_hold_is_refused() {
+        let coding = |system: &str, code: &str| json!({ "system": system, "code": code });
+        let two = json!([coding("s", "a"), coding("s", "b")]);
+        let long = "é".repeat(256);
+        let typed = |kind: Value| json!({ "type": kind, "valueString": "x" });
+        let value = |value: Value| input("valueCodeableConcept", &value);
+        let patient = json!({ "reference": format!("Patient/{UUID}") });
+        let shown =
+            json!({ "reference": format!("Questionnaire/{UUID}"), "display": long.as_str() });
+        for (entry, why) in [
+            (json!("x"), "must be an object"),
+            (typed(json!({ "coding": two })), "type takes one coding"),
+            (
+                typed(json!({ "coding": [{ "code": "a" }] })),
+                "type.coding needs a system and a code",
+            ),
+            (typed(json!({})), "needs a type"),
+            (typed(json!({ "text": long })), "type is too long"),
+            (
+                typed(json!({ "coding": [coding("s", &"c".repeat(64))] })),
+                "type is too long",
+            ),
+            (input("valueReference", &patient), "must reference one of"),
+            (
+                input("valueReference", &shown),
+                "valueReference.display is longer than 255",
+            ),
+            (
+                value(json!({ "coding": two })),
+                "valueCodeableConcept takes one coding",
+            ),
+            (
+                value(json!({ "coding": [{ "system": "s" }] })),
+                "valueCodeableConcept.coding needs",
+            ),
+            (value(json!({})), "needs a coding"),
+            (
+                value(json!({ "text": "x".repeat(10_001) })),
+                "valueCodeableConcept is too long",
+            ),
+            (
+                value(json!({ "coding": [coding(&long, "a")] })),
+                "valueCodeableConcept is too long",
+            ),
+            (
+                input("valueString", &json!("  ")),
+                "valueString must be a string",
+            ),
+            (
+                input("valueString", &json!(5)),
+                "valueString must be a string",
+            ),
+            (
+                input("valueMarkdown", &json!("x".repeat(10_001))),
+                "valueMarkdown is longer than 10000",
+            ),
+            (
+                input("valueCanonical", &json!("a|b|c")),
+                "valueCanonical must be a url",
+            ),
+            (
+                input("valueBoolean", &json!(true)),
+                "can't be a valueBoolean",
+            ),
+        ] {
+            let refused = parameter(&entry, &INPUT_VALUES, &INPUT_TYPES, FHIR);
+            assert!(
+                refused.as_ref().is_err_and(|said| said.starts_with(why)),
+                "{why}: {refused:?}"
+            );
+        }
+        // As long as its column takes, counted in characters, is kept.
+        let full =
+            json!({ "type": { "text": "é".repeat(255) }, "valueString": "x".repeat(10_000) });
+        assert!(parameter(&full, &INPUT_VALUES, &INPUT_TYPES, FHIR).is_ok());
+        // An output takes no url.
+        let url = input("valueUrl", &json!("https://example.org/r"));
+        assert!(parameter(&url, &INPUT_VALUES, &INPUT_TYPES, FHIR).is_ok());
+        assert!(parameter(&url, &OUTPUT_VALUES, &OUTPUT_TYPES, FHIR).is_err());
+    }
+
+    /// `FH7.302`: a list, of at most fifty, each entry's fault at its place.
+    #[test]
+    fn a_tasks_parameters_are_a_short_list() {
+        let read = |body: Value| {
+            let mut errors = Map::new();
+            let kinds = (&INPUT_VALUES[..], &INPUT_TYPES[..]);
+            let rows = parameters(&body, "input", kinds, FHIR, &mut errors);
+            (rows.len(), Value::Object(errors))
+        };
+        let good = input("valueString", &json!("x"));
+        assert_eq!(read(json!({})), (0, json!({})));
+        assert_eq!(read(json!({ "input": vec![&good; 50] })), (50, json!({})));
+        assert_eq!(
+            read(json!({ "input": vec![&good; 51] })),
+            (0, json!({ "input": "Task.input takes at most 50" }))
+        );
+        assert_eq!(
+            read(json!({ "input": "x" })),
+            (0, json!({ "input": "Task.input must be a list" }))
+        );
+        assert_eq!(
+            read(json!({ "input": [good, 5] })),
+            (
+                1,
+                json!({ "input[1]": "Task.input[1] must be an object with a type and a value" })
+            )
+        );
+    }
+
+    /// `FH7.302`: one parent, a `Task`.
+    #[test]
+    fn a_task_has_one_parent_task() {
+        let read = |parents: Value| {
+            let (mut fields, mut errors) = (Map::new(), Map::new());
+            let body = json!({ "partOf": parents });
+            part_of(&body, FHIR, &mut fields, &mut errors);
+            (
+                fields["part_of_uuid"].clone(),
+                errors.contains_key("partOf"),
+            )
+        };
+        let task = json!({ "reference": format!("Task/{UUID}") });
+        let other = json!({ "reference": format!("Patient/{UUID}") });
+        assert_eq!(read(json!(null)), (json!(null), false));
+        assert_eq!(read(json!([])), (json!(null), false));
+        assert_eq!(read(json!([task])), (json!(UUID), false));
+        assert_eq!(read(json!([other])), (json!(null), true));
+        assert_eq!(read(json!([task, task])), (json!(null), true));
+    }
 
     #[test]
     fn statuses_change_as_openemr_lets_them() {

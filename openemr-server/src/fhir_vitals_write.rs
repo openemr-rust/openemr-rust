@@ -611,6 +611,151 @@ mod tests {
         assert_eq!(php_float(154.323_584), "154.323584");
     }
 
+    /// `FH7.294`: every spelling `VitalsStorageUnits::convert` takes, and
+    /// nothing else: a bare number in an unknown unit is never stored.
+    #[test]
+    fn every_spelling_of_a_unit_is_converted() {
+        for (value, spellings, to, stored) in [
+            (
+                150.0,
+                &["lb", "[lb_av]", "LBS", "lb_av", "pound", " pounds "][..],
+                "lb",
+                150.0,
+            ),
+            (
+                500.0,
+                &["kg", "kilogram", "Kilograms"][..],
+                "lb",
+                1_102.311_311,
+            ),
+            (3_500.0, &["g"][..], "lb", 7.716_179),
+            (
+                60.0,
+                &["in", "[in_i]", "[in_us]", "inch", "inches"][..],
+                "in",
+                60.0,
+            ),
+            (
+                50.8,
+                &[
+                    "cm",
+                    "centimeter",
+                    "centimeters",
+                    "centimetre",
+                    "centimetres",
+                ][..],
+                "in",
+                20.0,
+            ),
+            (1.8, &["m"][..], "in", 70.866_142),
+            (
+                98.6,
+                &["degF", "[degF]", "F", "deg F", "°F"][..],
+                "degF",
+                98.6,
+            ),
+            (
+                40.0,
+                &["Cel", "C", "degC", "deg C", "°C"][..],
+                "degF",
+                104.0,
+            ),
+            (
+                16.0,
+                &["/min", "1/min", "bpm", "beats/min", "breaths/min"][..],
+                "/min",
+                16.0,
+            ),
+            (97.0, &["%", "%%"][..], "%", 97.0),
+        ] {
+            for unit in spellings {
+                assert_eq!(convert(value, unit, to), Some(stored), "{unit}");
+            }
+        }
+        for (unit, to) in [
+            ("", "lb"),
+            ("stone", "lb"),
+            ("[oz_av]", "lb"),
+            ("ft", "in"),
+            ("mm", "in"),
+            ("K", "degF"),
+            ("kg", "in"),
+            ("cm", "lb"),
+            ("lb", "%"),
+            ("kPa", "mm[Hg]"),
+        ] {
+            assert_eq!(convert(70.0, unit, to), None, "{unit} as {to}");
+        }
+    }
+
+    /// `FH7.294`: each code's column, unit and largest value are
+    /// `VITALS_WRITE_COLUMNS`', and a value above it is refused.
+    #[test]
+    fn each_code_has_openemrs_column_and_limit() {
+        for (code, column, unit, max) in [
+            ("9279-1", "respiration", "/min", 200.0),
+            ("8867-4", "pulse", "/min", 500.0),
+            ("8310-5", "temperature", "degF", 120.0),
+            ("8302-2", "height", "in", 120.0),
+            ("9843-4", "head_circ", "in", 40.0),
+            ("29463-7", "weight", "lb", 2000.0),
+            ("59408-5", "oxygen_saturation", "%", 100.0),
+            ("2708-6", "oxygen_saturation", "%", 100.0),
+            ("8289-1", "ped_head_circ", "%", 100.0),
+            ("59576-9", "ped_bmi", "%", 100.0),
+            ("77606-2", "ped_weight_height", "%", 100.0),
+        ] {
+            let spec = super::columns(code).expect(code);
+            assert!(super::unwritable(code).is_none(), "{code}");
+            let of = |value: f64| {
+                let body = json!({ "valueQuantity": { "value": value, "code": unit } });
+                values(&body, code, spec)
+            };
+            assert_eq!(of(max).ok(), Some(vec![(column, max)]), "{code}");
+            for refused in [max + 0.5, 0.0, -1.0] {
+                let (field, _) = of(refused).expect_err(code);
+                assert_eq!(field, "valueQuantity", "{code} {refused}");
+            }
+        }
+        for code in ["85353-1", "39156-5", "96607-7", "8327-9"] {
+            assert!(super::unwritable(code).is_some(), "{code}");
+            assert!(super::columns(code).is_none(), "{code}");
+        }
+    }
+
+    /// `FH7.294`: the oximetry components fill their own columns; one that is
+    /// no column of the code, or holds no number, is passed over.
+    #[test]
+    fn components_fill_their_own_columns() {
+        let component = |code: &str, value: serde_json::Value| {
+            json!({
+                "code": { "coding": [{ "system": "http://loinc.org", "code": code }] },
+                "valueQuantity": value,
+            })
+        };
+        let spec = super::columns("59408-5").expect("oximetry");
+        let body = json!({ "component": [
+            component("2708-6", json!({ "value": 95, "unit": "%" })),
+            component("3151-8", json!({ "value": "2.5", "code": "L/min" })),
+            component("3150-0", json!({ "value": 40, "code": "%" })),
+            component("8480-6", json!({ "value": 120, "code": "mm[Hg]" })),
+            component("718-7", json!({ "value": 13, "code": "g/dL" })),
+            component("3151-8", json!({ "value": "much", "code": "L/min" })),
+            component("3151-8", json!({ "value": true, "code": "L/min" })),
+        ], "valueQuantity": { "value": 97, "code": "%" } });
+        assert_eq!(
+            values(&body, "59408-5", spec).ok(),
+            Some(vec![
+                ("oxygen_saturation", 97.0),
+                ("oxygen_flow_rate", 2.5),
+                ("inhaled_oxygen_concentration", 40.0),
+            ])
+        );
+        let empty = json!({ "component": [component("718-7", json!({ "value": 13 }))] });
+        let (field, _) = values(&empty, "59408-5", spec).expect_err("no value");
+        assert_eq!(field, "value");
+    }
+
     #[test]
     fn values_are_checked_against_their_column() {
         let pulse = super::columns("8867-4").expect("pulse");

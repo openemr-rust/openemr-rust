@@ -444,3 +444,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-24 | `SC2.7` amended: a `ZEROFILL` column is unsigned. `OS1.3` amended: `DATABASE_URL` stops the start in a production-like environment. |
 | 2026-12-24 | `FH7.3`, `FH7.5`, `FH7.28` and `AP6.6` amended to say what a request for a patient is answered: the FHIR reads are built, no write takes such a token yet, and the standard API takes none. |
 | 2026-12-24 | `UI8.1`–`UI8.5` amended: the inventory holds every screen of OpenEMR's five menu files; where the focus goes when a control goes away; a list is shown as soon as its own answer comes. Each has a test. |
+| 2026-12-24 | `FH7.203` and `FH7.209` amended: which address a write keeps, when an end is only a year or a month, and that one with no end is kept over any that ended. |

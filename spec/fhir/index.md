@@ -301,9 +301,13 @@ body is read only then.
     `{"validationErrors": {"deceasedDateTime": "deceasedDateTime is not a
     valid date"}}`; with none, `deceasedBoolean` false clears
     `deceased_date`;
-  - of the addresses, the last with a `period` and no end, else the one
-    with the latest end, else the first, gives `street` (its lines joined
-    by a line feed), `postal_code`, `city` and `state`;
+  - of the addresses, the last with a `period` and no end; else, when the
+    first has an end, the one ending last; else the first, gives `street`
+    (its lines joined by a line feed), `postal_code`, `city` and `state`.
+    An end that is a year, or a year and month, is its first day; one that
+    is no date is no end. **Differs from OpenEMR**, where an address that
+    ended later than the first replaces one with no end, and `strtotime`
+    takes a year for a time of today;
   - each `telecom`: an email gives `email`, or `email_direct` when its
     `use` is `mobile`; a phone gives `phone_home`, `phone_cell` or
     `phone_biz` by its `use` (`home`, `mobile`, `work`), any other
@@ -372,7 +376,8 @@ and refused as `FH7.200` says, after the scope and the `admin/users` ACL.
 - **FH7.209** The practitioner's fields: the official name as `FH7.203`
   says, without a title; of the addresses, the last with no end to its
   period (an address with no period has none), else, when the first has an
-  end, the one ending last, giving `street`, `zip`, `city` and `state`;
+  end, the one ending last, an end being read, and OpenEMR differed from, as
+  `FH7.203` says, giving `street`, `zip`, `city` and `state`;
   an email gives `email` whatever its `use`, and a phone `phone`,
   `phonecell` or `phonew1` by its `use` (`home`, `mobile`, `work`);
   and an identifier of the system `http://hl7.org/fhir/sid/us-npi` gives

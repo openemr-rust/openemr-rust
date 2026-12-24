@@ -1340,6 +1340,7 @@ INSERT INTO gacl_aro (id, section_value, value, name) VALUES (9450, 'users', 'ac
 INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (13, 9450);
 ";
 const LOGIN_CLEANUP: &str = "
+DELETE FROM login_mfa_registrations WHERE user_id = 9450;
 DELETE FROM users_secure WHERE id = 9450;
 DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN (SELECT uuid FROM users WHERE id = 9450);
 DELETE FROM users WHERE id = 9450;
@@ -2366,10 +2367,12 @@ async fn a_client_authenticates_by_assertion() {
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED, "no key with that kid");
 
+    unread_assertions(&app, &request).await;
+
     let accepted = assertion_for(&signer, "k1", &claims("j4"));
     let (status, body) = token_answer(&app, &request(&accepted)).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert!(body["access_token"].is_string());
+    let access = body["access_token"].as_str().expect("access").to_owned();
     let recorded: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM jwt_grant_history WHERE client_id = $1 AND jti = 'j4'",
     )
@@ -2384,12 +2387,364 @@ async fn a_client_authenticates_by_assertion() {
         (StatusCode::BAD_REQUEST, Some("invalid_client")),
         "a jti is used once"
     );
+    let sign = |jti: &str| assertion_for(&signer, "k1", &claims(jti));
+    let forged = assertion_for(&other, "k1", &claims("i0"));
+    introspected_by_assertion(&live, &id, &access, &sign, &forged).await;
+    key_set_address_checked_again(&live, &id, &request(&sign("j5"))).await;
 
     forget_client(&pool, &id).await;
     sqlx::raw_sql(LOGIN_CLEANUP)
         .execute(&pool)
         .await
         .expect("cleanup");
+    live.finish().await;
+}
+
+/// An assertion that is no JWT, or names no client, is no client's (`AC4.115`).
+async fn unread_assertions(app: &axum::Router, request: &dyn Fn(&str) -> String) {
+    for unread in ["nonsense", "e30.e30.c2ln"] {
+        let (status, body) = token_answer(app, &request(unread)).await;
+        assert_eq!(
+            (status, body["error"].as_str()),
+            (StatusCode::UNAUTHORIZED, Some("invalid_client")),
+            "{unread}"
+        );
+    }
+}
+
+/// The form fields that carry a client's assertion.
+fn asserted(assertion: &str) -> String {
+    format!(
+        "client_assertion_type=urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer&client_assertion={assertion}"
+    )
+}
+
+/// `AC4.117`: a key set's address is checked again before each fetch, so one
+/// that has become unsafe since the client registered is not fetched.
+async fn key_set_address_checked_again(live: &Live, id: &str, request: &str) {
+    exec(
+        &live.pool,
+        "UPDATE oauth_clients SET jwks = NULL, jwks_uri = 'https://127.0.0.1/jwks' WHERE client_id = $1",
+        id,
+    )
+    .await;
+    let (status, body) = token_answer(&live.app, request).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("invalid_client")),
+        "{body}"
+    );
+    let logged: String = sqlx::query_scalar(
+        "SELECT convert_from(decode(comments, 'base64'), 'UTF8') FROM log WHERE event = 'oauth-jwks-uri-rejected' ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_one(&live.pool)
+    .await
+    .expect("audited");
+    let begins = format!("jwks_uri rejected at read path for client_id={id}: ");
+    assert!(logged.starts_with(&begins), "{logged}");
+}
+
+/// `AC4.137`: introspection takes an assertion as the token endpoint does,
+/// and says nothing but "not active" to a caller it does not know.
+async fn introspected_by_assertion(
+    live: &Live,
+    id: &str,
+    token: &str,
+    sign: &dyn Fn(&str) -> String,
+    forged: &str,
+) {
+    let ask = async |form: String| {
+        let request = Request::post("/oauth2/default/introspect")
+            .header("content-type", "application/x-www-form-urlencoded")
+            .body(Body::from(format!("token={token}&{form}")))
+            .expect("request");
+        let response = live.app.clone().oneshot(request).await.expect("response");
+        assert_eq!(response.status(), StatusCode::OK);
+        serde_json::from_str::<serde_json::Value>(&text(response).await).expect("json")
+    };
+    let once = asserted(&sign("i1"));
+    assert_eq!(ask(once.clone()).await["active"], true);
+    let named = format!("{}&client_id={id}", asserted(&sign("i2")));
+    assert_eq!(ask(named).await["active"], true);
+    let inactive = serde_json::json!({"active": false});
+    for (why, form) in [
+        ("used once", once),
+        (
+            "another client's id",
+            format!("{}&client_id=another", asserted(&sign("i3"))),
+        ),
+        ("another key", asserted(forged)),
+        ("not a JWT", asserted("nonsense")),
+        ("no subject", asserted("e30.e30.c2ln")),
+        (
+            "another type",
+            format!("client_assertion_type=x&client_assertion={}", sign("i4")),
+        ),
+        ("no secret", format!("client_id={id}")),
+    ] {
+        assert_eq!(ask(form).await, inactive, "{why}");
+    }
+    let enable = async |on: i32| {
+        sqlx::query("UPDATE oauth_clients SET is_enabled = $1 WHERE client_id = $2")
+            .bind(on)
+            .bind(id)
+            .execute(&live.pool)
+            .await
+            .expect("enabled or not");
+    };
+    enable(0).await;
+    assert_eq!(ask(asserted(&sign("i5"))).await, inactive, "disabled");
+    enable(1).await;
+    assert_eq!(ask(asserted(&sign("i6"))).await["active"], true);
+}
+
+/// `AC4.120`, `AC4.121`: a code is for the client and the address it was
+/// issued for, and an attempt with it that fails those checks spends it.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_code_is_only_for_its_client_and_address() {
+    const VERIFIER: &str = "code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    const HERE: &str = "&redirect_uri=https%3A%2F%2Fapp.example%2Fcb";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let app = live.app.clone();
+    login_fixture(&live.pool).await;
+    let scopes = "openid patient/Patient.rs";
+    let open = async |name: &str, extra: &str| {
+        let asked = format!("{scopes}{extra}");
+        let (jar, token, id, secret) = open_login_with(&app, name, scopes, &asked, true).await;
+        let secret = form_encode_test(&secret.expect("a secret"));
+        (jar, token, format!("client_id={id}&client_secret={secret}"))
+    };
+    let (_, _, thief) = open("AC4 other client", "").await;
+    // What the authorization request sent, who then asks and with what
+    // address, and the refusal; none when it is the right one.
+    for (sent, stolen, address, refusal) in [
+        (
+            HERE,
+            true,
+            HERE,
+            Some("Authorization code was not issued to this client"),
+        ),
+        (HERE, false, "", Some("Check the `redirect_uri` parameter")),
+        ("", false, HERE, Some("Invalid redirect URI")),
+        (HERE, false, HERE, None),
+    ] {
+        let (jar, token, own) = open("AC4 code owner", sent).await;
+        let code = code_for(&app, &jar, &token).await;
+        let ask = |client: &str, address: &str| {
+            format!("grant_type=authorization_code&code={code}&{VERIFIER}&{client}{address}")
+        };
+        // An address the client never registered is refused before the code is read.
+        let away = "&redirect_uri=https%3A%2F%2Fevil.example%2Fcb";
+        let (status, body) = token_answer(&app, &ask(&own, away)).await;
+        assert_eq!(
+            (status, body["error"].as_str()),
+            (StatusCode::UNAUTHORIZED, Some("invalid_client")),
+            "{body}"
+        );
+        let client = if stolen { &thief } else { &own };
+        let (status, body) = token_answer(&app, &ask(client, address)).await;
+        if refusal.is_none() {
+            assert_eq!(status, StatusCode::OK, "{body}");
+            continue;
+        }
+        assert_eq!(
+            (status, body["error"].as_str(), body["hint"].as_str()),
+            (StatusCode::BAD_REQUEST, Some("invalid_request"), refusal),
+            "{body}"
+        );
+        assert!(body.get("access_token").is_none());
+        let (_, body) = token_answer(&app, &ask(&own, sent)).await;
+        assert_eq!(
+            body["hint"], "Authorization code has been revoked",
+            "{refusal:?}"
+        );
+    }
+    live.finish().await;
+}
+
+/// Post `body` to the sign-in; the cookies after it, and what the page then shows.
+async fn sign_in_step(
+    app: &axum::Router,
+    jar: &str,
+    body: &str,
+) -> (Option<String>, String, serde_json::Value) {
+    let answered = app
+        .clone()
+        .oneshot(login_post(jar, body))
+        .await
+        .expect("response");
+    let next = answered.headers()["location"]
+        .to_str()
+        .expect("location")
+        .to_owned();
+    let jar = merge_cookies(jar, &answered);
+    if next.ends_with("/scope-authorize-confirm") {
+        return (Some(next), jar, serde_json::Value::Null);
+    }
+    let (jar, page) = sign_in_state(app, &jar).await;
+    (None, jar, page)
+}
+
+/// `AC4.103`, `AC4.104`: a code is taken only from a login whose password
+/// passed, with the form's token, and while the account is as it was then.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_second_factor_is_for_the_login_that_waits() {
+    use openemr_auth::totp::{PERIOD, base32_decode, code};
+    use openemr_db::site_keys::SiteKeys;
+    const SECRET: &str = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    const REFUSED: &str = "Sorry, verify the information you have entered is correct";
+    let live = Live::begin(&[("rest_api", "1"), ("site_addr_oath", "https://emr.example")]).await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    let right = || {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("now")
+            .as_secs();
+        code(&base32_decode(SECRET).expect("key"), now / PERIOD)
+    };
+    for change in [
+        "UPDATE users_secure SET password = 'changed' WHERE id = 9450",
+        "UPDATE users SET active = 0 WHERE id = 9450",
+    ] {
+        login_fixture(&pool).await;
+        let mut conn = pool.acquire().await.expect("conn");
+        let stored = SiteKeys::new(live.site.path())
+            .encrypt_for_database(&mut conn, SECRET, true)
+            .await
+            .expect("encrypt");
+        drop(conn);
+        sqlx::query("INSERT INTO login_mfa_registrations (user_id, name, method, var1) VALUES (9450, 'phone', 'TOTP', $1)")
+            .bind(stored)
+            .execute(&pool)
+            .await
+            .expect("registration");
+        let (jar, token, _) = open_login(&app, "AC4 waiting login").await;
+        let step = |kind: &str, code: &str, token: &str| {
+            format!("mfa_type={kind}&mfa_token={code}&user_role=api&csrf_token_form={token}")
+        };
+        // The right code, before any password.
+        let (next, jar, page) = sign_in_step(&app, &jar, &step("TOTP", &right(), &token)).await;
+        assert_eq!(next, None);
+        assert_eq!(
+            (&page["step"], &page["message"]),
+            (&"password".into(), &REFUSED.into()),
+            "{page}"
+        );
+        let (_, jar, page) = sign_in_step(
+            &app,
+            &jar,
+            &format!(
+                "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+            ),
+        )
+        .await;
+        assert_eq!(page["step"], "code");
+        let (next, jar, page) = sign_in_step(&app, &jar, &step("TOTP", &right(), "forged")).await;
+        assert_eq!((next, &page["step"]), (None, &"code".into()), "{page}");
+        let (next, jar, page) = sign_in_step(&app, &jar, &step("SMS", &right(), &token)).await;
+        assert_eq!(
+            (next, &page["message"]),
+            (None, &"Sorry, Invalid code!".into()),
+            "{page}"
+        );
+        // The account changes; the right code no longer signs in, nor later.
+        sqlx::raw_sql(change).execute(&pool).await.expect("changed");
+        let (next, jar, page) = sign_in_step(&app, &jar, &step("TOTP", &right(), &token)).await;
+        assert_eq!(next, None, "{change}");
+        assert_eq!(
+            (&page["step"], &page["message"]),
+            (&"password".into(), &REFUSED.into()),
+            "{change}: {page}"
+        );
+        let consent = Request::get("/oauth2/default/consent/state")
+            .header("cookie", &jar)
+            .body(Body::empty())
+            .expect("request");
+        let consent = app.clone().oneshot(consent).await.expect("response");
+        assert_ne!(consent.status(), StatusCode::OK, "{change}");
+        sqlx::query("DELETE FROM login_mfa_registrations WHERE user_id = 9450")
+            .execute(&pool)
+            .await
+            .expect("clean");
+    }
+    live.finish().await;
+}
+
+/// `AC4.172`, `AC4.190`: who may not see patients, or is no longer who signed
+/// in, neither searches nor chooses one: the app is told, and the request ends.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_patient_is_chosen_only_by_who_may_see_them() {
+    const NO_GROUP: &str = "DELETE FROM gacl_groups_aro_map WHERE aro_id = 9450";
+    const NEW_PASSWORD: &str = "UPDATE users_secure SET password = 'changed' WHERE id = 9450";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    let scopes = "openid launch/patient patient/Patient.rs";
+    for (change, choosing) in [
+        (NO_GROUP, false),
+        (NO_GROUP, true),
+        (NEW_PASSWORD, false),
+        (NEW_PASSWORD, true),
+    ] {
+        login_fixture(&pool).await;
+        let (jar, token, _) = open_login_for(&app, "AC4 no patients", scopes, scopes).await;
+        let body = format!(
+            "username=ac4_oli&password=correct+horse&user_role=api&csrf_token_form={token}"
+        );
+        let signed = app
+            .clone()
+            .oneshot(login_post(&jar, &body))
+            .await
+            .expect("response");
+        let jar = merge_cookies(&jar, &signed);
+        let read = |path: &str| {
+            Request::get(format!("/oauth2/default/smart/{path}"))
+                .header("cookie", &jar)
+                .body(Body::empty())
+                .expect("request")
+        };
+        let state = async || {
+            let request = read("patient-select/state?search%5Blname%5D=a");
+            app.clone()
+                .oneshot(request)
+                .await
+                .expect("response")
+                .status()
+        };
+        assert_eq!(state().await, StatusCode::OK, "before");
+        sqlx::raw_sql(change).execute(&pool).await.expect("changed");
+        assert_eq!(state().await, StatusCode::FORBIDDEN, "{change}");
+        let request = if choosing {
+            Request::post("/oauth2/default/smart/patient-select-confirm")
+                .header("cookie", &jar)
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(format!(
+                    "csrf_token={token}&patient_id=9a0e0000-0000-4000-8000-0000000000aa"
+                )))
+                .expect("request")
+        } else {
+            read("patient-select")
+        };
+        let ended = app.clone().oneshot(request).await.expect("response");
+        let location = ended.headers()["location"].to_str().expect("location");
+        assert!(
+            location.starts_with("https://app.example/cb?")
+                && location.contains("error=access_denied")
+                && location.contains("No+access+to+patient+data+for+this+user"),
+            "{change}: {location}"
+        );
+        assert_eq!(state().await, StatusCode::NOT_FOUND, "ended: {change}");
+    }
     live.finish().await;
 }
 
@@ -2429,6 +2784,14 @@ async fn refreshed(live: &Live, id: &str, secret: &str, refresh: &str, old_jti: 
         }
         body
     };
+    let (status, body) = token_answer(app, &ask("", None).replace("&refresh_token=", "")).await;
+    assert_eq!(
+        (status, body["hint"].as_str()),
+        (
+            StatusCode::BAD_REQUEST,
+            Some("Check the `refresh_token` parameter")
+        )
+    );
     let (status, body) = token_answer(app, &ask("def50200c0ffee", None)).await;
     assert_eq!(
         (status, body["hint"].as_str()),
@@ -2612,6 +2975,7 @@ async fn staff_use_the_password_grant() {
 /// without `offline_access` and `openid` (`AC4.126`).
 async fn password_requirements(live: &Live, id: &str, ask: &dyn Fn(&str) -> String) {
     let app = &live.app;
+    secret_is_proved(live, id, ask).await;
     for (sent, missing) in [
         ("&username=ac4_oli&user_role=users", "password"),
         ("&username=ac4_oli&password=correct+horse", "user_role"),
@@ -2665,6 +3029,50 @@ async fn password_requirements(live: &Live, id: &str, ask: &dyn Fn(&str) -> Stri
     assert_eq!(
         (code.as_str(), scope.as_str(), persist),
         (claims["jti"].as_str().expect("jti"), "api:oemr", 0)
+    );
+}
+
+/// `AC4.116`: a confidential client's secret is sent, stored, and readable,
+/// or the client is refused; then its scopes are known ones.
+async fn secret_is_proved(live: &Live, id: &str, ask: &dyn Fn(&str) -> String) {
+    let staff = "&username=ac4_oli&password=correct+horse&user_role=users";
+    let whole = ask(staff);
+    let refused = async |why: &str, form: &str| {
+        let (status, body) = token_answer(&live.app, form).await;
+        assert_eq!(
+            (status, body["error"].as_str()),
+            (StatusCode::UNAUTHORIZED, Some("invalid_client")),
+            "{why}: {body}"
+        );
+    };
+    let (before, after) = whole.split_once("&client_secret=").expect("a secret");
+    let (_, after) = after.split_once('&').expect("more");
+    refused("none sent", &format!("{before}&{after}")).await;
+    let kept: String =
+        sqlx::query_scalar("SELECT client_secret FROM oauth_clients WHERE client_id = $1")
+            .bind(id)
+            .fetch_one(&live.pool)
+            .await
+            .expect("secret");
+    let store = async |secret: Option<&str>| {
+        sqlx::query("UPDATE oauth_clients SET client_secret = $1 WHERE client_id = $2")
+            .bind(secret)
+            .bind(id)
+            .execute(&live.pool)
+            .await
+            .expect("secret");
+    };
+    store(None).await;
+    refused("none stored", &whole).await;
+    store(Some("007not-a-secret-of-this-site")).await;
+    refused("not decrypted", &whole).await;
+    store(Some(&kept)).await;
+    let (status, body) =
+        token_answer(&live.app, &whole.replace("api%3Aoemr", "no-such-scope")).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::BAD_REQUEST, Some("invalid_scope")),
+        "{body}"
     );
 }
 
@@ -2728,6 +3136,24 @@ async fn password_mfa(live: &Live, ask: &dyn Fn(&str) -> String) {
         (status, body["error"].as_str()),
         (StatusCode::UNAUTHORIZED, Some("mfa_token_invalid")),
         "a code is used once"
+    );
+    // A security key alone has no answer here (`AC4.124`).
+    sqlx::query("UPDATE login_mfa_registrations SET method = 'U2F' WHERE user_id = 9450")
+        .execute(pool)
+        .await
+        .expect("a key");
+    let (status, body) = token_answer(app, &ask(&format!("{base}&mfa_token={right}"))).await;
+    assert_eq!(
+        (
+            status,
+            body["error"].as_str(),
+            body["error_description"].as_str()
+        ),
+        (
+            StatusCode::FORBIDDEN,
+            Some("mfa_not_supported"),
+            Some("MFA required but not supported for this user via password grant.")
+        )
     );
     sqlx::query("DELETE FROM login_mfa_registrations WHERE user_id = 9450")
         .execute(pool)
@@ -2808,6 +3234,11 @@ async fn a_backend_service_uses_client_credentials() {
     );
 
     let had_system = system_user_present(&live, &request(&assertion("s0"))).await;
+    let for_sub = |sub: &str| {
+        let claims = serde_json::json!({"iss": sub, "sub": sub, "aud": "https://emr.example/oauth2/default/token", "jti": "r0", "iat": now, "exp": now + 300});
+        request(&assertion_for(&signer, "k1", &claims))
+    };
+    services_refused(&live, &id, &request, &for_sub).await;
     let (status, body) = token_answer(&app, &request(&assertion("s1"))).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(
@@ -2838,6 +3269,52 @@ async fn a_backend_service_uses_client_credentials() {
             .expect("cleanup");
     }
     live.finish().await;
+}
+
+/// `AC4.119`: a system token is only for an enabled, confidential client
+/// that proves itself, at one of its own addresses if it names one.
+async fn services_refused(
+    live: &Live,
+    id: &str,
+    request: &dyn Fn(&str) -> String,
+    for_sub: &dyn Fn(&str) -> String,
+) {
+    let refused = async |why: &str, form: String| {
+        let (status, body) = token_answer(&live.app, &form).await;
+        assert_eq!(
+            (status, body["error"].as_str()),
+            (StatusCode::UNAUTHORIZED, Some("invalid_client")),
+            "{why}: {body}"
+        );
+        assert!(body.get("access_token").is_none(), "{why}");
+    };
+    refused("not a JWT", request("nonsense")).await;
+    refused("no subject", request("e30.e30.c2ln")).await;
+    refused("unknown", for_sub("nobody")).await;
+    for (why, change, restore) in [
+        (
+            "disabled",
+            "UPDATE oauth_clients SET is_enabled = 0 WHERE client_id = $1",
+            "UPDATE oauth_clients SET is_enabled = 1 WHERE client_id = $1",
+        ),
+        (
+            "public",
+            "UPDATE oauth_clients SET is_confidential = 0 WHERE client_id = $1",
+            "UPDATE oauth_clients SET is_confidential = 1 WHERE client_id = $1",
+        ),
+    ] {
+        exec(&live.pool, change, id).await;
+        refused(why, for_sub(id)).await;
+        exec(&live.pool, restore, id).await;
+    }
+    refused(
+        "another's address",
+        format!(
+            "{}&redirect_uri=https%3A%2F%2Fevil.example%2Fcb",
+            for_sub(id)
+        ),
+    )
+    .await;
 }
 
 /// Whether OpenEMR's system user was there; when not, the grant cannot

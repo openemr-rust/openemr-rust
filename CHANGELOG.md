@@ -33,6 +33,10 @@ with the application.
   from the top of the page (`UI8.3`). A form that opens now takes the focus,
   and a question starts on the answer that changes nothing.
 - An encounter's notes no longer wait for its vitals to be read (`UI8.5`).
+- **A FHIR write keeps the address in use now.** An address that ended in a
+  month or a year, such as `2020-05`, was taken for one with no end, and one
+  that had ended could replace one that had not; the past address was then
+  stored for the patient, practitioner or organization (`FH7.203`, `FH7.209`).
 
 ## 0.3.0 — 2026-12-24
 

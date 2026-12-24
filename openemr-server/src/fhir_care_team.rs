@@ -287,8 +287,54 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::role;
+    use super::{person, role, role_code};
     use serde_json::json;
+
+    /// `getRoleMappings` of OpenEMR 8.6.0, entry for entry.
+    #[test]
+    fn each_team_role_has_openemrs_code() {
+        for (name, code) in [
+            ("physician", "158965000"),
+            ("attending", "309343006"),
+            ("consulting", "309345004"),
+            ("nurse", "224535009"),
+            ("nurse_practitioner", "224571005"),
+            ("physician_assistant", "449161006"),
+            ("therapist", "224538006"),
+            ("social_worker", "106328005"),
+            ("case_manager", "768832004"),
+            ("primary_care", "446050000"),
+            ("specialist", "69280009"),
+            ("pharmacist", "46255001"),
+            ("dietitian", "159033005"),
+            ("mental_health", "224597008"),
+            ("care_coordinator", "768820003"),
+            ("patient_navigator", "768821004"),
+            ("Caregiver", "133932002"),
+        ] {
+            assert_eq!(role_code(name), Some(code), "{name}");
+        }
+        assert_eq!(role_code("friend"), None);
+        // A user of another role is some health professional; a related person
+        // is never called one: an informal carer, or nothing.
+        let user = json!({ "role": "friend" });
+        let user = role(user.as_object().expect("object"));
+        assert_eq!(user["coding"][0]["code"], "223366009");
+        let related = |member: serde_json::Value| {
+            person(member.as_object().expect("object"))
+                .map(|p| p["role"][0]["coding"][0]["code"].clone())
+        };
+        assert_eq!(related(json!({ "uuid": "u" })), Some(json!("407542009")));
+        assert_eq!(
+            related(json!({ "uuid": "u", "role": "caregiver" })),
+            Some(json!("133932002"))
+        );
+        assert_eq!(
+            related(json!({ "uuid": "u", "role": "friend" })),
+            Some(json!(null))
+        );
+        assert_eq!(related(json!({ "role": "caregiver" })), None);
+    }
 
     #[test]
     fn the_team_role_is_named_beside_the_specialty() {

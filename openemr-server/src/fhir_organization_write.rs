@@ -12,7 +12,8 @@ use crate::api::{failure, server_error};
 use crate::api_records::{Recorded, change_facility, insert_facility, is_facility};
 use crate::fhir_organization;
 use crate::fhir_patient_write::{
-    construct, ends, invalid, is_array, items, period, set, text, thrown, validated, value_name,
+    chosen_address, construct, invalid, is_array, items, period, set, text, thrown, validated,
+    value_name,
 };
 
 /// The members `FHIROrganization` has, with those of `FHIRDomainResource`
@@ -92,31 +93,12 @@ fn insurer(body: &Value) -> Result<bool, String> {
     Ok(false)
 }
 
-fn end_of(address: &Value) -> Result<Option<i64>, String> {
-    match set(Some(address), "period") {
-        Some(period) => Ok(ends(period)?.0),
-        None => Ok(None),
-    }
-}
-
 /// `FhirOrganizationFacilityService::parseFhirResource` (`FH7.214`).
 fn fields(body: &Value) -> Result<Map<String, Value>, String> {
     let mut data = Map::new();
     data.insert("name".to_owned(), json!(text(set(Some(body), "name"))));
     let addresses = items(set(Some(body), "address"));
-    if let Some(&first) = addresses.first() {
-        let mut active = first;
-        let mut latest = end_of(first)?;
-        for &address in &addresses {
-            match (end_of(address)?, latest) {
-                (None, _) => active = address,
-                (Some(end), Some(most)) if end > most => {
-                    latest = Some(end);
-                    active = address;
-                }
-                _ => {}
-            }
-        }
+    if let Some(active) = chosen_address(&addresses, true)? {
         let lines: Vec<String> = items(set(Some(active), "line"))
             .into_iter()
             .map(|line| text(Some(line)))

@@ -369,13 +369,18 @@ pub(crate) fn ends(period: &Value) -> Result<(Option<i64>, Option<i64>), String>
 }
 
 /// `strtotime` of a FHIR date or date and time, in seconds; `None` for
-/// anything else.
+/// anything else. A year and month is its first day, as PHP reads it; so is
+/// a year, which PHP reads as a time of today (`FH7.203`).
 fn strtotime(text: &str) -> Option<i64> {
-    let day = text.get(..10)?;
+    let day = match text.len() {
+        4 => format!("{text}-01-01"),
+        7 => format!("{text}-01"),
+        _ => text.get(..10)?.to_owned(),
+    };
     let mut parts = day.split('-');
     let year: i64 = digits(parts.next()?, 4, 4)?.into();
-    let month: i64 = digits(parts.next()?, 2, 2)?.into();
-    let date: i64 = digits(parts.next()?, 2, 2)?.into();
+    let month: i64 = digits(parts.next()?, 2, 2).filter(|m| *m <= 12)?.into();
+    let date: i64 = digits(parts.next()?, 2, 2).filter(|d| *d <= 31)?.into();
     let days = {
         let (y, m) = if month <= 2 {
             (year - 1, month + 9)
@@ -402,31 +407,31 @@ fn strtotime(text: &str) -> Option<i64> {
     Some(seconds)
 }
 
-/// The address `parseFhirResource` keeps (`FH7.203`).
-fn chosen_address(addresses: &[&Value]) -> Result<Option<Value>, String> {
-    let Some(&first) = addresses.first() else {
-        return Ok(None);
-    };
-    let mut active = first;
-    let mut latest = match set(Some(first), "period") {
-        Some(period) => ends(period)?.0,
-        None => None,
-    };
-    for &address in addresses {
-        let Some(period) = set(Some(address), "period") else {
-            continue;
+/// The address a write keeps (`FH7.203`, `FH7.209`, `FH7.214`): the last
+/// whose period has no end; else, when the first has an end, the one ending
+/// last; else the first. One without a period says nothing of when it was
+/// used, unless `bare_is_open`: then it is one with no end.
+pub(crate) fn chosen_address<'a>(
+    addresses: &[&'a Value],
+    bare_is_open: bool,
+) -> Result<Option<&'a Value>, String> {
+    let (mut open, mut latest) = (None, None);
+    for (i, &address) in addresses.iter().enumerate() {
+        let end = match set(Some(address), "period") {
+            Some(period) => ends(period)?.0,
+            None if bare_is_open => None,
+            None => continue,
         };
-        let (end, _) = ends(period)?;
         match (end, latest) {
-            (None, _) => active = address,
-            (Some(end), Some(most)) if end > most => {
-                latest = Some(end);
-                active = address;
-            }
+            (None, _) => open = Some(address),
+            (Some(end), None) if i == 0 => latest = Some((end, address)),
+            (Some(end), Some((most, _))) if end > most => latest = Some((end, address)),
             _ => {}
         }
     }
-    Ok(Some(active.clone()))
+    Ok(open
+        .or(latest.map(|(_, address)| address))
+        .or_else(|| addresses.first().copied()))
 }
 
 /// `FhirPatientService::parseFhirResource` (`FH7.203`): the fields, the
@@ -461,8 +466,8 @@ fn fields(body: &Value) -> Result<(Map<String, Value>, Option<Instant>), String>
         );
     }
     let addresses = items(set(Some(body), "address"));
-    if let Some(address) = chosen_address(&addresses)? {
-        let lines: Vec<String> = items(set(Some(&address), "line"))
+    if let Some(address) = chosen_address(&addresses, false)? {
+        let lines: Vec<String> = items(set(Some(address), "line"))
             .into_iter()
             .map(|line| text(Some(line)))
             .collect();
@@ -472,7 +477,7 @@ fn fields(body: &Value) -> Result<(Map<String, Value>, Option<Instant>), String>
             ("city", "city"),
             ("state", "state"),
         ] {
-            data.insert(column.to_owned(), json!(text(set(Some(&address), member))));
+            data.insert(column.to_owned(), json!(text(set(Some(address), member))));
         }
     }
     for point in items(set(Some(body), "telecom")) {
@@ -624,7 +629,10 @@ pub(crate) async fn update(
 mod tests {
     use serde_json::{Value, json};
 
-    use super::{Instant, deceased_invalid, deserialized, fields, instant, validated};
+    use super::{
+        Instant, chosen_address, deceased_invalid, deserialized, fields, instant, strtotime,
+        validated,
+    };
 
     fn object(value: &Value) -> serde_json::Map<String, Value> {
         value.as_object().cloned().unwrap_or_default()
@@ -740,8 +748,112 @@ mod tests {
         assert_eq!(absent["DOB"], "");
     }
 
+    /// The values PHP 8.5's `strtotime` gives, in UTC.
+    #[test]
+    fn a_periods_dates_are_read_as_php_reads_them() {
+        for (text, seconds) in [
+            ("2020-05-06", Some(1_588_723_200)),
+            ("2020-05", Some(1_588_291_200)),
+            ("2020-02-30", Some(1_583_020_800)),
+            ("2020-00-10", Some(1_575_936_000)),
+            ("1969-12-31", Some(-86_400)),
+            ("2020-05-06T07:08:09Z", Some(1_588_748_889)),
+            ("2020-05-06T07:08:09-05:00", Some(1_588_766_889)),
+            ("2020-05-06T07:08:09.123+02:00", Some(1_588_741_689)),
+            ("2020-13", None),
+            ("2020-13-01", None),
+            ("2020-05-32", None),
+            ("junk", None),
+            ("", None),
+            // PHP takes a year for a time of today.
+            ("2020", Some(1_577_836_800)),
+        ] {
+            assert_eq!(strtotime(text), seconds, "{text}");
+        }
+    }
+
+    /// `FH7.203`: the last address with a period and no end, else the latest
+    /// to end, else the first.
+    #[test]
+    fn a_past_address_does_not_replace_the_present_one() {
+        let chosen = |periods: &[Value]| {
+            let addresses: Vec<Value> = periods
+                .iter()
+                .enumerate()
+                .map(|(i, period)| match period {
+                    Value::Null => json!({ "city": i }),
+                    period => json!({ "city": i, "period": period }),
+                })
+                .collect();
+            let addresses: Vec<&Value> = addresses.iter().collect();
+            let city =
+                |open: bool| chosen_address(&addresses, open).map(|a| a.map(|a| a["city"].clone()));
+            (city(false), city(true))
+        };
+        let end = |end: &str| json!({ "end": end });
+        let open = json!({ "start": "2021-01-01" });
+        for (periods, city) in [
+            (vec![json!(null), end("2020-05-06")], 0),
+            (vec![json!(null), end("2020-05")], 0),
+            (vec![json!(null), end("2020")], 0),
+            (vec![open.clone(), end("2020-05")], 0),
+            (vec![end("2020-05"), open.clone(), end("2022")], 1),
+            (vec![end("2019"), end("2020-05"), end("2020-04-30")], 1),
+            (
+                vec![
+                    end("2020-05-06T07:08:09Z"),
+                    end("2020-05-06T07:08:09-05:00"),
+                ],
+                1,
+            ),
+            (vec![open.clone(), open.clone()], 1),
+        ] {
+            let kept = || Ok(Some(json!(city)));
+            assert_eq!(chosen(&periods), (kept(), kept()), "{periods:?}");
+        }
+        assert_eq!(chosen(&[]), (Ok(None), Ok(None)));
+        let thrown = || Err("Call to a member function getValue() on int".to_owned());
+        assert_eq!(chosen(&[json!({ "end": 5 })]), (thrown(), thrown()));
+        // An address with no period: open to a practitioner's or an
+        // organization's write, of no known time to a patient's.
+        assert_eq!(
+            chosen(&[open.clone(), json!(null)]),
+            (Ok(Some(json!(0))), Ok(Some(json!(1))))
+        );
+    }
+
+    #[test]
+    fn php_names_the_type_it_was_given() {
+        for (value, named) in [
+            (json!(null), ("NULL", "null")),
+            (json!(true), ("boolean", "true")),
+            (json!(5), ("integer", "int")),
+            (json!(1.5), ("double", "float")),
+            (json!("x"), ("string", "string")),
+            (json!([]), ("array", "array")),
+        ] {
+            let names = (super::gettype(&value), super::value_name(&value));
+            assert_eq!(names, named);
+        }
+        assert_eq!(super::text(Some(&json!(["x"]))), "Array");
+        assert_eq!(super::text(None), "");
+    }
+
     #[test]
     fn deceased_dates_are_read_as_php_reads_them() {
+        for (value, real) in [
+            ("2021-02-29", false),
+            ("2021-02-28", true),
+            ("1900-02-29", false),
+            ("2000-02-29", true),
+            ("2021-04-31", false),
+            ("2021-05-31", true),
+            ("2020-05-06T07:08:09+0200", true),
+            ("2020-05-06T07:08:09+02", false),
+            ("2020-05-06T07:08:09:10Z", false),
+        ] {
+            assert_eq!(instant(value).is_some(), real, "{value}");
+        }
         assert!(
             matches!(instant("2020-02-29"), Some(Instant::Local(s)) if s == "2020-02-29 00:00:00")
         );
