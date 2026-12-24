@@ -29,7 +29,7 @@ axa = { version = "0.28.1", features = ["postgres-sqlx"] }
 # `openemr-migrate`, which has no Axa, names the same one (W-19).
 sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "macros", "migrate", "uuid", "json", "time", "rust_decimal"] }
 axum = "0.8"
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
 thiserror = "2"
 tower = { version = "0.5", features = ["util"] }
 uuid = { version = "1", features = ["v4"] }

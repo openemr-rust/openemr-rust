@@ -263,6 +263,26 @@ async fn site_with_mias_secret(pool: &sqlx::PgPool) -> tempfile::TempDir {
     site
 }
 
+/// A page's requests come together, and none of them ends the session
+/// (AC4.191).
+async fn assert_requests_at_once(app: &axum::Router, jar: &str) {
+    for round in 0..5 {
+        let sent: Vec<_> = (0..8)
+            .map(|_| {
+                let (app, request) = (app.clone(), get_with("/auth/session", jar));
+                tokio::spawn(async move { send(&app, request).await.status() })
+            })
+            .collect();
+        for one in sent {
+            assert_eq!(one.await.expect("task"), StatusCode::OK, "round {round}");
+        }
+    }
+    assert_eq!(
+        send(app, get_with("/auth/session", jar)).await.status(),
+        StatusCode::OK
+    );
+}
+
 async fn listed(app: &axum::Router, jar: &str) -> Vec<RegistrationView> {
     let response = send(app, get_with("/auth/mfa/registrations", jar)).await;
     serde_json::from_value::<Registrations>(body(response).await)
@@ -755,6 +775,7 @@ async fn sign_in_session_and_sign_out() {
         StatusCode::OK
     );
 
+    assert_requests_at_once(&app, &jar).await;
     assert_acl(&app, &jar).await;
     assert_password_change(&app, &jar, &signed.csrf_token).await;
     assert_mfa_sign_in(&app, &pool).await;

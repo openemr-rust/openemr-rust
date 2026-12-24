@@ -20,8 +20,10 @@ over one database.
   taking its cookie after the user had signed out on another (`AC4.45`). Axa
   is 0.28.1 and `axa-web-session` 0.4.0. Each request with a session now
   reads it from the database, about three short queries. A session that
-  cannot be read, or not ended, is answered `503`. While servers of both
-  versions run, those of the old one still keep copies.
+  cannot be read, or not ended, is answered `503`. A server now answers
+  the requests of one session in turn, so a slow one holds up that user's
+  others (`AC4.191`). While servers of both versions run, those of the old one
+  still keep copies.
 - **The audit log tamper report says when it did not check everything.** It
   checks 5000 entries at most, as OpenEMR's does, and used to say nothing of
   the rest (`AU5.8`).

@@ -729,13 +729,17 @@ async fn logout(
 }
 
 /// The session layer over `router`, with each request audited inside it
-/// (`AU5.13`).
+/// (`AU5.13`), and one session's requests in turn outside it (`AC4.191`).
 pub fn layer(router: axum::Router, sessions: &Sessions, ctx: AppContext) -> axum::Router {
     router
         .layer(axum::middleware::from_fn_with_state(ctx, audit_request))
         .layer(axa_web_session::layer(
             sessions.store.clone(),
             &sessions.options,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            crate::turns::Turns::default(),
+            crate::turns::in_turn,
         ))
         .layer(Extension(sessions.site.clone()))
 }
