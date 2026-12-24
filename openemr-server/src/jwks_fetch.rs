@@ -82,11 +82,7 @@ async fn get(uri: &str, addresses: &[IpAddr]) -> Result<Vec<u8>, String> {
     let target = target(uri).ok_or("not an https URL")?;
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    #[allow(
-        deprecated,
-        reason = "ring is the provider the tree already uses (sqlx, lettre); a key set is public"
-    )]
-    let provider = rustls::crypto::ring::default_provider();
+    let provider = rustls::crypto::aws_lc_rs::default_provider();
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
         .with_safe_default_protocol_versions()
         .map_err(|e| e.to_string())?

@@ -14,7 +14,7 @@ openemr-schema.workspace = true
 # source connection uses TLS (tasks.md, openemr-migrate). The TLS is named
 # here, as Axa's `axa-postgres-sqlx` names it for the server (audit W-01):
 # built alone, as `cargo install` does, nothing else brings it (W-19).
-sqlx = { workspace = true, features = ["mysql", "tls-rustls-ring-webpki"] }
+sqlx = { workspace = true, features = ["mysql", "tls-rustls-aws-lc-rs"] }
 futures-util = { version = "0.3", default-features = false }
 openemr-db.workspace = true
 serde_json.workspace = true

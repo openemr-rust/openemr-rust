@@ -24,6 +24,9 @@ allow = ["NCSA"]
 
 [bans]
 multiple-versions = "allow"
+# TLS is on aws-lc-rs (OS1.7). `Cargo.lock` names ring, an optional
+# dependency of rustls-webpki; this refuses a build that has it (W0.28).
+deny = [{ crate = "ring", reason = "no post-quantum key exchange (W-01)" }]
 
 [advisories]
 yanked = "deny"

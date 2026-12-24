@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use crate::api_patients::paged_links;
 use crate::api_records::{processing, query_parameters, with_site};
+use crate::api_sensitivity::Sight;
 
 type Row = Map<String, Value>;
 
@@ -197,7 +198,8 @@ async fn fill(conn: &mut PgConnection) -> Result<(), openemr_db::Error> {
     Ok(())
 }
 
-/// `GET /api/procedure` (`AP6.85`): every active order. `base` is the
+/// `GET /api/procedure` (`AP6.85`): every active order of a visit the user
+/// may see (`AP6.138`). `base` is the
 /// site address and the request's path; the query selects nothing and
 /// appears only in the links.
 ///
@@ -206,12 +208,14 @@ async fn fill(conn: &mut PgConnection) -> Result<(), openemr_db::Error> {
 /// [`openemr_db::Error`] when the database fails.
 pub async fn list(
     conn: &mut PgConnection,
+    username: &str,
     (base, site, raw_query): (&str, &str, Option<&str>),
 ) -> Result<Response, openemr_db::Error> {
     fill(conn).await?;
     let parameters = with_site(query_parameters(raw_query), site);
     let mut data = Vec::new();
-    for order in procedures::orders(conn, None).await? {
+    let orders = procedures::orders(conn, None).await?;
+    for order in Sight::of(username).seen(conn, orders, "euuid").await? {
         data.push(listed(conn, order).await?);
     }
     Ok(processing(
@@ -227,7 +231,11 @@ pub async fn list(
 /// # Errors
 ///
 /// [`openemr_db::Error`] when the database fails.
-pub async fn one(conn: &mut PgConnection, uuid: &str) -> Result<Response, openemr_db::Error> {
+pub async fn one(
+    conn: &mut PgConnection,
+    username: &str,
+    uuid: &str,
+) -> Result<Response, openemr_db::Error> {
     fill(conn).await?;
     let known = match Uuid::parse_str(uuid) {
         Ok(parsed) => records::uuid_exists(conn, Table::ProcedureOrders, parsed)
@@ -243,17 +251,13 @@ pub async fn one(conn: &mut PgConnection, uuid: &str) -> Result<Response, openem
             json!([]),
         ));
     };
-    Ok(
-        match procedures::orders(conn, Some(known))
-            .await?
-            .into_iter()
-            .next()
-        {
-            Some(order) => {
-                let order = detailed(conn, order).await?;
-                processing(StatusCode::OK, json!([]), order, json!([]))
-            }
-            None => processing(StatusCode::NOT_FOUND, json!([]), json!([]), json!([])),
-        },
-    )
+    let orders = procedures::orders(conn, Some(known)).await?;
+    let orders = Sight::of(username).seen(conn, orders, "euuid").await?;
+    Ok(match orders.into_iter().next() {
+        Some(order) => {
+            let order = detailed(conn, order).await?;
+            processing(StatusCode::OK, json!([]), order, json!([]))
+        }
+        None => processing(StatusCode::NOT_FOUND, json!([]), json!([]), json!([])),
+    })
 }

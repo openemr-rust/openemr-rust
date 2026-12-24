@@ -37,6 +37,7 @@ pub mod api_prescriptions;
 pub mod api_procedures;
 pub mod api_records;
 pub mod api_reopen;
+pub mod api_sensitivity;
 pub mod api_services;
 pub mod api_soap;
 pub mod api_validate;

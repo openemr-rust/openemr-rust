@@ -20,8 +20,8 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 52 |
-| Specified | 23 |
+| Implemented | 53 |
+| Specified | 22 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
 APIs only: other areas are also checked against values made by OpenEMR or PHP
@@ -81,7 +81,7 @@ From [`api/index.md`](api/index.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.137` | 6 of 14 | 0 of 14 | Specified |
+| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.138` | 7 of 15 | 0 of 15 | Specified |
 | Bearer tokens | `AP6.10`–`AP6.21` | 12 of 12 | 0 of 12 | Implemented |
 | Resource scopes and ACL | `AP6.24`–`AP6.27` | 4 of 4 | 0 of 4 | Implemented |
 | Version and product | `AP6.22`–`AP6.23` | 2 of 2 | 0 of 2 | Implemented |
@@ -259,7 +259,7 @@ From [`operations/index.md`](operations/index.md).
 | --- | --- | --- | --- | --- |
 | Database server | `OS1.1`, `OS1.6` | 2 of 2 | 0 of 2 | Implemented |
 | Configuration | `OS1.3` | 0 of 1 | 0 of 1 | Specified |
-| Transport | `OS1.4`, `OS1.7`, `OS1.10` | 2 of 3 | 0 of 3 | Specified |
+| Transport | `OS1.4`, `OS1.7`, `OS1.10` | 3 of 3 | 0 of 3 | Implemented |
 | Health | `OS1.2` | 1 of 1 | 0 of 1 | Implemented |
 | Migrations | `OS1.5` | 1 of 1 | 0 of 1 | Implemented |
 | User interface | `OS1.8`, `OS1.11` | 2 of 2 | 0 of 2 | Implemented |

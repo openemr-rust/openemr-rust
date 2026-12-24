@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 use crate::api::{failure, server_error};
+use crate::api_sensitivity::Sight;
 use crate::api_validate::{Chain, Rule, body_fields, mysql_number, php_string, validate};
 
 /// The four note fields, in their order.
@@ -32,9 +33,15 @@ pub(crate) fn nothing() -> Response {
 /// [`openemr_db::Error`] when the database fails.
 pub async fn list(
     conn: &mut PgConnection,
-    pid: &str,
-    eid: &str,
+    username: &str,
+    (pid, eid): (&str, &str),
 ) -> Result<Response, openemr_db::Error> {
+    if !Sight::of(username)
+        .sees_number(conn, mysql_number(eid))
+        .await?
+    {
+        return Ok(nothing());
+    }
     let rows = soap_notes::notes(conn, mysql_number(pid), mysql_number(eid), None).await?;
     Ok(if rows.is_empty() {
         nothing()
@@ -50,10 +57,15 @@ pub async fn list(
 /// [`openemr_db::Error`] when the database fails.
 pub async fn one(
     conn: &mut PgConnection,
-    pid: &str,
-    eid: &str,
-    sid: &str,
+    username: &str,
+    (pid, eid, sid): (&str, &str, &str),
 ) -> Result<Response, openemr_db::Error> {
+    if !Sight::of(username)
+        .sees_number(conn, mysql_number(eid))
+        .await?
+    {
+        return Ok(nothing());
+    }
     let found = soap_notes::notes(
         conn,
         mysql_number(pid),

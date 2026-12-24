@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT sensitivity AS \"sensitivity!\" FROM form_encounter\n           WHERE encounter::float8 = $1 AND coalesce(sensitivity, '') NOT IN ('', '0')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sensitivity!",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "form_encounter",
+            "name": "sensitivity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "a7ff8c8bcf6c95a0c91e599cbf4bc80b3ba7634eb7676cb9f43de2efb93af8c1"
+}

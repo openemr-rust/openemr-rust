@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::api::failure;
+use crate::api_sensitivity::Sight;
 use crate::api_soap::{nothing, stored_int};
 use crate::api_validate::{Chain, Rule, body_fields, is_numeric, php_string, validate};
 
@@ -37,11 +38,12 @@ fn loosely_equal(number: Option<&Value>, text: &str) -> bool {
 /// [`openemr_db::Error`] when the database fails.
 pub async fn list(
     conn: &mut PgConnection,
-    pid: &str,
-    eid: &str,
+    username: &str,
+    (pid, eid): (&str, &str),
 ) -> Result<Response, openemr_db::Error> {
     let metric = metric_units(conn).await?;
     let records = vitals::records(vitals::rows(conn, By::Encounter(pid, eid)).await?, metric);
+    let records = Sight::of(username).seen(conn, records, "euuid").await?;
     Ok(if records.is_empty() {
         nothing()
     } else {
@@ -59,15 +61,13 @@ pub async fn list(
 /// [`openemr_db::Error`] when the database fails.
 pub async fn one(
     conn: &mut PgConnection,
-    pid: &str,
-    eid: &str,
-    vid: &str,
+    username: &str,
+    (pid, eid, vid): (&str, &str, &str),
 ) -> Result<Response, openemr_db::Error> {
     let metric = metric_units(conn).await?;
-    let first = vitals::records(vitals::rows(conn, By::Form(vid)).await?, metric)
-        .into_iter()
-        .next();
-    Ok(match first {
+    let records = vitals::records(vitals::rows(conn, By::Form(vid)).await?, metric);
+    let records = Sight::of(username).seen(conn, records, "euuid").await?;
+    Ok(match records.into_iter().next() {
         Some(record)
             if loosely_equal(record.get("eid"), eid) && loosely_equal(record.get("pid"), pid) =>
         {

@@ -87,6 +87,20 @@ implemented; this document fixes the surface every route shares.
   (`library/classes/Document.class.php`, `createDocument`), which writes the
   file first and leaves it when the row then fails.
 
+- **AP6.138** What belongs to an encounter marked with a sensitivity is
+  left out for a user who lacks the ACL `sensitivities/<it>`, as though it
+  did not exist, as `fhir:FH7.33` hides it. These reads leave it out: the
+  encounter itself (`AP6.51`, `AP6.52`), its SOAP notes (`AP6.56`), its
+  vitals (`AP6.59`), a medical problem's row for it (`AP6.62`, `AP6.63`),
+  a surgery or dental issue whose first link (`issue_encounter`) is to it
+  (`AP6.71`), its procedure orders (`AP6.85`, `AP6.86`), and the documents
+  filed under it (`AP6.93`; `AP6.94` is `403`). A list with nothing left
+  answers as an empty one. The answer to a medical problem's `PUT` leaves it
+  out too, though the change is made. Allergies and medications are always
+  shown, as harm could come of not knowing them. **Differs from OpenEMR**,
+  whose standard API returns all of it, though its own screens hide the
+  encounter. **Decided by the maintainer (2026-12-24).**
+
 ## Bearer tokens
 
 From `SiteSetupListener`, `AuthorizationListener`,
@@ -1643,6 +1657,7 @@ the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
 | AP6.41 | `openemr-server` live `a_practitioner_write_cannot_take_a_username` |
 | AP6.132, AP6.133, AP6.136 | `openemr-server` live `a_failed_write_leaves_the_database_as_it_was`; `work::tests` |
 | AP6.137 | `openemr-server` live `an_upload_that_is_not_kept_leaves_no_file`, `an_upload_refused_at_the_commit_leaves_no_file`; `api_documents::tests`, `work::tests` |
+| AP6.138 | `openemr-server` live `the_standard_api_hides_sensitive_visits` |
 | AP6.134, AP6.135 | `openemr-db` live `tests/together.rs` `a_missing_uuid_is_given_once`, `two_new_patients_get_two_numbers` |
 | AP6.9, AP6.21 | `openemr-server` `api::tests::the_route_table_is_the_specs`, `route_patterns_match_one_segment_per_parameter` |
 | AP6.9 | `openemr-schema` `tests/api_routes.rs` `the_route_table_lists_openemrs_routes`: the table's rows, methods, paths, and ACLs equal those read from OpenEMR 8.6.0's route file, when that file is present |

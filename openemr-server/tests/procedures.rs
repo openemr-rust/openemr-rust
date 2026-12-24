@@ -49,7 +49,7 @@ async fn an_order_with_reports_is_listed_and_read() {
         "default",
         None,
     );
-    let (status, body) = read(list(&mut tx, links).await.expect("list")).await;
+    let (status, body) = read(list(&mut tx, "", links).await.expect("list")).await;
     assert_eq!(status, 200);
     let order = body["data"]
         .as_array()
@@ -63,7 +63,7 @@ async fn an_order_with_reports_is_listed_and_read() {
 
     // AP6.86: every column, with each uuid as text.
     let uuid = order["uuid"].as_str().expect("filled");
-    let (status, body) = read(one(&mut tx, uuid).await.expect("one")).await;
+    let (status, body) = read(one(&mut tx, "", uuid).await.expect("one")).await;
     assert_eq!(status, 200, "{body}");
     let data = &body["data"];
     assert_eq!(data["procedure_order_id"], 9961);

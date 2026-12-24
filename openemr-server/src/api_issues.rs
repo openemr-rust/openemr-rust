@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::api::failure;
+use crate::api_sensitivity::Sight;
 use crate::api_soap::nothing;
 use crate::api_validate::{Chain, Rule, body_fields, mysql_number, php_string, validate};
 
@@ -65,6 +66,20 @@ fn fields(body: &[u8], kind: &str, pid: &str, id: Option<&str>) -> Map<String, V
     data
 }
 
+/// Those of `rows` the user may see (`AP6.138`). A medication is always
+/// shown, as in the FHIR API: one left out could be prescribed against.
+async fn seen(
+    conn: &mut PgConnection,
+    username: &str,
+    kind: &str,
+    rows: Vec<Map<String, Value>>,
+) -> Result<Vec<Map<String, Value>>, openemr_db::Error> {
+    if kind == "medication" {
+        return Ok(rows);
+    }
+    Sight::of(username).seen_issues(conn, rows).await
+}
+
 /// `GET /api/patient/:pid/{medication,surgery,dental_issue}` (`AP6.71`):
 /// `kind` is the `lists.type`.
 ///
@@ -73,10 +88,12 @@ fn fields(body: &[u8], kind: &str, pid: &str, id: Option<&str>) -> Map<String, V
 /// [`openemr_db::Error`] when the database fails.
 pub async fn list(
     conn: &mut PgConnection,
+    username: &str,
     kind: &str,
     pid: &str,
 ) -> Result<Response, openemr_db::Error> {
     let rows = issues::rows(conn, mysql_number(pid), kind, None).await?;
+    let rows = seen(conn, username, kind, rows).await?;
     Ok(Json(Value::Array(rows.into_iter().map(Value::Object).collect())).into_response())
 }
 
@@ -87,11 +104,12 @@ pub async fn list(
 /// [`openemr_db::Error`] when the database fails.
 pub async fn one(
     conn: &mut PgConnection,
+    username: &str,
     kind: &str,
-    pid: &str,
-    id: &str,
+    (pid, id): (&str, &str),
 ) -> Result<Response, openemr_db::Error> {
     let rows = issues::rows(conn, mysql_number(pid), kind, Some(mysql_number(id))).await?;
+    let rows = seen(conn, username, kind, rows).await?;
     Ok(match rows.into_iter().next() {
         Some(row) => Json(Value::Object(row)).into_response(),
         None => nothing(),

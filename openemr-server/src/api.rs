@@ -810,7 +810,8 @@ async fn encounter_answer(
         "/api/patient/:puuid/encounter" if method == Method::GET => {
             let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
             let base = format!("{site_address}/apis/{}{path}", call.site);
-            api_encounters::list(conn, &base, call.site, call.query, params[0])
+            let page = (base.as_str(), call.site, call.query);
+            api_encounters::list(conn, call.username, page, params[0])
                 .await
                 .map_err(db)
         }
@@ -825,7 +826,7 @@ async fn encounter_answer(
                 .map_err(db)
         }
         "/api/patient/:pid/encounter/:eid/vital" if method == Method::GET => {
-            api_vitals::list(conn, params[0], params[1])
+            api_vitals::list(conn, call.username, (params[0], params[1]))
                 .await
                 .map_err(db)
         }
@@ -840,12 +841,14 @@ async fn encounter_answer(
                 .map_err(db)
         }
         "/api/patient/:pid/encounter/:eid/vital/:vid" if method == Method::GET => {
-            api_vitals::one(conn, params[0], params[1], params[2])
+            api_vitals::one(conn, call.username, (params[0], params[1], params[2]))
                 .await
                 .map_err(db)
         }
         "/api/patient/:pid/encounter/:eid/soap_note" if method == Method::GET => {
-            api_soap::list(conn, params[0], params[1]).await.map_err(db)
+            api_soap::list(conn, call.username, (params[0], params[1]))
+                .await
+                .map_err(db)
         }
         "/api/patient/:pid/encounter/:eid/soap_note" if method == Method::POST => {
             api_soap::create(conn, params[0], params[1], call.body)
@@ -853,7 +856,7 @@ async fn encounter_answer(
                 .map_err(db)
         }
         "/api/patient/:pid/encounter/:eid/soap_note/:sid" if method == Method::GET => {
-            api_soap::one(conn, params[0], params[1], params[2])
+            api_soap::one(conn, call.username, (params[0], params[1], params[2]))
                 .await
                 .map_err(db)
         }
@@ -863,7 +866,7 @@ async fn encounter_answer(
                 .map_err(db)
         }
         "/api/patient/:puuid/encounter/:euuid" if method == Method::GET => {
-            api_encounters::one(conn, params[0], params[1])
+            api_encounters::one(conn, call.username, params[0], params[1])
                 .await
                 .map_err(db)
         }
@@ -888,8 +891,8 @@ async fn issue_answer(
     };
     let (pid, id) = (params[0], params.get(1).copied());
     match (call.method.as_str(), id) {
-        ("GET", None) => api_issues::list(conn, kind, pid).await,
-        ("GET", Some(id)) => api_issues::one(conn, kind, pid, id).await,
+        ("GET", None) => api_issues::list(conn, call.username, kind, pid).await,
+        ("GET", Some(id)) => api_issues::one(conn, call.username, kind, (pid, id)).await,
         ("POST", None) => api_issues::create(conn, kind, pid, call.body).await,
         ("PUT", Some(id)) => api_issues::update(conn, kind, (pid, id), call.body).await,
         ("DELETE", Some(id)) => api_issues::delete(conn, kind, pid, id).await,
@@ -944,11 +947,13 @@ async fn procedure_answer(
 ) -> Result<Response, Response> {
     let db = failed;
     if let Some(uuid) = params.first() {
-        return api_procedures::one(conn, uuid).await.map_err(db);
+        return api_procedures::one(conn, call.username, uuid)
+            .await
+            .map_err(db);
     }
     let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
     let base = format!("{site_address}/apis/{}{}", call.site, call.path);
-    api_procedures::list(conn, (&base, call.site, call.query))
+    api_procedures::list(conn, call.username, (&base, call.site, call.query))
         .await
         .map_err(db)
 }
@@ -1170,17 +1175,22 @@ async fn problem_answer(
     let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;
     let base = format!("{site_address}/apis/{}{path}", call.site);
     let page = (base.as_str(), call.site, call.query);
+    let user = call.username;
     let patient = pattern.starts_with("/api/patient/");
     match (method.as_str(), patient, params.len()) {
-        ("GET", false, 0) => api_conditions::list(conn, issue, page, None, None).await,
-        ("GET", false, _) => api_conditions::one(conn, issue, params[0]).await,
-        ("GET", true, 1) => api_conditions::list(conn, issue, page, Some(params[0]), None).await,
+        ("GET", false, 0) => api_conditions::list(conn, user, issue, page, (None, None)).await,
+        ("GET", false, _) => api_conditions::one(conn, user, issue, params[0]).await,
+        ("GET", true, 1) => {
+            api_conditions::list(conn, user, issue, page, (Some(params[0]), None)).await
+        }
         ("GET", true, _) => {
-            api_conditions::list(conn, issue, page, Some(params[0]), Some(params[1])).await
+            let of = (Some(params[0]), Some(params[1]));
+            api_conditions::list(conn, user, issue, page, of).await
         }
         ("POST", true, 1) => api_conditions::create(conn, issue, params[0], call.body).await,
         ("PUT", true, 2) => {
-            api_conditions::update(conn, issue, params[0], params[1], call.body).await
+            let of = (params[0], params[1]);
+            api_conditions::update(conn, user, issue, of, call.body).await
         }
         ("DELETE", true, 2) => api_conditions::delete(conn, issue, params[0], params[1]).await,
         _ => return Ok(failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)),

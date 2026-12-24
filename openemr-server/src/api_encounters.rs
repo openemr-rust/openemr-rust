@@ -15,6 +15,7 @@ use crate::api::{failure, server_error};
 use crate::api_patients::paged_links;
 use crate::api_patients::{column_values, empty_text};
 use crate::api_records::{processing, query_parameters, with_site};
+use crate::api_sensitivity::Sight;
 use crate::api_validate::{Chain, Rule, body_fields, php_string, validate};
 
 /// The patient `puuid` when it names one, else `EncounterValidator::validateId`'s
@@ -42,16 +43,16 @@ fn none() -> Response {
 }
 
 /// `GET /api/patient/:puuid/encounter` (`AP6.50`): `base` is the site
-/// address and the request's path.
+/// address and the request's path. Visits the user may not see are left out
+/// (`AP6.138`).
 ///
 /// # Errors
 ///
 /// [`openemr_db::Error`] when the database fails.
 pub async fn list(
     conn: &mut PgConnection,
-    base: &str,
-    site: &str,
-    raw_query: Option<&str>,
+    username: &str,
+    (base, site, raw_query): (&str, &str, Option<&str>),
     puuid: &str,
 ) -> Result<Response, openemr_db::Error> {
     let uuid = match patient(conn, puuid).await? {
@@ -59,6 +60,7 @@ pub async fn list(
         Err(answer) => return Ok(answer),
     };
     let rows = encounters::of_patient(conn, uuid, None).await?;
+    let rows = Sight::of(username).seen(conn, rows, "euuid").await?;
     if rows.is_empty() {
         return Ok(none());
     }
@@ -78,6 +80,7 @@ pub async fn list(
 /// [`openemr_db::Error`] when the database fails.
 pub async fn one(
     conn: &mut PgConnection,
+    username: &str,
     puuid: &str,
     euuid: &str,
 ) -> Result<Response, openemr_db::Error> {
@@ -92,16 +95,12 @@ pub async fn one(
         Ok(uuid) => uuid,
         Err(answer) => return Ok(answer),
     };
-    Ok(
-        match encounters::of_patient(conn, uuid, Some(encounter))
-            .await?
-            .into_iter()
-            .next()
-        {
-            Some(row) => processing(StatusCode::OK, json!([]), Value::Object(row), json!([])),
-            None => none(),
-        },
-    )
+    let rows = encounters::of_patient(conn, uuid, Some(encounter)).await?;
+    let rows = Sight::of(username).seen(conn, rows, "euuid").await?;
+    Ok(match rows.into_iter().next() {
+        Some(row) => processing(StatusCode::OK, json!([]), Value::Object(row), json!([])),
+        None => none(),
+    })
 }
 
 /// PHP's `filter_var($value, FILTER_VALIDATE_INT)`.

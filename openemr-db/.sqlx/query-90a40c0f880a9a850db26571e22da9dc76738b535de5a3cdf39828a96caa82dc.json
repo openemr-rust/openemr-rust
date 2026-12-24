@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (i.list_id) i.list_id::bigint AS \"id!\", e.sensitivity\n           FROM issue_encounter i\n           JOIN form_encounter e ON e.encounter = i.encounter AND e.pid = i.pid\n           WHERE i.list_id::bigint = ANY($1) ORDER BY i.list_id, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "sensitivity",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "form_encounter",
+            "name": "sensitivity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null,
+      true
+    ]
+  },
+  "hash": "90a40c0f880a9a850db26571e22da9dc76738b535de5a3cdf39828a96caa82dc"
+}

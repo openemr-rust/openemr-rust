@@ -3,7 +3,7 @@
 
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
 use crate::Error;
@@ -343,6 +343,70 @@ pub async fn number_of(
     .bind(euuid)
     .fetch_optional(&mut *conn)
     .await?)
+}
+
+/// The sensitivities of the encounters `uuids`, those without one left out.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn sensitivities(
+    conn: &mut PgConnection,
+    uuids: &[Uuid],
+) -> Result<HashMap<Uuid, String>, Error> {
+    let rows = sqlx::query!(
+        r#"SELECT uuid AS "uuid!", sensitivity AS "sensitivity!" FROM form_encounter
+           WHERE uuid = ANY($1) AND coalesce(sensitivity, '') NOT IN ('', '0')"#,
+        uuids
+    )
+    .fetch_all(conn)
+    .await?;
+    Ok(rows.into_iter().map(|r| (r.uuid, r.sensitivity)).collect())
+}
+
+/// The sensitivities of the encounter numbered `eid` (MySQL's reading of
+/// the path's text as a number): one, unless a number was given twice.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn sensitivities_of_number(
+    conn: &mut PgConnection,
+    eid: f64,
+) -> Result<Vec<String>, Error> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT DISTINCT sensitivity AS "sensitivity!" FROM form_encounter
+           WHERE encounter::float8 = $1 AND coalesce(sensitivity, '') NOT IN ('', '0')"#,
+        eid
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
+/// The sensitivity of the encounter each of the `lists` rows `ids` is linked
+/// to (the first link, as the FHIR procedures read it), those without one
+/// left out.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn sensitivities_of_issues(
+    conn: &mut PgConnection,
+    ids: &[i64],
+) -> Result<HashMap<i64, String>, Error> {
+    let rows = sqlx::query!(
+        r#"SELECT DISTINCT ON (i.list_id) i.list_id::bigint AS "id!", e.sensitivity
+           FROM issue_encounter i
+           JOIN form_encounter e ON e.encounter = i.encounter AND e.pid = i.pid
+           WHERE i.list_id::bigint = ANY($1) ORDER BY i.list_id, i.id"#,
+        ids
+    )
+    .fetch_all(conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|r| r.sensitivity.map(|s| (r.id, s)))
+        .collect())
 }
 
 /// The `provider_id` stored on the encounter `encounter` of patient `pid`.

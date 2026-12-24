@@ -5593,6 +5593,171 @@ async fn fhir_procedures_are_limited() {
     live.finish().await;
 }
 
+const CHART: &str = "
+UPDATE form_encounter SET reason = 'Synthetic open' WHERE id = 9470;
+UPDATE form_encounter SET reason = 'Synthetic secret' WHERE id = 9471;
+INSERT INTO lists (id, uuid, pid, type, title, activity) VALUES
+  (9473, '9a0e0000-0000-4000-8000-0000000000d4', 9470, 'dental', 'Synthetic open', 1),
+  (9474, '9a0e0000-0000-4000-8000-0000000000d5', 9470, 'dental', 'Synthetic secret', 1),
+  (9475, '9a0e0000-0000-4000-8000-0000000000d6', 9470, 'medication', 'Synthetic medicine', 1);
+INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES
+  (9474, 9470, 9474, 94702, 0), (9475, 9470, 9475, 94702, 0);
+UPDATE procedure_order SET uuid = '9a0e0000-0000-4000-8000-0000000000e1' WHERE procedure_order_id = 9473;
+UPDATE procedure_order SET uuid = '9a0e0000-0000-4000-8000-0000000000e2' WHERE procedure_order_id = 9474;
+INSERT INTO form_soap (id, pid, activity, subjective) VALUES
+  (9470, 9470, 1, 'Synthetic open'), (9471, 9470, 1, 'Synthetic secret');
+INSERT INTO form_vitals (id, pid, activity, date, note) VALUES
+  (9470, 9470, 1, '2025-01-02', 'Synthetic open'), (9471, 9470, 1, '2025-01-03', 'Synthetic secret');
+INSERT INTO forms (id, date, pid, encounter, form_id, formdir, deleted) VALUES
+  (9470, '2025-01-02', 9470, 94701, 9470, 'soap', 0),
+  (9471, '2025-01-03', 9470, 94702, 9471, 'soap', 0),
+  (9472, '2025-01-02', 9470, 94701, 9470, 'vitals', 0),
+  (9473, '2025-01-03', 9470, 94702, 9471, 'vitals', 0);
+INSERT INTO documents (id, foreign_id, encounter_id, name, url, deleted, revision) VALUES
+  (9470, 9470, 94701, 'Synthetic open', 'file:///none/9470/a', 0, now()),
+  (9471, 9470, 94702, 'Synthetic secret', 'file:///none/9470/b', 0, now());
+INSERT INTO categories_to_documents (category_id, document_id)
+  SELECT id, d FROM categories, (VALUES (9470), (9471)) v (d) WHERE name = 'Medical Record';";
+
+const CHART_GONE: &str = "
+DELETE FROM categories_to_documents WHERE document_id IN (9470, 9471);
+DELETE FROM documents WHERE id IN (9470, 9471);
+DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
+DELETE FROM form_vitals WHERE id IN (9470, 9471);
+DELETE FROM form_soap WHERE id IN (9470, 9471);";
+
+/// The standard API's reads of a patient's chart, each with whether it
+/// reads the open visit alone, the sensitive one alone, or both.
+const CHART_READS: [(&str, &str); 20] = [
+    ("both", "patient/{p}/encounter"),
+    (
+        "open",
+        "patient/{p}/encounter/9a0e0000-0000-4000-8000-0000000000c1",
+    ),
+    (
+        "secret",
+        "patient/{p}/encounter/9a0e0000-0000-4000-8000-0000000000c2",
+    ),
+    ("open", "patient/9470/encounter/94701/soap_note"),
+    ("secret", "patient/9470/encounter/94702/soap_note"),
+    ("secret", "patient/9470/encounter/94702/soap_note/9471"),
+    ("open", "patient/9470/encounter/94701/vital"),
+    ("secret", "patient/9470/encounter/94702/vital"),
+    // Compared as numbers, as PHP does.
+    ("secret", "patient/9470/encounter/094702/vital/9471"),
+    ("both", "medical_problem"),
+    ("both", "patient/{p}/medical_problem"),
+    (
+        "secret",
+        "medical_problem/9a0e0000-0000-4000-8000-0000000000d2",
+    ),
+    (
+        "secret",
+        "patient/{p}/medical_problem/9a0e0000-0000-4000-8000-0000000000d2",
+    ),
+    ("both", "patient/9470/surgery"),
+    ("secret", "patient/9470/surgery/9477"),
+    ("both", "patient/9470/dental_issue"),
+    ("secret", "patient/9470/dental_issue/9474"),
+    ("both", "procedure"),
+    ("secret", "procedure/9a0e0000-0000-4000-8000-0000000000e2"),
+    ("both", "patient/9470/document?path=/Medical_Record"),
+];
+
+/// Every standard API read shows a visit's records only to who may see the
+/// visit (`AP6.138`).
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn the_standard_api_hides_sensitive_visits() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let gone = [CHART_GONE, PROBLEMS_GONE, REPORTS_GONE, VISITS_GONE];
+    for sql in gone
+        .into_iter()
+        .chain([VISITS, PROBLEMS, OPERATIONS, CHART])
+    {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (id, token) = api_token(&live, GOLDEN_STAFF_SCOPE).await;
+    let read = async |path: &str| {
+        let path = path.replace("{p}", "9a0e0000-0000-4000-8000-0000000000ba");
+        let path = format!("/apis/default/api/{path}");
+        let request = Request::builder()
+            .uri(path)
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .expect("request");
+        let response = app.clone().oneshot(request).await.expect("answer");
+        (response.status(), text(response).await)
+    };
+
+    for marked in [true, false] {
+        if !marked {
+            // The same records, once their visit is not marked.
+            sqlx::raw_sql("UPDATE form_encounter SET sensitivity = 'normal' WHERE id = 9471")
+                .execute(&pool)
+                .await
+                .expect("unmark");
+        }
+        for (of, path) in CHART_READS {
+            let (status, body) = read(path).await;
+            let (open, secret) = (of != "secret", of != "open" && !marked);
+            assert_eq!(body.contains("Synthetic open"), open, "{path}: {body}");
+            assert_eq!(body.contains("Synthetic secret"), secret, "{path}: {body}");
+            assert!(
+                status == StatusCode::OK || !(open || secret),
+                "{path}: {status}"
+            );
+        }
+        // The file is not there: a document that may be seen is 400.
+        let (open, _) = read("patient/9470/document/9470").await;
+        assert_eq!(open, StatusCode::BAD_REQUEST);
+        let (secret, _) = read("patient/9470/document/9471").await;
+        let refused = if marked {
+            StatusCode::FORBIDDEN
+        } else {
+            StatusCode::BAD_REQUEST
+        };
+        assert_eq!(secret, refused);
+        // A medicine is shown whatever visit it is from.
+        let (_, body) = read("patient/9470/medication").await;
+        assert!(body.contains("Synthetic medicine"), "{body}");
+
+        // Nor does a change answer with what a read hides.
+        let path = "/apis/default/api/patient/9a0e0000-0000-4000-8000-0000000000ba/\
+                    medical_problem/9a0e0000-0000-4000-8000-0000000000d2";
+        let request = Request::builder()
+            .method("PUT")
+            .uri(path)
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::from(r#"{"begdate": "2025-01-03"}"#))
+            .expect("request");
+        let (status, _, body) = send(&app, request).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            body.to_string().contains("Synthetic secret"),
+            !marked,
+            "{body}"
+        );
+    }
+
+    forget_client(&pool, &id).await;
+    for sql in gone.into_iter().chain([LOGIN_CLEANUP]) {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("cleanup");
+    }
+    live.finish().await;
+}
+
 const AIMS: &str = "
 INSERT INTO form_care_plan (id, pid, encounter, activity, description, care_plan_type, plan_status) VALUES
   (9476, 9470, '94701', 1, 'Synthetic open', 'goal', 'active'),

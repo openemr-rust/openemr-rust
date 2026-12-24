@@ -18,6 +18,7 @@ use serde_json::json;
 use sha3::{Digest as _, Sha3_512};
 use sqlx::PgConnection;
 
+use crate::api_sensitivity::Sight;
 use crate::api_soap::nothing;
 use crate::api_validate::mysql_number;
 
@@ -129,8 +130,11 @@ pub async fn list(
     // Which documents there are says as much as their names.
     let mut visible = Vec::with_capacity(rows.len());
     let mut allowed = std::collections::HashMap::new();
+    let mut sight = Sight::of(username);
     for row in rows {
-        let mut may = true;
+        // Nor may one filed under a visit the user may not see (AP6.138).
+        let marked = documents::sensitivity(conn, row.id).await?;
+        let mut may = sight.sees(conn, marked.as_deref()).await?;
         for spec in documents::access_specs(conn, row.id).await? {
             let known = match allowed.get(&spec) {
                 Some(&known) => known,
@@ -292,6 +296,10 @@ pub async fn one(
         if !access::check_aco_spec(conn, username, &spec, &[]).await? {
             return Ok(denied());
         }
+    }
+    let marked = documents::sensitivity(conn, did as i64).await?;
+    if !Sight::of(username).sees(conn, marked.as_deref()).await? {
+        return Ok(denied());
     }
     if document.deleted {
         return Ok(no_file());

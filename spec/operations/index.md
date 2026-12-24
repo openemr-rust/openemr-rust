@@ -37,9 +37,14 @@ migrations, and serving the user interface. Multi-site layout is still open
   fail to connect. Proved live through Axa's own `connect` against a
   PostgreSQL 19 started by `scripts/tls-postgres.sh` (a throwaway CA, a
   second CA, and a certificate for `localhost` only).
-- **OS1.7** The rustls crypto provider is the one Axa installs for the
-  process, `ring`. This is a recorded exception to `W0.28`
-  ([crypto inventory](../crypto-inventory.md), audit `W-01`), not a choice.
+- **OS1.7** Every TLS connection the server and the importer make uses the
+  rustls provider `aws-lc-rs`, and `ring` is not built (`W0.28`,
+  [crypto inventory](../crypto-inventory.md)). TLS 1.3 offers the hybrid
+  post-quantum key exchange `X25519MLKEM768` first and the classical ones
+  after it, so an older peer connects as before. PostgreSQL 19 takes the
+  hybrid one only when its `ssl_groups` names it, which its default
+  (`X25519:prime256v1`) does not: a deployment SHOULD set
+  `ssl_groups = 'X25519MLKEM768:X25519:prime256v1'`.
 
 ## Health
 
@@ -81,6 +86,7 @@ migrations, and serving the user interface. Multi-site layout is still open
 | OS1.2 | `openemr-server/tests/health.rs` |
 | OS1.4 | `openemr-db` unit tests `production_accepts_only_one_verify_full`, `a_transport_refusal_never_quotes_the_password` |
 | OS1.10 | live `openemr-server/tests/tls.rs` `only_a_verified_server_is_reached`: the trusted name connects with `pg_stat_ssl.ssl` true; refused with "certificate not valid for name" for `127.0.0.1`, "UnknownIssuer" for the other CA, "server does not support TLS" for the plain server (2026-12-06); in CI after `scripts/tls-postgres.sh` |
+| OS1.7 | `cargo deny check bans` refuses a build with `ring`; live `openemr-server/tests/tls.rs`: the server from `scripts/tls-postgres.sh` takes only `X25519MLKEM768` |
 | OS1.5 | live `migrations_apply_and_apply_again` |
 | OS1.6 | `Cargo.lock` holds one `sqlx` |
 | OS1.8 | `openemr-server/tests/web.rs`; `openemr-server` unit tests for `web_dir_from` |

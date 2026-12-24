@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT uuid AS \"uuid!\", sensitivity AS \"sensitivity!\" FROM form_encounter\n           WHERE uuid = ANY($1) AND coalesce(sensitivity, '') NOT IN ('', '0')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "uuid!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "form_encounter",
+            "name": "uuid"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "sensitivity!",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "form_encounter",
+            "name": "sensitivity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "04f08660c873dc8cae73c7d4eb134916387fa3f8bbd818be27beef346fe872f9"
+}

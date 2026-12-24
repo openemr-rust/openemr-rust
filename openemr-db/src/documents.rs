@@ -128,6 +128,23 @@ pub async fn access_specs(conn: &mut PgConnection, id: i64) -> Result<Vec<String
     Ok(specs)
 }
 
+/// The sensitivity of the encounter the document `id` was filed under.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when the query fails.
+pub async fn sensitivity(conn: &mut PgConnection, id: i64) -> Result<Option<String>, Error> {
+    let found = sqlx::query_scalar!(
+        "SELECT e.sensitivity FROM documents d
+           JOIN form_encounter e ON e.encounter = d.encounter_id AND e.pid = d.foreign_id
+           WHERE d.id::bigint = $1 ORDER BY e.id LIMIT 1",
+        id
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(found.flatten())
+}
+
 /// The active entries of `files_white_list`.
 ///
 /// # Errors

@@ -2,7 +2,9 @@
 # A PostgreSQL 19 that speaks TLS, for the live TLS test (OS1.4,
 # openemr-server/tests/tls.rs). It makes a throwaway CA, a second CA the
 # server does not use, and a server certificate for the name "localhost"
-# only, then starts the server on 127.0.0.1:${PORT}.
+# only, then starts the server on 127.0.0.1:${PORT}. It takes no key exchange
+# but the hybrid post-quantum one, so a client without it cannot connect
+# (OS1.7).
 #
 #   scripts/tls-postgres.sh [dir] [port]
 #   export OPENEMR_TEST_TLS_DIR=dir OPENEMR_TEST_TLS_PORT=port
@@ -47,6 +49,7 @@ chmod 0644 server.crt server.key
     install -o postgres -m 0600 /certs/server.key /var/lib/postgresql/tls/server.key &&
     install -o postgres -m 0644 /certs/server.crt /var/lib/postgresql/tls/server.crt &&
     exec docker-entrypoint.sh postgres -c ssl=on \
+      -c ssl_groups=X25519MLKEM768 \
       -c ssl_cert_file=/var/lib/postgresql/tls/server.crt \
       -c ssl_key_file=/var/lib/postgresql/tls/server.key' >/dev/null
 

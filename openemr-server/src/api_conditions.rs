@@ -15,6 +15,7 @@ use uuid::Uuid;
 use crate::api::failure;
 use crate::api_patients::{column_values, paged_links};
 use crate::api_records::{processing, query_parameters, with_site};
+use crate::api_sensitivity::Sight;
 use crate::api_validate::{Chain, Rule, body_fields, filter, validate};
 
 /// `BaseValidator::validateId`'s `400` for `value`.
@@ -122,9 +123,12 @@ fn blank(value: Option<&Value>) -> bool {
 }
 
 /// The `issue`s `search` selects, as `ConditionService` and
-/// `AllergyIntoleranceService` make them (`AP6.62`, `AP6.69`).
+/// `AllergyIntoleranceService` make them (`AP6.62`, `AP6.69`): a problem
+/// once for each linked visit `username` may see (`AP6.138`). An allergy is
+/// always shown, as in the FHIR API.
 async fn found(
     conn: &mut PgConnection,
+    username: &str,
     issue: Issue,
     search: Search,
 ) -> Result<Vec<Found>, openemr_db::Error> {
@@ -147,7 +151,12 @@ async fn found(
         records::fill_missing_uuids(conn, table).await?;
     }
     let rows = match rows {
-        None => conditions::search(conn, search).await?,
+        None => {
+            let rows = conditions::search(conn, search).await?;
+            Sight::of(username)
+                .seen(conn, rows, "encounter_uuid")
+                .await?
+        }
         Some(()) => conditions::allergies(conn, search).await?,
     };
     let mut out: Vec<Found> = Vec::new();
@@ -195,10 +204,10 @@ async fn found(
 /// [`openemr_db::Error`] when the database fails.
 pub async fn list(
     conn: &mut PgConnection,
+    username: &str,
     issue: Issue,
     (base, site, raw_query): (&str, &str, Option<&str>),
-    puuid: Option<&str>,
-    muuid: Option<&str>,
+    (puuid, muuid): (Option<&str>, Option<&str>),
 ) -> Result<Response, openemr_db::Error> {
     let mut search = Search::default();
     if let Some(puuid) = puuid {
@@ -213,7 +222,7 @@ pub async fn list(
             _ => return Ok(invalid(muuid)),
         }
     }
-    let rows = found(conn, issue, search).await?;
+    let rows = found(conn, username, issue, search).await?;
     if rows.iter().any(|f| f.malformed) {
         return Ok(malformed());
     }
@@ -230,6 +239,7 @@ pub async fn list(
 /// with it in `data`, else `none` with `[]`.
 async fn first(
     conn: &mut PgConnection,
+    username: &str,
     issue: Issue,
     uuid: Uuid,
     (status, none): (StatusCode, StatusCode),
@@ -238,7 +248,8 @@ async fn first(
         puuid: None,
         uuid: Some(uuid),
     };
-    Ok(match found(conn, issue, search).await?.into_iter().next() {
+    let rows = found(conn, username, issue, search).await?;
+    Ok(match rows.into_iter().next() {
         Some(Found {
             malformed: true, ..
         }) => crate::work::kept(malformed()),
@@ -255,6 +266,7 @@ async fn first(
 /// [`openemr_db::Error`] when the database fails.
 pub async fn one(
     conn: &mut PgConnection,
+    username: &str,
     issue: Issue,
     muuid: &str,
 ) -> Result<Response, openemr_db::Error> {
@@ -265,7 +277,8 @@ pub async fn one(
             0,
         ));
     };
-    first(conn, issue, uuid, (StatusCode::OK, StatusCode::NOT_FOUND)).await
+    let statuses = (StatusCode::OK, StatusCode::NOT_FOUND);
+    first(conn, username, issue, uuid, statuses).await
 }
 
 /// The columns and values `buildInsertColumns` (`update` false) or
@@ -404,9 +417,9 @@ pub async fn create(
 /// [`openemr_db::Error`] when the database fails.
 pub async fn update(
     conn: &mut PgConnection,
+    username: &str,
     issue: Issue,
-    puuid: &str,
-    muuid: &str,
+    (puuid, muuid): (&str, &str),
     body: &[u8],
 ) -> Result<Response, openemr_db::Error> {
     let message = match issue {
@@ -446,7 +459,8 @@ pub async fn update(
         return Ok(not_found());
     };
     conditions::update(conn, issue, problem, pid, &field_values(issue, &data, true)).await?;
-    first(conn, issue, problem, (StatusCode::OK, StatusCode::OK)).await
+    let statuses = (StatusCode::OK, StatusCode::OK);
+    first(conn, username, issue, problem, statuses).await
 }
 
 /// `DELETE /api/patient/:puuid/medical_problem/:muuid` and
