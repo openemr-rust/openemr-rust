@@ -5,7 +5,7 @@ resolver = "3"
 members = ["openemr", "openemr-auth", "openemr-core", "openemr-db", "openemr-migrate", "openemr-schema", "openemr-server"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 # MSRV N-2 against the pinned 1.100 toolchain, as openehr-rust does.
 rust-version = "1.98"
@@ -15,15 +15,15 @@ repository = "https://github.com/openemr-rust/openemr-rust"
 
 [workspace.dependencies]
 # Path for the build, version for crates.io.
-openemr-auth = { path = "openemr-auth", version = "0.3.0" }
-openemr-core = { path = "openemr-core", version = "0.3.0" }
-openemr-db = { path = "openemr-db", version = "0.3.0" }
-openemr-schema = { path = "openemr-schema", version = "0.3.0" }
+openemr-auth = { path = "openemr-auth", version = "0.4.0" }
+openemr-core = { path = "openemr-core", version = "0.4.0" }
+openemr-db = { path = "openemr-db", version = "0.4.0" }
+openemr-schema = { path = "openemr-schema", version = "0.4.0" }
 # The service shell (W0.18). `postgres-sqlx` makes `AppContext::db` a sqlx
 # `PgPool` and has `/_health/ready` ping it.
 # From 0.25 its TLS is aws-lc-rs, which offers the hybrid post-quantum key
 # exchange (OS1.7); nothing in the workspace builds ring (W-01).
-axa = { version = "0.27.1", features = ["postgres-sqlx"] }
+axa = { version = "0.28.1", features = ["postgres-sqlx"] }
 # The version Axa depends on, so the build has one sqlx (W0.19, OS1.6).
 # No TLS feature here: Axa's `axa-postgres-sqlx` selects it (audit W-01), and
 # `openemr-migrate`, which has no Axa, names the same one (W-19).
@@ -45,7 +45,7 @@ tower-http = { version = "0.7", features = ["fs"] }
 tempfile = "3"
 proptest = { version = "1", default-features = false, features = ["std"] }
 # Signed, encrypted sessions in PostgreSQL (AC4.42), from Axa's family.
-axa-web-session = { version = "0.3.5", features = ["postgres"] }
+axa-web-session = { version = "0.4.0", features = ["postgres"] }
 serde = { version = "1", features = ["derive"] }
 base64 = "0.23"
 

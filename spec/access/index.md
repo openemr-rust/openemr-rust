@@ -256,7 +256,8 @@ order.
   site cannot send without a CORS preflight; a form post is refused with
   `415`.
 - **AC4.45** `POST /auth/logout` needs the session's token in
-  `x-csrf-token` (`403` without it) and ends the session in the store.
+  `x-csrf-token` (`403` without it) and ends the session in the store, so
+  that from then on every server over the same database refuses it.
 - **AC4.46** A session ends after OpenEMR's `timeout` global (seconds
   idle, default 7200), read at start, and in any case seven days after
   sign-in (`axa-web-session`'s limit). **Differs from OpenEMR:** OpenEMR
@@ -610,7 +611,7 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.24 | `openemr-auth` `new_hashes_verify_and_need_no_rehash`; `new_hashes_verify_in_php_openemr` (ignored; runs PHP, in CI) |
 | AC4.30–AC4.36 | `openemr-auth` `tests/login.rs` (12 tests: each refusal's text, action order, lockout window, manual address block, expiry grace, rehash before expiry, the e-sign mode) |
 | AC4.37–AC4.40 | `openemr-db` `tests/login.rs`: `globals_are_read_as_php_casts_them`; live `logins_count_lock_rehash_and_expire_as_in_openemr` (rehash to cost 12, byte-for-byte usernames, lockout after two failures, inactive, expiry after 180 + 30 days, address counter, e-sign mode records no address); `openemr-schema` golden test for the migration |
-| AC4.41–AC4.46 | `openemr-server` `tests/auth.rs`: `production_needs_two_good_keys_and_never_quotes_them`, `the_session_migration_is_axas_table`; live `sign_in_session_and_sign_out` (one refusal text for a wrong password and an unknown user, `415` for a form post, `HttpOnly` cookie, session read, sign-out refused without the token, then ended) |
+| AC4.41–AC4.46 | `openemr-server` `tests/auth.rs`: `production_needs_two_good_keys_and_never_quotes_them`, `the_session_migration_is_axas_table`; live `sign_in_session_and_sign_out` (one refusal text for a wrong password and an unknown user, `415` for a form post, `HttpOnly` cookie, session read, sign-out refused without the token, then ended, there and on a second server over the same database) |
 | AC4.47, AC4.48 | live `sign_in_session_and_sign_out` (`assert_acl`: a physician may write demographics, may not administer users or be superuser; `401` without a session) |
 | AC4.49 | `openemr-web` `src/lib/auth.test.ts` (5 tests: JSON post, one refusal text, unreachable, session, token on logout); `pnpm check`; served by `openemr-server` and exercised with curl against PostgreSQL 19 (2026-12-05) |
 | AC4.50 | `openemr-db` `login::tests::block_notices_read_as_openemrs`; live `logins_count_lock_rehash_and_expire_as_in_openemr` (`assert_one_block_notice`: one queued notice for one block) |

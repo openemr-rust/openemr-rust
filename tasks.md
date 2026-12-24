@@ -908,9 +908,11 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
 - [x] **Decide (maintainer): the TLS crypto provider.** Decided and done
       2026-12-24: `aws-lc-rs` everywhere (`OS1.7`, audit `W-01`), with
       `axa` 0.27.1, `axa-postgres-sqlx` 0.2.3 and `axa-web-session` 0.3.5.
-- [ ] **Axa 0.28** (S). A security release of 2026-12-23: with
+- [x] **Axa 0.28** (S). A security release of 2026-12-23: with
       `axa-web-session` 0.4 a sign-out ends the session on every replica at
-      once, where a replica could go on with its copy.
+      once, where a replica could go on with its copy. Done 2026-12-24, at
+      0.28.1, released as 0.4.0 (`AC4.45`); live test
+      `sign_in_session_and_sign_out`, over two servers.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

@@ -196,20 +196,24 @@ async fn live_app() -> (axum::Router, sqlx::PgPool, tempfile::TempDir) {
         .execute(&pool)
         .await
         .expect("password");
+    let site = site_with_mias_secret(&pool).await;
+    (replica(&pool, &site).await, pool, site)
+}
+
+/// One server over the database `pool` and the files of `site`.
+async fn replica(pool: &sqlx::PgPool, site: &tempfile::TempDir) -> axum::Router {
     let config = Config::from_lookup(&Environment::Test, &openemr_server::defaults(), |_| None)
         .expect("config");
     let options = session_options(&|_| None, false, 7200).expect("options");
-    let site = site_with_mias_secret(&pool).await;
     let sessions = store(pool.clone(), options, SiteKeys::new(site.path()))
         .await
         .expect("store");
-    let app = openemr_server::router(
+    openemr_server::router(
         AppContext::new(Environment::Test, pool.clone(), config),
         None,
         Some(&sessions),
     )
-    .expect("router");
-    (app, pool, site)
+    .expect("router")
 }
 
 /// A site with version 5 keys, kept apart from the version 7 keys other
@@ -718,7 +722,8 @@ async fn refusals_all_read_the_same_and_form_posts_are_refused(
 #[tokio::test]
 #[ignore = "needs a PostgreSQL 19 server"]
 async fn sign_in_session_and_sign_out() {
-    let (app, pool, _site) = live_app().await;
+    let (app, pool, site) = live_app().await;
+    let other = replica(&pool, &site).await;
     refusals_all_read_the_same_and_form_posts_are_refused(&app, &pool).await;
     let ok = send(
         &app,
@@ -756,6 +761,10 @@ async fn sign_in_session_and_sign_out() {
     assert_totp_enrolment(&app, &pool, &jar, &signed.csrf_token).await;
     assert_session_api(&app, &pool, &jar, &signed.csrf_token).await;
 
+    // Another replica knows the session, and its end (AC4.45).
+    let elsewhere = async || send(&other, get_with("/auth/session", &jar)).await.status();
+    assert_eq!(elsewhere().await, StatusCode::OK);
+
     // Signing out needs the token (AC4.45).
     let refused = send(&app, post_json("/auth/logout", "{}", &jar)).await;
     assert_eq!(refused.status(), StatusCode::FORBIDDEN);
@@ -767,6 +776,7 @@ async fn sign_in_session_and_sign_out() {
         send(&app, get_with("/auth/session", &jar)).await.status(),
         StatusCode::UNAUTHORIZED
     );
+    assert_eq!(elsewhere().await, StatusCode::UNAUTHORIZED);
     assert_forced_logout(&app, &pool).await;
     sqlx::raw_sql(CLEANUP)
         .execute(&pool)

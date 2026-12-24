@@ -604,15 +604,15 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       Done 2026-12-23, live test `fhir_goals_are_limited`. `MedicationRequest`
       stays: OpenEMR refuses several ids without a patient
       (`PrescriptionService::getAll`).
-- [ ] **Raise test coverage to 99%** (L): Rust is at 93.73%, the web app's
+- [ ] **Raise test coverage to 99%** (L): Rust is at 94.37%, the web app's
       unit tests at 25.66% (audit A-16).
-- [~] **Mutation tests and coverage in CI; Dependabot** (S, audit A-17).
+- [x] **Mutation tests and coverage in CI; Dependabot** (S, audit A-17).
       Written 2026-12-23 (`.github/workflows/quality.yml`, weekly, and
       `.github/dependabot.yml`). First run 2026-12-24: coverage passed;
       the runner of the mutation tests was lost after 72 minutes, probably
       for want of memory, so they now have a limit, run in four parts, and
       fail for a fault that `scripts/mutants-accepted.txt` does not list.
-      Dependabot has run. The mutation tests,
+      All four parts passed the same day. Dependabot has run. The mutation tests,
       run by hand that day, missed 97 of 375 faults in `openemr-core` and 56
       of 351 in `openemr-auth`; after new tests, 9 and 15. Of those 24, 19
       change no answer and 5 are in random values the tests cannot judge.
@@ -623,13 +623,16 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
 - [x] **`parity-matrix.md`** (M). Done 2026-12-23:
       `spec/parity-matrix.md`, checked against the specifications by
       `the_parity_matrix_has_every_area`.
-- [~] **Name a test for each requirement** (M). The matrix counts those
+- [x] **Name a test for each requirement** (M). The matrix counts those
       that no test or line of evidence names. OAuth 2 done 2026-12-24, with
       new tests, but for `AC4.170`, which is not built; three requirements
       the code did not hold to came to light (`AC4.80`, `AC4.147`,
       `AC4.161`). API requests, values, generation, types and
       configuration done the same day, with one more (`AU5.21`), and
-      the two APIs' first rules. The web app's rules remain.
+      the two APIs' first rules. The web app's rules done the same day:
+      the focus was lost when a button went away or was disabled
+      (`UI8.3`), an encounter's notes waited for its vitals (`UI8.5`), and
+      31 screens of OpenEMR's menus were not in the inventory (`UI8.1`).
 - [ ] **Decide (maintainer): custom columns, paging with `_revinclude`, and
       the language of translated pages** (S). The options are in `W-15`.
 
@@ -905,9 +908,11 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
 - [x] **Decide (maintainer): the TLS crypto provider.** Decided and done
       2026-12-24: `aws-lc-rs` everywhere (`OS1.7`, audit `W-01`), with
       `axa` 0.27.1, `axa-postgres-sqlx` 0.2.3 and `axa-web-session` 0.3.5.
-- [ ] **Axa 0.28** (S). A security release of 2026-12-23: with
+- [x] **Axa 0.28** (S). A security release of 2026-12-23: with
       `axa-web-session` 0.4 a sign-out ends the session on every replica at
-      once, where a replica could go on with its copy.
+      once, where a replica could go on with its copy. Done 2026-12-24, at
+      0.28.1, released as 0.4.0 (`AC4.45`); live test
+      `sign_in_session_and_sign_out`, over two servers.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

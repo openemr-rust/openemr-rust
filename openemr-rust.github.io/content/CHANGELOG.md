@@ -8,6 +8,20 @@ with the application.
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-24
+
+Not compatible with 0.3.0: `openemr-db`'s `tamper_report` returns a
+`Report`, `openemr-server`'s `TamperReport` has one more field, and the Axa
+types in its interface are 0.28's. Upgrade if you run more than one server
+over one database.
+
+- **Signing out ends the session on every server.** With several servers over
+  one database, one that had served the session kept a copy, and went on
+  taking its cookie after the user had signed out on another (`AC4.45`). Axa
+  is 0.28.1 and `axa-web-session` 0.4.0. Each request with a session now
+  reads it from the database, about three short queries. A session that
+  cannot be read, or not ended, is answered `503`. While servers of both
+  versions run, those of the old one still keep copies.
 - **The audit log tamper report says when it did not check everything.** It
   checks 5000 entries at most, as OpenEMR's does, and used to say nothing of
   the rest (`AU5.8`).
@@ -28,6 +42,15 @@ with the application.
   that are not served (`AC4.80`).
 - A request to the authorization server that fails by a panic is written to
   the audit log, as one to the APIs is (`AU5.21`).
+- **The web app keeps the keyboard's place.** Deleting, stopping, editing,
+  cancelling and saving used to lose the focus, so the next Tab started again
+  from the top of the page (`UI8.3`). A form that opens now takes the focus,
+  and a question starts on the answer that changes nothing.
+- An encounter's notes no longer wait for its vitals to be read (`UI8.5`).
+- **A FHIR write keeps the address in use now.** An address that ended in a
+  month or a year, such as `2020-05`, was taken for one with no end, and one
+  that had ended could replace one that had not; the past address was then
+  stored for the patient, practitioner or organization (`FH7.203`, `FH7.209`).
 
 ## 0.3.0 — 2026-12-24
 

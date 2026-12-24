@@ -244,9 +244,9 @@ dependencies = [
 
 [[package]]
 name = "axa"
-version = "0.27.1"
+version = "0.28.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c72b2e0dd38cb663a7666d62d339e68209d672f76ee83f6afdd45c5250112e57"
+checksum = "2b81f1ed039713ec008738b0dfddf4dff8ed74a271c843897c6e60a4fbd83059"
 dependencies = [
  "async-trait",
  "axa-environment",
@@ -281,9 +281,9 @@ checksum = "c9cd9698461a22ce55b7a007064af3e039230d247896c4c1448cc391ac83be2f"
 
 [[package]]
 name = "axa-postgres-sqlx"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50cc3b220130d2c9dc2b458d986c48aaa2f58955dc07d3d433f52ae26a25d3aa"
+checksum = "882f8390d0eb90d7bfcf912439cc215af8fcaba4e29942620a5e81eadfd721d1"
 dependencies = [
  "sqlx",
 ]
@@ -301,9 +301,9 @@ dependencies = [
 
 [[package]]
 name = "axa-web-session"
-version = "0.3.5"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7af0e2f0cd599a5b9d1ceb401d301aa5095bcf181935a59cdfc721ad2c723d7f"
+checksum = "81fdb10c873116783e1ba926442556256cfaf947a7f864a272d6147372b428ee"
 dependencies = [
  "axum_session",
  "axum_session_sqlx",
@@ -313,6 +313,7 @@ dependencies = [
  "time",
  "tower-layer",
  "tower-service",
+ "tracing",
  "uuid",
 ]
 
@@ -1914,11 +1915,11 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "openemr"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "openemr-auth"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aes 0.9.4",
  "argon2",
@@ -1942,7 +1943,7 @@ dependencies = [
 
 [[package]]
 name = "openemr-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "proptest",
  "serde_json",
@@ -1950,7 +1951,7 @@ dependencies = [
 
 [[package]]
 name = "openemr-db"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
@@ -1972,7 +1973,7 @@ dependencies = [
 
 [[package]]
 name = "openemr-migrate"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "futures-util",
  "openemr-db",
@@ -1990,11 +1991,11 @@ dependencies = [
 
 [[package]]
 name = "openemr-schema"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "openemr-server"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "axa",
  "axa-web-session",

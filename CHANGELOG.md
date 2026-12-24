@@ -8,6 +8,20 @@ with the application.
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-24
+
+Not compatible with 0.3.0: `openemr-db`'s `tamper_report` returns a
+`Report`, `openemr-server`'s `TamperReport` has one more field, and the Axa
+types in its interface are 0.28's. Upgrade if you run more than one server
+over one database.
+
+- **Signing out ends the session on every server.** With several servers over
+  one database, one that had served the session kept a copy, and went on
+  taking its cookie after the user had signed out on another (`AC4.45`). Axa
+  is 0.28.1 and `axa-web-session` 0.4.0. Each request with a session now
+  reads it from the database, about three short queries. A session that
+  cannot be read, or not ended, is answered `503`. While servers of both
+  versions run, those of the old one still keep copies.
 - **The audit log tamper report says when it did not check everything.** It
   checks 5000 entries at most, as OpenEMR's does, and used to say nothing of
   the rest (`AU5.8`).
