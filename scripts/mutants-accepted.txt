@@ -1,0 +1,29 @@
+# The faults of cargo-mutants that no test catches, and why that is accepted
+# (scripts/check-mutants.sh). Without line numbers, which move.
+#
+# openemr-auth/src/oauth_keys.rs: random values, which a test cannot judge.
+# The rest change no answer: the faulty code gives what the right code does.
+openemr-auth/src/lib.rs: delete match arm ["", "6", salt, digest] in hash
+openemr-auth/src/lib.rs: replace match guard rounds.starts_with("rounds=") with true in hash
+openemr-auth/src/lib.rs: replace match guard sha512_rounds.is_some() with false in needs_rehash
+openemr-auth/src/lib.rs: replace || with && in option
+openemr-auth/src/lib.rs: replace || with && in option
+openemr-auth/src/lib.rs: replace || with && in verify
+openemr-auth/src/login.rs: replace < with <= in expired
+openemr-auth/src/oauth_keys.rs: replace < with <= in new_passphrase
+openemr-auth/src/oauth_keys.rs: replace <impl TryRng for OsRandom>::try_next_u32 -> Result<u32, Self::Error> with Ok(0)
+openemr-auth/src/oauth_keys.rs: replace <impl TryRng for OsRandom>::try_next_u32 -> Result<u32, Self::Error> with Ok(1)
+openemr-auth/src/oauth_keys.rs: replace <impl TryRng for OsRandom>::try_next_u64 -> Result<u64, Self::Error> with Ok(0)
+openemr-auth/src/oauth_keys.rs: replace <impl TryRng for OsRandom>::try_next_u64 -> Result<u64, Self::Error> with Ok(1)
+openemr-auth/src/rules.rs: replace > with >= in check_form
+openemr-auth/src/totp.rs: replace | with ^ in base32_decode
+openemr-auth/src/totp.rs: replace || with && in matched_step
+openemr-core/src/consent.rs: replace && with || in parse_scope_string
+openemr-core/src/consent.rs: replace > with < in parse_scope_string
+openemr-core/src/consent.rs: replace > with == in parse_scope_string
+openemr-core/src/consent.rs: replace > with >= in parse_scope_string
+openemr-core/src/consent.rs: replace match guard !q.is_empty() with true in parse_scope_string
+openemr-core/src/scope.rs: replace match guard !php_empty(&self.context) with true in Scope::lookup_key
+openemr-core/src/scope.rs: replace match guard !php_empty(&self.context) with true in Scope::lookup_key
+openemr-core/src/scope.rs: replace || with && in Group::grants
+openemr-core/src/scope.rs: replace || with && in Group::grants

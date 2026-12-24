@@ -608,7 +608,11 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       unit tests at 25.66% (audit A-16).
 - [~] **Mutation tests and coverage in CI; Dependabot** (S, audit A-17).
       Written 2026-12-23 (`.github/workflows/quality.yml`, weekly, and
-      `.github/dependabot.yml`); neither has run yet. The mutation tests,
+      `.github/dependabot.yml`). First run 2026-12-24: coverage passed;
+      the runner of the mutation tests was lost after 72 minutes, probably
+      for want of memory, so they now have a limit, run in four parts, and
+      fail for a fault that `scripts/mutants-accepted.txt` does not list.
+      Dependabot has run. The mutation tests,
       run by hand that day, missed 97 of 375 faults in `openemr-core` and 56
       of 351 in `openemr-auth`; after new tests, 9 and 15. Of those 24, 19
       change no answer and 5 are in random values the tests cannot judge.
