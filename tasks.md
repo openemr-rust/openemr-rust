@@ -187,7 +187,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       maintainer's request (crate READMEs, examples in the API docs); at
       0.1.3 on 2026-12-18 (FHIR Patient, Practitioner, Organization writes);
       at 0.2.0 on 2026-12-23 (the other FHIR writes, more FHIR searches, and
-      the fixes of the 2026-12-22 audit).
+      the fixes of the 2026-12-22 audit);
+      at 0.2.1 on 2026-12-24 (TLS in the importer built alone, `W-19`).
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
@@ -393,8 +394,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       its seeded rows compared with `seeds::SEEDED`; a migration that changes
       seeded rows needs that list made again (`tests/seeds.rs` prints it).
       2026-12-24: read live from MySQL 8.4 for the first time; built alone it
-      had no TLS and could not sign in (audit `W-19`), fixed, not yet
-      released; CI's `mysql8` job is new and has not run yet.
+      had no TLS and could not sign in (audit `W-19`), fixed in
+      0.2.1; CI's `mysql8` job reads MySQL 8.4 with the importer alone.
       Next: CouchDB documents. Driver: sqlx's
       `mysql` feature at the workspace's sqlx version, without its `rsa`
       feature (`rsa` 0.10 is a release candidate with the Marvin timing

@@ -5,7 +5,7 @@ resolver = "3"
 members = ["openemr", "openemr-auth", "openemr-core", "openemr-db", "openemr-migrate", "openemr-schema", "openemr-server"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 # MSRV N-2 against the pinned 1.100 toolchain, as openehr-rust does.
 rust-version = "1.98"
@@ -15,10 +15,10 @@ repository = "https://github.com/openemr-rust/openemr-rust"
 
 [workspace.dependencies]
 # Path for the build, version for crates.io.
-openemr-auth = { path = "openemr-auth", version = "0.2.0" }
-openemr-core = { path = "openemr-core", version = "0.2.0" }
-openemr-db = { path = "openemr-db", version = "0.2.0" }
-openemr-schema = { path = "openemr-schema", version = "0.2.0" }
+openemr-auth = { path = "openemr-auth", version = "0.2.1" }
+openemr-core = { path = "openemr-core", version = "0.2.1" }
+openemr-db = { path = "openemr-db", version = "0.2.1" }
+openemr-schema = { path = "openemr-schema", version = "0.2.1" }
 # The service shell (W0.18). `postgres-sqlx` makes `AppContext::db` a sqlx
 # `PgPool` and has `/_health/ready` ping it.
 # Held at 0.24 (with axa-postgres-sqlx 0.2.1): later Axa releases build

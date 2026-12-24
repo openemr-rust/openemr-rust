@@ -8,6 +8,12 @@ with the application.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.2.1 — 2026-12-24
+
+Compatible with 0.2.0. Only the importer changes.
+
 - **`openemr-migrate` has TLS when it is installed on its own.** Every release
   up to 0.2.0 lacked it, so `cargo install openemr-migrate` gave a command
   that could not read MySQL 8 with an account of the default kind, nor reach a
