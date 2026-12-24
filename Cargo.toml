@@ -24,7 +24,7 @@ openemr-schema = { path = "openemr-schema", version = "0.2.1" }
 # Held at 0.24 (with axa-postgres-sqlx 0.2.1): later Axa releases build
 # sqlx and rustls on aws-lc-rs, not ring (W-01); a maintainer decision
 # (tasks.md, "Decide (maintainer): the TLS crypto provider").
-axa = { version = "0.24.2", features = ["postgres-sqlx"] }
+axa = { version = "0.27.1", features = ["postgres-sqlx"] }
 # The version Axa depends on, so the build has one sqlx (W0.19, OS1.6).
 # No TLS feature here: Axa's `axa-postgres-sqlx` selects it (audit W-01), and
 # `openemr-migrate`, which has no Axa, names the same one (W-19).
