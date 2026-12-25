@@ -8,6 +8,11 @@ with the application.
 
 ## Unreleased
 
+- The crates need Rust 1.99, two releases behind stable 1.101.
+- `axa-web-session` is 0.4.1, in which requests that come together no longer
+  end their session. A server still answers one session's requests in turn
+  (`AC4.191`).
+
 ## 0.4.0 — 2026-12-24
 
 Not compatible with 0.3.0: `openemr-db`'s `tamper_report` returns a

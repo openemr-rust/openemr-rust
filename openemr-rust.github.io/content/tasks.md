@@ -913,6 +913,11 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       once, where a replica could go on with its copy. Done 2026-12-24, at
       0.28.1, released as 0.4.0 (`AC4.45`); live test
       `sign_in_session_and_sign_out`, over two servers.
+- [ ] **One session's requests beside each other** (S). Remove
+      `openemr-server/src/turns.rs` and amend `AC4.191` once an
+      `axa-web-session` with Axa's T-166 mended is out. With 0.4.1 and the
+      turns bypassed, `sign_in_session_and_sign_out` passed four times of
+      four (2026-12-25).
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

@@ -8,7 +8,7 @@ members = ["openemr", "openemr-auth", "openemr-core", "openemr-db", "openemr-mig
 version = "0.4.0"
 edition = "2024"
 # MSRV N-2 against the pinned 1.100 toolchain, as openehr-rust does.
-rust-version = "1.98"
+rust-version = "1.99"
 # The same license as OpenEMR (W0.36).
 license = "GPL-3.0-or-later"
 repository = "https://github.com/openemr-rust/openemr-rust"
@@ -45,7 +45,7 @@ tower-http = { version = "0.7", features = ["fs"] }
 tempfile = "3"
 proptest = { version = "1", default-features = false, features = ["std"] }
 # Signed, encrypted sessions in PostgreSQL (AC4.42), from Axa's family.
-axa-web-session = { version = "0.4.0", features = ["postgres"] }
+axa-web-session = { version = "0.4.1", features = ["postgres"] }
 serde = { version = "1", features = ["derive"] }
 base64 = "0.23"
 

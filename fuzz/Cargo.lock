@@ -307,9 +307,9 @@ dependencies = [
 
 [[package]]
 name = "axa-web-session"
-version = "0.4.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "81fdb10c873116783e1ba926442556256cfaf947a7f864a272d6147372b428ee"
+checksum = "3d2760a049d2a2a11576bdd9b30a7b2d51ce97b693837b32262ef02b145d9a0e"
 dependencies = [
  "axum_session",
  "axum_session_sqlx",
@@ -317,6 +317,7 @@ dependencies = [
  "sqlx",
  "thiserror 2.0.21",
  "time",
+ "tokio",
  "tower-layer",
  "tower-service",
  "tracing",

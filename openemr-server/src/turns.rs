@@ -1,10 +1,11 @@
 //! One request at a time for each session (`AC4.191`).
 //!
 //! `axa-web-session` 0.4 lets the requests that carry one cookie share what
-//! it read of the session. Requests that come together each read it, the
-//! first to finish takes it away from the others, and they then find no
-//! session and delete its row: the user is signed out. In turn, each reads
-//! and writes the session alone.
+//! it read of the session. In 0.4.0, requests that came together each read
+//! it, the first to finish took it away from the others, and they then found
+//! no session and deleted its row: the user was signed out. 0.4.1 mends that.
+//! The turns stay for a sign-in beside another request of the same browser,
+//! whose answer may still delete the new cookies (Axa's T-166).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
