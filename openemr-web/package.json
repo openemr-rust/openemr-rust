@@ -16,7 +16,7 @@
     "test:e2e": "vite build && playwright test"
   },
   "dependencies": {
-    "@lilydesignsystem/svelte-headless": "^0.23.0",
+    "@lilydesignsystem/svelte-headless": "^0.24.0",
     "@lilydesignsystem/themes": "^0.16.0"
   },
   "devDependencies": {
@@ -31,7 +31,7 @@
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "imports": {

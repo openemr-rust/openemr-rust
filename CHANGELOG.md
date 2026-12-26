@@ -8,9 +8,11 @@ with the application.
 
 ## Unreleased
 
-## 0.4.1 — 2026-12-26
+## 0.5.0 — 2026-12-26
 
-Compatible with 0.4.0.
+Not compatible with 0.4.0: the Axa types in `openemr-server`'s interface are
+0.31's (a timed-out write now answers `504` instead of `408`, and non-UTF-8
+settings are refused at boot in production).
 
 - **Rootless Podman containerization (`CP14.1`–`CP14.26`).** Minimal
   `FROM scratch` runtime images (`server`, `migrate`, `web-assets`,
@@ -29,7 +31,8 @@ Compatible with 0.4.0.
   paths. `openemr-server health [--ready] [--port <port>]` probes
   loopback liveness and readiness without `curl` or a shell (`OS1.12`).
 - The crates need Rust 1.99, two releases behind stable 1.101.
-- `axa-web-session` is 0.4.1, in which requests that come together no longer
+- Axa is 0.31.0 (`axa-postgres-sqlx` 0.2.5, `axa-environment` 0.2.2) and
+  `axa-web-session` is 0.4.1, in which requests that come together no longer
   end their session. A server still answers one session's requests in turn
   (`AC4.191`).
 
