@@ -20,7 +20,7 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 79 |
+| Implemented | 80 |
 | Specified | 1 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
@@ -266,6 +266,7 @@ From [`operations/index.md`](operations/index.md).
 | Health | `OS1.2`, `OS1.12` | 2 of 2 | 0 of 2 | Implemented |
 | Migrations | `OS1.5` | 1 of 1 | 0 of 1 | Implemented |
 | User interface | `OS1.8`, `OS1.11` | 2 of 2 | 0 of 2 | Implemented |
+| Package distribution | `OS1.13`–`OS1.15` | 3 of 3 | 0 of 3 | Implemented |
 
 ## Containerization with Podman
 

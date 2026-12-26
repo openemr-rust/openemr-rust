@@ -1,0 +1,223 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.5.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Queries are checked against the committed .sqlx cache (W0.19).
+  SQLX_OFFLINE: "true"
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            ext: tar.gz
+            cross: false
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            ext: tar.gz
+            cross: true
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            ext: tar.gz
+            cross: false
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            ext: tar.gz
+            cross: false
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            ext: zip
+            cross: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve release tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          tag="${INPUT_TAG:-$REF_NAME}"
+          if [ -z "$tag" ]; then
+            echo "error: empty release tag" >&2
+            exit 1
+          fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+
+      - run: rustup show
+      - run: rustup target add ${{ matrix.target }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: openemr-web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: openemr-web/pnpm-lock.yaml
+
+      - name: Build static web UI
+        working-directory: openemr-web
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Ensure NASM on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path 'C:\Program Files\NASM') {
+            'C:\Program Files\NASM' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          if (-not (Get-Command nasm -ErrorAction SilentlyContinue)) {
+            choco install nasm -y --no-progress
+            'C:\Program Files\NASM' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
+      - name: Build release binaries (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [ "${{ matrix.target }}" = "x86_64-apple-darwin" ]; then
+            export CMAKE_OSX_ARCHITECTURES=x86_64
+          fi
+          cargo build --release --locked --target ${{ matrix.target }} \
+            -p openemr-server -p openemr-migrate -p openemr-schema
+
+      - name: Build release binaries (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo build --release --locked --target ${{ matrix.target }} `
+            -p openemr-server -p openemr-migrate -p openemr-schema
+
+      - name: Smoke-test and package (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN_DIR="target/${{ matrix.target }}/release"
+          if [ "${{ matrix.cross }}" = "false" ]; then
+            "$BIN_DIR/openemr-schema" openemr-schema/upstream/database.sql version \
+              | grep -q 'CREATE TABLE "version"'
+            out=$("$BIN_DIR/openemr-server" --help 2>&1 || true)
+            printf '%s\n' "$out" | grep -q 'usage: openemr-server'
+            out=$("$BIN_DIR/openemr-first-user" --help x 2>&1 || true)
+            printf '%s\n' "$out" | grep -q 'unknown option --help'
+            out=$("$BIN_DIR/openemr-migrate" --help 2>&1 || true)
+            printf '%s\n' "$out" | grep -q 'openemr-migrate:'
+          else
+            for bin in openemr-server openemr-first-user openemr-migrate openemr-schema; do
+              archs=$(lipo -archs "$BIN_DIR/$bin")
+              echo "$bin: $archs"
+              test "$archs" = "x86_64"
+            done
+          fi
+          ARCHIVE_DIR="openemr-rust-${RELEASE_TAG}-${{ matrix.target }}"
+          STAGE="dist/${ARCHIVE_DIR}"
+          mkdir -p "$STAGE/bin" "$STAGE/share/web"
+          cp "$BIN_DIR/openemr-server" "$BIN_DIR/openemr-first-user" \
+             "$BIN_DIR/openemr-migrate" "$BIN_DIR/openemr-schema" "$STAGE/bin/"
+          cp -R openemr-web/build/. "$STAGE/share/web/"
+          cp LICENSE README.md "$STAGE/"
+          test -f "$STAGE/share/web/200.html"
+          tar -C dist -czf "${ARCHIVE_DIR}.tar.gz" "$ARCHIVE_DIR"
+
+      - name: Smoke-test and package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $BinDir = "target/${{ matrix.target }}/release"
+          $ddl = & "$BinDir/openemr-schema.exe" openemr-schema/upstream/database.sql version
+          if ($LASTEXITCODE -ne 0 -or ($ddl -join "`n") -notmatch 'CREATE TABLE "version"') {
+            throw "openemr-schema smoke test failed"
+          }
+          $out = & "$BinDir/openemr-server.exe" --help 2>&1 | Out-String
+          if ($out -notmatch 'usage: openemr-server') {
+            throw "openemr-server smoke test failed: $out"
+          }
+          $out = & "$BinDir/openemr-first-user.exe" --help x 2>&1 | Out-String
+          if ($out -notmatch 'unknown option --help') {
+            throw "openemr-first-user smoke test failed: $out"
+          }
+          $out = & "$BinDir/openemr-migrate.exe" --help 2>&1 | Out-String
+          if ($out -notmatch 'openemr-migrate:') {
+            throw "openemr-migrate smoke test failed: $out"
+          }
+          New-Item -ItemType Directory -Force -Path dist/share/web | Out-Null
+          Copy-Item "$BinDir/openemr-server.exe", "$BinDir/openemr-first-user.exe", `
+            "$BinDir/openemr-migrate.exe", "$BinDir/openemr-schema.exe" -Destination dist/
+          Copy-Item -Recurse -Force openemr-web/build/* dist/share/web/
+          Copy-Item LICENSE, README.md -Destination dist/
+          if (-not (Test-Path dist/share/web/200.html)) {
+            throw "missing dist/share/web/200.html"
+          }
+          Compress-Archive -Path dist\* `
+            -DestinationPath "openemr-rust-$env:RELEASE_TAG-${{ matrix.target }}.zip" -Force
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.target }}
+          path: openemr-rust-*-${{ matrix.target }}.${{ matrix.ext }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+          pattern: release-*
+          merge-multiple: true
+
+      - name: Compute SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          ls -la
+          sha256sum openemr-rust-* | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          test "$(wc -l < SHA256SUMS.txt)" -eq 5
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          TAG="${INPUT_TAG:-$REF_NAME}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "openemr-rust $TAG" \
+              --notes "Native release archives and SHA-256 checksums for openemr-rust $TAG. Research work in progress; not certified, not in production use, and not for real patient data (W0.13)."
+          fi
+          gh release upload "$TAG" --clobber artifacts/openemr-rust-* artifacts/SHA256SUMS.txt

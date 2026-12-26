@@ -2,8 +2,8 @@
 
 Normative. Prefix `OS1` (registered in [`../index.md`](../index.md)).
 Covers the database server, the connection to it, configuration, health,
-migrations, and serving the user interface. Multi-site layout is still open
-(`tasks.md`) and will be `OS1.9` onward.
+migrations, serving the user interface, and package distribution. Multi-site
+layout is still open (`tasks.md`) and will be `OS1.9` onward.
 
 ## Database server
 
@@ -88,6 +88,51 @@ migrations, and serving the user interface. Multi-site layout is still open
   `Content-Security-Policy: frame-ancestors 'none'`. Whoever serves the
   build another way (`W0.44`) MUST send them too.
 
+## Package distribution
+
+- **OS1.13** Tagged releases (`v<version>`, matching
+  `[workspace.package].version` in `Cargo.toml`) MUST publish native release
+  archives and `SHA256SUMS.txt` built from locked dependencies
+  (`cargo build --release --locked`, `pnpm install --frozen-lockfile`) by
+  `.github/workflows/release.yml` for `aarch64-apple-darwin`,
+  `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`,
+  `aarch64-unknown-linux-gnu` (`.tar.gz` containing
+  `bin/{openemr-server,openemr-first-user,openemr-migrate,openemr-schema}`,
+  `share/web/` holding the `openemr-web` static build with `200.html`,
+  `LICENSE`, and `README.md`), and `x86_64-pc-windows-msvc` (`.zip`
+  containing `openemr-server.exe`, `openemr-first-user.exe`,
+  `openemr-migrate.exe`, `openemr-schema.exe`, `share/web/`, `LICENSE`, and
+  `README.md` at the archive root). Build runners MUST smoke-test native
+  executables before packaging. Differs from OpenEMR: PHP OpenEMR ships PHP
+  source archives rather than compiled native executables.
+- **OS1.14** The repository MUST keep a Homebrew formula at
+  `packaging/homebrew/Formula/openemr-rust.rb`, published to the
+  `openemr-rust/homebrew-tap` repository by `scripts/publish-homebrew.sh`
+  for `brew install openemr-rust/tap/openemr-rust`. The formula MUST declare
+  license `GPL-3.0-or-later` (`W0.36`), match the workspace version, install
+  `openemr-server`, `openemr-first-user`, `openemr-migrate`, and
+  `openemr-schema` into `bin` and the static UI build into `pkgshare/"web"`
+  from SHA-256-pinned `OS1.13` release archives on macOS (`arm64` and
+  `x86_64`) and Linux (`arm64` and `x86_64`) (and support `--HEAD` source
+  builds with `SQLX_OFFLINE=true`), and define a `test do` block that
+  exercises all four installed executables (including `openemr-server health`
+  and `openemr-schema` DDL translation) and checks `pkgshare/"web/200.html"`.
+  Differs from OpenEMR: PHP OpenEMR does not ship a Homebrew formula.
+- **OS1.15** The repository MUST keep Windows Package Manager (`winget`)
+  v1.10.0 multi-file manifests (`openemr-rust.openemr-rust.yaml`,
+  `openemr-rust.openemr-rust.locale.en-US.yaml`, and
+  `openemr-rust.openemr-rust.installer.yaml`) under
+  `packaging/winget/manifests/o/openemr-rust/openemr-rust/<version>/` for
+  `winget install --manifest` and `microsoft/winget-pkgs`
+  (`winget install openemr-rust.openemr-rust`). The manifests MUST declare
+  license `GPL-3.0-or-later` (`W0.36`), match the workspace version, use
+  `InstallerType: zip` with `NestedInstallerType: portable` pinned by
+  `InstallerSha256` to the `x86_64-pc-windows-msvc.zip` release archive
+  (`OS1.13`), and expose portable command aliases `openemr-server`,
+  `openemr-first-user`, `openemr-migrate`, and `openemr-schema`. Differs
+  from OpenEMR: PHP OpenEMR distributes XAMPP/PHP bundles rather than native
+  Winget portable executables.
+
 ## Evidence
 
 | Id | Test |
@@ -103,3 +148,6 @@ migrations, and serving the user interface. Multi-site layout is still open
 | OS1.6 | `Cargo.lock` holds one `sqlx` |
 | OS1.8 | `openemr-server/tests/web.rs`; `openemr-server` unit tests for `web_dir_from` |
 | OS1.11 | `openemr-server/tests/web.rs` |
+| OS1.13 | `.github/workflows/release.yml`; `openemr-schema/tests/packaging.rs` |
+| OS1.14 | `packaging/homebrew/Formula/openemr-rust.rb`; `openemr-schema/tests/packaging.rs`; `brew install` and `brew test` |
+| OS1.15 | `packaging/winget/manifests/o/openemr-rust/openemr-rust/`; `openemr-schema/tests/packaging.rs` |
