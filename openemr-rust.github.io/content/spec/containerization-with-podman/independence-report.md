@@ -14,8 +14,9 @@ Verified on `2026-12-26T09:29:44Z` at commit `f9353cb` (`linux/arm64`, rootless 
 - Transferring the signed OCI archive to a second physical host (step 3 was
   verified in a clean temporary directory on this host after deleting local
   `localhost/openemr:full`).
-- Testing on `linux/amd64` in addition to `linux/arm64` (native multi-arch
-  CI run pending).
+- Native `linux/amd64` build, hardened runtime smoke tests, and Trivy +
+  Fedora advisory scans passed in CI
+  ([run 51959674464](https://github.com/openemr-rust/openemr-rust/actions/runs/51959674464)).
 
 ## Remaining provider dependencies
 

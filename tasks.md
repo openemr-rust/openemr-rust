@@ -192,7 +192,8 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       0.3.0 the same day (`AP6.138`, `OS1.7`), at 0.4.0 on 2026-12-24
       (session sign-out across servers, `AC4.45`, `W-22`), and at 0.5.0 on
       2026-12-26 (Axa 0.31.0, rootless Podman containerization `CP14`,
-      `<NAME>_FILE` secret mounts, and `openemr-server health`, `OS1.12`).
+      `<NAME>_FILE` secret mounts, and `openemr-server health`, `OS1.12`), and
+      at 0.5.1 the same day (`axum_session` 0.23.3).
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same
@@ -246,6 +247,29 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       name connects; the wrong name, an unknown CA, and a plaintext server
       are refused, each for that reason; run in CI. The provider is
       `aws-lc-rs` since 2026-12-24 (`OS1.7`).
+- [x] **Rootless Podman containerization** (M, `CP14.1`–`CP14.26`).
+      2026-12-26: `spec/containerization-with-podman/` (`index.md`,
+      `inventory.md`, `independence-report.md`); minimal `FROM scratch`
+      runtime stages (`server`, `migrate`, `web-assets`, `full`) built from
+      signed Fedora 45 RPMs without shells, package managers, Docker, or
+      Google registries; `<NAME>_FILE` secret mounts (`OS1.3`, `AC4.12`,
+      `AC4.42`, `MG3.17`); `openemr-server health` (`OS1.12`); CycloneDX
+      SBOMs, SLSA v1 provenance, OpenSSH Ed25519 release signing, and paired
+      Trivy + Fedora `dnf advisory` scans. Verified on `linux/arm64`
+      (`scripts/container-test-independence.sh`) and on `linux/amd64` in CI
+      ([run 51959674464](https://github.com/openemr-rust/openemr-rust/actions/runs/51959674464)).
+- [ ] **Containerization remaining follow-ups** (M, `CP14.6`, `CP14.25`,
+      `W-23`). (1) Transfer a signed portable OCI archive to a second
+      physical host and run `scripts/container-verify-release.sh --smoke`
+      (`CP14.25`). (2) Replace flagged optional and CI dependencies when
+      approved by the maintainer (`W-23`): build the golden oracle PHP
+      OpenEMR 8.6.0 image from upstream source `72d558ee` on Fedora 45
+      instead of `docker.io/openemr/openemr`, move `.github/workflows/ci.yml`
+      and `quality.yml` `services:` from Docker Hub short names
+      (`postgres:19`, `mariadb:11`, `mysql:8.4`) to `containers/postgres19`,
+      `containers/mariadb`, and source-built MySQL 8.4, and use
+      distribution-packaged Chromium with
+      `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`.
 - [~] **CI** (M). `.github/workflows/ci.yml`: fmt, clippy with
       `-D warnings`, tests including the live ones on a `postgres:19`
       service, `sqlx prepare --check`, `cargo deny`, and the

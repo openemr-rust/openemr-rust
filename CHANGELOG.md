@@ -8,6 +8,13 @@ with the application.
 
 ## Unreleased
 
+## 0.5.1 — 2026-12-26
+
+Compatible with 0.5.0.
+
+- `axum_session` is 0.23.3 (session ID UUID verification and `__Host-` cookie
+  prefix fix), `async-trait` is 0.1.94, and `proc-macro2` is 1.0.112.
+
 ## 0.5.0 — 2026-12-26
 
 Not compatible with 0.4.0: the Axa types in `openemr-server`'s interface are
