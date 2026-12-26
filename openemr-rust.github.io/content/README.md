@@ -17,6 +17,36 @@ decision 2).
 - [`openemr-rust.github.io/`](openemr-rust.github.io/README.md) — the
   website, which renders the specification and these documents
 
+## Install
+
+Prebuilt release binaries with SHA-256 checksums are published on
+[GitHub Releases](https://github.com/openemr-rust/openemr-rust/releases)
+(`OS1.13`). Each bundle contains `openemr-server`, `openemr-first-user`,
+`openemr-migrate`, `openemr-schema`, and the static `openemr-web` UI under
+`share/web/`.
+
+- **Homebrew (macOS and Linux, `OS1.14`):**
+
+  ```sh
+  brew install openemr-rust/tap/openemr-rust
+  ```
+
+- **Winget (Windows x64, `OS1.15`):**
+
+  ```powershell
+  winget install --manifest packaging\winget\manifests\o\openemr-rust\openemr-rust\0.5.1\
+  ```
+
+  Submission of `openemr-rust.openemr-rust` to `microsoft/winget-pkgs` is
+  tracked in [`tasks.md`](tasks.md) pending the public name and trademark
+  decision (`TRADEMARKS.md`).
+
+- **Cargo (crates.io):**
+
+  ```sh
+  SQLX_OFFLINE=true cargo install openemr-server openemr-migrate openemr-schema --locked
+  ```
+
 ## Develop
 
 ```sh

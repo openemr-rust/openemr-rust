@@ -96,7 +96,15 @@ version ([`CHANGELOG.md`](CHANGELOG.md)):
    accepts only a few new crates at once; a crate refused with
    `429 Too Many Requests` is published alone with `-p` once the time it
    names has passed. The fuzz crate is never published.
-4. Re-sync and publish the website: `cd openemr-rust.github.io && pnpm run
+4. Tag `v<version>` on `main` and push the tag so
+   `.github/workflows/release.yml` builds and publishes the native release
+   archives and `SHA256SUMS.txt` (`OS1.13`).
+5. Run `scripts/update-package-manifests.sh --version <version>` to update
+   `packaging/homebrew/Formula/openemr-rust.rb` (`OS1.14`) and
+   `packaging/winget/manifests/o/openemr-rust/openemr-rust/<version>/`
+   (`OS1.15`), commit and push to `main`, then publish the Homebrew tap
+   with `scripts/publish-homebrew.sh`.
+6. Re-sync and publish the website: `cd openemr-rust.github.io && pnpm run
    sync`, merge the change, then `scripts/publish-site.sh`.
 
 ## AI-assisted contributions

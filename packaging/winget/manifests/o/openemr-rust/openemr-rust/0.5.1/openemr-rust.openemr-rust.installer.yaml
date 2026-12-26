@@ -1,0 +1,23 @@
+# Created by scripts/update-package-manifests.sh (OS1.15)
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+
+PackageIdentifier: openemr-rust.openemr-rust
+PackageVersion: 0.5.1
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: openemr-server.exe
+    PortableCommandAlias: openemr-server
+  - RelativeFilePath: openemr-first-user.exe
+    PortableCommandAlias: openemr-first-user
+  - RelativeFilePath: openemr-migrate.exe
+    PortableCommandAlias: openemr-migrate
+  - RelativeFilePath: openemr-schema.exe
+    PortableCommandAlias: openemr-schema
+ReleaseDate: 2026-12-26
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.1/openemr-rust-v0.5.1-x86_64-pc-windows-msvc.zip
+    InstallerSha256: 3838BBCFD42685E9188397B84E6F31986CC1B211CACA65C019163CBBBD8DD077
+ManifestType: installer
+ManifestVersion: 1.10.0

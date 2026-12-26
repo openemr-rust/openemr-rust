@@ -270,6 +270,24 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       `containers/mariadb`, and source-built MySQL 8.4, and use
       distribution-packaged Chromium with
       `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`.
+- [x] **Homebrew and Winget package distribution** (S, `OS1.13`–`OS1.15`).
+      2026-12-26: `.github/workflows/release.yml`
+      ([run 52014285650](https://github.com/openemr-rust/openemr-rust/actions/runs/52014285650))
+      built and smoke-tested all five `v0.5.1` release targets
+      (`aarch64-apple-darwin`, `x86_64-apple-darwin`,
+      `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-gnu`,
+      `x86_64-pc-windows-msvc`) and published `SHA256SUMS.txt`.
+      `scripts/update-package-manifests.sh` generated
+      `packaging/homebrew/Formula/openemr-rust.rb` (published to
+      `openemr-rust/homebrew-tap` via `scripts/publish-homebrew.sh`) and
+      the Winget v1.10.0 multi-file manifests under
+      `packaging/winget/manifests/o/openemr-rust/openemr-rust/0.5.1/`.
+      Checked statically by `openemr-schema/tests/packaging.rs`.
+- [ ] **Submit Winget manifest to `microsoft/winget-pkgs`** (S, `OS1.15`).
+      Submit `packaging/winget/manifests/o/openemr-rust/openemr-rust/<version>/`
+      to `microsoft/winget-pkgs` so `winget install openemr-rust.openemr-rust`
+      resolves from the default community catalog once the maintainer decides
+      the public name and trademark position (`TRADEMARKS.md`).
 - [~] **CI** (M). `.github/workflows/ci.yml`: fmt, clippy with
       `-D warnings`, tests including the live ones on a `postgres:19`
       service, `sqlx prepare --check`, `cargo deny`, and the
