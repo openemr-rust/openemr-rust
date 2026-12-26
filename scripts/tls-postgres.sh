@@ -19,11 +19,18 @@ set -eu
 dir=${1:-target/tls-postgres}
 port=${2:-55420}
 name=openemr-rust-pg19-tls
+here=$(cd "$(dirname "$0")/.." && pwd)
 engine=${CONTAINER_ENGINE:-$(command -v podman >/dev/null 2>&1 && echo podman || echo docker)}
+image=localhost/openemr-postgres19:45
+
+if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
+  "$engine" build -t "$image" -f "$here/containers/postgres19/Containerfile" "$here/containers/postgres19"
+fi
 
 mkdir -p "$dir"
 cd "$dir"
 dir=$(pwd)
+chmod 0755 "$dir"
 
 ca() {
   openssl req -x509 -sha256 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -nodes -days 30 \
@@ -37,21 +44,16 @@ openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:na
 printf 'subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth\n' > server.ext
 openssl x509 -req -sha256 -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -days 30 -extfile server.ext -out server.crt 2>/dev/null
-chmod 0644 server.crt server.key
+chmod 0644 ca.crt other-ca.crt server.crt server.key
 
 "$engine" rm -f "$name" >/dev/null 2>&1 || true
-# PostgreSQL wants its key owned by its own user and private, so the
-# entrypoint copies it in before starting the server.
 "$engine" run -d --name "$name" -p "127.0.0.1:$port:5432" \
+  --cap-drop=ALL --security-opt=no-new-privileges \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m \
   -e POSTGRES_USER=openemr -e POSTGRES_PASSWORD=openemr -e POSTGRES_DB=openemr \
-  -v "$dir:/certs:ro" --entrypoint sh docker.io/library/postgres:19 -c '
-    install -d -o postgres -m 0700 /var/lib/postgresql/tls &&
-    install -o postgres -m 0600 /certs/server.key /var/lib/postgresql/tls/server.key &&
-    install -o postgres -m 0644 /certs/server.crt /var/lib/postgresql/tls/server.crt &&
-    exec docker-entrypoint.sh postgres -c ssl=on \
-      -c ssl_groups=X25519MLKEM768 \
-      -c ssl_cert_file=/var/lib/postgresql/tls/server.crt \
-      -c ssl_key_file=/var/lib/postgresql/tls/server.key' >/dev/null
+  -e POSTGRES_TLS_CERT=/certs/server.crt -e POSTGRES_TLS_KEY=/certs/server.key \
+  -e POSTGRES_SSL_GROUPS=X25519MLKEM768 \
+  -v "$dir:/certs:ro" "$image" >/dev/null
 
 for _ in $(seq 1 60); do
   if "$engine" exec "$name" pg_isready -U openemr -h 127.0.0.1 >/dev/null 2>&1; then

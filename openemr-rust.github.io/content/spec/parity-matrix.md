@@ -20,7 +20,7 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 74 |
+| Implemented | 79 |
 | Specified | 1 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
@@ -263,9 +263,21 @@ From [`operations/index.md`](operations/index.md).
 | Database server | `OS1.1`, `OS1.6` | 2 of 2 | 0 of 2 | Implemented |
 | Configuration | `OS1.3` | 1 of 1 | 0 of 1 | Implemented |
 | Transport | `OS1.4`, `OS1.7`, `OS1.10` | 3 of 3 | 0 of 3 | Implemented |
-| Health | `OS1.2` | 1 of 1 | 0 of 1 | Implemented |
+| Health | `OS1.2`, `OS1.12` | 2 of 2 | 0 of 2 | Implemented |
 | Migrations | `OS1.5` | 1 of 1 | 0 of 1 | Implemented |
 | User interface | `OS1.8`, `OS1.11` | 2 of 2 | 0 of 2 | Implemented |
+
+## Containerization with Podman
+
+From [`containerization-with-podman/index.md`](containerization-with-podman/index.md).
+
+| Area | Requirements | Tested | Golden | Level |
+| --- | --- | --- | --- | --- |
+| Keep the supply chain independent | `CP14.1`–`CP14.6` | 6 of 6 | 0 of 6 | Implemented |
+| Choose the smallest practical runtime | `CP14.7`–`CP14.11` | 5 of 5 | 0 of 5 | Implemented |
+| Limit privileges | `CP14.12`–`CP14.16` | 5 of 5 | 0 of 5 | Implemented |
+| Verify and publish | `CP14.17`–`CP14.22` | 6 of 6 | 0 of 6 | Implemented |
+| Test independence | `CP14.23`–`CP14.26` | 4 of 4 | 0 of 4 | Implemented |
 
 ## Not specified
 

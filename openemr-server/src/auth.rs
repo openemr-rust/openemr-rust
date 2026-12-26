@@ -57,23 +57,25 @@ pub struct Sessions {
     pub site: SiteKeys,
 }
 
-/// Session options (`AC4.42`): signed and encrypted with the two keys in a
-/// production-like environment, where both are required; unsigned
-/// elsewhere unless both are given. A session ends after `idle_seconds`
-/// without a request (OpenEMR's `timeout` global).
+/// Session options (`AC4.42`, `CP14.15`): signed and encrypted with the two
+/// keys in a production-like environment, where both are required; unsigned
+/// elsewhere unless both are given. Each key may come from `<NAME>` or from
+/// the mounted file named by `<NAME>_FILE`. A session ends after
+/// `idle_seconds` without a request (OpenEMR's `timeout` global).
 ///
 /// # Errors
 ///
-/// A message naming the variable, never its value, when a key is missing in
-/// production, not base64, too short, or the two are equal.
-pub fn session_options(
+/// A message naming the variable, never its value or file path, when a key is
+/// missing in production, set both directly and by file, unreadable, not
+/// base64, too short, or the two are equal.
+pub fn session_options_with_files(
     lookup: &impl Fn(&str) -> Option<String>,
+    read_file: &impl Fn(&std::path::Path) -> std::io::Result<String>,
     production_like: bool,
     idle_seconds: u64,
 ) -> std::result::Result<SessionOptions, String> {
     let decode = |name: &str| -> std::result::Result<Option<Vec<u8>>, String> {
-        lookup(name)
-            .filter(|value| !value.is_empty())
+        crate::secret_from(name, lookup, read_file)?
             .map(|value| {
                 base64::engine::general_purpose::STANDARD
                     .decode(value.trim())
@@ -98,6 +100,24 @@ pub fn session_options(
         .table_name(SESSION_TABLE)
         .create_table(false)
         .lifetime(Duration::from_secs(idle_seconds.max(1))))
+}
+
+/// Session options (`AC4.42`), reading `*_FILE` entries from the filesystem.
+///
+/// # Errors
+///
+/// As [`session_options_with_files`].
+pub fn session_options(
+    lookup: &impl Fn(&str) -> Option<String>,
+    production_like: bool,
+    idle_seconds: u64,
+) -> std::result::Result<SessionOptions, String> {
+    session_options_with_files(
+        lookup,
+        &|path| std::fs::read_to_string(path),
+        production_like,
+        idle_seconds,
+    )
 }
 
 /// OpenEMR's idle timeout, the `timeout` global (default 7200 seconds).
@@ -1048,5 +1068,62 @@ async fn change_password(
             StatusCode::UNPROCESSABLE_ENTITY,
             ErrorDetail::new("password_refused", refusal.message()),
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn session_keys_may_come_from_mounted_files_only_or_direct_only() {
+        // AC4.42, CP14.15
+        let k1 = base64::engine::general_purpose::STANDARD.encode([1_u8; 64]);
+        let k2 = base64::engine::general_purpose::STANDARD.encode([2_u8; 64]);
+        let ok = session_options_with_files(
+            &|name| match name {
+                "OPENEMR_SESSION_SIGNING_KEY_FILE" => Some("/run/secrets/sign".to_owned()),
+                "OPENEMR_SESSION_DATABASE_KEY_FILE" => Some("/run/secrets/db".to_owned()),
+                _ => None,
+            },
+            &|path| match path.to_str() {
+                Some("/run/secrets/sign") => Ok(format!("{k1}\n")),
+                Some("/run/secrets/db") => Ok(format!("{k2}\n")),
+                _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+            },
+            true,
+            7200,
+        );
+        assert!(ok.is_ok());
+
+        let both = session_options_with_files(
+            &|name| match name {
+                "OPENEMR_SESSION_SIGNING_KEY" => Some(k1.clone()),
+                "OPENEMR_SESSION_SIGNING_KEY_FILE" => Some("/run/secrets/sign".to_owned()),
+                "OPENEMR_SESSION_DATABASE_KEY_FILE" => Some("/run/secrets/db".to_owned()),
+                _ => None,
+            },
+            &|_| Ok(k2.clone()),
+            true,
+            7200,
+        )
+        .unwrap_err();
+        assert!(both.contains(SIGNING_KEY_VAR), "{both}");
+        assert!(!both.contains(&k1), "{both}");
+        assert!(!both.contains("/run/secrets/sign"), "{both}");
+
+        let unreadable = session_options_with_files(
+            &|name| match name {
+                "OPENEMR_SESSION_SIGNING_KEY_FILE" => Some("/run/secrets/missing".to_owned()),
+                "OPENEMR_SESSION_DATABASE_KEY_FILE" => Some("/run/secrets/db".to_owned()),
+                _ => None,
+            },
+            &|_| Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied)),
+            true,
+            7200,
+        )
+        .unwrap_err();
+        assert!(unreadable.contains("OPENEMR_SESSION_SIGNING_KEY_FILE"));
+        assert!(!unreadable.contains("/run/secrets/missing"));
     }
 }

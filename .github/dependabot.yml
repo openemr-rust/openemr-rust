@@ -16,3 +16,4 @@ updates:
     schedule: { interval: weekly }
     groups:
       actions: { patterns: ["*"] }
+  # Digest updates for Containerfiles are checked by scripts/container-update-digests.sh (CP14.22).

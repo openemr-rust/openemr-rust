@@ -1,0 +1,46 @@
+name: containers
+
+# Build, verify, scan, and check digests for the rootless Podman OCI images
+# (spec/containerization-with-podman/index.md, CP14). Runs weekly so released
+# images and pinned digests are rescanned even when code has not changed.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Podman, Skopeo, and Trivy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends podman skopeo python3 openssl curl ca-certificates gnupg
+          if ! command -v trivy >/dev/null 2>&1; then
+            curl -fsSL https://aquasecurity.github.io/trivy-repo/deb/public.key \
+              | sudo gpg --dearmor -o /usr/share/keyrings/trivy.gpg
+            echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" \
+              | sudo tee /etc/apt/sources.list.d/trivy.list >/dev/null
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends trivy
+          fi
+      - name: Check pinned base digests
+        run: scripts/container-update-digests.sh --check
+      - name: Build OCI images without Docker or Google registries
+        run: scripts/container-build.sh --target all --block-docker-google
+      - name: Verify runtime restrictions and scan vulnerabilities
+        run: |
+          scripts/container-verify.sh --target full
+          scripts/container-verify.sh --target migrate
+      - uses: actions/upload-artifact@v7
+        with:
+          name: container-verification-artifacts
+          path: target/containers/
+          retention-days: 14

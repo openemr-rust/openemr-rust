@@ -42,7 +42,9 @@ cargo test --workspace
 OPENEMR_TEST_DATABASE_URL=… OPENEMR_TEST_MYSQL_URL=… cargo test --workspace -- --ignored
 (cd openemr-db && DATABASE_URL=… cargo sqlx prepare --check -- --all-targets)
 cargo deny check
-shellcheck --severity=warning examples/*.sh scripts/*.sh
+shellcheck --severity=warning examples/*.sh scripts/*.sh containers/*/*.sh golden/*.sh
+scripts/container-build.sh --target all --block-docker-google
+scripts/container-verify.sh --target full
 OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p openemr-server
 (cd fuzz && for t in $(cargo fuzz list); do cargo fuzz run "$t" -- -max_total_time=30; done)
 (cd openemr-web && pnpm run check && pnpm run test && pnpm run build)

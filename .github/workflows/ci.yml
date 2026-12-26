@@ -282,7 +282,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck --severity=warning examples/*.sh scripts/*.sh
+      - run: shellcheck --severity=warning examples/*.sh scripts/*.sh containers/*/*.sh golden/*.sh
 
   deny:
     runs-on: ubuntu-latest

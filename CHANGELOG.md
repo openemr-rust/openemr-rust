@@ -8,6 +8,26 @@ with the application.
 
 ## Unreleased
 
+## 0.4.1 — 2026-12-26
+
+Compatible with 0.4.0.
+
+- **Rootless Podman containerization (`CP14.1`–`CP14.26`).** Minimal
+  `FROM scratch` runtime images (`server`, `migrate`, `web-assets`,
+  `full`) built from signed Fedora 45 RPMs without shells, package
+  managers, Docker, or Google registries (`Containerfile`, `containers/`,
+  `scripts/container-*.sh`), with CycloneDX SBOMs, SLSA v1 build
+  provenance, OpenSSH Ed25519 release signing, paired Trivy and Fedora
+  `dnf advisory` vulnerability scans, and an automated independence test
+  suite.
+- **Mounted secret files (`<NAME>_FILE`) and shell-less health probe.**
+  `DB_URL_FILE` (`OS1.3`), `OPENEMR_SESSION_SIGNING_KEY_FILE` and
+  `OPENEMR_SESSION_DATABASE_KEY_FILE` (`AC4.42`),
+  `OPENEMR_FIRST_USER_PASSWORD_FILE` (`AC4.12`), and
+  `OPENEMR_MIGRATE_SOURCE_URL_FILE` / `OPENEMR_MIGRATE_TARGET_URL_FILE`
+  (`MG3.17`) read secrets from mounted files without quoting values or
+  paths. `openemr-server health [--ready] [--port <port>]` probes
+  loopback liveness and readiness without `curl` or a shell (`OS1.12`).
 - The crates need Rust 1.99, two releases behind stable 1.101.
 - `axa-web-session` is 0.4.1, in which requests that come together no longer
   end their session. A server still answers one session's requests in turn

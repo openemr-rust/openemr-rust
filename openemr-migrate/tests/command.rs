@@ -7,7 +7,9 @@ fn migrate(args: &[&str], vars: &[(&str, &str)]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_openemr-migrate"));
     for name in [
         "OPENEMR_MIGRATE_SOURCE_URL",
+        "OPENEMR_MIGRATE_SOURCE_URL_FILE",
         "OPENEMR_MIGRATE_TARGET_URL",
+        "OPENEMR_MIGRATE_TARGET_URL_FILE",
         "OPENEMR_MIGRATE_SITE_DIR",
         "PGHOST",
         "PGHOSTADDR",
@@ -43,6 +45,22 @@ fn bad_arguments_exit_2_before_anything_is_read() {
     let output = migrate(&["--allow-missing", "prescriptions"], &[]);
     assert_eq!(output.status.code(), Some(2));
     assert!(error(&output).contains("OPENEMR_MIGRATE_SOURCE_URL is not set"));
+
+    let both = migrate(
+        &[],
+        &[
+            ("OPENEMR_MIGRATE_SOURCE_URL", "mysql://u:secret@127.0.0.1/d"),
+            ("OPENEMR_MIGRATE_SOURCE_URL_FILE", "/nonexistent/src"),
+        ],
+    );
+    assert_eq!(both.status.code(), Some(2));
+    let stderr = error(&both);
+    assert!(
+        stderr.contains("OPENEMR_MIGRATE_SOURCE_URL_FILE"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("secret"), "{stderr}");
+    assert!(!stderr.contains("/nonexistent/src"), "{stderr}");
 }
 
 /// The driver takes the target's place from `PG*` variables too, and an

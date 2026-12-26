@@ -13,6 +13,6 @@ case "$id" in
   ''|*[!0-9]*) where="" ;;
   *) where="WHERE id = $id" ;;
 esac
-compose="docker compose -p openemr-golden -f $(dirname "$0")/compose.yaml"
+compose="${CONTAINER_COMPOSE:-podman compose} -p openemr-golden -f $(dirname "$0")/compose.yaml"
 $compose exec -T mariadb mariadb -uroot -pgolden-root openemr -N -e \
   "SELECT LOWER(CONCAT_WS('-', SUBSTR(HEX(uuid),1,8), SUBSTR(HEX(uuid),9,4), SUBSTR(HEX(uuid),13,4), SUBSTR(HEX(uuid),17,4), SUBSTR(HEX(uuid),21))) FROM $1 $where ORDER BY id LIMIT 1"

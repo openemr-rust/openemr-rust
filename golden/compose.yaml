@@ -1,5 +1,5 @@
 # PHP OpenEMR 8.6.0, the oracle for the golden-response harness.
-#   docker compose -p openemr-golden -f golden/compose.yaml up -d
+#   podman compose -p openemr-golden -f golden/compose.yaml up -d
 #   (the first start installs OpenEMR, a few minutes; wait for
 #   "Starting apache" in its log), then:
 #   golden/configure.sh
@@ -8,12 +8,16 @@
 # The passwords are for disposable local containers only.
 services:
   mariadb:
-    image: docker.io/library/mariadb:11.8
-    command: ["mariadbd", "--character-set-server=utf8mb4"]
+    image: localhost/openemr-mariadb:45
+    build:
+      context: ../containers/mariadb
+      dockerfile: Containerfile
+    command: ["--character-set-server=utf8mb4"]
     environment:
       MYSQL_ROOT_PASSWORD: golden-root
   openemr:
-    image: docker.io/openemr/openemr:8.6.0
+    # pin: docker.io/openemr/openemr:8.6.0 (8.6.0-dev; audit W-09, W-23)
+    image: docker.io/openemr/openemr@sha256:e3e1174fa8da2a54cbdcbda4ce481f3ff99b0aa797a38b1b0011875f883a51a1
     depends_on: [mariadb]
     ports:
       - "127.0.0.1:58086:80"

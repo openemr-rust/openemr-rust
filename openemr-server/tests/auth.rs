@@ -109,12 +109,26 @@ fn production_needs_two_good_keys_and_never_quotes_them() {
     );
     let none = session_options(&|_| None, true, 7200).unwrap_err();
     assert!(none.contains("OPENEMR_SESSION_SIGNING_KEY"), "{none}");
-    let same = |_: &str| Some(a.clone());
+    let keys = |value: &str| {
+        let value = value.to_owned();
+        move |name: &str| {
+            matches!(
+                name,
+                "OPENEMR_SESSION_SIGNING_KEY" | "OPENEMR_SESSION_DATABASE_KEY"
+            )
+            .then(|| value.clone())
+        }
+    };
+    let same = keys(&a);
     let error = session_options(&same, true, 7200).unwrap_err();
     assert!(!error.contains(&a), "never quotes a key: {error}");
-    let short = |_: &str| Some("c2hvcnQ=".to_owned());
+    assert!(
+        !error.contains("_FILE"),
+        "checked equality, not _FILE: {error}"
+    );
+    let short = keys("c2hvcnQ=");
     assert!(session_options(&short, true, 7200).is_err());
-    let bad = |_: &str| Some("not base64!".to_owned());
+    let bad = keys("not base64!");
     assert!(
         session_options(&bad, false, 7200)
             .unwrap_err()

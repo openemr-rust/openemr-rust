@@ -23,6 +23,54 @@ pub const TARGET_VAR: &str = "OPENEMR_MIGRATE_TARGET_URL";
 /// How the command is called.
 pub const USAGE: &str = "usage: openemr-migrate [verify] [--allow-missing <table>]...";
 
+/// Read a secret from environment variable `name` or from the file named by
+/// `<name>_FILE` (`MG3.17`, `CP14.15`).
+///
+/// # Errors
+///
+/// Returns an error naming the variable, never its value or file path, when
+/// both are set, or when the file cannot be read or is empty.
+pub fn secret_from(
+    name: &str,
+    lookup: &impl Fn(&str) -> Option<String>,
+    read_file: &impl Fn(&Path) -> std::io::Result<String>,
+) -> Result<Option<String>, String> {
+    let file_var = format!("{name}_FILE");
+    let direct = lookup(name).filter(|value| !value.is_empty());
+    let file_path = lookup(&file_var).filter(|value| !value.trim().is_empty());
+    match (direct, file_path) {
+        (Some(_), Some(_)) => Err(format!(
+            "{name} and {file_var} are both set; set only one (MG3.17)"
+        )),
+        (Some(value), None) => Ok(Some(value)),
+        (None, Some(path)) => {
+            let text = read_file(Path::new(path.trim()))
+                .map_err(|err| format!("{file_var} could not be read: {} (MG3.17)", err.kind()))?;
+            let text = text.strip_suffix('\n').unwrap_or(&text);
+            let text = text.strip_suffix('\r').unwrap_or(text);
+            if text.is_empty() {
+                return Err(format!("{file_var} names an empty file (MG3.17)"));
+            }
+            Ok(Some(text.to_owned()))
+        }
+        (None, None) => Ok(None),
+    }
+}
+
+/// Read a required secret from the environment or `<name>_FILE` (`MG3.17`,
+/// `CP14.15`).
+///
+/// # Errors
+///
+/// Returns a message naming `name` or `<name>_FILE` when unset, duplicated,
+/// empty, or unreadable.
+pub fn required_secret_from_env(name: &str) -> Result<String, String> {
+    secret_from(name, &|var| std::env::var(var).ok(), &|path| {
+        std::fs::read_to_string(path)
+    })?
+    .ok_or_else(|| format!("{name} is not set (MG3.17)"))
+}
+
 /// What the arguments ask for (`MG3.17`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Arguments {
@@ -208,5 +256,31 @@ mod tests {
         let error = read(&["--allow-missing", "log", "--allow-missing", "perscriptions"])
             .expect_err("no such table");
         assert!(error.contains("no table perscriptions"), "{error}");
+    }
+
+    #[test]
+    fn secrets_accept_mounted_files_without_quoting_values_or_paths() {
+        // MG3.17, CP14.15
+        let from_file = secret_from(
+            SOURCE_VAR,
+            &|name| {
+                (name == "OPENEMR_MIGRATE_SOURCE_URL_FILE").then(|| "/run/secrets/s".to_owned())
+            },
+            &|_| Ok("mysql://u:p@127.0.0.1/db\n".to_owned()),
+        );
+        assert_eq!(from_file, Ok(Some("mysql://u:p@127.0.0.1/db".to_owned())));
+        let both = secret_from(
+            SOURCE_VAR,
+            &|name| match name {
+                "OPENEMR_MIGRATE_SOURCE_URL" => Some("mysql://u:hunter2@127.0.0.1/db".to_owned()),
+                "OPENEMR_MIGRATE_SOURCE_URL_FILE" => Some("/run/secrets/s".to_owned()),
+                _ => None,
+            },
+            &|_| Ok("mysql://u:p@127.0.0.1/db".to_owned()),
+        )
+        .unwrap_err();
+        assert!(both.contains(SOURCE_VAR), "{both}");
+        assert!(!both.contains("hunter2"), "{both}");
+        assert!(!both.contains("/run/secrets/s"), "{both}");
     }
 }

@@ -188,8 +188,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       0.1.3 on 2026-12-18 (FHIR Patient, Practitioner, Organization writes);
       at 0.2.0 on 2026-12-23 (the other FHIR writes, more FHIR searches, and
       the fixes of the 2026-12-22 audit);
-      at 0.2.1 on 2026-12-24 (TLS in the importer built alone, `W-19`), and
-      at 0.3.0 the same day (`AP6.138`, `OS1.7`).
+      at 0.2.1 on 2026-12-24 (TLS in the importer built alone, `W-19`), at
+      0.3.0 the same day (`AP6.138`, `OS1.7`), at 0.4.0 on 2026-12-24
+      (session sign-out across servers, `AC4.45`, `W-22`), and at 0.4.1 on
+      2026-12-26 (rootless Podman containerization `CP14`, `<NAME>_FILE`
+      secret mounts, and `openemr-server health`, `OS1.12`).
 - [x] **Decide the UI stack** (S). SvelteKit 3, Svelte 5, and
       `@lilydesignsystem`, decided by the maintainer 2026-12-05
       (`plan.md` decision 10, `W0.38`). Peer dependencies checked the same

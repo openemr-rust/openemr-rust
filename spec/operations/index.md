@@ -16,7 +16,9 @@ migrations, and serving the user interface. Multi-site layout is still open
 ## Configuration
 
 - **OS1.3** Settings MUST be read from the environment through Axa's
-  `Config`. The database is `DB_URL`. Axa does not read
+  `Config`. The database is `DB_URL`, or `DB_URL_FILE` naming a mounted secret
+  file (Axa's `Settings::secret`: refuses when both are set, or when the file
+  cannot be read, without quoting any secret; `CP14.15`). Axa does not read
   `DATABASE_URL`: it warns when it is set, and in a production-like
   environment refuses to start. sqlx's build-time macros still
   use `DATABASE_URL`, which is a different, development-only setting. Axa
@@ -53,6 +55,13 @@ migrations, and serving the user interface. Multi-site layout is still open
   `/_health/ready`, and `/_health/startup`. `/_health/live` MUST answer
   `200` while the database is unreachable. `/_health/ready` MUST answer
   `503` while the database is unreachable.
+- **OS1.12** `openemr-server health [--ready] [--port <port>]` MUST probe
+  `/_health/live` (or `/_health/ready` with `--ready`) on loopback over HTTP
+  (using `--port`, else `INTERNAL_PORT`, else `PORT`, else `1241`), exiting
+  `0` on `2xx` and non-zero otherwise, so a container image without `curl` or
+  a shell can run liveness and readiness checks (`CP14.11`, `CP14.17`). Any
+  unknown argument to `openemr-server` MUST stop with usage on standard error
+  and exit non-zero.
 
 ## Migrations
 
@@ -85,6 +94,7 @@ migrations, and serving the user interface. Multi-site layout is still open
 | --- | --- |
 | OS1.1 | `openemr-db` unit tests `postgresql_19_0_and_later_are_accepted`, `postgresql_18_is_refused_naming_the_version`; live `the_server_is_postgresql_19_or_later` |
 | OS1.2 | `openemr-server/tests/health.rs` |
+| OS1.12 | `openemr-server/tests/health.rs` `the_binary_probes_liveness_and_readiness_without_curl`; `openemr-server` unit tests for `parse_command` |
 | OS1.3 | `openemr-server/tests/settings.rs` `production_does_not_start_on_an_invalid_setting`: the service itself, run with no `DB_URL`, with `DATABASE_URL`, and with a bad `PORT` or `HTTP_HSTS`, stops and names the setting, never the password |
 | OS1.4 | `openemr-db` unit tests `production_accepts_only_one_verify_full`, `a_transport_refusal_never_quotes_the_password` |
 | OS1.10 | live `openemr-server/tests/tls.rs` `only_a_verified_server_is_reached`: the trusted name connects with `pg_stat_ssl.ssl` true; refused with "certificate not valid for name" for `127.0.0.1`, "UnknownIssuer" for the other CA, "server does not support TLS" for the plain server (2026-12-06); in CI after `scripts/tls-postgres.sh` |

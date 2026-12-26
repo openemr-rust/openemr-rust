@@ -1926,7 +1926,7 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "openemr-auth"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "aes 0.9.4",
  "argon2",
@@ -1949,11 +1949,11 @@ dependencies = [
 
 [[package]]
 name = "openemr-core"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "openemr-db"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
@@ -1984,7 +1984,7 @@ dependencies = [
 
 [[package]]
 name = "openemr-migrate"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "futures-util",
  "openemr-db",
@@ -2000,11 +2000,11 @@ dependencies = [
 
 [[package]]
 name = "openemr-schema"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "openemr-server"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "axa",
  "axa-web-session",

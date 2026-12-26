@@ -1,0 +1,16 @@
+{
+  "distSpecVersion": "1.1.0",
+  "storage": {
+    "rootDirectory": "/var/lib/zot",
+    "gc": true,
+    "dedupe": true
+  },
+  "http": {
+    "address": "127.0.0.1",
+    "port": "5000",
+    "readOnly": false
+  },
+  "log": {
+    "level": "info"
+  }
+}

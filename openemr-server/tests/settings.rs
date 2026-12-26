@@ -37,4 +37,14 @@ fn production_does_not_start_on_an_invalid_setting() {
         assert!(said.contains(setting.0), "{said}");
         assert!(!said.contains("hunter2"), "{said}");
     }
+
+    // OS1.3, CP14.15: both direct and *_FILE set stops startup without quoting secrets.
+    let said = refused(&[
+        production,
+        ("DB_URL", NOWHERE),
+        ("DB_URL_FILE", "/nonexistent/db_url"),
+    ]);
+    assert!(said.contains("DB_URL"), "{said}");
+    assert!(said.contains("DB_URL_FILE"), "{said}");
+    assert!(!said.contains("hunter2"), "{said}");
 }

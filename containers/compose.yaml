@@ -1,0 +1,104 @@
+# Hardened rootless Podman deployment compose file (CP14.12-CP14.16).
+# Supply real secret files before running:
+#   podman compose -f containers/compose.yaml up -d
+services:
+  postgres:
+    image: localhost/openemr-postgres19:45
+    build:
+      context: ./postgres19
+      dockerfile: Containerfile
+    user: "26:26"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 1g
+    cpus: 2.0
+    healthcheck:
+      test: ["CMD", "/usr/bin/pg_isready", "-U", "openemr", "-h", "127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    environment:
+      POSTGRES_USER: openemr
+      POSTGRES_DB: openemr
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    secrets:
+      - pg_password
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /run/postgresql:rw,nosuid,nodev,size=16m
+    volumes:
+      - pgdata:/var/lib/pgsql/data
+    networks:
+      - backend
+
+  openemr:
+    image: localhost/openemr:full
+    build:
+      context: ..
+      dockerfile: Containerfile
+      target: full
+    depends_on:
+      postgres:
+        condition: service_healthy
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 512m
+    cpus: 2.0
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/openemr-server", "health", "--ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    ports:
+      - "127.0.0.1:1241:1241"
+    environment:
+      APP_ENV: production
+      BINDING: "0.0.0.0"
+      PORT: "1241"
+      DB_AUTO_MIGRATE: "false"
+      DB_URL_FILE: /run/secrets/db_url
+      OPENEMR_SESSION_SIGNING_KEY_FILE: /run/secrets/session_signing_key
+      OPENEMR_SESSION_DATABASE_KEY_FILE: /run/secrets/session_database_key
+      OPENEMR_SITE_DIR: /var/lib/openemr/sites/default
+      OPENEMR_WEB_DIR: /usr/share/openemr/web
+    secrets:
+      - db_url
+      - session_signing_key
+      - session_database_key
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    volumes:
+      - site:/var/lib/openemr/sites/default
+    networks:
+      - backend
+      - frontend
+
+volumes:
+  pgdata:
+  site:
+
+networks:
+  backend:
+    internal: true
+  frontend:
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password
+  db_url:
+    file: ./secrets/db_url
+  session_signing_key:
+    file: ./secrets/session_signing_key
+  session_database_key:
+    file: ./secrets/session_database_key

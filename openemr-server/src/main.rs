@@ -5,6 +5,16 @@ use axa::{AppContext, Environment, Result, logger, server};
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    match openemr_server::parse_command(std::env::args().skip(1))
+        .map_err(|message| axa::Error::string(&message))?
+    {
+        openemr_server::Command::Health { ready, port } => {
+            return openemr_server::probe_health(ready, port, &|name| std::env::var(name).ok())
+                .await;
+        }
+        openemr_server::Command::Serve => {}
+    }
+
     let environment = Environment::from_env();
     let config = Config::from_env(&environment, &openemr_server::defaults())?;
     logger::init("openemr_server", &config.logger);
@@ -31,8 +41,9 @@ async fn main() -> Result<()> {
         .map_err(|message| axa::Error::string(&message))?;
 
     let idle = openemr_server::auth::idle_seconds(&db).await?;
-    let options = openemr_server::auth::session_options(
+    let options = openemr_server::auth::session_options_with_files(
         &|name| std::env::var(name).ok(),
+        &|path| std::fs::read_to_string(path),
         environment.is_production_like(),
         idle,
     )

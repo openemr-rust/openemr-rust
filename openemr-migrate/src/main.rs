@@ -19,8 +19,8 @@ async fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let var = |name: &str| std::env::var(name).map_err(|_| format!("{name} is not set (MG3.17)"));
-    let urls = var(cli::SOURCE_VAR).and_then(|s| var(cli::TARGET_VAR).map(|t| (s, t)));
+    let urls = cli::required_secret_from_env(cli::SOURCE_VAR)
+        .and_then(|s| cli::required_secret_from_env(cli::TARGET_VAR).map(|t| (s, t)));
     let (source, target) = match urls {
         Ok(urls) => urls,
         Err(message) => {

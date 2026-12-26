@@ -43,7 +43,7 @@ Requirement prefix for this document: `W0`.
 | Prefix | Domain | Document | Status |
 | --- | --- | --- | --- |
 | `W0` | repository | this file | written |
-| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.8`, `OS1.10`, `OS1.11` |
+| `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.8`, `OS1.10`–`OS1.12` |
 | `SC2` | schema: MySQL to PostgreSQL generation rules | [`schema/index.md`](schema/index.md) | written: `SC2.1`–`SC2.24` |
 | `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.18` |
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.191` |
@@ -56,6 +56,7 @@ Requirement prefix for this document: `W0`.
 | `CQ11` | CDR, CQM, AMC | `quality/index.md` | planned |
 | `PT12` | patient portal | `portal/index.md` | planned |
 | `TR13` | translation: `xl()` and language direction | [`translation/index.md`](translation/index.md) | written: `TR13.1`–`TR13.12` |
+| `CP14` | containerization: rootless Podman, `Containerfile`, OCI images, supply-chain independence | [`containerization-with-podman/index.md`](containerization-with-podman/index.md) | written: `CP14.1`–`CP14.26` |
 | `RV` | Rust toolchain and MSRV | `rust-msrv/index.md` | planned |
 | `W-` | repository audit findings | [`audit.md`](audit.md) | written |
 
@@ -446,3 +447,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-24 | `UI8.1`–`UI8.5` amended: the inventory holds every screen of OpenEMR's five menu files; where the focus goes when a control goes away; a list is shown as soon as its own answer comes. Each has a test. |
 | 2026-12-24 | `FH7.203` and `FH7.209` amended: which address a write keeps, when an end is only a year or a month, and that one with no end is kept over any that ended. |
 | 2026-12-24 | `AC4.45` amended: signing out ends the session on every server over the database, not only where it was done. `AC4.191` written: a server answers one session's requests in turn. |
+| 2026-12-25 | `CP14.1`–`CP14.26` written in `containerization-with-podman/index.md` with dependency inventory and independence report; `OS1.12` added (`openemr-server health` without `curl`); `OS1.3`, `AC4.12`, `AC4.42`, and `MG3.17` amended to accept `<NAME>_FILE` mounted secret files; `W-23` opened for remaining optional/CI Docker and Chromium dependencies. |

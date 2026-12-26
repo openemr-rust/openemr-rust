@@ -6,7 +6,20 @@
 # The password is for a disposable local container only.
 services:
   postgres:
-    image: docker.io/library/postgres:19
+    image: localhost/openemr-postgres19:45
+    build:
+      context: ./containers/postgres19
+      dockerfile: Containerfile
+    user: "26:26"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/usr/bin/pg_isready", "-U", "openemr", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     environment:
       POSTGRES_USER: openemr
       POSTGRES_PASSWORD: openemr

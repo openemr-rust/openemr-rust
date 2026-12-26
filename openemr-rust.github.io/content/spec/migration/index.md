@@ -159,7 +159,10 @@ column mapping is `SC2`'s; this document covers the values and the run.
 
 - **MG3.17** `openemr-migrate` reads the source's connection string from
   `OPENEMR_MIGRATE_SOURCE_URL` and the target's from
-  `OPENEMR_MIGRATE_TARGET_URL`, never from its arguments, so passwords stay
+  `OPENEMR_MIGRATE_TARGET_URL`, or each from `<NAME>_FILE` naming a mounted
+  secret file (setting both `<NAME>` and `<NAME>_FILE`, or an unreadable or
+  empty file, exits `2` naming the variable, never its value or path;
+  `CP14.15`), never from its arguments, so passwords stay
   out of the process list. Its arguments are `[verify]` and
   `--allow-missing <table>`, repeatable, each naming a table the source may
   lack (`MG3.5`); a name that is not a schema table, or any other

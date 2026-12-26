@@ -107,7 +107,10 @@ The source is OpenEMR 8.6.0 at `72d558ee` (`W0.9`):
   `admin`. The installer's checks and messages apply, including its
   quirk that a username starting with a space passes. The command
   `openemr-first-user` runs it against `DB_URL`, with the password only in
-  `OPENEMR_FIRST_USER_PASSWORD`, never on the command line; defaults are
+  `OPENEMR_FIRST_USER_PASSWORD` or `OPENEMR_FIRST_USER_PASSWORD_FILE` (a
+  mounted secret file; setting both, or an unreadable or empty file, stops
+  naming the variable, never its value or path; `CP14.15`), never on the
+  command line; defaults are
   `admin`, `Administrator`, and `Default`. Not yet: the installer's
   optional TOTP secret for the first user.
 
@@ -244,7 +247,10 @@ order.
   migration, never at run time). In a production-like environment the
   cookie MUST be signed and the stored data encrypted, with
   `OPENEMR_SESSION_SIGNING_KEY` and `OPENEMR_SESSION_DATABASE_KEY` (base64,
-  at least 64 bytes each, different); a missing, short, malformed, or equal
+  at least 64 bytes each, different; each also accepts `<NAME>_FILE` naming a
+  mounted secret file, refusing when both `<NAME>` and `<NAME>_FILE` are set
+  or when the file is unreadable or empty, never quoting the value or path;
+  `CP14.15`); a missing, short, malformed, or equal
   key stops the start, naming the variable, never the value. Elsewhere,
   without keys, cookies are unsigned. The cookie, `openemr_session`, is
   `HttpOnly`, `SameSite=Lax`, and `Secure` with keys. Signing in gives

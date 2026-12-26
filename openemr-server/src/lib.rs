@@ -159,6 +159,166 @@ pub const SPA_FALLBACK: &str = "200.html";
 /// (`OS1.8`).
 pub const RESERVED_PREFIXES: [&str; 5] = ["/apis", "/oauth2", "/_health", "/auth", "/audit"];
 
+/// Usage text printed when `openemr-server` receives unexpected arguments
+/// (`OS1.12`).
+pub const USAGE: &str = "usage: openemr-server [health [--ready] [--port <port>]]";
+
+/// Command selected by `openemr-server`'s arguments (`OS1.12`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Command {
+    /// Start the HTTP server.
+    Serve,
+    /// Probe the running server's liveness or readiness endpoint over loopback.
+    Health {
+        /// Probe `/_health/ready` instead of `/_health/live`.
+        ready: bool,
+        /// Explicit port override.
+        port: Option<u16>,
+    },
+}
+
+/// Parse command-line arguments after the program name (`OS1.12`).
+///
+/// # Errors
+///
+/// Returns [`USAGE`] or a short message when an argument is unknown or
+/// malformed.
+pub fn parse_command(
+    args: impl IntoIterator<Item = String>,
+) -> std::result::Result<Command, String> {
+    let mut args = args.into_iter();
+    let Some(first) = args.next() else {
+        return Ok(Command::Serve);
+    };
+    if first != "health" {
+        return Err(USAGE.to_owned());
+    }
+    let mut ready = false;
+    let mut port = None;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--ready" if !ready => ready = true,
+            "--port" if port.is_none() => {
+                let raw = args.next().ok_or_else(|| USAGE.to_owned())?;
+                let parsed: u16 = raw
+                    .parse()
+                    .ok()
+                    .filter(|&p| p > 0)
+                    .ok_or_else(|| "--port must be a number between 1 and 65535".to_owned())?;
+                port = Some(parsed);
+            }
+            _ => return Err(USAGE.to_owned()),
+        }
+    }
+    Ok(Command::Health { ready, port })
+}
+
+fn parse_port_var(
+    name: &str,
+    lookup: &impl Fn(&str) -> Option<String>,
+) -> std::result::Result<Option<u16>, String> {
+    let Some(raw) = lookup(name).filter(|value| !value.trim().is_empty()) else {
+        return Ok(None);
+    };
+    let parsed: u16 = raw
+        .trim()
+        .parse()
+        .ok()
+        .filter(|&p| p > 0)
+        .ok_or_else(|| format!("{name} must be a port number between 1 and 65535"))?;
+    Ok(Some(parsed))
+}
+
+/// Probe `/_health/live` (or `/_health/ready` when `ready` is true) on this
+/// machine (`OS1.12`).
+///
+/// Uses `port`, else `INTERNAL_PORT`, else `PORT`, else Axa's default port
+/// (`1241`).
+///
+/// # Errors
+///
+/// Returns an error if a port variable is invalid, the server cannot be
+/// reached within Axa's health timeout, or the probe does not answer `2xx`.
+pub async fn probe_health(
+    ready: bool,
+    port: Option<u16>,
+    lookup: &impl Fn(&str) -> Option<String>,
+) -> Result<()> {
+    let resolved_port = match port {
+        Some(port) => port,
+        None => {
+            if let Some(internal) =
+                parse_port_var("INTERNAL_PORT", lookup).map_err(|m| axa::Error::string(&m))?
+            {
+                internal
+            } else if let Some(main) =
+                parse_port_var("PORT", lookup).map_err(|m| axa::Error::string(&m))?
+            {
+                main
+            } else {
+                axa::config::DEFAULT_PORT
+            }
+        }
+    };
+    let binding = lookup("BINDING")
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "127.0.0.1".to_owned());
+    let path = if ready {
+        axa::health::READY
+    } else {
+        axa::health::LIVE
+    };
+    axa::cli::probe(&binding, resolved_port, path, axa::cli::HEALTH_TIMEOUT).await?;
+    println!("{path}: ok");
+    Ok(())
+}
+
+/// Read a secret from environment variable `name` or from the file named by
+/// `<name>_FILE` (`CP14.15`).
+///
+/// Refuses when both are set, or when the file cannot be read or is empty,
+/// naming only the variable (never its value or path).
+///
+/// # Errors
+///
+/// Returns a message naming `name` or `<name>_FILE`, never its value or path.
+pub fn secret_from(
+    name: &str,
+    lookup: &impl Fn(&str) -> Option<String>,
+    read_file: &impl Fn(&Path) -> std::io::Result<String>,
+) -> std::result::Result<Option<String>, String> {
+    let file_var = format!("{name}_FILE");
+    let direct = lookup(name).filter(|value| !value.is_empty());
+    let file_path = lookup(&file_var).filter(|value| !value.trim().is_empty());
+    match (direct, file_path) {
+        (Some(_), Some(_)) => Err(format!("{name} and {file_var} are both set; set only one")),
+        (Some(value), None) => Ok(Some(value)),
+        (None, Some(path)) => {
+            let text = read_file(Path::new(path.trim()))
+                .map_err(|err| format!("{file_var} could not be read: {}", err.kind()))?;
+            let text = text.strip_suffix('\n').unwrap_or(&text);
+            let text = text.strip_suffix('\r').unwrap_or(text);
+            if text.is_empty() {
+                return Err(format!("{file_var} names an empty file"));
+            }
+            Ok(Some(text.to_owned()))
+        }
+        (None, None) => Ok(None),
+    }
+}
+
+/// Read a secret from this process's environment or mounted secret file
+/// (`CP14.15`).
+///
+/// # Errors
+///
+/// As [`secret_from`].
+pub fn secret_from_env(name: &str) -> std::result::Result<Option<String>, String> {
+    secret_from(name, &|var| std::env::var(var).ok(), &|path| {
+        std::fs::read_to_string(path)
+    })
+}
+
 /// This service's Axa defaults.
 #[must_use]
 pub fn defaults() -> Defaults {
@@ -336,5 +496,91 @@ mod tests {
             web_dir_from(&|_| Some(path.clone())),
             Ok(Some(built.path().to_path_buf()))
         );
+    }
+
+    #[test]
+    fn parse_command_accepts_serve_and_health_only() {
+        // OS1.12
+        let parse = |args: &[&str]| parse_command(args.iter().map(|s| (*s).to_owned()));
+        assert_eq!(parse(&[]), Ok(Command::Serve));
+        assert_eq!(
+            parse(&["health"]),
+            Ok(Command::Health {
+                ready: false,
+                port: None
+            })
+        );
+        assert_eq!(
+            parse(&["health", "--ready", "--port", "8080"]),
+            Ok(Command::Health {
+                ready: true,
+                port: Some(8080)
+            })
+        );
+        for bad in [
+            &["--bad"][..],
+            &["health", "--port"],
+            &["health", "--port", "0"],
+            &["health", "--port", "abc"],
+            &["health", "--ready", "--ready"],
+            &["health", "--unknown"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn secret_from_accepts_value_or_file_and_never_quotes_either() {
+        // CP14.15
+        let no_file = |_: &Path| Err(std::io::Error::new(std::io::ErrorKind::NotFound, "missing"));
+        assert_eq!(secret_from("TEST_SECRET", &|_| None, &no_file), Ok(None));
+        assert_eq!(
+            secret_from(
+                "TEST_SECRET",
+                &|name| (name == "TEST_SECRET").then(|| "direct-val".to_owned()),
+                &no_file
+            ),
+            Ok(Some("direct-val".to_owned()))
+        );
+        assert_eq!(
+            secret_from(
+                "TEST_SECRET",
+                &|name| (name == "TEST_SECRET_FILE").then(|| "/run/secrets/pw".to_owned()),
+                &|_| Ok("from-file\r\n".to_owned())
+            ),
+            Ok(Some("from-file".to_owned()))
+        );
+        let both = secret_from(
+            "TEST_SECRET",
+            &|name| match name {
+                "TEST_SECRET" => Some("secret-a".to_owned()),
+                "TEST_SECRET_FILE" => Some("/run/secrets/b".to_owned()),
+                _ => None,
+            },
+            &no_file,
+        )
+        .unwrap_err();
+        assert!(both.contains("TEST_SECRET"), "{both}");
+        assert!(both.contains("TEST_SECRET_FILE"), "{both}");
+        assert!(!both.contains("secret-a"), "{both}");
+        assert!(!both.contains("/run/secrets/b"), "{both}");
+
+        let unreadable = secret_from(
+            "TEST_SECRET",
+            &|name| (name == "TEST_SECRET_FILE").then(|| "/run/secrets/private".to_owned()),
+            &no_file,
+        )
+        .unwrap_err();
+        assert!(unreadable.contains("TEST_SECRET_FILE"), "{unreadable}");
+        assert!(!unreadable.contains("/run/secrets/private"), "{unreadable}");
+
+        let empty = secret_from(
+            "TEST_SECRET",
+            &|name| (name == "TEST_SECRET_FILE").then(|| "/run/secrets/empty".to_owned()),
+            &|_| Ok("\n".to_owned()),
+        )
+        .unwrap_err();
+        assert!(empty.contains("TEST_SECRET_FILE"), "{empty}");
+        assert!(!empty.contains("/run/secrets/empty"), "{empty}");
     }
 }

@@ -103,6 +103,24 @@ for the patient chosen, and refreshes the token (`curl`, `jq` and
 OAuth one to its printed address) against a server it starts on a test
 database, with an administrator of its own; CI runs it on every push.
 
+## Containers (Podman)
+
+OCI images are built and run with rootless Podman from [`Containerfile`](Containerfile)
+and [`containers/`](containers/compose.yaml), independent of Docker and Google
+services ([`spec/containerization-with-podman/index.md`](spec/containerization-with-podman/index.md)):
+
+```sh
+scripts/container-build.sh --target all --block-docker-google
+scripts/container-verify.sh --target full
+scripts/container-test-independence.sh
+```
+
+For deployment with read-only root filesystems, dropped capabilities,
+`no-new-privileges`, loopback port binding, and mounted secret files
+(`<NAME>_FILE`), see [`containers/compose.yaml`](containers/compose.yaml).
+Release signing and verification use OpenSSH Ed25519 keys via
+`scripts/container-release.sh` and `scripts/container-verify-release.sh`.
+
 Queries are checked at compile time against the committed `openemr-db/.sqlx/`
 cache. After changing a query, run
 `cd openemr-db && DATABASE_URL=$DB_URL cargo sqlx prepare -- --all-targets`

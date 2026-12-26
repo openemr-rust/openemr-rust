@@ -59,3 +59,58 @@ async fn readiness_passes_with_a_live_postgresql_19() {
             .expect("router");
     assert_eq!(status(router, "/_health/ready").await, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn the_binary_probes_liveness_and_readiness_without_curl() {
+    // OS1.12
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    let server = tokio::spawn(async move {
+        let _ = axum::serve(listener, router_with_unreachable_database()).await;
+    });
+
+    let port_str = port.to_string();
+    let live = tokio::task::spawn_blocking(move || {
+        std::process::Command::new(env!("CARGO_BIN_EXE_openemr-server"))
+            .args(["health", "--port", &port_str])
+            .output()
+            .expect("run live probe")
+    })
+    .await
+    .expect("join");
+    assert!(
+        live.status.success(),
+        "live probe failed: {}{}",
+        String::from_utf8_lossy(&live.stdout),
+        String::from_utf8_lossy(&live.stderr)
+    );
+
+    let port_str = port.to_string();
+    let ready = tokio::task::spawn_blocking(move || {
+        std::process::Command::new(env!("CARGO_BIN_EXE_openemr-server"))
+            .args(["health", "--ready", "--port", &port_str])
+            .output()
+            .expect("run ready probe")
+    })
+    .await
+    .expect("join");
+    assert!(
+        !ready.status.success(),
+        "ready probe should fail when database is unreachable"
+    );
+
+    let bad = tokio::task::spawn_blocking(|| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_openemr-server"))
+            .arg("--not-a-flag")
+            .output()
+            .expect("run bad flag")
+    })
+    .await
+    .expect("join");
+    assert!(!bad.status.success());
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("usage: openemr-server"));
+
+    server.abort();
+}
