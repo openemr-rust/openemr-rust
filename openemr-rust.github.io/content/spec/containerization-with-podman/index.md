@@ -20,7 +20,7 @@ integration (CI).
   file, script, or CI configuration MUST be fully qualified and pinned by
   SHA-256 digest, with the human-readable version recorded beside it in a
   `# pin:` comment (for example, `registry.fedoraproject.org/fedora:45` at
-  `sha256:d6fed9d867dfa666f09fb8b1a2447b8e80bc63fefd59c6b2e1860232f19605e3`).
+  `sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e`).
 - **CP14.3** Every build stage, test service, CI helper, deployment image,
   tool download, package mirror, vulnerability database, signing service, and
   identity provider MUST be recorded in [`inventory.md`](inventory.md).

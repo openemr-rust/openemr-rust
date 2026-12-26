@@ -9,7 +9,7 @@ and what remains flagged (`W-23`).
 
 | Role | Image / recipe | Pin / version | Source | Replacement |
 | --- | --- | --- | --- | --- |
-| Builder base & RPM rootfs source | `registry.fedoraproject.org/fedora@sha256:d6fed9d867dfa666f09fb8b1a2447b8e80bc63fefd59c6b2e1860232f19605e3` | Fedora 45 (multi-arch OCI index: `linux/amd64`, `linux/arm64`, `ppc64le`, `s390x`) | Fedora Project registry (independent of Docker and Google) | Override `--build-arg FEDORA_BASE=<mirror>/fedora@sha256:...` or rebuild from Fedora Koji / `dnf --installroot` |
+| Builder base & RPM rootfs source | `registry.fedoraproject.org/fedora@sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e` | Fedora 45 (multi-arch OCI index: `linux/amd64`, `linux/arm64`, `ppc64le`, `s390x`) | Fedora Project registry (independent of Docker and Google) | Override `--build-arg FEDORA_BASE=<mirror>/fedora@sha256:...` or rebuild from Fedora Koji / `dnf --installroot` |
 | Application runtime (`server`, `migrate`, `full`) | `FROM scratch` (`Containerfile`) | Populated from Fedora 45 signed RPMs | Local `Containerfile` | Self-contained; rebuild with `scripts/container-build.sh` |
 | Web static assets (`web-assets`) | `FROM scratch` (`Containerfile`) | Static `openemr-web/build/` | Local `Containerfile` | Self-contained; rebuild or serve via any static web server (`W0.44`) |
 | PostgreSQL 19 (dev, tests, TLS test, compose) | `localhost/openemr-postgres19:45` (`containers/postgres19/Containerfile`) | Fedora 45 `postgresql19-server`, `postgresql19` | Local `Containerfile` built on pinned Fedora 45 | Point `DB_URL` at any PostgreSQL 19+ server (`OS1.1`, `OS1.4`) |

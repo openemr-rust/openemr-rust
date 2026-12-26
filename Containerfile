@@ -2,7 +2,7 @@
 # Targets: server, migrate, web-assets, full (default).
 #
 # pin: registry.fedoraproject.org/fedora:45
-ARG FEDORA_BASE=registry.fedoraproject.org/fedora@sha256:d6fed9d867dfa666f09fb8b1a2447b8e80bc63fefd59c6b2e1860232f19605e3
+ARG FEDORA_BASE=registry.fedoraproject.org/fedora@sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e
 ARG ROOTFS_TOOLCHAIN_BASE=${FEDORA_BASE}
 ARG RUST_TOOLCHAIN_BASE=${FEDORA_BASE}
 ARG WEB_TOOLCHAIN_BASE=${FEDORA_BASE}

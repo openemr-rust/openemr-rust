@@ -2,7 +2,7 @@
 # (CP14.1, CP14.2, CP14.12).
 #
 # pin: registry.fedoraproject.org/fedora:45
-FROM registry.fedoraproject.org/fedora@sha256:d6fed9d867dfa666f09fb8b1a2447b8e80bc63fefd59c6b2e1860232f19605e3
+FROM registry.fedoraproject.org/fedora@sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e
 RUN set -eu; \
     dnf install -y --setopt=install_weak_deps=False --nodocs mariadb-server; \
     dnf clean all; \

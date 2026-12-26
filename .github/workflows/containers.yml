@@ -31,8 +31,8 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends trivy
           fi
-      - name: Check pinned base digests
-        run: scripts/container-update-digests.sh --check
+      - name: Verify pinned base digests
+        run: scripts/container-update-digests.sh --verify
       - name: Build OCI images without Docker or Google registries
         run: scripts/container-build.sh --target all --block-docker-google
       - name: Verify runtime restrictions and scan vulnerabilities
