@@ -148,23 +148,30 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
           $BinDir = "target/${{ matrix.target }}/release"
           $ddl = & "$BinDir/openemr-schema.exe" openemr-schema/upstream/database.sql version
           if ($LASTEXITCODE -ne 0 -or ($ddl -join "`n") -notmatch 'CREATE TABLE "version"') {
-            throw "openemr-schema smoke test failed"
+            throw "openemr-schema smoke test failed (exit $LASTEXITCODE)"
           }
+          $ErrorActionPreference = 'Continue'
           $out = & "$BinDir/openemr-server.exe" --help 2>&1 | Out-String
+          Write-Host "openemr-server (exit $LASTEXITCODE): $out"
           if ($out -notmatch 'usage: openemr-server') {
             throw "openemr-server smoke test failed: $out"
           }
           $out = & "$BinDir/openemr-first-user.exe" --help x 2>&1 | Out-String
+          Write-Host "openemr-first-user (exit $LASTEXITCODE): $out"
           if ($out -notmatch 'unknown option --help') {
             throw "openemr-first-user smoke test failed: $out"
           }
           $out = & "$BinDir/openemr-migrate.exe" --help 2>&1 | Out-String
+          Write-Host "openemr-migrate (exit $LASTEXITCODE): $out"
           if ($out -notmatch 'openemr-migrate:') {
             throw "openemr-migrate smoke test failed: $out"
           }
+          $ErrorActionPreference = 'Stop'
+          $global:LASTEXITCODE = 0
           New-Item -ItemType Directory -Force -Path dist/share/web | Out-Null
           Copy-Item "$BinDir/openemr-server.exe", "$BinDir/openemr-first-user.exe", `
             "$BinDir/openemr-migrate.exe", "$BinDir/openemr-schema.exe" -Destination dist/
@@ -173,8 +180,12 @@ jobs:
           if (-not (Test-Path dist/share/web/200.html)) {
             throw "missing dist/share/web/200.html"
           }
-          Compress-Archive -Path dist\* `
-            -DestinationPath "openemr-rust-$env:RELEASE_TAG-${{ matrix.target }}.zip" -Force
+          $ZipPath = "openemr-rust-$env:RELEASE_TAG-${{ matrix.target }}.zip"
+          Compress-Archive -Path dist\* -DestinationPath $ZipPath -Force
+          if (-not (Test-Path $ZipPath)) {
+            throw "missing $ZipPath"
+          }
+          exit 0
 
       - uses: actions/upload-artifact@v7
         with:
