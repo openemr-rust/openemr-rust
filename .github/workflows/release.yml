@@ -1,9 +1,6 @@
 name: release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
@@ -36,6 +33,8 @@ jobs:
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           python3 -c 'import os, tomllib; version=tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"]; assert "v"+version == os.environ["TAG"], "tag/version mismatch"'
+          test "$TAG" = v0.5.2
+          test "$(git rev-parse HEAD)" = f47845b13b0a47517310c67608b6a6c4dd22b786
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
@@ -49,25 +48,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            ext: tar.gz
-            cross: false
           - target: x86_64-apple-darwin
-            os: macos-latest
+            os: macos-26-intel
             ext: tar.gz
-            cross: true
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-            ext: tar.gz
-            cross: false
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-24.04-arm
-            ext: tar.gz
-            cross: false
-          - target: x86_64-pc-windows-msvc
-            os: windows-latest
-            ext: zip
             cross: false
     steps:
       - uses: actions/checkout@v7
@@ -210,6 +193,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -220,6 +204,13 @@ jobs:
           pattern: release-*
           merge-multiple: true
 
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52096559177
+          artifact-ids: '17971656275,17971526097,17970918530,17970878862'
+          merge-multiple: true
+          path: artifacts
       - name: Compute SHA256SUMS.txt
         shell: bash
         run: |
@@ -241,9 +232,9 @@ jobs:
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$RELEASE_COMMIT"
           test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 1; else
             gh release create "$TAG" --verify-tag \
               --title "openemr-rust $TAG" \
               --notes "Native release archives and SHA-256 checksums for openemr-rust $TAG. Research work in progress; not certified, not in production use, and not for real patient data (W0.13)."
           fi
-          gh release upload "$TAG" --clobber artifacts/openemr-rust-* artifacts/SHA256SUMS.txt
+          gh release upload "$TAG" artifacts/openemr-rust-* artifacts/SHA256SUMS.txt
