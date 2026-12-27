@@ -1,6 +1,6 @@
 #!/bin/sh
 # Updates the Homebrew formula (OS1.14) and Windows Package Manager (winget)
-# v1.10.0 multi-file manifests (OS1.15) from a release's SHA256SUMS.txt
+# v1.28.0 multi-file manifests (OS1.15) from a release's SHA256SUMS.txt
 # (OS1.13).
 #
 #   scripts/update-package-manifests.sh [--version <X.Y.Z>] \
@@ -193,20 +193,20 @@ winget_dir.mkdir(parents=True, exist_ok=True)
 
 (winget_dir / "openemr-rust.openemr-rust.yaml").write_text(
     f"""# Created by scripts/update-package-manifests.sh (OS1.15)
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
 
 PackageIdentifier: openemr-rust.openemr-rust
 PackageVersion: {version}
 DefaultLocale: en-US
 ManifestType: version
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
     encoding="utf-8",
 )
 
 (winget_dir / "openemr-rust.openemr-rust.locale.en-US.yaml").write_text(
     f"""# Created by scripts/update-package-manifests.sh (OS1.15)
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: openemr-rust.openemr-rust
 PackageVersion: {version}
@@ -234,14 +234,14 @@ Tags:
   - rust
 ReleaseNotesUrl: https://github.com/openemr-rust/openemr-rust/releases/tag/{tag}
 ManifestType: defaultLocale
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
     encoding="utf-8",
 )
 
 (winget_dir / "openemr-rust.openemr-rust.installer.yaml").write_text(
     f"""# Created by scripts/update-package-manifests.sh (OS1.15)
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: openemr-rust.openemr-rust
 PackageVersion: {version}
@@ -262,7 +262,7 @@ Installers:
     InstallerUrl: {base_url}/{expected['win_x64']}
     InstallerSha256: {checksums[expected['win_x64']].upper()}
 ManifestType: installer
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
     encoding="utf-8",
 )

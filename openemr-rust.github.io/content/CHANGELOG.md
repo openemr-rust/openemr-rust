@@ -8,6 +8,21 @@ with the application.
 
 ## Unreleased
 
+## 0.5.2 — 2026-12-27
+
+- Preserve encounter drafts when a save response cannot be confirmed.
+  Keep providers with identical names separate and clear stale audit results.
+- Lock migration targets before validation, check source versions and character
+  sets consistently, and roll back if the final report timestamp fails.
+- Stream unencrypted document downloads and use the same file path rules
+  for migration verification, REST and FHIR.
+- Bootstrap the bundled PostgreSQL service with verified TLS. Check image
+  provenance, scan the archive before signing and verify the loaded image.
+- Isolate destructive test fixtures, check FHIR addresses and documented
+  exceptions more precisely, and reject inconclusive mutation results.
+- Update Axa to 0.31.1, async-trait to 0.1.95, Lettre to 0.11.27,
+  email_address to 0.3.1 and pnpm to 12.31.0. Refresh the Fedora 45 images.
+
 ## 0.5.1 — 2026-12-26
 
 Compatible with 0.5.0.

@@ -34,12 +34,11 @@ Prebuilt release binaries with SHA-256 checksums are published on
 - **Winget (Windows x64, `OS1.15`):**
 
   ```powershell
-  winget install --manifest packaging\winget\manifests\o\openemr-rust\openemr-rust\0.5.1\
+  winget install --manifest packaging\winget\manifests\o\openemr-rust\openemr-rust\0.5.2\
   ```
 
-  Submission of `openemr-rust.openemr-rust` to `microsoft/winget-pkgs` is
-  tracked in [`tasks.md`](tasks.md) pending the public name and trademark
-  decision (`TRADEMARKS.md`).
+  See [the Winget instructions](packaging/winget/README.md) for community
+  catalog status. The local manifest works independently of catalog review.
 
 - **Cargo (crates.io):**
 

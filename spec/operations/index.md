@@ -119,7 +119,7 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
   and `openemr-schema` DDL translation) and checks `pkgshare/"web/200.html"`.
   Differs from OpenEMR: PHP OpenEMR does not ship a Homebrew formula.
 - **OS1.15** The repository MUST keep Windows Package Manager (`winget`)
-  v1.10.0 multi-file manifests (`openemr-rust.openemr-rust.yaml`,
+  v1.28.0 multi-file manifests (`openemr-rust.openemr-rust.yaml`,
   `openemr-rust.openemr-rust.locale.en-US.yaml`, and
   `openemr-rust.openemr-rust.installer.yaml`) under
   `packaging/winget/manifests/o/openemr-rust/openemr-rust/<version>/` for

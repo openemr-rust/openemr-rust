@@ -64,6 +64,20 @@ jobs:
       - run: cargo doc --workspace --no-deps --locked
         env:
           RUSTDOCFLAGS: -D warnings
+      # The tag starts the native builds. Their checksums only exist once
+      # the release is uploaded. Branches and PRs test the committed files.
+      - name: Generate package manifests from the tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        timeout-minutes: 45
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sums="$RUNNER_TEMP/SHA256SUMS.txt"
+          until gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS.txt --output "$sums" --clobber; do
+            sleep 30
+          done
+          scripts/update-package-manifests.sh --version "${GITHUB_REF_NAME#v}" --sha256sums "$sums"
       - run: cargo test --workspace --locked
       # A TLS PostgreSQL for the live TLS test (OS1.10).
       - run: scripts/tls-postgres.sh target/tls-postgres 55420

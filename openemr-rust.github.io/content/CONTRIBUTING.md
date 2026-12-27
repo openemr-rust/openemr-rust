@@ -107,7 +107,10 @@ version ([`CHANGELOG.md`](CHANGELOG.md)):
    names has passed. The fuzz crate is never published.
 4. Tag `v<version>` on `main` and push the tag so
    `.github/workflows/release.yml` builds and publishes the native release
-   archives and `SHA256SUMS.txt` (`OS1.13`).
+   archives and `SHA256SUMS.txt` (`OS1.13`). Tag CI fetches the resulting
+   checksums to test the new manifests. A branch build checks the committed
+   manifests, so push the version bump and generated manifests together
+   to `main` after the release assets are available.
 5. Run `scripts/update-package-manifests.sh --version <version>` to update
    `packaging/homebrew/Formula/openemr-rust.rb` (`OS1.14`) and
    `packaging/winget/manifests/o/openemr-rust/openemr-rust/<version>/`

@@ -1,0 +1,40 @@
+name: Winget
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packaging/winget/manifests/**'
+      - '.github/workflows/winget.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate and install the published Windows archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = python -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])'
+          $manifest = "packaging/winget/manifests/o/openemr-rust/openemr-rust/$version"
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-Module Microsoft.WinGet.Client -Scope CurrentUser -Force -Repository PSGallery
+            Repair-WinGetPackageManager -AllUsers
+          }
+          winget --version
+          winget settings --enable LocalManifestFiles
+          winget validate --manifest $manifest
+          winget install --manifest $manifest --scope user --silent --disable-interactivity --accept-source-agreements
+          $links = "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+          foreach ($binary in 'openemr-server','openemr-first-user','openemr-migrate','openemr-schema') {
+            if (-not (Test-Path "$links\$binary.exe")) { throw "Missing portable alias for $binary" }
+          }
+          $ddl = & "$links\openemr-schema.exe" openemr-schema/upstream/database.sql version
+          if (($ddl -join "`n") -notmatch 'CREATE TABLE "version"') { throw 'Schema translation failed' }
