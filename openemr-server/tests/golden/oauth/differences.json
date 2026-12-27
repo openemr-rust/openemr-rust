@@ -3,308 +3,459 @@
     {
       "part": "header:cache-control",
       "spec": "W0",
-      "reason": "Every answer here is Cache-Control: no-store; OpenEMR sends Symfony's default no-cache, private."
+      "reason": "By default Rust sends no-store in place of the PHP framework cache policy. Individual download and refusal responses have their own rules.",
+      "expected": "no-store"
     }
   ],
   "discovery": [
     {
       "part": "body",
       "spec": "AC4.80",
-      "reason": "The discovery document describes this server as it behaves: S256 only, code only, client_credentials listed, no userinfo_endpoint, a boolean require_request_uri_registration, the client authentication methods, response modes and claims it serves (discovery_is_openemrs_but_for_what_differs compares each member). Also user/insurance.$reopen-charges (AC4.157), which the recorded image (database 583) predates."
+      "reason": "The discovery document describes this server as it behaves: S256 only, code only, client_credentials listed, no userinfo_endpoint, a boolean require_request_uri_registration, the client authentication methods, response modes and claims it serves (discovery_is_openemrs_but_for_what_differs compares each member). Also user/insurance.$reopen-charges (AC4.157), which the recorded image (database 583) predates.",
+      "expected": {
+        "issuer": "https://emr.example/oauth2/default",
+        "authorization_endpoint": "https://emr.example/oauth2/default/authorize",
+        "token_endpoint": "https://emr.example/oauth2/default/token",
+        "jwks_uri": "https://emr.example/oauth2/default/jwk",
+        "registration_endpoint": "https://emr.example/oauth2/default/registration",
+        "end_session_endpoint": "https://emr.example/oauth2/default/logout",
+        "introspection_endpoint": "https://emr.example/oauth2/default/introspect",
+        "scopes_supported": [
+          "openid",
+          "profile",
+          "name",
+          "address",
+          "given_name",
+          "family_name",
+          "nickname",
+          "phone",
+          "phone_verified",
+          "email",
+          "email_verified",
+          "offline_access",
+          "api:oemr",
+          "api:fhir",
+          "api:port",
+          "fhirUser",
+          "online_access",
+          "launch",
+          "launch/patient",
+          "patient/AllergyIntolerance.read",
+          "user/AllergyIntolerance.read",
+          "patient/Appointment.read",
+          "user/Appointment.read",
+          "patient/CarePlan.read",
+          "user/CarePlan.read",
+          "patient/CareTeam.read",
+          "user/CareTeam.read",
+          "patient/Condition.read",
+          "user/Condition.read",
+          "patient/Coverage.read",
+          "user/Coverage.read",
+          "patient/Device.read",
+          "user/Device.read",
+          "patient/DiagnosticReport.read",
+          "user/DiagnosticReport.read",
+          "patient/DocumentReference.read",
+          "user/DocumentReference.read",
+          "patient/Binary.read",
+          "user/Binary.read",
+          "patient/Encounter.read",
+          "user/Encounter.read",
+          "patient/Goal.read",
+          "user/Goal.read",
+          "patient/Group.read",
+          "user/Group.read",
+          "patient/Immunization.read",
+          "user/Immunization.read",
+          "patient/Location.read",
+          "user/Location.read",
+          "patient/Medication.read",
+          "user/Medication.read",
+          "patient/MedicationRequest.read",
+          "user/MedicationRequest.read",
+          "patient/Observation.read",
+          "user/Observation.read",
+          "patient/Organization.read",
+          "user/Organization.read",
+          "patient/Patient.read",
+          "user/Patient.read",
+          "patient/Person.read",
+          "user/Person.read",
+          "patient/Practitioner.read",
+          "user/Practitioner.read",
+          "patient/PractitionerRole.read",
+          "user/PractitionerRole.read",
+          "patient/Procedure.read",
+          "user/Procedure.read",
+          "patient/Provenance.read",
+          "user/Provenance.read",
+          "patient/Questionnaire.read",
+          "user/Questionnaire.read",
+          "patient/QuestionnaireResponse.read",
+          "user/QuestionnaireResponse.read",
+          "patient/RelatedPerson.read",
+          "user/RelatedPerson.read",
+          "patient/ServiceRequest.read",
+          "user/ServiceRequest.read",
+          "patient/Task.read",
+          "user/Task.read",
+          "patient/ValueSet.read",
+          "user/ValueSet.read",
+          "patient/OperationDefinition.read",
+          "user/OperationDefinition.read",
+          "user/AllergyIntolerance.write",
+          "user/Appointment.write",
+          "user/CarePlan.write",
+          "user/CareTeam.write",
+          "user/Condition.write",
+          "user/Coverage.write",
+          "user/Device.write",
+          "user/Encounter.write",
+          "user/Goal.write",
+          "user/Group.write",
+          "user/Immunization.write",
+          "user/Location.write",
+          "user/Medication.write",
+          "user/MedicationRequest.write",
+          "user/Observation.write",
+          "user/Organization.write",
+          "user/Patient.write",
+          "user/Person.write",
+          "user/Practitioner.write",
+          "user/PractitionerRole.write",
+          "user/Questionnaire.write",
+          "user/QuestionnaireResponse.write",
+          "user/RelatedPerson.write",
+          "user/ServiceRequest.write",
+          "user/Task.write",
+          "patient/DocumentReference.$docref",
+          "user/DocumentReference.$docref",
+          "patient/AllergyIntolerance.rs",
+          "user/AllergyIntolerance.rs",
+          "patient/CarePlan.rs",
+          "user/CarePlan.rs",
+          "patient/CareTeam.rs",
+          "user/CareTeam.rs",
+          "patient/Condition.rs",
+          "user/Condition.rs",
+          "patient/Coverage.rs",
+          "user/Coverage.rs",
+          "patient/Device.rs",
+          "user/Device.rs",
+          "patient/DiagnosticReport.rs",
+          "user/DiagnosticReport.rs",
+          "patient/DocumentReference.rs",
+          "user/DocumentReference.rs",
+          "patient/Encounter.rs",
+          "user/Encounter.rs",
+          "patient/Goal.rs",
+          "user/Goal.rs",
+          "patient/Immunization.rs",
+          "user/Immunization.rs",
+          "patient/Media.rs",
+          "user/Media.rs",
+          "patient/MedicationDispense.rs",
+          "user/MedicationDispense.rs",
+          "patient/MedicationRequest.rs",
+          "user/MedicationRequest.rs",
+          "patient/Observation.rs",
+          "user/Observation.rs",
+          "patient/Organization.rs",
+          "user/Organization.rs",
+          "patient/Patient.rs",
+          "user/Patient.rs",
+          "patient/Practitioner.rs",
+          "user/Practitioner.rs",
+          "patient/PractitionerRole.rs",
+          "user/PractitionerRole.rs",
+          "patient/Procedure.rs",
+          "user/Procedure.rs",
+          "patient/Provenance.rs",
+          "user/Provenance.rs",
+          "patient/Questionnaire.rs",
+          "user/Questionnaire.rs",
+          "patient/QuestionnaireResponse.rs",
+          "user/QuestionnaireResponse.rs",
+          "patient/RelatedPerson.rs",
+          "user/RelatedPerson.rs",
+          "patient/ServiceRequest.rs",
+          "user/ServiceRequest.rs",
+          "patient/Specimen.rs",
+          "user/Specimen.rs",
+          "patient/Task.rs",
+          "user/Task.rs",
+          "user/AllergyIntolerance.cud",
+          "user/CarePlan.cud",
+          "user/CareTeam.cud",
+          "user/Condition.cud",
+          "user/Coverage.cud",
+          "user/Device.cud",
+          "user/DiagnosticReport.cud",
+          "user/DocumentReference.cud",
+          "user/Encounter.cud",
+          "user/Goal.cud",
+          "user/Immunization.cud",
+          "user/MedicationDispense.cud",
+          "user/MedicationRequest.cud",
+          "user/Observation.cud",
+          "user/Organization.cud",
+          "user/Patient.cud",
+          "user/Practitioner.cud",
+          "user/PractitionerRole.cud",
+          "user/Procedure.cud",
+          "user/Provenance.cud",
+          "user/Questionnaire.cud",
+          "user/QuestionnaireResponse.cud",
+          "user/RelatedPerson.cud",
+          "user/ServiceRequest.cud",
+          "user/Task.cud",
+          "patient/Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern",
+          "user/Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern",
+          "patient/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis",
+          "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis",
+          "patient/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+          "user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item",
+          "patient/Observation.rs?category=http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh",
+          "user/Observation.rs?category=http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh",
+          "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|social-history",
+          "user/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|social-history",
+          "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+          "user/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory",
+          "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|survey",
+          "user/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|survey",
+          "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|vital-signs",
+          "user/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|vital-signs",
+          "patient/DocumentReference.rs?category=http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category|clinical-note",
+          "user/DocumentReference.rs?category=http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category|clinical-note",
+          "patient/patient.read",
+          "patient/appointment.read",
+          "patient/encounter.read",
+          "user/allergy.read",
+          "user/allergy.write",
+          "user/appointment.read",
+          "user/appointment.write",
+          "user/dental_issue.read",
+          "user/dental_issue.write",
+          "user/document.read",
+          "user/document.write",
+          "user/drug.read",
+          "user/employer.read",
+          "user/encounter.read",
+          "user/encounter.write",
+          "user/facility.read",
+          "user/facility.write",
+          "user/immunization.read",
+          "user/insurance.read",
+          "user/insurance.write",
+          "user/insurance_company.read",
+          "user/insurance_company.write",
+          "user/insurance_type.read",
+          "user/list.read",
+          "user/medical_problem.read",
+          "user/medical_problem.write",
+          "user/medication.read",
+          "user/medication.write",
+          "user/message.write",
+          "user/patient.read",
+          "user/patient.write",
+          "user/practitioner.read",
+          "user/practitioner.write",
+          "user/prescription.read",
+          "user/prescription.write",
+          "user/procedure.read",
+          "user/product.read",
+          "user/soap_note.read",
+          "user/soap_note.write",
+          "user/surgery.read",
+          "user/surgery.write",
+          "user/transaction.read",
+          "user/transaction.write",
+          "user/user.read",
+          "user/version.read",
+          "user/vital.read",
+          "user/vital.write",
+          "user/allergy.cruds",
+          "user/appointment.cruds",
+          "user/background_service.rs",
+          "user/dental_issue.cruds",
+          "user/document.crs",
+          "user/drug.rs",
+          "user/employer.s",
+          "user/encounter.crus",
+          "user/facility.crus",
+          "user/immunization.rs",
+          "user/insurance.crus",
+          "user/insurance_company.crus",
+          "user/insurance_type.s",
+          "user/list.r",
+          "user/medical_problem.cruds",
+          "user/medication.cruds",
+          "user/message.cud",
+          "user/patient.crus",
+          "user/practitioner.crus",
+          "user/prescription.crds",
+          "user/procedure.rs",
+          "user/product.s",
+          "user/soap_note.crus",
+          "user/surgery.cruds",
+          "user/transaction.cuds",
+          "user/user.rs",
+          "user/version.s",
+          "user/vital.crus",
+          "user/insurance.$swap-insurance",
+          "user/insurance.$reopen-charges",
+          "user/background_service.$run",
+          "patient/patient.s",
+          "patient/encounter.rs",
+          "patient/appointment.rs"
+        ],
+        "response_types_supported": [
+          "code"
+        ],
+        "code_challenge_methods_supported": [
+          "S256"
+        ],
+        "grant_types_supported": [
+          "authorization_code",
+          "refresh_token",
+          "client_credentials"
+        ],
+        "response_modes_supported": [
+          "query"
+        ],
+        "subject_types_supported": [
+          "public"
+        ],
+        "claims_supported": [
+          "profile",
+          "email",
+          "phone",
+          "family_name",
+          "given_name",
+          "fhirUser",
+          "locale",
+          "api:oemr",
+          "api:fhir",
+          "api:port",
+          "aud",
+          "iat",
+          "iss",
+          "exp",
+          "sub"
+        ],
+        "require_request_uri_registration": false,
+        "id_token_signing_alg_values_supported": [
+          "RS256"
+        ],
+        "token_endpoint_auth_methods_supported": [
+          "client_secret_basic",
+          "client_secret_post",
+          "private_key_jwt"
+        ],
+        "token_endpoint_auth_signing_alg_values_supported": [
+          "RS256",
+          "RS384"
+        ],
+        "claims_locales_supported": [
+          "en-US"
+        ],
+        "ui_locales_supported": [
+          "en-US"
+        ]
+      }
     }
   ],
   "introspect-empty": [
     {
       "part": "header:content-type",
       "spec": "AC4.136",
-      "reason": "OpenEMR discards its PSR-7 headers (withHeader results not kept), so it answers text/html."
+      "reason": "OpenEMR discards its PSR-7 headers (withHeader results not kept), so it answers text/html.",
+      "expected": "application/json"
     },
     {
       "part": "header:pragma",
       "spec": "AC4.136",
-      "reason": "As above: Pragma: no-cache is sent here."
+      "reason": "As above: Pragma: no-cache is sent here.",
+      "expected": "no-cache"
     }
   ],
   "introspect-unknown-client": [
     {
       "part": "header:content-type",
       "spec": "AC4.136",
-      "reason": "As introspect-empty."
+      "reason": "As introspect-empty.",
+      "expected": "application/json"
     },
     {
       "part": "header:pragma",
       "spec": "AC4.136",
-      "reason": "As introspect-empty."
+      "reason": "As introspect-empty.",
+      "expected": "no-cache"
     }
   ],
   "smart-style": [
     {
       "part": "body",
       "spec": "AC4.174",
-      "reason": "OpenEMR wraps the style object in a JSON string; here it is the object."
+      "reason": "OpenEMR wraps the style object in a JSON string; here it is the object.",
+      "expected": {
+        "color_background": "#f8f9fa",
+        "color_error": "#9e2d2d",
+        "color_highlight": "#69b5ce",
+        "color_modal_backdrop": "#343a40",
+        "color_success": "#498e49",
+        "color_text": "#000",
+        "dim_border_radius": "6px",
+        "dim_font_size": "13px",
+        "dim_spacing_size": "20px",
+        "font_family_body": "'Lato','Helvetica',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Segoe UI Symbol','Noto Color Emoji'",
+        "font_family_heading": "'Lato','Helvetica',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Segoe UI Symbol','Noto Color Emoji'",
+        "logo_primary": "<varies>"
+      }
     }
   ],
   "patient-select-unsigned": [
     {
       "part": "header:content-type",
       "spec": "W-06",
-      "reason": "Pending W-06: the 401 is the W0.18 problem document; OpenEMR answers its kernel's JSON error."
+      "reason": "Pending W-06: the 401 is the W0.18 problem document; OpenEMR answers its kernel's JSON error.",
+      "expected": "application/problem+json"
     },
     {
       "part": "body",
       "spec": "W-06",
-      "reason": "As above."
+      "reason": "As above.",
+      "expected": {
+        "type": "about:blank",
+        "title": "Unauthorized",
+        "status": 401,
+        "code": "unauthorized"
+      }
     }
   ],
   "registration-json-null": [
     {
       "part": "body",
       "spec": "W-06",
-      "reason": "Pending W-06: OpenEMR's kernel error ('JSON content was expected to decode to an array'); here invalid_client_metadata."
+      "reason": "Pending W-06: OpenEMR's kernel error ('JSON content was expected to decode to an array'); here invalid_client_metadata.",
+      "expected": {
+        "error": "invalid_client_metadata",
+        "error_description": "Invalid JSON",
+        "message": "Invalid JSON"
+      }
     }
   ],
   "registration-malformed": [
     {
       "part": "body",
       "spec": "W-06",
-      "reason": "Pending W-06: OpenEMR's kernel error ('Could not decode request body.'); here invalid_client_metadata."
-    }
-  ],
-  "api-procedure-one": [
-    {
-      "part": "status",
-      "spec": "AP6.86",
-      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text."
-    },
-    {
-      "part": "body",
-      "spec": "AP6.86",
-      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text."
-    }
-  ],
-  "api-procedure-one-no-results": [
-    {
-      "part": "status",
-      "spec": "AP6.86",
-      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text."
-    },
-    {
-      "part": "body",
-      "spec": "AP6.86",
-      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text."
-    }
-  ],
-  "api-document-one-deleted": [
-    {
-      "part": "status",
-      "spec": "AP6.94",
-      "reason": "a deleted document is not sent"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.94",
-      "reason": "a deleted document is not sent"
-    },
-    {
-      "part": "header:content-disposition",
-      "spec": "AP6.94",
-      "reason": "a deleted document is not sent"
-    },
-    {
-      "part": "header:content-type",
-      "spec": "AP6.94",
-      "reason": "a deleted document is not sent"
-    }
-  ],
-  "api-document-one-accents": [
-    {
-      "part": "status",
-      "spec": "AP6.94",
-      "reason": "a name outside ASCII is sent, where OpenEMR fails"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.94",
-      "reason": "a name outside ASCII is sent, where OpenEMR fails"
-    },
-    {
-      "part": "header:content-disposition",
-      "spec": "AP6.94",
-      "reason": "a name outside ASCII is sent, where OpenEMR fails"
-    },
-    {
-      "part": "header:content-type",
-      "spec": "AP6.94",
-      "reason": "a name outside ASCII is sent, where OpenEMR fails"
-    }
-  ],
-  "api-document-one-pid-text-other": [
-    {
-      "part": "status",
-      "spec": "AP6.94",
-      "reason": "another patient's document is not sent"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.94",
-      "reason": "another patient's document is not sent"
-    },
-    {
-      "part": "header:content-disposition",
-      "spec": "AP6.94",
-      "reason": "another patient's document is not sent"
-    },
-    {
-      "part": "header:content-type",
-      "spec": "AP6.94",
-      "reason": "another patient's document is not sent"
-    }
-  ],
-  "api-document-post-pid-text": [
-    {
-      "part": "status",
-      "spec": "AP6.95",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.95",
-      "reason": "nothing is stored under no patient"
-    }
-  ],
-  "api-employer-id": [
-    {
-      "part": "status",
-      "spec": "AP6.101",
-      "reason": "refused as unsupported; OpenEMR fails and sends its SQL"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.101",
-      "reason": "refused as unsupported; OpenEMR fails and sends its SQL"
-    }
-  ],
-  "api-insurance-policy-swap-no-params": [
-    {
-      "part": "status",
-      "spec": "AP6.108",
-      "reason": "the missing keys are named; OpenEMR sends its PHP file and line"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.108",
-      "reason": "the missing keys are named; OpenEMR sends its PHP file and line"
-    }
-  ],
-  "api-insurance-policy-swap-no-uuid": [
-    {
-      "part": "status",
-      "spec": "AP6.108",
-      "reason": "the missing keys are named; OpenEMR sends its PHP file and line"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.108",
-      "reason": "the missing keys are named; OpenEMR sends its PHP file and line"
-    }
-  ],
-  "api-insurance-policy-swap-other-patient": [
-    {
-      "part": "status",
-      "spec": "AP6.108",
-      "reason": "another patient's policy is not changed"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.108",
-      "reason": "another patient's policy is not changed"
-    }
-  ],
-  "api-message-post-pid-text": [
-    {
-      "part": "status",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "header:content-type",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    }
-  ],
-  "api-message-post-pid-word": [
-    {
-      "part": "status",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "header:content-type",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    }
-  ],
-  "api-message-post-unknown-pid": [
-    {
-      "part": "status",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "header:content-type",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    }
-  ],
-  "api-transaction-post-pid-text": [
-    {
-      "part": "status",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "body",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    },
-    {
-      "part": "header:content-type",
-      "spec": "AP6.118",
-      "reason": "nothing is stored under no patient"
-    }
-  ],
-  "api-transaction-after-invalid": [
-    {
-      "part": "body",
-      "spec": "AP6.118",
-      "reason": "a refused transaction is not stored"
-    }
-  ],
-  "api-transaction-post-missing": [
-    {
-      "part": "body",
-      "spec": "AP6.118",
-      "reason": "the missing members are named; OpenEMR sends its SQL and file names"
-    },
-    {
-      "part": "header:content-type",
-      "spec": "AP6.118",
-      "reason": "the missing members are named; OpenEMR sends its SQL and file names"
+      "reason": "Pending W-06: OpenEMR's kernel error ('Could not decode request body.'); here invalid_client_metadata.",
+      "expected": {
+        "error": "invalid_client_metadata",
+        "error_description": "No JSON body",
+        "message": "No JSON body"
+      }
     }
   ]
 }

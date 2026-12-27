@@ -101,3 +101,22 @@ test("a report that did not check every entry says so", async ({ page }) => {
   await expect(page.getByText("No audit log tampering detected")).toHaveCount(0);
   expect(await violations(page), "not complete").toEqual([]);
 });
+
+test("a failed refresh clears the previous verdict and allows retry (AU5.15)", async ({ page }) => {
+  await signIn(page);
+  let status = 200;
+  let body = JSON.stringify({ start_date: "2097-01-02 00:00:00", end_date: "2097-01-02 23:59:59", lines: [], complete: true });
+  await page.route("**/audit/tamper*", (route) => route.fulfill({ status, body }));
+  await page.goto("/reports/audit-tamper");
+  const clean = page.getByText(/No audit log tampering detected/);
+  await expect(clean).toBeVisible();
+  await page.getByLabel("End Date").fill("2097-01-03T23:59:59");
+  const refresh = page.getByRole("button", { name: "Refresh" });
+  body = "{";
+  for (status of [500, 200]) {
+    await Promise.all([page.waitForResponse("**/audit/tamper*"), refresh.click()]);
+    await expect(page.getByRole("alert")).toContainText("cannot be reached");
+    await expect(clean).toHaveCount(0);
+    await expect(refresh).toBeEnabled();
+  }
+});

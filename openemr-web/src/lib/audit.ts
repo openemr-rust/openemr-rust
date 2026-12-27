@@ -47,6 +47,16 @@ export function localDate(service: string): string {
   return service.replace(" ", "T");
 }
 
+function validLine(line: TamperLine | null): boolean {
+  if (line?.kind === "deleted") return Number.isSafeInteger(line.log_id);
+  if (line?.kind !== "changed") return false;
+  const validMismatch = (value: Mismatch | null) =>
+    value === null || (typeof value?.old === "string" && typeof value.new === "string");
+  return Number.isSafeInteger(line.id) &&
+    [line.date, line.user, line.patient_id, line.comments].every((value) => typeof value === "string") &&
+    (line.main !== null || line.api !== null) && validMismatch(line.main) && validMismatch(line.api);
+}
+
 /** `GET /audit/tamper`; empty fields are left out. */
 export async function tamperReport(query: TamperQuery, fetcher: typeof fetch = fetch): Promise<TamperResult> {
   const params = new URLSearchParams();
@@ -69,12 +79,18 @@ export async function tamperReport(query: TamperQuery, fetcher: typeof fetch = f
   }
   if (response.status === 400) {
     const problem = await response.json().catch(() => ({}));
-    return { kind: "refused", message: typeof problem.detail === "string" ? problem.detail : "The report was refused." };
+    return { kind: "refused", message: typeof problem?.detail === "string" ? problem.detail : "The report was refused." };
   }
   if (!response.ok) {
     return { kind: "unreachable" };
   }
-  return { kind: "done", report: (await response.json()) as TamperReport };
+  const report = await response.json().catch(() => null);
+  if (typeof report?.start_date !== "string" || typeof report.end_date !== "string" ||
+      typeof report.complete !== "boolean" || !Array.isArray(report.lines) ||
+      !report.lines.every(validLine)) {
+    return { kind: "unreachable" };
+  }
+  return { kind: "done", report };
 }
 
 /** "Main and API", "Main", or "API", as the page names a line's failures. */

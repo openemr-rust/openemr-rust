@@ -3,637 +3,4981 @@
     {
       "part": "header:cache-control",
       "spec": "W0",
-      "reason": "Every answer here is Cache-Control: no-store; OpenEMR sends no-cache, private (and max-age=0, private, must-revalidate on 401)."
+      "reason": "By default Rust sends no-store in place of the PHP framework cache policy. Individual download and refusal responses have their own rules.",
+      "expected": "no-store"
     }
   ],
   "api-insurance-policy-swap-same-type": [
     {
       "part": "status",
       "spec": "AP6.107",
-      "reason": "The policy has an end date, before the date it waits at while the types change over, so OpenEMR's update of it fails; here it waits without its end date (audit W-13)."
+      "reason": "The policy has an end date, before the date it waits at while the types change over, so OpenEMR's update of it fails; here it waits without its end date (audit W-13).",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "AP6.107",
-      "reason": "As above."
+      "reason": "As above.",
+      "expected": {
+        "validationErrors": [],
+        "internalErrors": [],
+        "data": {
+          "src": {
+            "id": 9806,
+            "uuid": "00000000-0000-4005-8000-000000009806",
+            "type": "tertiary",
+            "provider": "9851",
+            "plan_name": "Other Plan",
+            "policy_number": "PN-100",
+            "group_number": "GR-100",
+            "subscriber_lname": "Other",
+            "subscriber_mname": "Q",
+            "subscriber_fname": "Bob",
+            "subscriber_relationship": "other",
+            "subscriber_ss": "999-88-7777",
+            "subscriber_DOB": "1980-02-03",
+            "subscriber_street": "1 Gold St",
+            "subscriber_postal_code": "90210",
+            "subscriber_city": "Lakeside",
+            "subscriber_state": "CA",
+            "subscriber_country": "USA",
+            "subscriber_phone": "555-0101",
+            "subscriber_employer": "Gold Works",
+            "subscriber_employer_street": "3 Mint Rd",
+            "subscriber_employer_postal_code": "90210",
+            "subscriber_employer_state": "CA",
+            "subscriber_employer_country": "USA",
+            "subscriber_employer_city": "Lakeside",
+            "copay": "20",
+            "date": "2024-01-01",
+            "pid": 9802,
+            "subscriber_sex": "Female",
+            "accept_assignment": "TRUE",
+            "policy_type": "",
+            "subscriber_street_line_2": null,
+            "subscriber_employer_street_line_2": null,
+            "date_end": "2025-12-31"
+          },
+          "target": {
+            "id": 9806,
+            "uuid": "00000000-0000-4005-8000-000000009806",
+            "type": "tertiary",
+            "provider": "9851",
+            "plan_name": "Other Plan",
+            "policy_number": "PN-100",
+            "group_number": "GR-100",
+            "subscriber_lname": "Other",
+            "subscriber_mname": "Q",
+            "subscriber_fname": "Bob",
+            "subscriber_relationship": "other",
+            "subscriber_ss": "999-88-7777",
+            "subscriber_DOB": "1980-02-03",
+            "subscriber_street": "1 Gold St",
+            "subscriber_postal_code": "90210",
+            "subscriber_city": "Lakeside",
+            "subscriber_state": "CA",
+            "subscriber_country": "USA",
+            "subscriber_phone": "555-0101",
+            "subscriber_employer": "Gold Works",
+            "subscriber_employer_street": "3 Mint Rd",
+            "subscriber_employer_postal_code": "90210",
+            "subscriber_employer_state": "CA",
+            "subscriber_employer_country": "USA",
+            "subscriber_employer_city": "Lakeside",
+            "copay": "20",
+            "date": "2024-01-01",
+            "pid": 9802,
+            "subscriber_sex": "Female",
+            "accept_assignment": "TRUE",
+            "policy_type": "",
+            "subscriber_street_line_2": null,
+            "subscriber_employer_street_line_2": null,
+            "date_end": "2025-12-31"
+          }
+        },
+        "links": []
+      }
     }
   ],
   "api-list-unknown": [
     {
       "part": "header:content-type",
       "spec": "W0.42",
-      "reason": "OpenEMR labels its empty 404 text/html; this server labels the same empty body application/json, as the back end answers no HTML."
+      "reason": "OpenEMR labels its empty 404 text/html; this server labels the same empty body application/json, as the back end answers no HTML.",
+      "expected": "application/json"
     }
   ],
   "api-practitioner-search-title": [
     {
       "part": "status",
       "spec": "AP6.34",
-      "reason": "OpenEMR's query names title, which its list_options joins also have, so MySQL refuses it as ambiguous and PHP answers 500 with the SQL text; this server searches the user's title."
+      "reason": "OpenEMR's query names title, which its list_options joins also have, so MySQL refuses it as ambiguous and PHP answers 500 with the SQL text; this server searches the user's title.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "AP6.34",
-      "reason": "As for status: the practitioners with that title, not OpenEMR's SQL error text."
+      "reason": "As for status: the practitioners with that title, not OpenEMR's SQL error text.",
+      "expected": {
+        "validationErrors": [],
+        "internalErrors": [],
+        "data": [
+          {
+            "id": 9601,
+            "uuid": "<varies>",
+            "username": "gold_prac",
+            "password": null,
+            "authorized": 1,
+            "info": null,
+            "source": null,
+            "fname": "Gold",
+            "mname": null,
+            "lname": "Prac",
+            "suffix": null,
+            "federaltaxid": null,
+            "federaldrugid": null,
+            "upin": null,
+            "facility": null,
+            "facility_id": 3,
+            "see_auth": 1,
+            "active": 1,
+            "npi": "1234567893",
+            "title": "Dr.",
+            "specialty": null,
+            "billname": null,
+            "email": null,
+            "email_direct": "",
+            "google_signin_email": null,
+            "url": null,
+            "assistant": null,
+            "organization": null,
+            "valedictory": null,
+            "street": null,
+            "streetb": null,
+            "city": null,
+            "state": null,
+            "zip": null,
+            "country_code": null,
+            "street2": null,
+            "streetb2": null,
+            "city2": null,
+            "state2": null,
+            "zip2": null,
+            "country_code2": null,
+            "phone": null,
+            "fax": null,
+            "phonew1": null,
+            "phonew2": null,
+            "phonecell": null,
+            "notes": null,
+            "cal_ui": 1,
+            "taxonomy": "207Q00000X",
+            "calendar": 0,
+            "abook_type": "",
+            "default_warehouse": "",
+            "irnpool": "",
+            "state_license_number": null,
+            "weno_prov_id": null,
+            "newcrop_user_role": null,
+            "cpoe": null,
+            "physician_type": "attending_physician",
+            "main_menu_role": "standard",
+            "patient_menu_role": "standard",
+            "portal_user": 0,
+            "supervisor_id": 0,
+            "billing_facility": null,
+            "billing_facility_id": 0,
+            "date_created": "<varies>",
+            "last_updated": "<varies>",
+            "abook_title": null,
+            "physician_title": "Attending physician",
+            "physician_code": "SNOMED-CT:405279007"
+          }
+        ],
+        "links": {
+          "first": "https://emr.example/apis/default/api/practitioner?title=Dr.&_offset=0&_count=0"
+        }
+      }
     }
   ],
   "api-user-search-title": [
     {
       "part": "status",
       "spec": "AP6.36",
-      "reason": "OpenEMR's query names title, which its address book join also has, so MySQL refuses it as ambiguous and PHP answers 500 with the SQL text; this server searches the user's title."
+      "reason": "OpenEMR's query names title, which its address book join also has, so MySQL refuses it as ambiguous and PHP answers 500 with the SQL text; this server searches the user's title.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "AP6.36",
-      "reason": "As for status: the users with that title, not OpenEMR's SQL error text."
+      "reason": "As for status: the users with that title, not OpenEMR's SQL error text.",
+      "expected": {
+        "validationErrors": [],
+        "internalErrors": [],
+        "data": [
+          {
+            "id": 9601,
+            "uuid": "<varies>",
+            "title": "Dr.",
+            "fname": "Gold",
+            "lname": "Prac",
+            "mname": null,
+            "federaltaxid": null,
+            "federaldrugid": null,
+            "upin": null,
+            "facility_id": 3,
+            "facility": null,
+            "npi": "1234567893",
+            "email": null,
+            "active": 1,
+            "specialty": null,
+            "billname": null,
+            "url": null,
+            "assistant": null,
+            "organization": null,
+            "valedictory": null,
+            "street": null,
+            "streetb": null,
+            "city": null,
+            "state": null,
+            "zip": null,
+            "phone": null,
+            "fax": null,
+            "phonew1": null,
+            "phonecell": null,
+            "notes": null,
+            "state_license_number": null,
+            "abook_title": null,
+            "last_updated": "<varies>"
+          }
+        ],
+        "links": {
+          "first": "https://emr.example/apis/default/api/user?title=Dr.&site=default&_offset=0&_count=0"
+        }
+      }
     }
   ],
   "api-facility-put-empty": [
     {
       "part": "status",
       "spec": "AP6.40",
-      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means."
+      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means.",
+      "expected": 400
     },
     {
       "part": "body",
       "spec": "AP6.40",
-      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error."
+      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error.",
+      "expected": {
+        "validationErrors": "Invalid Data",
+        "internalErrors": [],
+        "data": [],
+        "links": []
+      }
     }
   ],
   "api-facility-put-unknown-only": [
     {
       "part": "status",
       "spec": "AP6.40",
-      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means."
+      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means.",
+      "expected": 400
     },
     {
       "part": "body",
       "spec": "AP6.40",
-      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error."
+      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error.",
+      "expected": {
+        "validationErrors": "Invalid Data",
+        "internalErrors": [],
+        "data": [],
+        "links": []
+      }
     }
   ],
   "api-practitioner-put-empty": [
     {
       "part": "status",
       "spec": "AP6.43",
-      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means."
+      "reason": "OpenEMR sets the string \"Invalid Data\" as its validation messages and then counts them, which PHP 8 refuses with a 500; this server answers the 400 that code means.",
+      "expected": 400
     },
     {
       "part": "body",
       "spec": "AP6.43",
-      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error."
+      "reason": "As for status: validationErrors \"Invalid Data\", not PHP's count() error.",
+      "expected": {
+        "validationErrors": "Invalid Data",
+        "internalErrors": [],
+        "data": [],
+        "links": []
+      }
     }
   ],
   "api-patient-search-postal-contact": [
     {
       "part": "status",
       "spec": "AP6.44",
-      "reason": "postal_contact names no patient_data column, so MySQL refuses OpenEMR's query and PHP answers 500 with the SQL text; this server leaves the parameter out."
+      "reason": "postal_contact names no patient_data column, so MySQL refuses OpenEMR's query and PHP answers 500 with the SQL text; this server leaves the parameter out.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "AP6.44",
-      "reason": "As for status: the patients without that condition, not the SQL text."
+      "reason": "As for status: the patients without that condition, not the SQL text.",
+      "expected": {
+        "validationErrors": [],
+        "internalErrors": [],
+        "data": [
+          {
+            "id": 9801,
+            "uuid": "00000000-0000-4000-8000-000000009801",
+            "title": "Ms.",
+            "language": "",
+            "financial": "",
+            "fname": "Alice",
+            "lname": "Goldpat",
+            "mname": "Q",
+            "DOB": "1980-02-03",
+            "street": "1 Gold St",
+            "postal_code": "90210",
+            "city": "Lakeside",
+            "state": "CA",
+            "country_code": "US",
+            "drivers_license": "",
+            "ss": "111-22-3333",
+            "occupation": null,
+            "phone_home": "555-0101",
+            "phone_biz": "",
+            "phone_contact": "",
+            "phone_cell": "555-0111",
+            "pharmacy_id": 0,
+            "status": "married",
+            "contact_relationship": "",
+            "date": "2026-01-02 03:04:05",
+            "sex": "Female",
+            "referrer": "",
+            "referrerID": "",
+            "providerID": 9601,
+            "ref_providerID": null,
+            "email": "alice@example.org",
+            "email_direct": "",
+            "ethnoracial": "",
+            "race": "",
+            "ethnicity": "",
+            "religion": "",
+            "interpreter": "",
+            "interpreter_needed": null,
+            "migrantseasonal": "",
+            "family_size": "",
+            "monthly_income": "",
+            "billing_note": null,
+            "homeless": "",
+            "financial_review": null,
+            "pubpid": "G9801",
+            "pid": 9801,
+            "genericname1": "",
+            "genericval1": "",
+            "genericname2": "",
+            "genericval2": "",
+            "hipaa_mail": "",
+            "hipaa_voice": "",
+            "hipaa_notice": "",
+            "hipaa_message": "",
+            "hipaa_allowsms": "NO",
+            "hipaa_allowemail": "NO",
+            "squad": "",
+            "fitness": 0,
+            "referral_source": "",
+            "usertext1": "",
+            "usertext2": "",
+            "usertext3": "",
+            "usertext4": "",
+            "usertext5": "",
+            "usertext6": "",
+            "usertext7": "",
+            "usertext8": "",
+            "userlist1": "",
+            "userlist2": "",
+            "userlist3": "",
+            "userlist4": "",
+            "userlist5": "",
+            "userlist6": "",
+            "userlist7": "",
+            "pricelevel": "standard",
+            "regdate": "2026-01-02 03:04:05",
+            "contrastart": null,
+            "completed_ad": "NO",
+            "ad_reviewed": null,
+            "advance_directive_user_authenticator": null,
+            "vfc": "",
+            "mothersname": "",
+            "guardiansname": null,
+            "allow_imm_reg_use": "",
+            "allow_imm_info_share": "",
+            "allow_health_info_ex": "",
+            "allow_patient_portal": "",
+            "deceased_date": null,
+            "deceased_reason": "",
+            "active": 1,
+            "inactive_reason": "",
+            "inactive_date": null,
+            "soap_import_status": null,
+            "cmsportal_login": "",
+            "care_team_provider": null,
+            "care_team_facility": null,
+            "care_team_status": null,
+            "county": "Orange",
+            "industry": null,
+            "imm_reg_status": null,
+            "imm_reg_stat_effdate": null,
+            "publicity_code": null,
+            "publ_code_eff_date": null,
+            "protect_indicator": null,
+            "prot_indi_effdate": null,
+            "guardianrelationship": null,
+            "guardiansex": null,
+            "guardianaddress": null,
+            "guardiancity": null,
+            "guardianstate": null,
+            "guardianpostalcode": null,
+            "guardiancountry": null,
+            "guardianphone": null,
+            "guardianworkphone": null,
+            "guardianemail": null,
+            "sexual_orientation": null,
+            "gender_identity": null,
+            "birth_fname": null,
+            "birth_lname": null,
+            "birth_mname": null,
+            "dupscore": -9,
+            "name_history": null,
+            "suffix": null,
+            "street_line_2": "Unit 4",
+            "patient_groups": null,
+            "prevent_portal_apps": null,
+            "provider_since_date": null,
+            "created_by": null,
+            "updated_by": null,
+            "preferred_name": null,
+            "nationality_country": null,
+            "last_updated": "<varies>",
+            "tribal_affiliations": null,
+            "sex_identified": null,
+            "pronoun": null,
+            "provider_uuid": "<varies>",
+            "previous_names": [
+              {
+                "previous_name_first": "Alice",
+                "previous_name_prefix": "Ms.",
+                "previous_name_middle": "",
+                "previous_name_last": "Oldname",
+                "previous_name_suffix": "",
+                "previous_name_enddate": "2020-05-06",
+                "formatted_name": "Ms. Alice Oldname 2020-05-06"
+              },
+              {
+                "previous_name_first": "Alicia",
+                "previous_name_prefix": null,
+                "previous_name_middle": "B",
+                "previous_name_last": "O'Older",
+                "previous_name_suffix": "Sr",
+                "previous_name_enddate": null,
+                "formatted_name": "Alicia B O'Older Sr"
+              }
+            ],
+            "addresses": [
+              {
+                "id": null,
+                "contact_id": null,
+                "contact_address_id": null,
+                "period_start": "2026-01-02 03:04:05",
+                "period_end": null,
+                "type": "both",
+                "use": "home",
+                "priority": 0,
+                "line1": "1 Gold St",
+                "line2": "Unit 4",
+                "city": "Lakeside",
+                "district": "Orange",
+                "state": "CA",
+                "postal_code": "90210",
+                "country_code": "US"
+              },
+              {
+                "id": 9801,
+                "contact_id": 9801,
+                "contact_address_id": 9801,
+                "period_start": "2021-01-01 00:00:00",
+                "period_end": "2022-01-01 00:00:00",
+                "type": "home",
+                "use": "old",
+                "priority": 0,
+                "line1": "2 Second St",
+                "line2": "Apt 1",
+                "city": "Hilltop",
+                "district": "North",
+                "state": "CA",
+                "postal_code": "90211",
+                "country_code": "US"
+              },
+              {
+                "id": 9802,
+                "contact_id": 9801,
+                "contact_address_id": 9802,
+                "period_start": "<varies>",
+                "period_end": null,
+                "type": "postal",
+                "use": "home",
+                "priority": 0,
+                "line1": "3 Third St",
+                "line2": "",
+                "city": "Vale",
+                "district": "",
+                "state": "",
+                "postal_code": "",
+                "country_code": ""
+              }
+            ]
+          },
+          {
+            "id": 9802,
+            "uuid": "00000000-0000-4000-8000-000000009802",
+            "title": "Mr.",
+            "language": "",
+            "financial": "",
+            "fname": "Bob",
+            "lname": "Goldpat Jr.",
+            "mname": "",
+            "DOB": "1975-06-07",
+            "street": "2 Gold St",
+            "postal_code": "90210",
+            "city": "Lakeside",
+            "state": "CA",
+            "country_code": "US",
+            "drivers_license": "",
+            "ss": "",
+            "occupation": null,
+            "phone_home": "555-0102",
+            "phone_biz": "",
+            "phone_contact": "",
+            "phone_cell": "",
+            "pharmacy_id": 0,
+            "status": "",
+            "contact_relationship": "",
+            "date": "2026-01-03 03:04:05",
+            "sex": "Male",
+            "referrer": "",
+            "referrerID": "",
+            "providerID": 9604,
+            "ref_providerID": null,
+            "email": "",
+            "email_direct": "",
+            "ethnoracial": "",
+            "race": "",
+            "ethnicity": "",
+            "religion": "",
+            "interpreter": "",
+            "interpreter_needed": null,
+            "migrantseasonal": "",
+            "family_size": "",
+            "monthly_income": "",
+            "billing_note": null,
+            "homeless": "",
+            "financial_review": null,
+            "pubpid": "G9802",
+            "pid": 9802,
+            "genericname1": "",
+            "genericval1": "",
+            "genericname2": "",
+            "genericval2": "",
+            "hipaa_mail": "",
+            "hipaa_voice": "",
+            "hipaa_notice": "",
+            "hipaa_message": "",
+            "hipaa_allowsms": "NO",
+            "hipaa_allowemail": "NO",
+            "squad": "",
+            "fitness": 0,
+            "referral_source": "",
+            "usertext1": "",
+            "usertext2": "",
+            "usertext3": "",
+            "usertext4": "",
+            "usertext5": "",
+            "usertext6": "",
+            "usertext7": "",
+            "usertext8": "",
+            "userlist1": "",
+            "userlist2": "",
+            "userlist3": "",
+            "userlist4": "",
+            "userlist5": "",
+            "userlist6": "",
+            "userlist7": "",
+            "pricelevel": "standard",
+            "regdate": null,
+            "contrastart": null,
+            "completed_ad": "NO",
+            "ad_reviewed": null,
+            "advance_directive_user_authenticator": null,
+            "vfc": "",
+            "mothersname": "",
+            "guardiansname": null,
+            "allow_imm_reg_use": "",
+            "allow_imm_info_share": "",
+            "allow_health_info_ex": "",
+            "allow_patient_portal": "",
+            "deceased_date": null,
+            "deceased_reason": "",
+            "active": 1,
+            "inactive_reason": "",
+            "inactive_date": null,
+            "soap_import_status": null,
+            "cmsportal_login": "",
+            "care_team_provider": null,
+            "care_team_facility": null,
+            "care_team_status": null,
+            "county": "",
+            "industry": null,
+            "imm_reg_status": null,
+            "imm_reg_stat_effdate": null,
+            "publicity_code": null,
+            "publ_code_eff_date": null,
+            "protect_indicator": null,
+            "prot_indi_effdate": null,
+            "guardianrelationship": null,
+            "guardiansex": null,
+            "guardianaddress": null,
+            "guardiancity": null,
+            "guardianstate": null,
+            "guardianpostalcode": null,
+            "guardiancountry": null,
+            "guardianphone": null,
+            "guardianworkphone": null,
+            "guardianemail": null,
+            "sexual_orientation": null,
+            "gender_identity": null,
+            "birth_fname": null,
+            "birth_lname": null,
+            "birth_mname": null,
+            "dupscore": -9,
+            "name_history": null,
+            "suffix": "Jr.",
+            "street_line_2": null,
+            "patient_groups": null,
+            "prevent_portal_apps": null,
+            "provider_since_date": null,
+            "created_by": null,
+            "updated_by": null,
+            "preferred_name": null,
+            "nationality_country": null,
+            "last_updated": "<varies>",
+            "tribal_affiliations": null,
+            "sex_identified": null,
+            "pronoun": null,
+            "provider_uuid": "<varies>",
+            "previous_names": [],
+            "addresses": [
+              {
+                "id": null,
+                "contact_id": null,
+                "contact_address_id": null,
+                "period_start": "2026-01-03 03:04:05",
+                "period_end": null,
+                "type": "both",
+                "use": "home",
+                "priority": 0,
+                "line1": "2 Gold St",
+                "line2": "",
+                "city": "Lakeside",
+                "district": "",
+                "state": "CA",
+                "postal_code": "90210",
+                "country_code": "US"
+              }
+            ]
+          },
+          {
+            "id": 9803,
+            "uuid": "00000000-0000-4000-8000-000000009803",
+            "title": "",
+            "language": "",
+            "financial": "",
+            "fname": "Carol",
+            "lname": "goldpat",
+            "mname": "",
+            "DOB": null,
+            "street": "",
+            "postal_code": "",
+            "city": "LAKESIDE",
+            "state": "California",
+            "country_code": "",
+            "drivers_license": "",
+            "ss": "",
+            "occupation": null,
+            "phone_home": "",
+            "phone_biz": "",
+            "phone_contact": "",
+            "phone_cell": "",
+            "pharmacy_id": 0,
+            "status": "",
+            "contact_relationship": "",
+            "date": "2026-01-04 03:04:05",
+            "sex": "Female",
+            "referrer": "",
+            "referrerID": "",
+            "providerID": null,
+            "ref_providerID": null,
+            "email": "",
+            "email_direct": "",
+            "ethnoracial": "",
+            "race": "",
+            "ethnicity": "",
+            "religion": "",
+            "interpreter": "",
+            "interpreter_needed": null,
+            "migrantseasonal": "",
+            "family_size": "",
+            "monthly_income": "",
+            "billing_note": null,
+            "homeless": "",
+            "financial_review": null,
+            "pubpid": "G9803",
+            "pid": 9803,
+            "genericname1": "",
+            "genericval1": "",
+            "genericname2": "",
+            "genericval2": "",
+            "hipaa_mail": "",
+            "hipaa_voice": "",
+            "hipaa_notice": "",
+            "hipaa_message": "",
+            "hipaa_allowsms": "NO",
+            "hipaa_allowemail": "NO",
+            "squad": "",
+            "fitness": 0,
+            "referral_source": "",
+            "usertext1": "",
+            "usertext2": "",
+            "usertext3": "",
+            "usertext4": "",
+            "usertext5": "",
+            "usertext6": "",
+            "usertext7": "",
+            "usertext8": "",
+            "userlist1": "",
+            "userlist2": "",
+            "userlist3": "",
+            "userlist4": "",
+            "userlist5": "",
+            "userlist6": "",
+            "userlist7": "",
+            "pricelevel": "standard",
+            "regdate": null,
+            "contrastart": null,
+            "completed_ad": "NO",
+            "ad_reviewed": null,
+            "advance_directive_user_authenticator": null,
+            "vfc": "",
+            "mothersname": "",
+            "guardiansname": null,
+            "allow_imm_reg_use": "",
+            "allow_imm_info_share": "",
+            "allow_health_info_ex": "",
+            "allow_patient_portal": "",
+            "deceased_date": null,
+            "deceased_reason": "",
+            "active": 1,
+            "inactive_reason": "",
+            "inactive_date": null,
+            "soap_import_status": null,
+            "cmsportal_login": "",
+            "care_team_provider": null,
+            "care_team_facility": null,
+            "care_team_status": null,
+            "county": "",
+            "industry": null,
+            "imm_reg_status": null,
+            "imm_reg_stat_effdate": null,
+            "publicity_code": null,
+            "publ_code_eff_date": null,
+            "protect_indicator": null,
+            "prot_indi_effdate": null,
+            "guardianrelationship": null,
+            "guardiansex": null,
+            "guardianaddress": null,
+            "guardiancity": null,
+            "guardianstate": null,
+            "guardianpostalcode": null,
+            "guardiancountry": null,
+            "guardianphone": null,
+            "guardianworkphone": null,
+            "guardianemail": null,
+            "sexual_orientation": null,
+            "gender_identity": null,
+            "birth_fname": null,
+            "birth_lname": null,
+            "birth_mname": null,
+            "dupscore": -9,
+            "name_history": null,
+            "suffix": "MD",
+            "street_line_2": null,
+            "patient_groups": null,
+            "prevent_portal_apps": null,
+            "provider_since_date": null,
+            "created_by": null,
+            "updated_by": null,
+            "preferred_name": null,
+            "nationality_country": null,
+            "last_updated": "<varies>",
+            "tribal_affiliations": null,
+            "sex_identified": null,
+            "pronoun": null,
+            "provider_uuid": "<varies>",
+            "previous_names": [],
+            "addresses": [
+              {
+                "id": null,
+                "contact_id": null,
+                "contact_address_id": null,
+                "period_start": "2026-01-04 03:04:05",
+                "period_end": null,
+                "type": "both",
+                "use": "home",
+                "priority": 0,
+                "line1": "",
+                "line2": "",
+                "city": "LAKESIDE",
+                "district": "",
+                "state": "California",
+                "postal_code": "",
+                "country_code": ""
+              }
+            ]
+          },
+          {
+            "id": 9804,
+            "uuid": "00000000-0000-4000-8000-000000009804",
+            "title": "",
+            "language": "",
+            "financial": "",
+            "fname": "Dan",
+            "lname": "Ivanova",
+            "mname": "",
+            "DOB": "1990-10-11",
+            "street": "",
+            "postal_code": "10001",
+            "city": "Elsewhere",
+            "state": "NY",
+            "country_code": "CA",
+            "drivers_license": "",
+            "ss": "",
+            "occupation": null,
+            "phone_home": "",
+            "phone_biz": "",
+            "phone_contact": "",
+            "phone_cell": "",
+            "pharmacy_id": 0,
+            "status": "",
+            "contact_relationship": "",
+            "date": "2026-01-05 03:04:05",
+            "sex": "Male",
+            "referrer": "",
+            "referrerID": "",
+            "providerID": null,
+            "ref_providerID": null,
+            "email": "",
+            "email_direct": "",
+            "ethnoracial": "",
+            "race": "",
+            "ethnicity": "",
+            "religion": "",
+            "interpreter": "",
+            "interpreter_needed": null,
+            "migrantseasonal": "",
+            "family_size": "",
+            "monthly_income": "",
+            "billing_note": null,
+            "homeless": "",
+            "financial_review": null,
+            "pubpid": "G9804",
+            "pid": 9804,
+            "genericname1": "",
+            "genericval1": "",
+            "genericname2": "",
+            "genericval2": "",
+            "hipaa_mail": "",
+            "hipaa_voice": "",
+            "hipaa_notice": "",
+            "hipaa_message": "",
+            "hipaa_allowsms": "NO",
+            "hipaa_allowemail": "NO",
+            "squad": "",
+            "fitness": 0,
+            "referral_source": "",
+            "usertext1": "",
+            "usertext2": "",
+            "usertext3": "",
+            "usertext4": "",
+            "usertext5": "",
+            "usertext6": "",
+            "usertext7": "",
+            "usertext8": "",
+            "userlist1": "",
+            "userlist2": "",
+            "userlist3": "",
+            "userlist4": "",
+            "userlist5": "",
+            "userlist6": "",
+            "userlist7": "",
+            "pricelevel": "standard",
+            "regdate": null,
+            "contrastart": null,
+            "completed_ad": "NO",
+            "ad_reviewed": null,
+            "advance_directive_user_authenticator": null,
+            "vfc": "",
+            "mothersname": "",
+            "guardiansname": null,
+            "allow_imm_reg_use": "",
+            "allow_imm_info_share": "",
+            "allow_health_info_ex": "",
+            "allow_patient_portal": "",
+            "deceased_date": null,
+            "deceased_reason": "",
+            "active": 1,
+            "inactive_reason": "",
+            "inactive_date": null,
+            "soap_import_status": null,
+            "cmsportal_login": "",
+            "care_team_provider": null,
+            "care_team_facility": null,
+            "care_team_status": null,
+            "county": "",
+            "industry": null,
+            "imm_reg_status": null,
+            "imm_reg_stat_effdate": null,
+            "publicity_code": null,
+            "publ_code_eff_date": null,
+            "protect_indicator": null,
+            "prot_indi_effdate": null,
+            "guardianrelationship": null,
+            "guardiansex": null,
+            "guardianaddress": null,
+            "guardiancity": null,
+            "guardianstate": null,
+            "guardianpostalcode": null,
+            "guardiancountry": null,
+            "guardianphone": null,
+            "guardianworkphone": null,
+            "guardianemail": null,
+            "sexual_orientation": null,
+            "gender_identity": null,
+            "birth_fname": null,
+            "birth_lname": null,
+            "birth_mname": null,
+            "dupscore": -9,
+            "name_history": null,
+            "suffix": null,
+            "street_line_2": null,
+            "patient_groups": null,
+            "prevent_portal_apps": null,
+            "provider_since_date": null,
+            "created_by": null,
+            "updated_by": null,
+            "preferred_name": null,
+            "nationality_country": null,
+            "last_updated": "<varies>",
+            "tribal_affiliations": null,
+            "sex_identified": null,
+            "pronoun": null,
+            "provider_uuid": "<varies>",
+            "previous_names": [],
+            "addresses": [
+              {
+                "id": null,
+                "contact_id": null,
+                "contact_address_id": null,
+                "period_start": "2026-01-05 03:04:05",
+                "period_end": null,
+                "type": "both",
+                "use": "home",
+                "priority": 0,
+                "line1": "",
+                "line2": "",
+                "city": "Elsewhere",
+                "district": "",
+                "state": "NY",
+                "postal_code": "10001",
+                "country_code": "CA"
+              }
+            ]
+          },
+          {
+            "id": 9805,
+            "uuid": "00000000-0000-4000-8000-000000009805",
+            "title": "",
+            "language": "",
+            "financial": "",
+            "fname": "Eve",
+            "lname": "Goldpat_x",
+            "mname": "",
+            "DOB": "2001-01-01",
+            "street": "",
+            "postal_code": "",
+            "city": "Lake%side",
+            "state": "CA",
+            "country_code": "",
+            "drivers_license": "",
+            "ss": "",
+            "occupation": null,
+            "phone_home": "",
+            "phone_biz": "",
+            "phone_contact": "",
+            "phone_cell": "",
+            "pharmacy_id": 0,
+            "status": "",
+            "contact_relationship": "",
+            "date": "2026-01-06 03:04:05",
+            "sex": "Female",
+            "referrer": "",
+            "referrerID": "",
+            "providerID": null,
+            "ref_providerID": null,
+            "email": "",
+            "email_direct": "",
+            "ethnoracial": "",
+            "race": "",
+            "ethnicity": "",
+            "religion": "",
+            "interpreter": "",
+            "interpreter_needed": null,
+            "migrantseasonal": "",
+            "family_size": "",
+            "monthly_income": "",
+            "billing_note": null,
+            "homeless": "",
+            "financial_review": null,
+            "pubpid": "G9805",
+            "pid": 9805,
+            "genericname1": "",
+            "genericval1": "",
+            "genericname2": "",
+            "genericval2": "",
+            "hipaa_mail": "",
+            "hipaa_voice": "",
+            "hipaa_notice": "",
+            "hipaa_message": "",
+            "hipaa_allowsms": "NO",
+            "hipaa_allowemail": "NO",
+            "squad": "",
+            "fitness": 0,
+            "referral_source": "",
+            "usertext1": "",
+            "usertext2": "",
+            "usertext3": "",
+            "usertext4": "",
+            "usertext5": "",
+            "usertext6": "",
+            "usertext7": "",
+            "usertext8": "",
+            "userlist1": "",
+            "userlist2": "",
+            "userlist3": "",
+            "userlist4": "",
+            "userlist5": "",
+            "userlist6": "",
+            "userlist7": "",
+            "pricelevel": "standard",
+            "regdate": null,
+            "contrastart": null,
+            "completed_ad": "NO",
+            "ad_reviewed": null,
+            "advance_directive_user_authenticator": null,
+            "vfc": "",
+            "mothersname": "",
+            "guardiansname": null,
+            "allow_imm_reg_use": "",
+            "allow_imm_info_share": "",
+            "allow_health_info_ex": "",
+            "allow_patient_portal": "",
+            "deceased_date": null,
+            "deceased_reason": "",
+            "active": 1,
+            "inactive_reason": "",
+            "inactive_date": null,
+            "soap_import_status": null,
+            "cmsportal_login": "",
+            "care_team_provider": null,
+            "care_team_facility": null,
+            "care_team_status": null,
+            "county": "",
+            "industry": null,
+            "imm_reg_status": null,
+            "imm_reg_stat_effdate": null,
+            "publicity_code": null,
+            "publ_code_eff_date": null,
+            "protect_indicator": null,
+            "prot_indi_effdate": null,
+            "guardianrelationship": null,
+            "guardiansex": null,
+            "guardianaddress": null,
+            "guardiancity": null,
+            "guardianstate": null,
+            "guardianpostalcode": null,
+            "guardiancountry": null,
+            "guardianphone": null,
+            "guardianworkphone": null,
+            "guardianemail": null,
+            "sexual_orientation": null,
+            "gender_identity": null,
+            "birth_fname": null,
+            "birth_lname": null,
+            "birth_mname": null,
+            "dupscore": -9,
+            "name_history": null,
+            "suffix": null,
+            "street_line_2": null,
+            "patient_groups": null,
+            "prevent_portal_apps": null,
+            "provider_since_date": null,
+            "created_by": null,
+            "updated_by": null,
+            "preferred_name": null,
+            "nationality_country": null,
+            "last_updated": "<varies>",
+            "tribal_affiliations": null,
+            "sex_identified": null,
+            "pronoun": null,
+            "provider_uuid": "<varies>",
+            "previous_names": [],
+            "addresses": [
+              {
+                "id": null,
+                "contact_id": null,
+                "contact_address_id": null,
+                "period_start": "2026-01-06 03:04:05",
+                "period_end": null,
+                "type": "both",
+                "use": "home",
+                "priority": 0,
+                "line1": "",
+                "line2": "",
+                "city": "Lake%side",
+                "district": "",
+                "state": "CA",
+                "postal_code": "",
+                "country_code": ""
+              }
+            ]
+          }
+        ],
+        "links": {
+          "first": "https://emr.example/apis/default/api/patient?postal_contact=x&_offset=0&_count=0"
+        }
+      }
     }
   ],
   "api-encounter-put-nothing": [
     {
       "part": "body",
       "spec": "AP6.55",
-      "reason": "A PUT whose fields set no column: OpenEMR builds UPDATE form_encounter SET with nothing to set, and its SQL error page comes back as text/html with status 200; this server changes nothing and answers the encounter."
+      "reason": "A PUT whose fields set no column: OpenEMR builds UPDATE form_encounter SET with nothing to set, and its SQL error page comes back as text/html with status 200; this server changes nothing and answers the encounter.",
+      "expected": {
+        "validationErrors": [],
+        "internalErrors": [],
+        "data": {
+          "eid": "<varies>",
+          "euuid": "<varies>",
+          "date": "2025-03-04 08:00:00",
+          "reason": "Changed",
+          "onset_date": null,
+          "sensitivity": "high",
+          "billing_note": null,
+          "pc_catid": 999,
+          "last_level_billed": 0,
+          "last_level_closed": 0,
+          "last_stmt_date": null,
+          "stmt_count": 0,
+          "supervisor_id": 0,
+          "invoice_refno": "",
+          "referral_source": "",
+          "billing_facility": 0,
+          "external_id": null,
+          "last_update": "<varies>",
+          "pos_code": null,
+          "class_code": "AMB",
+          "class_title": "ambulatory",
+          "pc_catname": null,
+          "pid": 9803,
+          "puuid": "00000000-0000-4000-8000-000000009803",
+          "facility_id": 3,
+          "facility_uuid": "<varies>",
+          "facility_name": "Your Clinic Name Here",
+          "facility_location_uuid": null,
+          "billing_facility_id": null,
+          "billing_facility_uuid": "<varies>",
+          "billing_facility_name": null,
+          "billing_location_uuid": null,
+          "provider_id": 9601,
+          "referring_provider_id": 0,
+          "ordering_provider_id": 0,
+          "provider_uuid": "<varies>",
+          "provider_username": "gold_prac",
+          "referrer_uuid": "<varies>",
+          "referrer_username": null,
+          "discharge_disposition": "nope",
+          "discharge_disposition_text": null
+        },
+        "links": []
+      }
     },
     {
       "part": "header:content-type",
       "spec": "AP6.55",
-      "reason": "A PUT whose fields set no column: OpenEMR builds UPDATE form_encounter SET with nothing to set, and its SQL error page comes back as text/html with status 200; this server changes nothing and answers the encounter."
+      "reason": "A PUT whose fields set no column: OpenEMR builds UPDATE form_encounter SET with nothing to set, and its SQL error page comes back as text/html with status 200; this server changes nothing and answers the encounter.",
+      "expected": "application/json"
     }
   ],
   "api-medication-after-post": [
     {
       "part": "body",
       "spec": "AP6.72",
-      "reason": "An empty begdate or enddate: OpenEMR binds the empty string to a DATETIME column and MySQL, not in strict mode, stores its zero date 0000-00-00 00:00:00; PostgreSQL has no zero date, so this server stores null."
+      "reason": "An empty begdate or enddate: OpenEMR binds the empty string to a DATETIME column and MySQL, not in strict mode, stores its zero date 0000-00-00 00:00:00; PostgreSQL has no zero date, so this server stores null.",
+      "expected": [
+        {
+          "id": "<varies>",
+          "uuid": "<varies>",
+          "date": "<varies>",
+          "type": "medication",
+          "subtype": "",
+          "title": "Aspirin",
+          "udi": null,
+          "udi_data": null,
+          "begdate": "2020-01-01 00:00:00",
+          "enddate": null,
+          "returndate": null,
+          "occurrence": 0,
+          "classification": 0,
+          "referredby": null,
+          "extrainfo": null,
+          "diagnosis": "RXCUI:1191",
+          "activity": 1,
+          "comments": null,
+          "pid": 9802,
+          "user": null,
+          "groupname": null,
+          "outcome": 0,
+          "destination": null,
+          "reinjury_id": 0,
+          "injury_part": "",
+          "injury_type": "",
+          "injury_grade": "",
+          "reaction": "",
+          "verification": "",
+          "external_allergyid": null,
+          "erx_source": "0",
+          "erx_uploaded": "0",
+          "modifydate": "<varies>",
+          "severity_al": null,
+          "external_id": null,
+          "list_option_id": null
+        }
+      ]
     }
   ],
   "api-fhir-filed-no-type": [
     {
       "part": "status",
       "spec": "FH7.139",
-      "reason": "A document filed in no category: OpenEMR does not answer it; this server does."
+      "reason": "A document filed in no category: OpenEMR does not answer it; this server does.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "FH7.139",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": {
+        "resourceType": "DocumentReference",
+        "id": "00000000-0000-4002-f000-000000009807",
+        "meta": {
+          "versionId": "1",
+          "lastUpdated": "2025-08-07T09:00:00+00:00"
+        },
+        "identifier": [
+          {
+            "value": "00000000-0000-4002-f000-000000009807"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-NullFlavor",
+              "code": "UNK",
+              "display": "unknown"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/data-absent-reason",
+                "code": "unknown",
+                "display": "Unknown"
+              }
+            ]
+          }
+        ],
+        "content": [
+          {
+            "attachment": {
+              "url": "https://emr.example/apis/default/fhir/Binary/00000000-0000-4002-f000-000000009807"
+            }
+          }
+        ],
+        "date": "2025-08-07T09:00:00+00:00",
+        "subject": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009801",
+          "type": "Patient"
+        },
+        "author": [
+          {
+            "reference": "Practitioner/<uuid:1>",
+            "type": "Practitioner"
+          }
+        ],
+        "custodian": {
+          "reference": "Organization/<uuid:2>",
+          "type": "Organization"
+        }
+      }
     }
   ],
   "api-fhir-filed-deleted": [
     {
       "part": "status",
       "spec": "FH7.139",
-      "reason": "A deleted document: OpenEMR answers it as entered-in-error, with a link that does not work; this server does not answer it."
+      "reason": "A deleted document: OpenEMR answers it as entered-in-error, with a link that does not work; this server does not answer it.",
+      "expected": 404
     },
     {
       "part": "body",
       "spec": "FH7.139",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": []
     }
   ],
   "api-fhir-filed-binary-text": [
     {
       "part": "header:pragma",
       "spec": "FH7.139",
-      "reason": "The headers are those of the standard API download, which sends no Pragma."
+      "reason": "The headers are those of the standard API download, which sends no Pragma.",
+      "expected": null
+    },
+    {
+      "part": "header:cache-control",
+      "spec": "FH7.139",
+      "reason": "The attachment uses the download cache policy.",
+      "expected": "must-revalidate, no-store, private"
     }
   ],
   "api-fhir-filed-binary-unicode": [
     {
       "part": "header:pragma",
       "spec": "FH7.139",
-      "reason": "As for api-fhir-filed-binary-text."
+      "reason": "As for api-fhir-filed-binary-text.",
+      "expected": null
     },
     {
       "part": "header:content-disposition",
       "spec": "FH7.139",
-      "reason": "OpenEMR sends an empty Content-Disposition for a name with other than ASCII letters; this server names the file."
+      "reason": "OpenEMR sends an empty Content-Disposition for a name with other than ASCII letters; this server names the file.",
+      "expected": "attachment; filename=\"gold-r_sum_ 100_.txt\"; filename*=utf-8''gold-r%C3%A9sum%C3%A9%20100%25.txt"
     },
     {
       "part": "header:content-type",
       "spec": "FH7.139",
-      "reason": "A file with no stored media type: OpenEMR sends none; this server says application/octet-stream."
+      "reason": "A file with no stored media type: OpenEMR sends none; this server says application/octet-stream.",
+      "expected": "application/octet-stream"
+    },
+    {
+      "part": "header:cache-control",
+      "spec": "FH7.139",
+      "reason": "The attachment uses the download cache policy.",
+      "expected": "must-revalidate, no-store, private"
     }
   ],
   "api-fhir-form-observation-quantity": [
     {
       "part": "status",
       "spec": "FH7.144",
-      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "FH7.144",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": {
+        "resourceType": "Observation",
+        "id": "00000000-0000-4003-8000-000000009801",
+        "meta": {
+          "versionId": "1",
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|7.0.0",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|8.0.0"
+          ],
+          "lastUpdated": "2025-09-01T09:00:00+00:00"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "exam",
+                "display": "Exam"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8716-3",
+              "display": "Synthetic measure"
+            }
+          ]
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+            "type": "Practitioner"
+          }
+        ],
+        "issued": "2025-09-01T09:00:00+00:00",
+        "effectiveDateTime": "2025-09-01T09:00:00+00:00",
+        "subject": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009801"
+        },
+        "encounter": {
+          "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+        },
+        "valueQuantity": {
+          "value": 5,
+          "unit": "mm",
+          "system": "http://unitsofmeasure.org",
+          "code": "mm"
+        }
+      }
     }
   ],
   "api-fhir-form-observation-panel": [
     {
       "part": "status",
       "spec": "FH7.144",
-      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "FH7.144",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": {
+        "resourceType": "Observation",
+        "id": "00000000-0000-4003-8000-000000009802",
+        "meta": {
+          "versionId": "1",
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|7.0.0",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|8.0.0"
+          ],
+          "lastUpdated": "2025-09-02T09:00:00+00:00"
+        },
+        "status": "preliminary",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "exam",
+                "display": "Exam"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29545-1",
+              "display": "Synthetic panel"
+            }
+          ]
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+            "type": "Practitioner"
+          }
+        ],
+        "issued": "2025-09-02T09:00:00+00:00",
+        "effectiveDateTime": "2025-09-02T09:00:00+00:00",
+        "subject": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009801"
+        },
+        "encounter": {
+          "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+        },
+        "hasMember": [
+          {
+            "reference": "Observation/00000000-0000-4003-8000-000000009803"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-form-observation-part": [
     {
       "part": "status",
       "spec": "FH7.144",
-      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "FH7.144",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": {
+        "resourceType": "Observation",
+        "id": "00000000-0000-4003-8000-000000009803",
+        "meta": {
+          "versionId": "1",
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|7.0.0",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|8.0.0"
+          ],
+          "lastUpdated": "2025-09-02T09:00:00+00:00"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "exam",
+                "display": "Exam"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "32423-6",
+              "display": "Synthetic part"
+            }
+          ]
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+            "type": "Practitioner"
+          }
+        ],
+        "issued": "2025-09-02T09:00:00+00:00",
+        "effectiveDateTime": "2025-09-02T09:00:00+00:00",
+        "subject": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009801"
+        },
+        "encounter": {
+          "reference": "Encounter/00000000-0000-4000-a000-000000009801"
+        },
+        "valueString": "Looks normal",
+        "derivedFrom": [
+          {
+            "reference": "Observation/00000000-0000-4003-8000-000000009802"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-form-observation-coded": [
     {
       "part": "status",
       "spec": "FH7.144",
-      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it."
+      "reason": "OpenEMR lists an observation form entry and answers 404 when it is read by id; this server answers it.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "FH7.144",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": {
+        "resourceType": "Observation",
+        "id": "00000000-0000-4003-8000-000000009804",
+        "meta": {
+          "versionId": "1",
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|7.0.0",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|8.0.0"
+          ],
+          "lastUpdated": "2025-09-03T09:00:00+00:00"
+        },
+        "status": "preliminary",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "imaging",
+                "display": "Imaging"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "36643-5",
+              "display": "Synthetic film"
+            }
+          ]
+        },
+        "performer": [
+          {
+            "extension": [
+              {
+                "valueCode": "unknown",
+                "url": "http://hl7.org/fhir/StructureDefinition/data-absent-reason"
+              }
+            ]
+          }
+        ],
+        "issued": "2025-09-03T09:00:00+00:00",
+        "effectiveDateTime": "2025-09-03T09:00:00+00:00",
+        "subject": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009801"
+        },
+        "encounter": {
+          "reference": "Encounter/00000000-0000-4000-a000-000000009802"
+        },
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "17621005",
+              "display": "Normal"
+            }
+          ]
+        }
+      }
     }
   ],
   "api-fhir-preference-read": [
     {
       "part": "status",
       "spec": "FH7.147",
-      "reason": "OpenEMR answers 404 when a preference is read by id; this server answers it."
+      "reason": "OpenEMR answers 404 when a preference is read by id; this server answers it.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "FH7.147",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": {
+        "resourceType": "Observation",
+        "id": "00000000-0000-4003-9000-000000009801",
+        "meta": {
+          "versionId": "1",
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-treatment-intervention-preference"
+          ],
+          "lastUpdated": "2025-10-01T09:00:00+00:00"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                "code": "treatment-intervention-preference",
+                "display": "Treatment Intervention Preference"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "81329-5",
+              "display": "Thoughts on resuscitation (CPR)"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009801"
+        },
+        "effectiveDateTime": "2025-10-01T09:00:00+00:00",
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "LA33-6",
+              "display": "Yes CPR"
+            }
+          ]
+        },
+        "note": [
+          {
+            "text": "Synthetic wish"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-adi-observation-search": [
     {
       "part": "body",
       "spec": "FH7.154",
-      "reason": "The do not resuscitate order, which OpenEMR leaves out; the kind from the category, not the file name; and the revision time, not the request time."
+      "reason": "The do not resuscitate order, which OpenEMR leaves out; the kind from the category, not the file name; and the revision time, not the request time.",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 3,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Observation"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4002-f000-000000009797",
+            "resource": {
+              "resourceType": "Observation",
+              "id": "00000000-0000-4002-f000-000000009797",
+              "meta": {
+                "versionId": "1",
+                "profile": [
+                  "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-adi-documentation|8.0.0"
+                ],
+                "lastUpdated": "2025-08-15T09:00:00+00:00"
+              },
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/workflow-supportingInfo",
+                  "valueReference": {
+                    "reference": "DocumentReference/00000000-0000-4002-f000-000000009797",
+                    "type": "DocumentReference",
+                    "display": "gold-poa.txt"
+                  }
+                }
+              ],
+              "status": "final",
+              "category": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                      "code": "observation-adi-documentation",
+                      "display": "Observation ADI Documentation"
+                    }
+                  ]
+                }
+              ],
+              "code": {
+                "coding": [
+                  {
+                    "system": "http://loinc.org",
+                    "code": "75787-2",
+                    "display": "Advance directive - medical power of attorney"
+                  }
+                ]
+              },
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://snomed.info/sct",
+                    "code": "373066001",
+                    "display": "Yes"
+                  }
+                ]
+              },
+              "subject": {
+                "reference": "Patient/00000000-0000-4000-8000-000000009804"
+              },
+              "effectiveDateTime": "2025-08-15T00:00:00+00:00",
+              "issued": "2025-08-15T09:00:00+00:00",
+              "performer": [
+                {
+                  "reference": "Practitioner/<uuid:1>",
+                  "type": "Practitioner"
+                }
+              ]
+            }
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4002-f000-000000009796",
+            "resource": {
+              "resourceType": "Observation",
+              "id": "00000000-0000-4002-f000-000000009796",
+              "meta": {
+                "versionId": "1",
+                "profile": [
+                  "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-adi-documentation|8.0.0"
+                ],
+                "lastUpdated": "2025-08-14T09:00:00+00:00"
+              },
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/workflow-supportingInfo",
+                  "valueReference": {
+                    "reference": "DocumentReference/00000000-0000-4002-f000-000000009796",
+                    "type": "DocumentReference",
+                    "display": "declined living will.txt"
+                  }
+                }
+              ],
+              "status": "final",
+              "category": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                      "code": "observation-adi-documentation",
+                      "display": "Observation ADI Documentation"
+                    }
+                  ]
+                }
+              ],
+              "code": {
+                "coding": [
+                  {
+                    "system": "http://loinc.org",
+                    "code": "42348-3",
+                    "display": "Advance directive"
+                  }
+                ]
+              },
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://snomed.info/sct",
+                    "code": "373066001",
+                    "display": "Yes"
+                  }
+                ]
+              },
+              "subject": {
+                "reference": "Patient/00000000-0000-4000-8000-000000009804"
+              },
+              "effectiveDateTime": "2025-08-14T00:00:00+00:00",
+              "issued": "2025-08-14T09:00:00+00:00",
+              "performer": [
+                {
+                  "reference": "Practitioner/<uuid:1>",
+                  "type": "Practitioner"
+                }
+              ]
+            }
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4002-f000-000000009795",
+            "resource": {
+              "resourceType": "Observation",
+              "id": "00000000-0000-4002-f000-000000009795",
+              "meta": {
+                "versionId": "1",
+                "profile": [
+                  "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-adi-documentation|8.0.0"
+                ],
+                "lastUpdated": "2025-08-13T09:00:00+00:00"
+              },
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/StructureDefinition/workflow-supportingInfo",
+                  "valueReference": {
+                    "reference": "DocumentReference/00000000-0000-4002-f000-000000009795",
+                    "type": "DocumentReference",
+                    "display": "gold-signed-order.txt"
+                  }
+                }
+              ],
+              "status": "final",
+              "category": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                      "code": "observation-adi-documentation",
+                      "display": "Observation ADI Documentation"
+                    }
+                  ]
+                }
+              ],
+              "code": {
+                "coding": [
+                  {
+                    "system": "http://loinc.org",
+                    "code": "78823-2",
+                    "display": "Do not resuscitate order"
+                  }
+                ]
+              },
+              "valueCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://snomed.info/sct",
+                    "code": "373066001",
+                    "display": "Yes"
+                  }
+                ]
+              },
+              "subject": {
+                "reference": "Patient/00000000-0000-4000-8000-000000009804"
+              },
+              "effectiveDateTime": "2025-08-13T00:00:00+00:00",
+              "issued": "2025-08-13T09:00:00+00:00",
+              "performer": [
+                {
+                  "reference": "Practitioner/<uuid:1>",
+                  "type": "Practitioner"
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
   ],
   "api-fhir-appointment-no-patient": [
     {
       "part": "status",
       "spec": "FH7.164",
-      "reason": "A calendar entry with no patient: OpenEMR answers it as an appointment; this server does not."
+      "reason": "A calendar entry with no patient: OpenEMR answers it as an appointment; this server does not.",
+      "expected": 404
     },
     {
       "part": "body",
       "spec": "FH7.164",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": []
     }
   ],
   "api-fhir-provenance-observation": [
     {
       "part": "status",
       "spec": "FH7.168",
-      "reason": "The provenance of an observation OpenEMR cannot read by id (FH7.144): it answers 404; this server answers it."
+      "reason": "The provenance of an observation OpenEMR cannot read by id (FH7.144): it answers 404; this server answers it.",
+      "expected": 200
     },
     {
       "part": "body",
       "spec": "FH7.168",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": {
+        "resourceType": "Provenance",
+        "id": "Observation-PSK-00000000-0000-4003-8000-000000009801",
+        "target": [
+          {
+            "reference": "Observation/00000000-0000-4003-8000-000000009801",
+            "type": "Observation"
+          }
+        ],
+        "agent": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "author",
+                  "display": "Author"
+                }
+              ]
+            },
+            "who": {
+              "reference": "Practitioner/00000000-0000-4001-8900-000000009601",
+              "type": "Practitioner"
+            },
+            "onBehalfOf": {
+              "reference": "Organization/<uuid:1>",
+              "type": "Organization"
+            }
+          },
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-provenance-participant-type",
+                  "code": "transmitter",
+                  "display": "Transmitter"
+                }
+              ]
+            },
+            "who": {
+              "reference": "Organization/<uuid:1>",
+              "type": "Organization"
+            },
+            "onBehalfOf": {
+              "reference": "Organization/<uuid:1>",
+              "type": "Organization"
+            }
+          }
+        ],
+        "recorded": "2025-09-01T09:00:00+00:00"
+      }
     }
   ],
   "api-fhir-media-deleted": [
     {
       "part": "status",
       "spec": "FH7.189",
-      "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139)."
+      "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139).",
+      "expected": 404
     },
     {
       "part": "body",
       "spec": "FH7.189",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": []
     }
   ],
   "api-fhir-media-search-all": [
     {
       "part": "body",
       "spec": "FH7.189",
-      "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139)."
+      "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 2,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Media"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Media/00000000-0000-4002-f000-000000009786",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Media/00000000-0000-4002-f000-000000009788",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-media-search-patient": [
     {
       "part": "body",
       "spec": "FH7.189",
-      "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139)."
+      "reason": "OpenEMR lists the deleted document as entered-in-error; this server does not (FH7.139).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 2,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Media"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Media/00000000-0000-4002-f000-000000009786",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Media/00000000-0000-4002-f000-000000009788",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-questionnaire-none": [
     {
       "part": "header:content-type",
       "spec": "FH7.192",
-      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json.",
+      "expected": "application/json"
     }
   ],
   "api-fhir-questionnaire-not-uuid": [
     {
       "part": "header:content-type",
       "spec": "FH7.192",
-      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json.",
+      "expected": "application/json"
     }
   ],
   "api-fhir-qresponse-none": [
     {
       "part": "header:content-type",
       "spec": "FH7.195",
-      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json.",
+      "expected": "application/json"
     }
   ],
   "api-fhir-qresponse-not-uuid": [
     {
       "part": "header:content-type",
       "spec": "FH7.195",
-      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json."
+      "reason": "OpenEMR sends these JSON bodies as text/html; this server sends application/json.",
+      "expected": "application/json"
     }
   ],
   "api-fhir-operation-bulk": [
     {
       "part": "status",
       "spec": "FH7.199",
-      "reason": "OpenEMR defines $bulkdata-status; bulk data is not built here, so no operation is defined."
+      "reason": "OpenEMR defines $bulkdata-status; bulk data is not built here, so no operation is defined.",
+      "expected": 404
     },
     {
       "part": "body",
       "spec": "FH7.199",
-      "reason": "As for status."
+      "reason": "As for status.",
+      "expected": []
     }
   ],
   "api-soap-list": [
     {
       "part": "body",
       "spec": "AP6.56",
-      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form.",
+      "expected": [
+        {
+          "id": 9801,
+          "date": "2025-01-02 10:30:00",
+          "pid": 9801,
+          "user": null,
+          "groupname": "Default",
+          "authorized": 1,
+          "activity": 1,
+          "subjective": "Feels fine",
+          "objective": "Looks fine",
+          "assessment": "Fine",
+          "plan": "Rest"
+        }
+      ]
     }
   ],
   "api-soap-list-text": [
     {
       "part": "body",
       "spec": "AP6.56",
-      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form.",
+      "expected": [
+        {
+          "id": 9801,
+          "date": "2025-01-02 10:30:00",
+          "pid": 9801,
+          "user": null,
+          "groupname": "Default",
+          "authorized": 1,
+          "activity": 1,
+          "subjective": "Feels fine",
+          "objective": "Looks fine",
+          "assessment": "Fine",
+          "plan": "Rest"
+        }
+      ]
     }
   ],
   "api-soap-after-post": [
     {
       "part": "body",
       "spec": "AP6.56",
-      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form."
+      "reason": "OpenEMR joins forms to form_soap by form_id alone, so a vitals form with the same id lists the note a second time; this server lists a note once, through its soap form.",
+      "expected": [
+        {
+          "id": "<varies>",
+          "date": "<varies>",
+          "pid": 9801,
+          "user": null,
+          "groupname": "Default",
+          "authorized": 1,
+          "activity": 1,
+          "subjective": "Feels fine",
+          "objective": "Looks fine",
+          "assessment": "Fine",
+          "plan": "Rest"
+        },
+        {
+          "id": "<varies>",
+          "date": "<varies>",
+          "pid": 9801,
+          "user": null,
+          "groupname": null,
+          "authorized": 0,
+          "activity": 1,
+          "subjective": "Sub",
+          "objective": "Obj",
+          "assessment": "Ass",
+          "plan": "Plan"
+        }
+      ]
     }
   ],
   "api-fhir-procedure-surgery": [
     {
       "part": "body",
       "spec": "FH7.91",
-      "reason": "OpenEMR reports a surgery with no end date as in-progress, whatever its date; this server reports one that began before today as completed."
+      "reason": "OpenEMR reports a surgery with no end date as in-progress, whatever its date; this server reports one that began before today as completed.",
+      "expected": {
+        "resourceType": "Procedure",
+        "id": "00000000-0000-4000-c000-000000009813",
+        "meta": {
+          "versionId": "1",
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure|3.1.1",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure|7.0.0",
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure|8.0.0"
+          ],
+          "lastUpdated": "2025-02-03T10:05:00+00:00"
+        },
+        "subject": {
+          "reference": "Patient/00000000-0000-4000-8000-000000009801",
+          "type": "Patient"
+        },
+        "status": "completed",
+        "performedDateTime": "2000-05-05T00:00:00+00:00"
+      }
     }
   ],
   "api-fhir-patient-post-practitioner": [
     {
       "part": "body",
       "spec": "FH7.206",
-      "reason": "OpenEMR's TypeError message goes on to name the file and line on its server (\", called in /var/www/…\"); this server's ends before it."
+      "reason": "OpenEMR's TypeError message goes on to name the file and line on its server (\", called in /var/www/…\"); this server's ends before it.",
+      "expected": {
+        "error": "An error occurred",
+        "message": "OpenEMR\\Services\\FHIR\\UtilsService::parseReference(): Argument #1 ($reference) must be of type ?OpenEMR\\FHIR\\R4\\FHIRElement\\FHIRReference, array given",
+        "code": 0
+      }
     }
   ],
   "api-fhir-practitioner-post-other-type": [
     {
       "part": "body",
       "spec": "FH7.202",
-      "reason": "A Patient body sent to the Practitioner route is refused here as an unsupported resourceType; OpenEMR checks its members against Patient and then tries to make a practitioner of it."
+      "reason": "A Patient body sent to the Practitioner route is refused here as an unsupported resourceType; OpenEMR checks its members against Patient and then tries to make a practitioner of it.",
+      "expected": {
+        "resourceType": "OperationOutcome",
+        "issue": [
+          {
+            "severity": "error",
+            "code": "invalid",
+            "details": {
+              "text": "Unsupported resourceType"
+            }
+          }
+        ]
+      }
     }
   ],
   "api-fhir-organization-post-period-empty": [
     {
       "part": "body",
       "spec": "FH7.206",
-      "reason": "OpenEMR's TypeError message goes on to name the file and line on its server; this server's ends before it."
+      "reason": "OpenEMR's TypeError message goes on to name the file and line on its server; this server's ends before it.",
+      "expected": {
+        "error": "An error occurred",
+        "message": "OpenEMR\\Services\\FHIR\\UtilsService::getPeriodTimestamps(): Argument #1 ($period) must be of type ?OpenEMR\\FHIR\\R4\\FHIRElement\\FHIRPeriod, array given",
+        "code": 0
+      }
     }
   ],
   "api-fhir-immunization-post-recorded": [
     {
       "part": "body",
       "spec": "FH7.232",
-      "reason": "OpenEMR's insert names create_date twice, so MySQL refuses it; PHP prints the SQL error text before the OperationOutcome. This server answers the same 500 OperationOutcome without the SQL text."
+      "reason": "OpenEMR's insert names create_date twice, so MySQL refuses it; PHP prints the SQL error text before the OperationOutcome. This server answers the same 500 OperationOutcome without the SQL text.",
+      "expected": {
+        "resourceType": "OperationOutcome",
+        "issue": [
+          {
+            "severity": "error",
+            "code": "exception",
+            "details": {
+              "text": "An internal error occurred (incident <varies>)"
+            }
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-allergy-intolerance": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/AllergyIntolerance"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/AllergyIntolerance/00000000-0000-4000-c000-000000009807",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-appointment": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Appointment"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Appointment/00000000-0000-4000-d000-000000009803",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-care-team": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/CareTeam"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/CareTeam/00000000-0000-4600-8000-000000009803",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-condition": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Condition"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Condition/00000000-0000-4000-c000-000000009808",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-coverage": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Coverage"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Coverage/00000000-0000-4005-8000-000000009801",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-device": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Device"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Device/00000000-0000-4000-c000-000000009796",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-diagnostic-report": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/DiagnosticReport"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/DiagnosticReport/00000000-0000-4002-e000-000000009802",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-document-reference": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/DocumentReference"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/DocumentReference/00000000-0000-4002-e000-000000009803",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-encounter": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Encounter"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Encounter/00000000-0000-4000-a000-000000009795",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-immunization": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Immunization"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Immunization/00000000-0000-4000-e000-000000009802",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-location": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Location"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Location/00000000-0000-4500-8000-000000009803",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-media": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset, so its page is the first; this server skips one (FH7.311), and does not answer the deleted document of the two (FH7.189)."
+      "reason": "OpenEMR ignores _offset, so its page is the first; this server skips one (FH7.311), and does not answer the deleted document of the two (FH7.189).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 0,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Media"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-medication": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Medication"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Medication/00000000-0000-4000-f000-000000009803",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-medication-dispense": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/MedicationDispense"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/MedicationDispense/00000000-0000-4000-f100-000000009792",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-organization": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Organization"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Organization/00000000-0000-4003-8000-000000009852",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-practitioner-role": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/PractitionerRole"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/PractitionerRole/00000000-0000-4000-f200-000000009804",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-procedure": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 0,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Procedure"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-questionnaire": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Questionnaire"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Questionnaire/00000000-0000-4000-f400-000000009802",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-questionnaire-response": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311)."
+      "reason": "OpenEMR answers this search in parts and pages each apart, ignoring _offset; this server pages the whole answer by _count and _offset (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/QuestionnaireResponse"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/QuestionnaireResponse/00000000-0000-4000-f500-000000009802",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-related-person": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/RelatedPerson"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/RelatedPerson/00000000-0000-4700-8000-000000009802",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-offset-specimen": [
     {
       "part": "body",
       "spec": "FH7.311",
-      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311)."
+      "reason": "OpenEMR ignores _offset here, so every page is the first; this server skips that many (FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Specimen"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Specimen/00000000-0000-4002-c000-000000009802",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-ids-media": [
     {
       "part": "body",
       "spec": "FH7.189",
-      "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139)."
+      "reason": "OpenEMR answers a deleted document as entered-in-error; this server does not answer it (FH7.139).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Media"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Media/00000000-0000-4002-f000-000000009786",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-last-updated-value-set-since": [
     {
       "part": "body",
       "spec": "FH7.198",
-      "reason": "OpenEMR answers the apps list, all of whose options are inactive; this server leaves inactive options out, and so a list with none active (FH7.198)."
+      "reason": "OpenEMR answers the apps list, all of whose options are inactive; this server leaves inactive options out, and so a list with none active (FH7.198).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 215,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/ValueSet"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/appointment-type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Clinical_Note_Type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Document_Template_Categories",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Document_Template_Profiles",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Immunization_Completion_Status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Immunization_Manufacturer",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Industry",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/LBF_Validations",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Observation_Types",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Occupation",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Patient_Groupings",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Procedure_Billing",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/act_pharmacy_supply_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/address-types",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/address-uses",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/administrative_sex",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/allergy_issue_list",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/amendment_from",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/amendment_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/care_plan_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ccda-sections",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/county",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/default_open_tabs",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/disability_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/discharge-disposition",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/dsi_evidence_source_attributes",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/dsi_predictive_source_attributes",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2022_reporting",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2023_reporting",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2024_reporting",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2025_reporting",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_2026_reporting",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ecqm_reporting_period",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/encounter-types",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/external_patient_education",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/files_white_list",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/formdir_keys",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/general_issue_list",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/imm_vac_eligibility_results",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_administered_site",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_informationsource",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_observation",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_refusal_reason",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunization_registry_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/issue_subtypes",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medical_problem_issue_list",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication-request-intent",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication-usage-category",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication_adherence",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication_adherence_information_source",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/medication_issue_list",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/next_of_kin_relationship",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/observation-status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/patient_flow_board_rooms",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/patient_inactive_reason",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/personal_relationship",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/physician_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/postpartum_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/pregnancy_intent",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/pregnancy_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/pronoun",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/publicity_code",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/reaction",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/recent_patient_columns",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/related_person_relationship",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/related_person_role",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/religious_affiliation",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_childcare_needs",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_digital_access",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_education_level",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_employment_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_financial_strain",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_food_insecurity_risk",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_housing_worry",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_housing_worry_freq",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_instruments",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_interventions",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_ipv_yesno",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_problems",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_social_isolation_freq",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_transportation_barrier",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sdoh_utilities_shutoff",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/severity_ccda",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/surgery_issue_list",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/telecom_systems",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/telecom_uses",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/tribal_affiliations",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/vital_signs_answers",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/vitals-interpretation",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/yes_no_unknown",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/CTLBrand",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/CTLManufacturer",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/CTLSupplier",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Care_Team_Status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Clinical_Note_Category",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Coding_Fields",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Coding_Terms",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Defaults_for_GENERAL",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Lens_Material",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_Lens_Treatments",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_QP_ANTSEG_defaults",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_QP_EXT_defaults",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_QP_RETINA_defaults",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Eye_todo_done_defaults",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Sort_Direction",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/_ActEncounterCode",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/abook_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/adjreason",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/allergyintolerance-verification",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/apptstat",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/attendstat",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/boolean",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/care_experience_preferences",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/chartloc",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/condition-verification",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ethnicity",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/gender_identity",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/groupstat",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/insurance_types",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/irnpool",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/nation_notes_replace_buttons",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/nationality_with_country",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ord_priority",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ord_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/order_intent",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/order_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/organization-type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_adjustment_code",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_date",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_ins",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_method",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_sort_by",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/paymethod",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/performer_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/person_patient_link_method",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_body_site",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_lat",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_rep_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_res_abnormal",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_res_bool",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_res_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_route",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_specimen",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/proc_unit",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/provider_qualifier_code",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ptlistcols",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/race",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sexual_orientation",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/smoking_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/specimen_collection_method",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/specimen_condition",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/specimen_location",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/specimen_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/treatment_intervention_preferences",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/us-core-provider-role",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/us-core-provider-specialty",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/void_reasons",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/country",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/clinical_plans",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/clinical_rules",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/disclosure_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/drug_form",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_action",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_action_category",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_age_intervals",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_comparisons",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_enc_types",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_filters",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_reminder_due_opt",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_reminder_inactive_opt",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_reminder_intervals",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_reminder_methods",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_target_intervals",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/rule_targets",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/drug_units",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/drug_route",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/drug_interval",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/exams",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/immunizations",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/language",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/marital",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/note_type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/occurrence",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/outcome",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/pricelevel",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/ethrace",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/refsource",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/riskfactors",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/risklevel",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/superbill",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sex",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/state",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/sub_relation",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/titles",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/warehouse",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/yesno",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist1",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist2",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist3",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist4",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist5",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist6",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/userlist7",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/date_master_criteria",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/message_status",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/eligibility",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/msp_remit_codes",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/newcrop_erx_role",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/payment_gateways",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/page_validation",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/Plan_of_Care_Type",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/ValueSet/care_plan_engagement_category",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-last-updated-observation-before-2026": [
     {
       "part": "body",
       "spec": "FH7.317",
-      "reason": "This server's averages are made when asked for and changed with their latest reading (FH7.157, FH7.317); OpenEMR's are stored when vitals are saved, so its were changed by the writes recorded before this case."
+      "reason": "This server's averages are made when asked for and changed with their latest reading (FH7.157, FH7.317); OpenEMR's are stored when vitals are saved, so its were changed by the writes recorded before this case.",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 20,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Observation"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098020",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098021",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/<uuid:1>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/<uuid:2>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/<uuid:3>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4002-a000-000000009801",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-8000-000000009804",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-8000-000000009802",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-8000-000000009803",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-8000-000000009801",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-e000-000000009802",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-e000-000000009801",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-e000-000000009803",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4004-8000-000000009801",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009804",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009803",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009802",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-9000-000000009801",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-a000-000000009802",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4003-a000-000000009801",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-last-updated-observation-before-june": [
     {
       "part": "body",
       "spec": "FH7.317",
-      "reason": "This server's averages are made when asked for and changed with their latest reading (FH7.157, FH7.317); OpenEMR's are stored when vitals are saved, so its were changed by the writes recorded before this case."
+      "reason": "This server's averages are made when asked for and changed with their latest reading (FH7.157, FH7.317); OpenEMR's are stored when vitals are saved, so its were changed by the writes recorded before this case.",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 6,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Observation"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098020",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098021",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/<uuid:1>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/<uuid:2>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/<uuid:3>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4004-8000-000000009801",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-last-updated-observation-directive": [
     {
       "part": "body",
       "spec": "FH7.71",
-      "reason": "OpenEMR answers a pack-years observation with no count recorded, the column as stored as its value; this server answers none without a count (FH7.71)."
+      "reason": "OpenEMR answers a pack-years observation with no count recorded, the column as stored as its value; this server answers none without a count (FH7.71).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 2,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Observation"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098030",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4002-f000-000000009798",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-last-updated-observation-social": [
     {
       "part": "body",
       "spec": "FH7.71",
-      "reason": "OpenEMR answers a pack-years observation with no count recorded, the column as stored as its value; this server answers none without a count (FH7.71)."
+      "reason": "OpenEMR answers a pack-years observation with no count recorded, the column as stored as its value; this server answers none without a count (FH7.71).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Observation"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4400-8000-000000098050",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-last-updated-observation-directives-only": [
     {
       "part": "body",
       "spec": "FH7.154",
-      "reason": "A do not resuscitate order is answered here; OpenEMR answers nothing for it (FH7.154)."
+      "reason": "A do not resuscitate order is answered here; OpenEMR answers nothing for it (FH7.154).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 3,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Observation"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4002-f000-000000009797",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4002-f000-000000009796",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Observation/00000000-0000-4002-f000-000000009795",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-search-general-practitioner": [
     {
       "part": "body",
       "spec": "FH7.320",
-      "reason": "OpenEMR compares the reference with the provider's uuid as stored, in bytes, and so finds no one; this server finds the practitioner's patients (FH7.320)."
+      "reason": "OpenEMR compares the reference with the provider's uuid as stored, in bytes, and so finds no one; this server finds the practitioner's patients (FH7.320).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Patient"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009801",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-revinclude-condition-count": [
     {
       "part": "body",
       "spec": "FH7.310",
-      "reason": "OpenEMR keeps the first _count entries of each part it answers in (problems, then health concerns); this server pages the whole answer (FH7.310, FH7.311)."
+      "reason": "OpenEMR keeps the first _count entries of each part it answers in (problems, then health concerns); this server pages the whole answer (FH7.310, FH7.311).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 3,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Condition"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Condition/00000000-0000-4000-c000-000000009804",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Condition/Condition-PSK-00000000-0000-4000-c000-000000009804",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Condition/00000000-0000-4000-c000-000000009808",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-role-post-after": [
     {
       "part": "body",
       "spec": "FH7.177",
-      "reason": "OpenEMR sends a user's e-mail only when the user also has a fax number; this server sends it whether or not (FH7.177)."
+      "reason": "OpenEMR sends a user's e-mail only when the user also has a fax number; this server sends it whether or not (FH7.177).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/PractitionerRole"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "<varies>",
+            "resource": {
+              "resourceType": "PractitionerRole",
+              "id": "<varies>",
+              "meta": {
+                "versionId": "1",
+                "lastUpdated": "<varies>"
+              },
+              "practitioner": {
+                "reference": "<varies>",
+                "display": "Ven Dor"
+              },
+              "organization": {
+                "reference": "<varies>",
+                "display": "Fhir Clinic Renamed"
+              },
+              "code": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://nucc.org/provider-taxonomy",
+                      "code": "225800000X",
+                      "display": "Recreation Therapist"
+                    }
+                  ],
+                  "text": "Recreation Therapist"
+                }
+              ],
+              "specialty": [
+                {
+                  "coding": [
+                    {
+                      "system": "http://nucc.org/provider-taxonomy",
+                      "code": "163WE0003X",
+                      "display": "Emergency"
+                    }
+                  ],
+                  "text": "Emergency"
+                }
+              ],
+              "location": [
+                {
+                  "reference": "<varies>",
+                  "type": "Location"
+                }
+              ],
+              "telecom": [
+                {
+                  "system": "phone",
+                  "value": "555-0132",
+                  "use": "work"
+                },
+                {
+                  "system": "email",
+                  "value": "Ven.Dor@example.org",
+                  "use": "work"
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
   ],
   "api-fhir-practitioner-search-email-empty": [
     {
       "part": "body",
       "spec": "FH7.322",
-      "reason": "OpenEMR finds no one for an empty value; this server passes it over, as for the other parameters (FH7.322)."
+      "reason": "OpenEMR finds no one for an empty value; this server passes it over, as for the other parameters (FH7.322).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 6,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Practitioner"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-organization-search-address-both": [
     {
       "part": "body",
       "spec": "FH7.21",
-      "reason": "OpenEMR keeps the last of a parameter given twice, here the second city; this server holds both, so finds only what every one of them meets (FH7.21)."
+      "reason": "OpenEMR keeps the last of a parameter given twice, here the second city; this server holds both, so finds only what every one of them meets (FH7.21).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Organization"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-task-search-authored-twice": [
     {
       "part": "body",
       "spec": "FH7.21",
-      "reason": "OpenEMR keeps the last of a parameter given twice, here le2025-03-04; this server holds both (FH7.21)."
+      "reason": "OpenEMR keeps the last of a parameter given twice, here le2025-03-04; this server holds both (FH7.21).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 2,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Task"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          },
+          {
+            "fullUrl": "<varies>",
+            "resource": "<varies>"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-goal-search-description-twice": [
     {
       "part": "body",
       "spec": "FH7.21",
-      "reason": "OpenEMR keeps the last of a parameter given twice, here SNOMED-CT:1; this server holds both, and no goal line has both codes (FH7.21)."
+      "reason": "OpenEMR keeps the last of a parameter given twice, here SNOMED-CT:1; this server holds both, and no goal line has both codes (FH7.21).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 0,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Goal"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-report-search-code-twice": [
     {
       "part": "body",
       "spec": "FH7.21",
-      "reason": "OpenEMR keeps the last of a parameter given twice, here 18748-4, a note type; this server holds both, and no report has both codes (FH7.21)."
+      "reason": "OpenEMR keeps the last of a parameter given twice, here 18748-4, a note type; this server holds both, and no report has both codes (FH7.21).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 0,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/DiagnosticReport"
+          }
+        ]
+      }
     }
   ],
   "api-fhir-coverage-search-type-twice": [
     {
       "part": "body",
       "spec": "FH7.21",
-      "reason": "OpenEMR keeps the last of a parameter given twice, here secondary; this server holds both, and no policy is of both ranks (FH7.21)."
+      "reason": "OpenEMR keeps the last of a parameter given twice, here secondary; this server holds both, and no policy is of both ranks (FH7.21).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 0,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Coverage"
+          }
+        ]
+      }
+    }
+  ],
+  "api-procedure-one": [
+    {
+      "part": "status",
+      "spec": "AP6.86",
+      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text.",
+      "expected": 200
+    },
+    {
+      "part": "body",
+      "spec": "AP6.86",
+      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text.",
+      "expected": {
+        "validationErrors": [],
+        "internalErrors": [],
+        "data": {
+          "uuid": "00000000-0000-4002-8000-000000009801",
+          "procedure_order_id": 9801,
+          "provider_id": 9601,
+          "patient_id": 9801,
+          "encounter_id": 98011,
+          "date_ordered": "2025-06-10 09:00:00",
+          "order_status": "complete",
+          "order_priority": "routine",
+          "order_diagnosis": [
+            [
+              "ICD10",
+              "E11.9"
+            ],
+            [
+              "ICD10",
+              "I10"
+            ]
+          ],
+          "activity": 1,
+          "control_id": "SYN-1",
+          "lab_id": 9801,
+          "clinical_hx": "Synthetic history",
+          "patient_instructions": "Fast before the draw",
+          "puuid": "00000000-0000-4000-8000-000000009801",
+          "euuid": "00000000-0000-4000-a000-000000009801",
+          "pruuid": "00000000-0000-4001-8900-000000009601",
+          "lab_uuid": "00000000-0000-4002-b000-000000009801",
+          "lab_name": "Synthetic Reference Lab",
+          "order_uuid": "00000000-0000-4002-8000-000000009801",
+          "procedure_code": "24323-8",
+          "procedure_name": "Synthetic metabolic panel",
+          "procedure_order_title": "laboratory_test",
+          "diagnoses": [
+            [
+              "ICD10",
+              "E11.9"
+            ],
+            [
+              "ICD10",
+              "I10"
+            ]
+          ],
+          "result_uuid": "00000000-0000-4002-a000-000000009801",
+          "result_status": "final",
+          "result_code": "2345-7",
+          "result_text": "Glucose",
+          "order_codes": [
+            {
+              "procedure_order_id": 9801,
+              "procedure_order_seq": 1,
+              "procedure_code": "24323-8",
+              "procedure_name": "Synthetic metabolic panel",
+              "procedure_source": "1",
+              "diagnoses": [
+                [
+                  "ICD10",
+                  "E11.9"
+                ],
+                [
+                  "ICD10",
+                  "I10"
+                ]
+              ],
+              "do_not_send": 0,
+              "procedure_order_title": "laboratory_test",
+              "procedure_type": null,
+              "transport": null,
+              "date_end": null,
+              "reason_code": null,
+              "reason_description": null,
+              "reason_date_low": null,
+              "reason_date_high": null,
+              "reason_status": null
+            },
+            {
+              "procedure_order_id": 9801,
+              "procedure_order_seq": 2,
+              "procedure_code": "57021-8",
+              "procedure_name": "Synthetic blood count",
+              "procedure_source": "1",
+              "diagnoses": null,
+              "do_not_send": 0,
+              "procedure_order_title": null,
+              "procedure_type": null,
+              "transport": null,
+              "date_end": null,
+              "reason_code": null,
+              "reason_description": null,
+              "reason_date_low": null,
+              "reason_date_high": null,
+              "reason_status": null
+            }
+          ],
+          "reports": [
+            {
+              "procedure_report_id": 9801,
+              "uuid": "00000000-0000-4002-9000-000000009801",
+              "procedure_order_id": 9801,
+              "procedure_order_seq": 1,
+              "date_collected": "2025-06-10 09:30:00",
+              "date_collected_tz": "",
+              "date_report": "2025-06-10 15:00:00",
+              "date_report_tz": "",
+              "source": 0,
+              "specimen_num": "",
+              "report_status": "final",
+              "review_status": "received",
+              "report_notes": "Synthetic note",
+              "report_uuid": "00000000-0000-4002-9000-000000009801",
+              "results": [
+                {
+                  "procedure_result_id": 9801,
+                  "uuid": "00000000-0000-4002-a000-000000009801",
+                  "procedure_report_id": 9801,
+                  "result_data_type": "S",
+                  "result_code": "2345-7",
+                  "result_text": "Glucose",
+                  "date": "2025-06-10 14:00:00",
+                  "facility": "Synthetic Lab",
+                  "units": "mg/dL",
+                  "result": "180",
+                  "range": "70-99",
+                  "abnormal": "high",
+                  "comments": "Synthetic comment",
+                  "document_id": 0,
+                  "result_status": "final",
+                  "date_end": null,
+                  "result_uuid": "00000000-0000-4002-a000-000000009801"
+                },
+                {
+                  "procedure_result_id": 9802,
+                  "uuid": "00000000-0000-4002-a000-000000009802",
+                  "procedure_report_id": 9801,
+                  "result_data_type": "S",
+                  "result_code": "2160-0",
+                  "result_text": "Creatinine",
+                  "date": null,
+                  "facility": "",
+                  "units": "",
+                  "result": "DNR",
+                  "range": "",
+                  "abnormal": "",
+                  "comments": null,
+                  "document_id": 0,
+                  "result_status": "",
+                  "date_end": null,
+                  "result_uuid": "00000000-0000-4002-a000-000000009802"
+                }
+              ]
+            },
+            {
+              "procedure_report_id": 9802,
+              "uuid": "00000000-0000-4002-9000-000000009802",
+              "procedure_order_id": 9801,
+              "procedure_order_seq": 2,
+              "date_collected": null,
+              "date_collected_tz": "",
+              "date_report": null,
+              "date_report_tz": "",
+              "source": 0,
+              "specimen_num": "",
+              "report_status": "",
+              "review_status": "received",
+              "report_notes": null,
+              "report_uuid": "00000000-0000-4002-9000-000000009802",
+              "results": []
+            }
+          ]
+        },
+        "links": []
+      }
+    }
+  ],
+  "api-procedure-one-no-results": [
+    {
+      "part": "status",
+      "spec": "AP6.86",
+      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text.",
+      "expected": 200
+    },
+    {
+      "part": "body",
+      "spec": "AP6.86",
+      "reason": "OpenEMR answers 500 (\"Malformed UTF-8 characters\") for any order that has a report: getOne selects every column of procedure_report and procedure_result and leaves their binary uuid in the answer. This server answers the order, with each uuid as text.",
+      "expected": {
+        "validationErrors": [],
+        "internalErrors": [],
+        "data": {
+          "uuid": "00000000-0000-4002-8000-000000009805",
+          "procedure_order_id": 9805,
+          "provider_id": 9601,
+          "patient_id": 9801,
+          "encounter_id": 0,
+          "date_ordered": "2025-06-09 09:00:00",
+          "order_status": "pending",
+          "order_priority": "routine",
+          "order_diagnosis": [
+            [
+              "ICD10",
+              "I10"
+            ]
+          ],
+          "activity": 1,
+          "control_id": "",
+          "lab_id": 9801,
+          "clinical_hx": "",
+          "patient_instructions": "",
+          "puuid": "00000000-0000-4000-8000-000000009801",
+          "euuid": null,
+          "pruuid": "00000000-0000-4001-8900-000000009601",
+          "lab_uuid": "00000000-0000-4002-b000-000000009801",
+          "lab_name": "Synthetic Reference Lab",
+          "order_uuid": "00000000-0000-4002-8000-000000009805",
+          "procedure_code": "24331-1",
+          "procedure_name": "Synthetic lipid panel",
+          "procedure_order_title": "laboratory_test",
+          "diagnoses": "",
+          "order_codes": [
+            {
+              "procedure_order_id": 9805,
+              "procedure_order_seq": 1,
+              "procedure_code": "24331-1",
+              "procedure_name": "Synthetic lipid panel",
+              "procedure_source": "1",
+              "diagnoses": "",
+              "do_not_send": 0,
+              "procedure_order_title": "laboratory_test",
+              "procedure_type": null,
+              "transport": null,
+              "date_end": null,
+              "reason_code": null,
+              "reason_description": null,
+              "reason_date_low": null,
+              "reason_date_high": null,
+              "reason_status": null
+            }
+          ],
+          "reports": [
+            {
+              "procedure_report_id": 9805,
+              "uuid": "00000000-0000-4002-9000-000000009805",
+              "procedure_order_id": 9805,
+              "procedure_order_seq": 1,
+              "date_collected": null,
+              "date_collected_tz": "",
+              "date_report": "2025-06-09 15:00:00",
+              "date_report_tz": "",
+              "source": 0,
+              "specimen_num": "",
+              "report_status": "prelim",
+              "review_status": "received",
+              "report_notes": "",
+              "report_uuid": "00000000-0000-4002-9000-000000009805",
+              "results": []
+            }
+          ]
+        },
+        "links": []
+      }
+    }
+  ],
+  "api-document-one-deleted": [
+    {
+      "part": "status",
+      "spec": "AP6.94",
+      "reason": "a deleted document is not sent",
+      "expected": 400
+    },
+    {
+      "part": "body",
+      "spec": "AP6.94",
+      "reason": "a deleted document is not sent",
+      "expected": {
+        "text": ""
+      }
+    },
+    {
+      "part": "header:content-disposition",
+      "spec": "AP6.94",
+      "reason": "a deleted document is not sent",
+      "expected": null
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.94",
+      "reason": "a deleted document is not sent",
+      "expected": "text/html;charset=utf-8"
+    }
+  ],
+  "api-document-one-accents": [
+    {
+      "part": "status",
+      "spec": "AP6.94",
+      "reason": "a name outside ASCII is sent, where OpenEMR fails",
+      "expected": 200
+    },
+    {
+      "part": "body",
+      "spec": "AP6.94",
+      "reason": "a name outside ASCII is sent, where OpenEMR fails",
+      "expected": {
+        "text": "Synthetic file 9806\n"
+      }
+    },
+    {
+      "part": "header:content-disposition",
+      "spec": "AP6.94",
+      "reason": "a name outside ASCII is sent, where OpenEMR fails",
+      "expected": "attachment; filename=\"gold-r_sum_ 100_.txt\"; filename*=utf-8''gold-r%C3%A9sum%C3%A9%20100%25.txt"
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.94",
+      "reason": "a name outside ASCII is sent, where OpenEMR fails",
+      "expected": "application/octet-stream"
+    },
+    {
+      "part": "header:cache-control",
+      "spec": "AP6.94",
+      "reason": "The attachment uses the download cache policy.",
+      "expected": "must-revalidate, no-store, private"
+    }
+  ],
+  "api-document-one-pid-text-other": [
+    {
+      "part": "status",
+      "spec": "AP6.94",
+      "reason": "another patient's document is not sent",
+      "expected": 403
+    },
+    {
+      "part": "body",
+      "spec": "AP6.94",
+      "reason": "another patient's document is not sent",
+      "expected": {
+        "text": "Access denied"
+      }
+    },
+    {
+      "part": "header:content-disposition",
+      "spec": "AP6.94",
+      "reason": "another patient's document is not sent",
+      "expected": null
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.94",
+      "reason": "another patient's document is not sent",
+      "expected": "text/html;charset=utf-8"
+    },
+    {
+      "part": "header:cache-control",
+      "spec": "AP6.94",
+      "reason": "The refused request uses the access-denied cache policy.",
+      "expected": "max-age=0, private, must-revalidate"
+    }
+  ],
+  "api-document-post-pid-text": [
+    {
+      "part": "status",
+      "spec": "AP6.95",
+      "reason": "nothing is stored under no patient",
+      "expected": 400
+    },
+    {
+      "part": "body",
+      "spec": "AP6.95",
+      "reason": "nothing is stored under no patient",
+      "expected": {
+        "validationErrors": {
+          "pid": [
+            "Invalid pid"
+          ]
+        }
+      }
+    }
+  ],
+  "api-employer-id": [
+    {
+      "part": "status",
+      "spec": "AP6.101",
+      "reason": "refused as unsupported; OpenEMR fails and sends its SQL",
+      "expected": 400
+    },
+    {
+      "part": "body",
+      "spec": "AP6.101",
+      "reason": "refused as unsupported; OpenEMR fails and sends its SQL",
+      "expected": {
+        "validationErrors": {
+          "search": [
+            "invalid or unsupported search parameter"
+          ]
+        },
+        "internalErrors": [],
+        "data": [],
+        "links": []
+      }
+    }
+  ],
+  "api-insurance-policy-swap-no-params": [
+    {
+      "part": "status",
+      "spec": "AP6.108",
+      "reason": "the missing keys are named; OpenEMR sends its PHP file and line",
+      "expected": 400
+    },
+    {
+      "part": "body",
+      "spec": "AP6.108",
+      "reason": "the missing keys are named; OpenEMR sends its PHP file and line",
+      "expected": {
+        "validationErrors": {
+          "type": {
+            "Required::NON_EXISTENT_KEY": "type must be provided, but does not exist"
+          },
+          "uuid": {
+            "Required::NON_EXISTENT_KEY": "uuid must be provided, but does not exist"
+          }
+        },
+        "internalErrors": [],
+        "data": [],
+        "links": []
+      }
+    }
+  ],
+  "api-insurance-policy-swap-no-uuid": [
+    {
+      "part": "status",
+      "spec": "AP6.108",
+      "reason": "the missing keys are named; OpenEMR sends its PHP file and line",
+      "expected": 400
+    },
+    {
+      "part": "body",
+      "spec": "AP6.108",
+      "reason": "the missing keys are named; OpenEMR sends its PHP file and line",
+      "expected": {
+        "validationErrors": {
+          "uuid": {
+            "Required::NON_EXISTENT_KEY": "uuid must be provided, but does not exist"
+          }
+        },
+        "internalErrors": [],
+        "data": [],
+        "links": []
+      }
+    }
+  ],
+  "api-insurance-policy-swap-other-patient": [
+    {
+      "part": "status",
+      "spec": "AP6.108",
+      "reason": "another patient's policy is not changed",
+      "expected": 400
+    },
+    {
+      "part": "body",
+      "spec": "AP6.108",
+      "reason": "another patient's policy is not changed",
+      "expected": {
+        "validationErrors": {
+          "uuid": {
+            "Callback::INVALID_VALUE": "Coverage UUID is invalid"
+          },
+          "type": {
+            "Record::INVALID_RECORD_UUID": "Invalid coverage uuid"
+          }
+        },
+        "internalErrors": [],
+        "data": [],
+        "links": []
+      }
+    }
+  ],
+  "api-message-post-pid-text": [
+    {
+      "part": "status",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": 404
+    },
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": {
+        "text": ""
+      }
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": "text/html;charset=utf-8"
+    }
+  ],
+  "api-message-post-pid-word": [
+    {
+      "part": "status",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": 404
+    },
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": {
+        "text": ""
+      }
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": "text/html;charset=utf-8"
+    }
+  ],
+  "api-message-post-unknown-pid": [
+    {
+      "part": "status",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": 404
+    },
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": {
+        "text": ""
+      }
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": "text/html;charset=utf-8"
+    }
+  ],
+  "api-transaction-post-pid-text": [
+    {
+      "part": "status",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": 404
+    },
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": {
+        "text": ""
+      }
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "nothing is stored under no patient",
+      "expected": "text/html;charset=utf-8"
+    }
+  ],
+  "api-transaction-after-invalid": [
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "a refused transaction is not stored",
+      "expected": {
+        "validationErrors": [],
+        "internalErrors": [],
+        "data": [],
+        "links": {
+          "first": "https://emr.example/apis/default/api/patient/9802/transaction?site=default&_offset=0&_count=0"
+        }
+      }
+    }
+  ],
+  "api-transaction-post-missing": [
+    {
+      "part": "body",
+      "spec": "AP6.118",
+      "reason": "the missing members are named; OpenEMR sends its SQL and file names",
+      "expected": {
+        "validationErrors": {
+          "referralDate": {
+            "Required::NON_EXISTENT_KEY": "referralDate must be provided, but does not exist"
+          },
+          "body": {
+            "Required::NON_EXISTENT_KEY": "body must be provided, but does not exist"
+          },
+          "groupname": {
+            "Required::NON_EXISTENT_KEY": "groupname must be provided, but does not exist"
+          },
+          "referByNpi": {
+            "Required::NON_EXISTENT_KEY": "referByNpi must be provided, but does not exist"
+          }
+        },
+        "internalErrors": [],
+        "data": [],
+        "links": []
+      }
+    },
+    {
+      "part": "header:content-type",
+      "spec": "AP6.118",
+      "reason": "the missing members are named; OpenEMR sends its SQL and file names",
+      "expected": "application/json"
     }
   ]
 }

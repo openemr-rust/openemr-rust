@@ -25,28 +25,33 @@
   let busy = $state(false);
 
   async function load() {
+    if (busy) return;
     busy = true;
+    report = null;
     message = "";
-    const result = await tamperReport({
-      start_date: serviceDate(start),
-      end_date: serviceDate(end),
-      form_pid: patient.trim(),
-      sortby,
-    });
-    busy = false;
-    if (result.kind === "done") {
-      report = result.report;
-      start = localDate(result.report.start_date);
-      end = localDate(result.report.end_date);
-    } else if (result.kind === "signed-out") {
-      await goto("/login");
-    } else if (result.kind === "forbidden") {
-      forbidden = true;
-    } else if (result.kind === "refused") {
-      report = null;
-      message = result.message;
-    } else {
-      message = "The service cannot be reached. Try again shortly.";
+    try {
+      const result = await tamperReport({
+        start_date: serviceDate(start),
+        end_date: serviceDate(end),
+        form_pid: patient.trim(),
+        sortby,
+      });
+      if (result.kind === "done") {
+        report = result.report;
+        start = localDate(result.report.start_date);
+        end = localDate(result.report.end_date);
+      } else if (result.kind === "signed-out") {
+        await goto("/login");
+      } else if (result.kind === "forbidden") {
+        forbidden = true;
+      } else if (result.kind === "refused") {
+        report = null;
+        message = result.message;
+      } else {
+        message = "The service cannot be reached. Try again shortly.";
+      }
+    } finally {
+      busy = false;
     }
   }
 
@@ -75,13 +80,13 @@
 {:else}
   <Form label={i18n.xl("Audit Log Tamper Report")} onsubmit={load}>
     <Field label={i18n.xl("Start Date")} inputId="start-date">
-      <DateTimeLocalInput id="start-date" label={i18n.xl("Start Date")} step="1" bind:value={start} />
+      <DateTimeLocalInput id="start-date" label={i18n.xl("Start Date")} step="1" disabled={busy} bind:value={start} />
     </Field>
     <Field label={i18n.xl("End Date")} inputId="end-date">
-      <DateTimeLocalInput id="end-date" label={i18n.xl("End Date")} step="1" bind:value={end} />
+      <DateTimeLocalInput id="end-date" label={i18n.xl("End Date")} step="1" disabled={busy} bind:value={end} />
     </Field>
     <Field label={i18n.xl("Patient ID")} inputId="patient-id">
-      <TextInput id="patient-id" label={i18n.xl("Patient ID")} inputmode="numeric" bind:value={patient} />
+      <TextInput id="patient-id" label={i18n.xl("Patient ID")} inputmode="numeric" disabled={busy} bind:value={patient} />
     </Field>
     <Field label={i18n.xl("Include Checksum")} inputId="include-checksum">
       <CheckboxInput id="include-checksum" label={i18n.xl("Include Checksum")} bind:checked={checksums} />

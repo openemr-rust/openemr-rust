@@ -1,0 +1,1552 @@
+//! Live FHIR writes and access checks (FH7).
+use super::*;
+
+/// `POST` and `PUT /fhir/Patient` (FH7.203, FH7.204): what the golden
+/// cases cannot see, the fields stored.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_patients_are_written() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(
+        &live,
+        "openid%20user%2FPatient.crus%20user%2FPractitioner.crus",
+    )
+    .await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let (status, _, created) = write(
+        "POST",
+        "/Patient".to_owned(),
+        serde_json::json!({
+            "resourceType": "Patient",
+            "name": [{"use": "official", "family": "Zzfhirwrite", "given": ["Golden", "M"], "prefix": ["Dr."]}],
+            "gender": "Female",
+            "birthDate": "1980-02-03",
+            "active": false,
+            "deceasedDateTime": "2020-05-06T07:08:09+02:00",
+            "address": [{"line": ["1 Main St", "Apt 2"], "city": "Springfield", "state": "IL", "postalCode": "62701"}],
+            "telecom": [{"system": "phone", "value": "555-0102", "use": "mobile"}, {"system": "email", "value": "d@direct.example", "use": "mobile"}],
+            "identifier": [{"type": {"coding": [{"code": "SS"}]}, "value": "123-45-6789"}, {"type": {"coding": [{"code": "PT"}]}, "value": "ZZ-1"}]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{created}");
+    let uuid = created["uuid"].as_str().expect("uuid").to_owned();
+    let row: (String, String, String, String, String, String, String, String, String, String, i16, bool) = sqlx::query_as(
+        "SELECT fname, mname, lname, title, street, city, phone_cell, email_direct, ss, pubpid, active::int2,
+                deceased_date = to_char('2020-05-06T07:08:09+02:00'::timestamptz, 'YYYY-MM-DD HH24:MI:SS')::timestamp
+           FROM patient_data WHERE uuid = $1::uuid",
+    )
+    .bind(&uuid)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        row,
+        (
+            "Golden".into(),
+            "M".into(),
+            "Zzfhirwrite".into(),
+            "Dr.".into(),
+            "1 Main St\nApt 2".into(),
+            "Springfield".into(),
+            "555-0102".into(),
+            "d@direct.example".into(),
+            "123-45-6789".into(),
+            "ZZ-1".into(),
+            0,
+            true
+        )
+    );
+
+    // The update answers the patient as it is read.
+    let (status, _, updated) = write(
+        "PUT",
+        format!("/Patient/{uuid}"),
+        serde_json::json!({
+            "resourceType": "Patient",
+            "name": [{"use": "official", "family": "Zzfhirwritten", "given": ["Golden"]}],
+            "gender": "Female",
+            "birthDate": "1980-02-04",
+            "deceasedBoolean": false
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    let (_, read) = fhir_get(&app, &staff, &format!("/Patient/{uuid}")).await;
+    assert_eq!(updated, read);
+    assert_eq!(read["name"][0]["family"], "Zzfhirwritten");
+    assert_eq!(read["birthDate"], "1980-02-04");
+    assert_eq!(read["deceasedBoolean"], false);
+    sqlx::query("DELETE FROM patient_data WHERE uuid = $1::uuid")
+        .bind(&uuid)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+/// `POST /fhir/Practitioner` (FH7.209, FH7.211): the fields stored and the
+/// user name OpenEMR makes.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_practitioners_are_written() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    let (_, staff) = api_token(&live, "openid%20user%2FPractitioner.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    // An administrator.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (status, _, made) = write(
+        "POST",
+        "/Practitioner".to_owned(),
+        serde_json::json!({
+            "resourceType": "Practitioner",
+            "name": [{"use": "official", "family": "Zzfhirdoc", "given": ["Golden"]}],
+            "identifier": [{"system": "http://hl7.org/fhir/sid/us-npi", "value": "1234567893"}],
+            "telecom": [{"system": "phone", "value": "555-0103", "use": "work"}],
+            "address": [{"line": ["1 A"], "city": "C"}, {"line": ["2 B"], "city": "D"}]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (username, phonew1, city): (String, String, String) =
+        sqlx::query_as("SELECT username, phonew1, city FROM users WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    assert!(
+        username.starts_with("ZzfhirdocGolden") && username.len() == 15 + 13,
+        "{username}"
+    );
+    assert_eq!((phonew1.as_str(), city.as_str()), ("555-0103", "D"));
+    sqlx::query("DELETE FROM users WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_conditions_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // A physician writes medical records.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(&live, "openid%20user%2FCondition.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let subject = serde_json::json!({ "reference": format!("https://emr.example/apis/default/fhir/Patient/{VERA}") });
+    let (status, _, made) = write(
+        "POST",
+        "/Condition".to_owned(),
+        serde_json::json!({
+            "resourceType": "Condition",
+            "subject": subject,
+            "code": { "coding": [{ "system": "http://snomed.info/sct", "code": "44054006" }], "text": "Zz written" },
+            "clinicalStatus": { "coding": [{ "code": "resolved" }] },
+            "onsetDateTime": "2020-01-02T23:30:00-05:00",
+            "note": [{ "text": "One" }, { "text": "Two" }],
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let stored: (String, String, String, i32, String, String) = sqlx::query_as(
+        "SELECT type, title, diagnosis, outcome, comments, \
+           (begdate::date = ('2020-01-02T23:30:00-05:00'::timestamptz)::date)::text \
+         FROM lists WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        (
+            "medical_problem".to_owned(),
+            "Zz written".to_owned(),
+            "SNOMED-CT:44054006".to_owned(),
+            1,
+            "One\n\nTwo".to_owned(),
+            "true".to_owned()
+        )
+    );
+    // A change that sets no column is refused, naming only an incident.
+    let bare = serde_json::json!({ "resourceType": "Condition", "subject": subject });
+    let (status, _, refused) = write("PUT", format!("/Condition/{id}"), bare).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{refused}");
+    let text = refused["issue"][0]["details"]["text"]
+        .as_str()
+        .expect("text");
+    assert!(
+        text.starts_with(
+            "The resource could not be updated: see server logs for details (incident "
+        ),
+        "{text}"
+    );
+    let changed = serde_json::json!({
+        "resourceType": "Condition",
+        "id": id,
+        "subject": subject,
+        "code": { "text": "Zz changed" },
+    });
+    let (status, _, answered) = write("PUT", format!("/Condition/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["code"]["text"], "Zz changed");
+    // What the change leaves out stays as it was.
+    assert_eq!(answered["clinicalStatus"]["coding"][0]["code"], "resolved");
+    assert!(answered["recordedDate"].is_string(), "{answered}");
+    sqlx::query("DELETE FROM lists WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_allergies_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // A physician, who may name only themself as the recorder.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (me, username): (String, String) = sqlx::query_as(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text, username",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let other = "9a0e0000-0000-4000-8000-0000000000f1";
+    sqlx::raw_sql(
+        "DELETE FROM users WHERE id = 9451; \
+         INSERT INTO users (id, username, uuid) \
+         VALUES (9451, 'zz_other', '9a0e0000-0000-4000-8000-0000000000f1')",
+    )
+    .execute(&pool)
+    .await
+    .expect("another practitioner");
+    let (_, staff) = api_token(&live, "openid%20user%2FAllergyIntolerance.crs").await;
+    let post = |body: serde_json::Value| {
+        let request = Request::builder()
+            .method("POST")
+            .uri("/apis/default/fhir/AllergyIntolerance")
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let allergy = |recorder: &str| {
+        serde_json::json!({
+            "resourceType": "AllergyIntolerance",
+            "patient": { "reference": format!("Patient/{VERA}") },
+            "code": { "text": "Zz latex" },
+            "clinicalStatus": { "coding": [{ "code": "inactive" }] },
+            "criticality": "low",
+            "reaction": [{ "manifestation": [{ "coding": [{ "system": "http://snomed.info/sct", "code": "247472004" }] }] }],
+            "recorder": { "reference": format!("Practitioner/{recorder}") },
+        })
+    };
+    let (status, _, refused) = post(allergy(other)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let (status, _, made) = post(allergy(&me)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let stored: (String, String, String, String, String, bool) = sqlx::query_as(
+        "SELECT type, title, severity_al, reaction, \"user\", enddate::date = CURRENT_DATE \
+         FROM lists WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        (
+            "allergy".to_owned(),
+            "Zz latex".to_owned(),
+            "mild".to_owned(),
+            "SNOMED-CT:247472004".to_owned(),
+            username,
+            true
+        )
+    );
+    sqlx::query("DELETE FROM lists WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    sqlx::raw_sql("DELETE FROM users WHERE id = 9451")
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_immunizations_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let me: String = sqlx::query_scalar(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let (_, staff) = api_token(&live, "openid%20user%2FImmunization.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let patient = serde_json::json!({ "reference": format!("Patient/{VERA}") });
+    let (status, _, made) = write(
+        "POST",
+        "/Immunization".to_owned(),
+        serde_json::json!({
+            "resourceType": "Immunization",
+            "status": "completed",
+            "patient": patient,
+            "vaccineCode": { "coding": [{ "code": "207" }] },
+            "occurrenceDateTime": "2025-05-01",
+            "doseQuantity": { "value": 0.5, "code": "mL" },
+            "performer": [{ "actor": { "reference": format!("Practitioner/{me}") } }],
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let changed = serde_json::json!({
+        "resourceType": "Immunization",
+        "patient": patient,
+        "note": [{ "text": "Zz left arm" }],
+    });
+    let (status, _, answered) = write("PUT", format!("/Immunization/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: (String, String, Option<i64>, String) = sqlx::query_as(
+        "SELECT cvx_code, amount_administered_unit, administered_by_id, note \
+         FROM immunizations WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    let unit: String = sqlx::query_scalar(
+        "SELECT option_id FROM list_options WHERE list_id = 'drug_units' AND title = 'mL'",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("unit");
+    assert_eq!(
+        stored,
+        ("207".to_owned(), unit, Some(9450), "Zz left arm".to_owned())
+    );
+    sqlx::query("DELETE FROM immunizations WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_goals_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    // An administrator: goals are written with `admin/super`.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FGoal.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let goal = |text: &str| {
+        serde_json::json!({
+            "resourceType": "Goal",
+            "lifecycleStatus": "active",
+            "description": { "text": text },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "startDate": "2025-03",
+            "extension": [{
+                "url": "http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter",
+                "valueReference": { "reference": format!("Encounter/{VISIT}") },
+            }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Goal".to_owned(), goal("Zz walk")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    assert_eq!(id, format!("{VISIT}-SK-{}", made["form_id"]));
+    let (status, _, changed) = write("PUT", format!("/Goal/{id}"), goal("Zz run")).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT description, plan_status, to_char(date, 'YYYY-MM-DD') FROM form_care_plan \
+         WHERE id = $1 AND care_plan_type = 'goal'",
+    )
+    .bind(made["form_id"].as_i64().expect("form id"))
+    .fetch_all(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        rows,
+        vec![(
+            "Zz run".to_owned(),
+            "active".to_owned(),
+            "2025-03-01".to_owned()
+        )]
+    );
+    sqlx::query("DELETE FROM form_care_plan WHERE id = $1")
+        .bind(made["form_id"].as_i64().expect("form id"))
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+    sqlx::query("DELETE FROM forms WHERE form_id = $1 AND formdir = 'care_plan'")
+        .bind(made["form_id"].as_i64().expect("form id"))
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_care_plans_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(&live, "openid%20user%2FCarePlan.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let plan = |when: &str| {
+        serde_json::json!({
+            "resourceType": "CarePlan",
+            "status": "active",
+            "intent": "plan",
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "encounter": { "reference": format!("Encounter/{VISIT}") },
+            "period": { "start": "2025-07" },
+            "activity": [
+                { "detail": { "code": { "text": "Zz walk" }, "scheduledString": when } },
+                { "detail": { "description": "Zz rest", "status": "scheduled" } },
+            ],
+        })
+    };
+    let (status, _, made) = write("POST", "/CarePlan".to_owned(), plan("daily")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let form = made["form_id"].as_i64().expect("form id");
+    let (status, _, changed) = write("PUT", format!("/CarePlan/{id}"), plan("2025-08-15")).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let rows: Vec<(String, String, Option<String>, String)> = sqlx::query_as(
+        "SELECT codetext || description, plan_status, to_char(proposed_date, 'YYYY-MM-DD'), \
+           to_char(date, 'YYYY-MM-DD') \
+         FROM form_care_plan WHERE id = $1 AND care_plan_type = 'plan_of_care' ORDER BY codetext DESC",
+    )
+    .bind(form)
+    .fetch_all(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        rows,
+        vec![
+            (
+                "Zz walk".to_owned(),
+                "active".to_owned(),
+                Some("2025-08-15".to_owned()),
+                "2025-07-01".to_owned()
+            ),
+            (
+                "Zz rest".to_owned(),
+                "scheduled".to_owned(),
+                None,
+                "2025-07-01".to_owned()
+            ),
+        ]
+    );
+    for sql in [
+        "DELETE FROM form_care_plan WHERE id = $1",
+        "DELETE FROM forms WHERE form_id = $1 AND formdir = 'care_plan'",
+    ] {
+        sqlx::query(sql)
+            .bind(form)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_care_teams_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let me: String = sqlx::query_scalar(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let (_, staff) = api_token(&live, "openid%20user%2FCareTeam.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let team = |members: serde_json::Value| {
+        serde_json::json!({
+            "resourceType": "CareTeam",
+            "name": "Zz team",
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "participant": members,
+        })
+    };
+    let member = serde_json::json!([{
+        "member": { "reference": format!("Practitioner/{me}") },
+        "role": [{ "coding": [{ "code": "nurse" }] }],
+    }]);
+    let (status, _, made) = write("POST", "/CareTeam".to_owned(), team(member)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(made["providers"][0]["role"], "nurse");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let team_id = made["id"].as_i64().expect("id");
+    let (status, _, changed) = write(
+        "PUT",
+        format!("/CareTeam/{id}"),
+        team(serde_json::json!([])),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let members: Vec<(String, Option<i64>)> = sqlx::query_as(
+        "SELECT status, created_by::bigint FROM care_team_member WHERE care_team_id = $1",
+    )
+    .bind(team_id)
+    .fetch_all(&pool)
+    .await
+    .expect("members");
+    assert_eq!(members, vec![("inactive".to_owned(), Some(9450))]);
+    for sql in [
+        "DELETE FROM care_team_member WHERE care_team_id = $1",
+        "DELETE FROM care_teams WHERE id = $1",
+    ] {
+        sqlx::query(sql)
+            .bind(team_id)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_practitioner_roles_are_written() {
+    const CLINIC: &str = "9a0e0000-0000-4000-8000-0000000000f0";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let me: String = sqlx::query_scalar(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let (_, staff) = api_token(&live, "openid%20user%2FPractitionerRole.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let role = |code: &str| {
+        serde_json::json!({
+            "resourceType": "PractitionerRole",
+            "practitioner": { "reference": format!("Practitioner/{me}") },
+            "organization": { "reference": format!("Organization/{CLINIC}") },
+            "code": [{ "coding": [{ "code": code }] }],
+        })
+    };
+    let (status, _, made) = write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, again) =
+        write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
+    // A role code is matched without regard to case, as MySQL compares, and
+    // stored as its list writes it, so that it is read back (FH7.252).
+    let (status, _, changed) =
+        write("PUT", format!("/PractitionerRole/{id}"), role("102l00000x")).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT field_id, field_value FROM facility_user_ids WHERE uid = 9450 \
+         AND facility_id = 9470 ORDER BY field_id",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        rows,
+        vec![
+            ("provider_id".to_owned(), "9450".to_owned()),
+            ("role_code".to_owned(), "102L00000X".to_owned()),
+        ]
+    );
+    sqlx::query("DELETE FROM facility_user_ids WHERE uid = 9450 AND facility_id = 9470")
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_persons_are_written() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FPerson.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let person = serde_json::json!({
+        "resourceType": "Person",
+        "identifier": [{ "system": "http://hl7.org/fhir/sid/us-npi", "value": "1234567893" }],
+        "name": [{ "family": "Zzperson", "given": ["Golden"], "prefix": "Dr." }],
+        "address": [{ "line": ["1 Main", "Apt 2"], "city": "Lakeside" }],
+    });
+    let (status, _, made) = write("POST", "/Person".to_owned(), person).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let changed = serde_json::json!({
+        "resourceType": "Person",
+        "telecom": [{ "system": "email", "value": "zz@example.org" }],
+    });
+    let (status, _, answered) = write("PUT", format!("/Person/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: (String, String, String, String, String) =
+        sqlx::query_as("SELECT npi, lname, title, street, email FROM users WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    // A prefix given as text is read as PHP indexes a string: its first letter.
+    assert_eq!(
+        stored,
+        (
+            "1234567893".to_owned(),
+            "Zzperson".to_owned(),
+            "D".to_owned(),
+            "1 Main".to_owned(),
+            "zz@example.org".to_owned()
+        )
+    );
+    sqlx::query("DELETE FROM users WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_medications_are_written() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FMedication.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let drug = serde_json::json!({
+        "resourceType": "Medication",
+        "status": "active",
+        "code": { "text": "Zz salve" },
+    });
+    let (status, _, made) = write("POST", "/Medication".to_owned(), drug).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let changed = serde_json::json!({
+        "resourceType": "Medication",
+        "status": "inactive",
+        "code": { "coding": [{ "system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "197361" }] },
+        "form": { "coding": [{ "code": "C28944" }] },
+    });
+    let (status, _, answered) = write("PUT", format!("/Medication/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: (String, i32, Option<String>, String) = sqlx::query_as(
+        "SELECT name, active::int, drug_code, form FROM drugs WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        (
+            "Zz salve".to_owned(),
+            0,
+            Some("RXCUI:197361".to_owned()),
+            "10".to_owned()
+        )
+    );
+    sqlx::query("DELETE FROM drugs WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_devices_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FDevice.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let device = serde_json::json!({
+        "resourceType": "Device",
+        "patient": { "reference": format!("Patient/{VERA}") },
+        "type": { "text": "Zz implant" },
+        "manufacturer": "Acme/Médical",
+    });
+    let (status, _, made) = write("POST", "/Device".to_owned(), device).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let changed = serde_json::json!({ "resourceType": "Device", "lotNumber": "L1" });
+    let (status, _, answered) = write("PUT", format!("/Device/{id}"), changed).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["lotNumber"], "L1");
+    let stored: (String, String) =
+        sqlx::query_as("SELECT title, udi_data FROM lists WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    // The change replaces the stored elements, as OpenEMR's does.
+    assert_eq!(
+        stored,
+        (
+            "Zz implant".to_owned(),
+            r#"{"standard_elements":{"lotNumber":"L1"}}"#.to_owned()
+        )
+    );
+    sqlx::query("DELETE FROM lists WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_tasks_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FTask.crus").await;
+    let write =
+        |method: &'static str, path: String, version: Option<&str>, body: serde_json::Value| {
+            let mut request = Request::builder()
+                .method(method)
+                .uri(format!("/apis/default/fhir{path}"))
+                .header("authorization", format!("Bearer {staff}"))
+                .header("content-type", "application/json");
+            if let Some(version) = version {
+                request = request.header("if-match", version);
+            }
+            send(
+                &app,
+                request.body(Body::from(body.to_string())).expect("request"),
+            )
+        };
+    let task = |status: &str| {
+        serde_json::json!({
+            "resourceType": "Task",
+            "status": status,
+            "intent": "order",
+            "for": { "reference": format!("Patient/{VERA}") },
+            "input": [{ "type": { "text": "Note" }, "valueString": "Call back" }],
+        })
+    };
+    let (status, headers, made) = write("POST", "/Task".to_owned(), None, task("requested")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(
+        headers.get("etag").map(|v| v.to_str().unwrap_or_default()),
+        Some("W/\"1\"")
+    );
+    let id = made["id"].as_str().expect("id").to_owned();
+    let (status, _, changed) = write(
+        "PUT",
+        format!("/Task/{id}"),
+        Some("W/\"1\""),
+        task("in-progress"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    assert_eq!(changed["meta"]["versionId"], "2");
+    // The version read before the change is now stale.
+    let (status, _, stale) = write(
+        "PUT",
+        format!("/Task/{id}"),
+        Some("W/\"1\""),
+        task("completed"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::PRECONDITION_FAILED, "{stale}");
+    sqlx::raw_sql(
+        "DELETE FROM task_input WHERE task_id IN (SELECT id FROM task WHERE patient_id = 9470); \
+         DELETE FROM task WHERE patient_id = 9470;",
+    )
+    .execute(&pool)
+    .await
+    .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_medication_requests_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FMedicationRequest.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let order = |status: &str| {
+        serde_json::json!({
+            "resourceType": "MedicationRequest",
+            "status": status,
+            "intent": "order",
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "medicationCodeableConcept": { "text": "Synthetic tablets" },
+            "dosageInstruction": [{ "text": "One daily" }],
+        })
+    };
+    let (status, _, made) = write("POST", "/MedicationRequest".to_owned(), order("active")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, answered) =
+        write("PUT", format!("/MedicationRequest/{id}"), order("stopped")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: (Option<i32>, Option<String>) = sqlx::query_as(
+        "SELECT active, drug_dosage_instructions FROM prescriptions WHERE uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(stored, (Some(0), Some("One daily".to_owned())));
+    sqlx::query("DELETE FROM prescriptions WHERE uuid = $1::uuid")
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_vital_signs_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const VISIT: &str = "9a0e0000-0000-4000-8000-0000000000c1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FObservation.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let weight = |kilograms: f64| {
+        serde_json::json!({
+            "resourceType": "Observation",
+            "status": "final",
+            "category": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs" }] }],
+            "code": { "coding": [{ "system": "http://loinc.org", "code": "29463-7" }] },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "encounter": { "reference": format!("Encounter/{VISIT}") },
+            "effectiveDateTime": "2026-04-01T09:00:00Z",
+            "valueQuantity": { "value": kilograms, "unit": "kg" },
+        })
+    };
+    let (status, _, made) = write("POST", "/Observation".to_owned(), weight(70.0)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    // A second reading of the same vital sign at the same time is refused.
+    let (status, _, again) = write("POST", "/Observation".to_owned(), weight(71.0)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
+    let (status, _, answered) = write("PUT", format!("/Observation/{id}"), weight(72.0)).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    let stored: String = sqlx::query_scalar(
+        "SELECT weight::text FROM form_vitals WHERE pid = 9470 ORDER BY id DESC LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    // Stored in pounds, as OpenEMR stores weight.
+    assert_eq!(stored, "158.732829");
+    sqlx::raw_sql(
+        "DELETE FROM forms WHERE formdir = 'vitals' AND pid = 9470; \
+         DELETE FROM form_vitals WHERE pid = 9470;",
+    )
+    .execute(&pool)
+    .await
+    .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_encounters_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (_, staff) = api_token(&live, "openid%20user%2FEncounter.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let visit = |reason: &str| {
+        serde_json::json!({
+            "resourceType": "Encounter",
+            "status": "finished",
+            "class": { "code": "AMB" },
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "period": { "start": "2026-03-01T10:00:00Z" },
+            "reasonCode": [{ "text": reason }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Encounter".to_owned(), visit("First visit")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(made["reason"], "First visit");
+    let id = made["euuid"].as_str().expect("euuid").to_owned();
+    let (status, _, answered) = write("PUT", format!("/Encounter/{id}"), visit("Changed")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["resourceType"], "Encounter");
+    let reason: String =
+        sqlx::query_scalar("SELECT reason FROM form_encounter WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    assert_eq!(reason, "Changed");
+    for sql in [
+        "DELETE FROM forms WHERE formdir = 'newpatient' AND encounter = \
+         (SELECT encounter FROM form_encounter WHERE uuid = $1::uuid)",
+        "DELETE FROM form_encounter WHERE uuid = $1::uuid",
+    ] {
+        sqlx::query(sql)
+            .bind(&id)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_service_requests_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(&live, "openid%20user%2FServiceRequest.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let order = |codes: serde_json::Value| {
+        serde_json::json!({
+            "resourceType": "ServiceRequest",
+            "status": "active",
+            "intent": "order",
+            "subject": { "reference": format!("Patient/{VERA}") },
+            "code": { "coding": codes },
+        })
+    };
+    let glucose = serde_json::json!([{ "system": "http://loinc.org", "code": "2345-7", "display": "Glucose" }]);
+    let (status, _, made) = write("POST", "/ServiceRequest".to_owned(), order(glucose)).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let two = serde_json::json!([
+        { "system": "http://loinc.org", "code": "718-7", "display": "Hemoglobin" },
+        { "system": "http://loinc.org", "code": "4548-4" },
+    ]);
+    let (status, _, answered) = write("PUT", format!("/ServiceRequest/{id}"), order(two)).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["resourceType"], "ServiceRequest");
+    // The change replaces the order's codes.
+    let codes: Vec<String> = sqlx::query_scalar(
+        "SELECT c.procedure_code FROM procedure_order_code c \
+         JOIN procedure_order o ON o.procedure_order_id = c.procedure_order_id \
+         WHERE o.uuid = $1::uuid ORDER BY c.procedure_order_seq",
+    )
+    .bind(&id)
+    .fetch_all(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(codes, ["718-7", "4548-4"]);
+    for sql in [
+        "DELETE FROM procedure_order_code WHERE procedure_order_id = \
+         (SELECT procedure_order_id FROM procedure_order WHERE uuid = $1::uuid)",
+        "DELETE FROM procedure_order WHERE uuid = $1::uuid",
+    ] {
+        sqlx::query(sql)
+            .bind(&id)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_coverages_are_written() {
+    const ZED: &str = "9a0e0000-0000-4000-8000-0000000099c1";
+    const PAYER: &str = "9a0e0000-0000-4000-8000-0000000099c2";
+    const SETUP: &str = "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450); \
+         DELETE FROM insurance_data WHERE pid = 9971; \
+         DELETE FROM patient_data WHERE pid = 9971; \
+         DELETE FROM insurance_companies WHERE id = 9971; \
+         INSERT INTO patient_data (id, pid, uuid, fname, lname, dob, sex, street, postal_code, city, state) \
+         VALUES (9971, 9971, '9a0e0000-0000-4000-8000-0000000099c1', 'Zed', 'Zzcover', '1970-01-02', \
+           'Male', '1 Cover St', '90210', 'Lakeside', 'CA'); \
+         INSERT INTO insurance_companies (id, uuid, name) \
+         VALUES (9971, '9a0e0000-0000-4000-8000-0000000099c2', 'Zz Payer');";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql(SETUP)
+        .execute(&pool)
+        .await
+        .expect("patient and payer");
+    let (_, staff) = api_token(&live, "openid%20user%2FCoverage.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let policy = |plan: &str| {
+        serde_json::json!({
+            "resourceType": "Coverage",
+            "beneficiary": { "reference": format!("Patient/{ZED}") },
+            "payor": [{ "reference": format!("Organization/{PAYER}") }],
+            "subscriberId": "ZC-1",
+            "relationship": { "coding": [{ "code": "self" }] },
+            "order": 1,
+            "period": { "start": "2024-01-01" },
+            "class": [{ "type": { "coding": [{ "code": "plan" }] }, "value": plan }],
+        })
+    };
+    let (status, _, made) = write("POST", "/Coverage".to_owned(), policy("First Plan")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    // The subscriber, the patient, is filled from the patient.
+    assert_eq!(made["subscriber_street"], "1 Cover St");
+    assert_eq!(made["accept_assignment"], "TRUE");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, answered) =
+        write("PUT", format!("/Coverage/{id}"), policy("Second Plan")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["resourceType"], "Coverage");
+    let plan: String =
+        sqlx::query_scalar("SELECT plan_name FROM insurance_data WHERE uuid = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .expect("stored");
+    assert_eq!(plan, "Second Plan");
+    sqlx::raw_sql(
+        "DELETE FROM insurance_data WHERE pid = 9971; \
+         DELETE FROM patient_data WHERE pid = 9971; \
+         DELETE FROM insurance_companies WHERE id = 9971;",
+    )
+    .execute(&pool)
+    .await
+    .expect("cleaned");
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_appointments_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const CLINIC: &str = "9a0e0000-0000-4000-8000-0000000097a1";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql(
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450); \
+         DELETE FROM facility WHERE id = 9971; \
+         INSERT INTO facility (id, uuid, name) \
+         VALUES (9971, '9a0e0000-0000-4000-8000-0000000097a1', 'Zz Appointment Clinic');",
+    )
+    .execute(&pool)
+    .await
+    .expect("physician and clinic");
+    let (_, staff) = api_token(&live, "openid%20user%2FAppointment.crus").await;
+    let body = serde_json::json!({
+        "resourceType": "Appointment",
+        "status": "booked",
+        "start": "2027-03-04T09:30:00Z",
+        "end": "2027-03-04T10:15:00Z",
+        "comment": "<i>Fasting</i>",
+        "participant": [
+            { "actor": { "reference": format!("Patient/{VERA}") } },
+            { "actor": { "reference": format!("Location/{CLINIC}") } },
+        ],
+    });
+    let request = Request::builder()
+        .method("POST")
+        .uri("/apis/default/fhir/Appointment")
+        .header("authorization", format!("Bearer {staff}"))
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .expect("request");
+    let (status, _, made) = send(&app, request).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    assert_eq!(made["pc_apptstatus"], "*");
+    assert_eq!(made["pc_duration"], 2700);
+    assert_eq!(made["pc_hometext"], "Fasting");
+    assert_eq!(made["pc_facility"], 9971);
+    let eid = made["pc_eid"].as_i64().expect("pc_eid");
+    let stored: (String, i32, String) = sqlx::query_as(
+        "SELECT pc_title, pc_billing_location::int, pc_endtime::text \
+         FROM openemr_postcalendar_events WHERE pc_eid = $1",
+    )
+    .bind(eid)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(
+        stored,
+        ("Office Visit".to_owned(), 9971, "10:15:00".to_owned())
+    );
+    for sql in [
+        "DELETE FROM openemr_postcalendar_events WHERE pc_eid = $1",
+        "DELETE FROM facility WHERE id = 9971 AND $1 > 0",
+    ] {
+        sqlx::query(sql)
+            .bind(eid)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_related_persons_are_written() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)")
+        .execute(&pool)
+        .await
+        .expect("physician");
+    let (_, staff) = api_token(&live, "openid%20user%2FRelatedPerson.crus").await;
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let kin = |phone: &str| {
+        serde_json::json!({
+            "resourceType": "RelatedPerson",
+            "patient": { "reference": format!("Patient/{VERA}") },
+            "relationship": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode", "code": "MTH" }] }],
+            "name": [{ "family": "Zzkin", "given": ["Ann"] }],
+            "telecom": [{ "value": phone }],
+            "address": [{ "line": ["1 Kin St"], "city": "Lakeside" }],
+        })
+    };
+    let (status, _, made) = write("POST", "/RelatedPerson".to_owned(), kin("555-0001")).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let (status, _, answered) = write("PUT", format!("/RelatedPerson/{id}"), kin("555-0002")).await;
+    assert_eq!(status, StatusCode::OK, "{answered}");
+    // The change replaces the person's telephones and addresses.
+    let points: (Vec<String>, i64) = sqlx::query_as(
+        "SELECT array(SELECT t.value FROM contact_telecom t WHERE t.contact_id = c.id), \
+           (SELECT count(*) FROM contact_address a WHERE a.contact_id = c.id) \
+         FROM contact c JOIN person p ON c.foreign_table_name = 'person' AND c.foreign_id = p.id \
+         WHERE p.uuid = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("stored");
+    assert_eq!(points, (vec!["555-0002".to_owned()], 1));
+    for sql in [
+        "DELETE FROM contact_relation WHERE target_table = 'person' \
+         AND target_id = (SELECT id FROM person WHERE uuid = $1::uuid)",
+        "DELETE FROM person WHERE uuid = $1::uuid",
+    ] {
+        sqlx::query(sql)
+            .bind(&id)
+            .execute(&pool)
+            .await
+            .expect("cleaned");
+    }
+}

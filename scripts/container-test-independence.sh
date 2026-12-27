@@ -11,6 +11,19 @@ set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 engine=${CONTAINER_ENGINE:-podman}
 out_dir="$here/target/containers"
+export CONTAINERS_REGISTRIES_CONF="$here/containers/registries-independent.conf"
+# A remote Podman service can ignore the client's registries.conf. Require
+# evidence of a registry policy block before reporting independence.
+for registry in docker.io gcr.io; do
+  if output=$("$engine" pull "$registry/openemr-independence-probe/nonexistent:probe" 2>&1); then
+    echo "Unexpected pull from $registry" >&2
+    exit 1
+  fi
+  printf '%s\n' "$output" | grep -qi 'blocked' || {
+    echo "Engine did not confirm a policy block for $registry" >&2
+    exit 1
+  }
+done
 arch=$("$engine" info --format '{{.Host.Arch}}')
 commit=$(git -C "$here" rev-parse --short HEAD 2>/dev/null || echo "unknown")
 now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -41,7 +54,7 @@ sh "$here/scripts/container-release.sh" \
   --signing-key "$keys/release_ed25519" \
   --signer-id "openemr-release-test@local" \
   --out-dir "$transfer/bundle"
-"$engine" rmi -f localhost/openemr:full >/dev/null 2>&1 || true
+sh "$here/scripts/container-remove-tag.sh" localhost/openemr:full
 sh "$here/scripts/container-verify-release.sh" \
   --bundle "$transfer/bundle" \
   --allowed-signers "$keys/allowed_signers" \

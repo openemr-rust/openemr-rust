@@ -1,5 +1,8 @@
-//! `/auth/translations` (`TR13.6`), live: it commits its own languages
-//! and removes them again.
+//! `/auth/translations` (`TR13.6`).
+//! Uses a private database for each test (W0.46).
+
+mod common;
+use common::Database;
 
 use axa::config::Config;
 use axa::{AppContext, Environment};
@@ -11,19 +14,6 @@ use openemr_db::site_keys::SiteKeys;
 use openemr_db::translation::Dictionary;
 use openemr_server::auth::{session_options, store};
 use tower::ServiceExt as _;
-
-const CLEANUP: &str = "
-DELETE FROM user_settings WHERE setting_user = 9416;
-DELETE FROM users_secure WHERE id = 9416;
-DELETE FROM users WHERE id = 9416;
-DELETE FROM groups WHERE \"user\" = 'tr13_lee';
-DELETE FROM gacl_groups_aro_map WHERE aro_id = 9416;
-DELETE FROM gacl_aro WHERE id = 9416;
-DELETE FROM ip_tracking WHERE ip_string = '192.0.2.16';
-DELETE FROM lang_definitions WHERE def_id BETWEEN 9161 AND 9169;
-DELETE FROM lang_constants WHERE cons_id BETWEEN 9161 AND 9169;
-DELETE FROM lang_languages WHERE lang_id IN (9161, 9162);
-";
 
 const FIXTURE: &str = "
 INSERT INTO users (id, username, active) VALUES (9416, 'tr13_lee', 1);
@@ -65,13 +55,7 @@ async fn get_with(app: &axum::Router, path: &str, jar: &str) -> (StatusCode, ser
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn a_languages_translations_are_served_cleaned_up() {
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let pool = sqlx::PgPool::connect(&url).await.expect("connect");
-    openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
+    let (_database, pool) = Database::create().await;
     sqlx::raw_sql(FIXTURE)
         .execute(&pool)
         .await
@@ -134,11 +118,6 @@ async fn a_languages_translations_are_served_cleaned_up() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
     assert_signing_in_sets_the_language(&app, &pool).await;
-
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
 }
 
 /// Sign in as Lee naming `language`; the session's cookies and answer.

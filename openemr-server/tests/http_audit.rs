@@ -1,5 +1,8 @@
-//! Each request audited (`AU5.13`), live: the rows it finds carry a
-//! marker of their own in the query string; it removes them again.
+//! Each request audited (`AU5.13`).
+//! Uses a private database for each test (W0.46).
+
+mod common;
+use common::Database;
 
 use axa::config::Config;
 use axa::{AppContext, Environment};
@@ -38,17 +41,6 @@ async fn rows(pool: &sqlx::PgPool, marker: &str) -> Vec<(String, Option<String>,
     .expect("rows")
 }
 
-async fn remove(pool: &sqlx::PgPool, marker: &str) {
-    sqlx::query(
-        "WITH gone AS (DELETE FROM log WHERE convert_from(decode(comments, 'base64'), 'UTF8') LIKE '%' || $1 || '%' RETURNING id)
-         DELETE FROM log_comment_encrypt WHERE log_id IN (SELECT id FROM gone)",
-    )
-    .bind(marker)
-    .execute(pool)
-    .await
-    .expect("remove");
-}
-
 async fn send(app: &axum::Router, request: Request<Body>) -> StatusCode {
     app.clone()
         .oneshot(request)
@@ -60,9 +52,7 @@ async fn send(app: &axum::Router, request: Request<Body>) -> StatusCode {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn each_request_is_one_log_row_before_it_is_served() {
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let pool = sqlx::PgPool::connect(&url).await.expect("connect");
-    openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
+    let (_database, pool) = Database::create().await;
     sqlx::query(
         "DELETE FROM globals WHERE gl_name IN ('enable_auditlog', 'audit_events_http-request')",
     )
@@ -136,5 +126,4 @@ async fn each_request_is_one_log_row_before_it_is_served() {
             .expect("on");
     }
     assert_eq!(rows(&pool, &marker).await.len(), 2);
-    remove(&pool, &marker).await;
 }

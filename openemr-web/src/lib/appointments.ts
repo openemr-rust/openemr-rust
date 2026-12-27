@@ -16,6 +16,8 @@ export type Appointment = {
 /** An appointment as the day's calendar shows one (AP6.73: every value is text there). */
 export type Booking = Omit<Appointment, "pc_eid"> & {
   pc_eid: string;
+  pc_aid?: string | null;
+  pce_aid_uuid?: string | null;
   fname: string | null;
   lname: string | null;
   puuid: string | null;
@@ -27,6 +29,7 @@ export async function listDay(date: string, fetcher: typeof fetch = fetch): Prom
   if (reply.kind !== "done") {
     return reply;
   }
+  if (!Array.isArray(reply.value)) return { kind: "unreachable" };
   return { kind: "done", value: [...reply.value].sort((a, b) => (a.pc_startTime ?? "").localeCompare(b.pc_startTime ?? "")) };
 }
 
@@ -73,21 +76,22 @@ export function monthDays(start: string): string[] {
 export const listMonth = (start: string, fetcher: typeof fetch = fetch): Promise<Reply<Booking[]>> => listDays(monthDays(start), fetcher);
 
 /** A provider's appointments, for the day view side by side (UI8.44). */
-export type ProviderDay = { provider: string; bookings: Booking[] };
+export type ProviderDay = { key: string; provider: string; bookings: Booking[] };
 
 /**
  * The bookings grouped by provider, providers by name and the unnamed last,
  * each keeping the bookings' order.
  */
 export function byProvider(bookings: Booking[]): ProviderDay[] {
-  const groups = new Map<string, Booking[]>();
+  const groups = new Map<string, ProviderDay>();
   for (const booking of bookings) {
-    const provider = providerOf(booking);
-    groups.set(provider, [...(groups.get(provider) ?? []), booking]);
+    const key = booking.pc_aid && booking.pc_aid !== "0" ? booking.pc_aid : booking.pce_aid_uuid || "unassigned";
+    const group = groups.get(key) ?? { key, provider: providerOf(booking), bookings: [] };
+    group.bookings.push(booking);
+    groups.set(key, group);
   }
-  return [...groups.entries()]
-    .map(([provider, held]) => ({ provider, bookings: held }))
-    .sort((a, b) => (a.provider === "" ? 1 : b.provider === "" ? -1 : a.provider.localeCompare(b.provider)));
+  return [...groups.values()].sort((a, b) =>
+    Number(!a.provider) - Number(!b.provider) || a.provider.localeCompare(b.provider) || a.key.localeCompare(b.key));
 }
 
 /** The appointments of `days`, read as day filters (AP6.130), by day and then time; the first failure is the answer. */

@@ -9,7 +9,7 @@ use axum::response::Response;
 use crate::fhir_write::outcome;
 
 /// Each declined write: method, route, and OpenEMR's reason.
-const DECLINED: [(&str, &str, &str); 14] = [
+pub(crate) const DECLINED: [(&str, &str, &str); 14] = [
     (
         "POST",
         "/fhir/Group",

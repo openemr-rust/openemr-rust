@@ -2,7 +2,7 @@
 //!
 //! An Axa application (`W0.18`): Axa supplies the middleware stack, the
 //! `/_health/live`, `/_health/ready`, and `/_health/startup` probes
-//! (`OS1.2`), and RFC 9457 problem documents for every error. With a web
+//! (`OS1.2`), and RFC 9457 problem documents (exceptions in `W-06`). With a web
 //! directory, it also serves the `openemr-web` build (`OS1.8`).
 //!
 //! `src/main.rs` assembles the service: configuration from the
@@ -260,15 +260,12 @@ pub async fn probe_health(
             }
         }
     };
-    let binding = lookup("BINDING")
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| "127.0.0.1".to_owned());
     let path = if ready {
         axa::health::READY
     } else {
         axa::health::LIVE
     };
-    axa::cli::probe(&binding, resolved_port, path, axa::cli::HEALTH_TIMEOUT).await?;
+    axa::cli::probe("127.0.0.1", resolved_port, path, axa::cli::HEALTH_TIMEOUT).await?;
     println!("{path}: ok");
     Ok(())
 }

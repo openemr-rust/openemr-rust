@@ -24,20 +24,25 @@ async fn given_database() -> sqlx::mysql::MySqlConnection {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
 async fn openemr_s_own_database_imports_and_verifies() {
+    // W0.46: check isolation without creating a sentinel in the supplied database.
     let mut given = given_database().await;
-    sqlx::raw_sql(
-        "DROP TABLE IF EXISTS mg3_bystander; CREATE TABLE mg3_bystander (n int); INSERT INTO mg3_bystander VALUES (7);",
-    )
-    .execute(&mut given)
-    .await
-    .expect("bystander");
+    let parent: String = sqlx::query_scalar("SELECT DATABASE()")
+        .fetch_one(&mut given)
+        .await
+        .expect("supplied database");
     let source = OwnSource::make().await;
+    assert_ne!(source.name, parent);
     let my_url = source.url.clone();
     let pg_url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
 
     let mut my = openemr_migrate::mysql::connect(&my_url)
         .await
         .expect("mysql");
+    let active: String = sqlx::query_scalar("SELECT DATABASE()")
+        .fetch_one(&mut my)
+        .await
+        .expect("fixture database");
+    assert_eq!(active, source.name, "W0.46");
     sqlx::raw_sql("SET SESSION sql_mode = ''")
         .execute(&mut my)
         .await
@@ -102,16 +107,6 @@ async fn openemr_s_own_database_imports_and_verifies() {
     drop(pg);
     drop(my);
     source.gone().await;
-    // The database the URL names is as it was: it may be somebody's.
-    let left: Vec<i32> = sqlx::query_scalar("SELECT n FROM mg3_bystander")
-        .fetch_all(&mut given)
-        .await
-        .expect("the bystander is still there");
-    assert_eq!(left, [7]);
-    sqlx::raw_sql("DROP TABLE mg3_bystander")
-        .execute(&mut given)
-        .await
-        .expect("drop the bystander");
     sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
         "DROP DATABASE {target} WITH (FORCE)"
     )))

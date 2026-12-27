@@ -18,7 +18,7 @@ set -eu
 
 dir=${1:-target/tls-postgres}
 port=${2:-55420}
-name=openemr-rust-pg19-tls
+name=${OPENEMR_TEST_TLS_NAME:-openemr-rust-pg19-tls}
 here=$(cd "$(dirname "$0")/.." && pwd)
 engine=${CONTAINER_ENGINE:-$(command -v podman >/dev/null 2>&1 && echo podman || echo docker)}
 image=localhost/openemr-postgres19:45
@@ -46,7 +46,6 @@ openssl x509 -req -sha256 -in server.csr -CA ca.crt -CAkey ca.key -CAcreateseria
   -days 30 -extfile server.ext -out server.crt 2>/dev/null
 chmod 0644 ca.crt other-ca.crt server.crt server.key
 
-"$engine" rm -f "$name" >/dev/null 2>&1 || true
 "$engine" run -d --name "$name" -p "127.0.0.1:$port:5432" \
   --cap-drop=ALL --security-opt=no-new-privileges \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m \

@@ -19,6 +19,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Exercise signed-bundle failures and policy decisions
+        run: python3 scripts/container-test-release.py
       - name: Install Podman, Skopeo, and Trivy
         run: |
           sudo apt-get update
@@ -31,6 +35,11 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends trivy
           fi
+      - name: Rescan retained OCI releases
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/container-rescan.py
       - name: Verify pinned base digests
         run: scripts/container-update-digests.sh --verify
       - name: Build OCI images without Docker or Google registries

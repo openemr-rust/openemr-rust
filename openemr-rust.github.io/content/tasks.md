@@ -10,6 +10,106 @@ Triage: **P0** blocks everything. **P1** is the first useful release
 **P3** is the rest of parity. Size: S (hours), M (days), L (weeks), XL (a
 track).
 
+## 2026-12-27 follow-up
+
+### P0 — [26 December audit](docs/audits/2026-12-26.md)
+
+- [x] **A. Isolate live fixtures.** Give OAuth and golden replay, browser
+  tests and MySQL import their own databases. Remove the 38-table cleanup
+  from `ebc4a7b` that could delete concurrent inserts. The live runs left
+  synthetic facility 42, both existing site keys and the MariaDB bystander
+  intact. The interrupted browser run also preserved the parent.
+  A second workspace run exposed a collision on the `sevena` key. After
+  sharing the private database guard across server, MFA, site key and
+  concurrency tests, all 23 affected cases passed on the same database.
+- [x] **B. Preserve drafts on unconfirmed saves** (`UI8.47`). Require
+  the expected status and identifiers for notes, vitals, referrals and
+  other transactions. Vitest and two Chromium tests exercised malformed
+  responses and valid controls against the rebuilt server.
+- [x] **C. Bootstrap bundled PostgreSQL** (`OS1.4`, `OS1.5`, `OS1.10`).
+  `scripts/container-test-compose.sh` confirmed readiness and a TLS session
+  on empty volumes and after restart on local arm64 Podman.
+- [x] **D. Load only the verified archive** (`CP14.20`, `CP14.25`).
+  Reject ambiguous inputs, failed tag removal, failed loads and missing
+  references. `python3 scripts/container-test-release.py` exercised these
+  cases with a signed synthetic bundle and a controlled engine.
+
+### Claude Code session review, 13–26 December
+
+Fixture cleanup is tracked in A above. Commit trailers identify the sessions
+(`AI_STATEMENT.md`).
+
+- [x] **P1** Make mutation timeouts fail or require explicit, reviewed
+  exceptions. Keep the resource limits from `5230f14`. `scripts/test-check-mutants.sh`
+  rejected a timeout, missing input and an unexpected miss.
+- [x] **P1** Stabilize the PHP fixture for `api-fhir-patient-put-same` and
+  restore the address comparison widened in `d97b5c4`. The street regression
+  test distinguished a changed line from a generated start date. Both
+  synthetic replays matched all three distinct recorded addresses.
+- [x] **P2** Consolidate the duplicate FHIR refusal reasons introduced
+  in `2856571`. Both paths now use `fhir_unsupported::DECLINED`. Replay
+  matched the recorded 405 responses for all 14 routes.
+- [x] **P2** Split `openemr-server/tests/oauth.rs` by responsibility.
+  It grew from 7,073 to 10,724 lines between `c95b18b` and `f9353cb`.
+  The new modules share fixture helpers. The compiled list retained all
+  91 original tests and includes four new regression tests.
+- [x] **Historical** FHIR writes could select expired addresses. `3658148`
+  added shared selection and partial-date cases in `fhir_patient_write.rs`.
+- [x] **Historical** The proposed 0.1.4 broke the database library API.
+  `e1c3c33` corrected the version to 0.2.0 before publication and added
+  the compatibility check to `CONTRIBUTING.md`.
+
+### Remaining findings from the [26 December audit](docs/audits/2026-12-26.md)
+
+- [x] **P1 E–G, P, Q** Share source validation, align document paths,
+  collect report times before commit, reject case collisions and exclude
+  concurrent writes during import. The live `source_shape`, `fixture_import`
+  and `import_run` suites passed, including the final-clock rollback,
+  writer lock, null-depth decoy, unsupported version and charset cases.
+- [x] **P1 H–I** Separate calendar providers by identity. Clear stale audit
+  results on a failed refresh and allow a retry. The two Chromium cases
+  for namesakes and refresh failures passed against the rebuilt server.
+- [x] **P1 J** Pin each documented golden exception to the expected Rust
+  response. Tests rejected a substituted 404, an unrelated body and a
+  stale exception, and checked UUID references for consistency. The final
+  live replay passed all 1,889 API and 26 OAuth cases using the existing
+  PHP recordings.
+- [x] **P1 K** Resolve the native release tag once and check version and
+  commit identity through publication. In a temporary local Git repository
+  the workflow commands accepted the tag and rejected both a different
+  dispatch branch and a moved tag. No artifacts were published.
+- [x] **P1 L–M** Verify exported provenance, scan the staged archive before
+  signing, apply exceptions per package and rescan retained releases.
+  All five arm64 export digests matched. Server and full scans passed.
+  Local tests covered failed scans, changed bytes, KEVs, partial exemptions
+  and previous releases. The scheduled GitHub job has not been exercised here.
+- [x] **P1 N** Require selected live test prerequisites, separate oracle
+  recording from replay and fail the example harness on missing responses.
+  Missing TLS, oracle and PHP key output settings all failed. The key
+  writer produced the three expected files in a private directory. The
+  FHIR script rejected an empty search and an intermediate 500. The live
+  examples passed.
+- [x] **P1 O** Verify registry restrictions and read back a marker from
+  the site volume after recreating the application. A controlled engine
+  tested policy propagation and refusal on an ordinary network error.
+  Real arm64 Podman recovered the marker after recreating the server.
+  The complete offline independence exercise remains unverified here.
+- [x] **P2** Check development instructions, explicit loopback health
+  probes, secret exclusions, pinned workflow images, streaming document
+  downloads and documentation corrections. `health`, `tls`, `containers`
+  and `repository` passed. Both APIs streamed the 64 MiB synthetic file
+  through the audit middleware. Encrypted files still require complete
+  authentication before serving and decrypt one at a time.
+
+**Local verification.** All 558 standard tests and doctests passed.
+All 167 routine live tests passed on a fresh database and again on the
+previously conflicting database, preserving all four existing key rows.
+All 40 browser cases passed together with longer local timeouts. Each of
+the 12 fuzz targets ran for 30 seconds. The five arm64 exports were built
+in separate runs after the Podman VM ran out of storage. The full image
+passed the hardened runtime checks and a fresh Compose restart.
+The PHP oracle was not re-recorded.
+
 ## Handoff — 2026-12-05
 
 Read this first. It is the state of the repository at `4be32b3` and what to

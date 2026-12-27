@@ -39,12 +39,14 @@ cargo fmt --all --check
 RUSTFLAGS="-D warnings" cargo clippy --workspace --all-targets
 cargo doc --workspace --no-deps
 cargo test --workspace
-OPENEMR_TEST_DATABASE_URL=… OPENEMR_TEST_MYSQL_URL=… cargo test --workspace -- --ignored
+OPENEMR_TEST_TLS_DIR=… OPENEMR_TEST_TLS_PORT=… OPENEMR_TEST_DATABASE_URL=… OPENEMR_TEST_MYSQL_URL=… cargo test --workspace -- --ignored --skip golden_record --skip write_a_pair_for_php
 (cd openemr-db && DATABASE_URL=… cargo sqlx prepare --check -- --all-targets)
 cargo deny check
 shellcheck --severity=warning examples/*.sh scripts/*.sh containers/*/*.sh golden/*.sh
 scripts/container-build.sh --target all --block-docker-google
 scripts/container-verify.sh --target full
+scripts/container-test-compose.sh
+python3 scripts/container-test-release.py
 OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p openemr-server
 (cd fuzz && for t in $(cargo fuzz list); do cargo fuzz run "$t" -- -max_total_time=30; done)
 (cd openemr-web && pnpm run check && pnpm run test && pnpm run build)
@@ -53,9 +55,16 @@ OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p o
 ```
 
 CI runs the live tests in parallel, as above, so two that share rows
-fail there even when each passes alone; such a test takes a lock, as
-`openemr-server/tests/oauth.rs` does. Add `--test-threads=1` only to
-find which test it is.
+can interfere with each other. Use a dedicated disposable test database.
+The PostgreSQL test role needs `CREATEDB` for private databases used by
+the server, key, concurrency, browser and example tests (`W0.46`).
+Use `--test-threads=1` to diagnose interference.
+
+Two fixture writers run only when explicitly selected. See the
+[golden instructions](openemr-server/tests/golden/README.md) for PHP
+recording. To create a synthetic key pair for the PHP round trip, set
+`OPENEMR_KEY_OUT` to an empty private directory and run
+`cargo test -p openemr-auth --test oauth_keys -- --ignored write_a_pair_for_php`.
 
 A live test MUST leave the database as it found it. The importer's make
 their MySQL or MariaDB source in a database of their own, so the account in

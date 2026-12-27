@@ -65,6 +65,9 @@ DELETE FROM contact_address WHERE contact_id IN (SELECT id FROM contact WHERE fo
 DELETE FROM contact WHERE foreign_table_name = 'person' AND foreign_id IN (SELECT target_id FROM contact_relation WHERE target_table = 'person' AND contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id BETWEEN 9801 AND 9809));
 DELETE FROM person WHERE id IN (SELECT target_id FROM contact_relation WHERE target_table = 'person' AND contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id BETWEEN 9801 AND 9809));
 DELETE FROM contact_relation WHERE contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id BETWEEN 9801 AND 9809);
+-- Reset address links from previous writes to this synthetic patient.
+DELETE FROM contact_address WHERE contact_id IN (SELECT id FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id = 9801);
+DELETE FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id = 9801;
 DELETE FROM contact_address WHERE contact_id BETWEEN 9801 AND 9809;
 DELETE FROM contact_telecom WHERE contact_id BETWEEN 9801 AND 9809;
 DELETE FROM contact_relation WHERE contact_id BETWEEN 9801 AND 9809;

@@ -1,6 +1,8 @@
-//! Signing in and out through the service (`AC4.41`–`AC4.46`). Live tests
-//! need `OPENEMR_TEST_DATABASE_URL`; they commit, so they use their own
-//! user and address and remove them again.
+//! Signing in and out through the service (`AC4.41`–`AC4.46`).
+//! Uses a private database for each test (W0.46).
+
+mod common;
+use common::Database;
 
 use std::net::SocketAddr;
 
@@ -18,24 +20,6 @@ use openemr_server::auth::{
 };
 use openemr_server::mfa::{RegistrationView, Registrations, TotpStart};
 use tower::ServiceExt as _;
-
-const CLEANUP: &str = "
-DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid IN (SELECT uuid FROM users WHERE id IN (9401, 9402));
-DELETE FROM users_secure WHERE id = 9401;
-DELETE FROM users WHERE id = 9401;
-DELETE FROM groups WHERE \"user\" = 'ac4_tess';
-DELETE FROM gacl_groups_aro_map WHERE aro_id = 9401;
-DELETE FROM gacl_aro WHERE id = 9401;
-DELETE FROM ip_tracking WHERE ip_string = '192.0.2.44';
-DELETE FROM login_mfa_registrations WHERE user_id = 9402;
-DELETE FROM users_secure WHERE id = 9402;
-DELETE FROM users WHERE id = 9402;
-DELETE FROM groups WHERE \"user\" = 'ac4_mia';
-DELETE FROM keys WHERE name IN ('fivea', 'fiveb', 'sevena', 'sevenb');
-DELETE FROM login_mfa_registrations WHERE user_id = 9401;
-DELETE FROM gacl_groups_aro_map WHERE aro_id = 9402;
-DELETE FROM gacl_aro WHERE id = 9402;
-";
 
 const FIXTURE: &str = "
 INSERT INTO users (id, username, active) VALUES (9401, 'ac4_tess', 1);
@@ -185,14 +169,8 @@ async fn assert_password_change(app: &axum::Router, jar: &str, token: &str) {
 }
 
 /// A router with sessions over the test database, and the fixture user.
-async fn live_app() -> (axum::Router, sqlx::PgPool, tempfile::TempDir) {
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let pool = sqlx::PgPool::connect(&url).await.expect("connect");
-    openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
+async fn live_app() -> (Database, axum::Router, sqlx::PgPool, tempfile::TempDir) {
+    let (database, pool) = Database::create().await;
     sqlx::raw_sql(FIXTURE)
         .execute(&pool)
         .await
@@ -211,7 +189,7 @@ async fn live_app() -> (axum::Router, sqlx::PgPool, tempfile::TempDir) {
         .await
         .expect("password");
     let site = site_with_mias_secret(&pool).await;
-    (replica(&pool, &site).await, pool, site)
+    (database, replica(&pool, &site).await, pool, site)
 }
 
 /// One server over the database `pool` and the files of `site`.
@@ -756,7 +734,7 @@ async fn refusals_all_read_the_same_and_form_posts_are_refused(
 #[tokio::test]
 #[ignore = "needs a PostgreSQL 19 server"]
 async fn sign_in_session_and_sign_out() {
-    let (app, pool, site) = live_app().await;
+    let (_database, app, pool, site) = live_app().await;
     let other = replica(&pool, &site).await;
     refusals_all_read_the_same_and_form_posts_are_refused(&app, &pool).await;
     let ok = send(
@@ -813,8 +791,4 @@ async fn sign_in_session_and_sign_out() {
     );
     assert_eq!(elsewhere().await, StatusCode::UNAUTHORIZED);
     assert_forced_logout(&app, &pool).await;
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
 }

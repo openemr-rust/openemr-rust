@@ -38,44 +38,8 @@ sig="$manifest.sig"
 signer=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["signer"])' "$manifest")
 ssh-keygen -Y verify -f "$allowed_signers" -I "$signer" -n openemr-rust-container -s "$sig" < "$manifest"
 
-python3 - "$bundle" "$manifest" <<'PY'
-import hashlib, json, pathlib, sys, tarfile
-
-bundle = pathlib.Path(sys.argv[1])
-doc = json.loads(pathlib.Path(sys.argv[2]).read_text())
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-archive = None
-for name, expected in doc["files"].items():
-    p = bundle / name
-    if not p.is_file():
-        raise SystemExit(f"FAIL: missing bundle file {name}")
-    actual = sha256(p)
-    if actual != expected:
-        raise SystemExit(f"FAIL: digest mismatch for {name}: expected {expected}, got {actual}")
-    if name.endswith(".oci.tar"):
-        archive = p
-
-if archive is None:
-    raise SystemExit("FAIL: bundle manifest lists no .oci.tar archive")
-
-with tarfile.open(archive, "r") as tf:
-    idx = json.load(tf.extractfile("index.json"))
-    oci_digest = idx["manifests"][0]["digest"]
-if oci_digest != doc["oci_manifest_digest"]:
-    raise SystemExit(f"FAIL: OCI manifest digest mismatch: expected {doc['oci_manifest_digest']}, got {oci_digest}")
-print(f"OK: verified manifest signature, file digests, and OCI manifest digest {oci_digest}")
-PY
-
-archive=$(find "$bundle" -maxdepth 1 -name '*.oci.tar' | head -n 1)
-engine=${CONTAINER_ENGINE:-podman}
-loaded=$("$engine" load -i "$archive" | sed -n 's/^Loaded image[^:]*: //p' | tail -n 1)
+archive=$(python3 "$here/scripts/container-archive.py" verified "$bundle")
+loaded=$(sh "$here/scripts/container-load.sh" "$archive")
 echo "OK: loaded $loaded from portable OCI archive"
 
 if [ "$smoke" = "true" ]; then

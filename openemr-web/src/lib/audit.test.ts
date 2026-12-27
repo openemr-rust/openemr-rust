@@ -33,6 +33,11 @@ describe("tamper report", () => {
     const down = (async () => {
       throw new TypeError("down");
     }) as unknown as typeof fetch;
+    expect(await tamperReport({}, async () => new Response("{"))).toEqual({ kind: "unreachable" });
+    expect(await tamperReport({}, answer(200, {}))).toEqual({ kind: "unreachable" });
+    for (const line of [null, { kind: "changed" }, { kind: "deleted" }]) {
+      expect(await tamperReport({}, answer(200, { ...report, lines: [line] }))).toEqual({ kind: "unreachable" });
+    }
     expect(await tamperReport({}, down)).toEqual({ kind: "unreachable" });
   });
 

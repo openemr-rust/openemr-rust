@@ -135,12 +135,19 @@ describe("byProvider (UI8.44)", () => {
     pc_startTime: "09:00:00",
     pc_title: null,
     pc_apptstatus: null,
+    pc_aid: first === "Zed" ? "7" : first ? "8" : null,
     pce_aid_fname: first,
     pce_aid_lname: last,
     facility_name: null,
     fname: null,
     lname: null,
     puuid: null,
+  });
+
+  it("keeps namesakes and unassigned appointments separate (UI8.44)", () => {
+    const same = booking("1", "Synthetic", "Same");
+    const groups = byProvider([{ ...same, pc_aid: "7" }, { ...same, pc_eid: "2", pc_aid: "8" }, booking("3", null, null)]);
+    expect(groups.map((g) => g.key)).toEqual(["7", "8", "unassigned"]);
   });
 
   it("groups by provider, by name, the unnamed last, keeping each group's order", () => {

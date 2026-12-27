@@ -52,10 +52,17 @@ Prebuilt release binaries with SHA-256 checksums are published on
 ```sh
 podman compose up -d                      # PostgreSQL 19 on 127.0.0.1:55419
 export DB_URL=postgres://openemr:openemr@127.0.0.1:55419/openemr
-export OPENEMR_TEST_DATABASE_URL=$DB_URL
+# Use a separate disposable database and a test role with CREATEDB.
+createdb --maintenance-db="$DB_URL" openemr_test
+export OPENEMR_TEST_DATABASE_URL=postgres://openemr:openemr@127.0.0.1:55419/openemr_test
+# Private MariaDB for importer tests. The admin account creates the fixtures.
+scripts/container-build.sh --target mariadb --block-docker-google
+podman run --rm -d --name openemr-test-maria -p 127.0.0.1:55421:3306 -e MYSQL_ROOT_PASSWORD=synthetic localhost/openemr-mariadb:45
+export OPENEMR_TEST_MYSQL_URL=mysql://root:synthetic@127.0.0.1:55421/mysql
+scripts/tls-postgres.sh target/tls-postgres 55420
+export OPENEMR_TEST_TLS_DIR="$PWD/target/tls-postgres" OPENEMR_TEST_TLS_PORT=55420
 RUSTFLAGS="-D warnings" cargo clippy --workspace --all-targets
-cargo test --workspace -- --include-ignored   # the ignored tests need the database
-scripts/tls-postgres.sh   # optional: a TLS PostgreSQL for the TLS test; prints the env to export
+cargo test --workspace -- --include-ignored --skip golden_record --skip write_a_pair_for_php   # the ignored tests need the database
 cargo run -p openemr-server               # then: curl http://localhost:1241/_health/ready
 cargo deny check
 ```
@@ -77,7 +84,7 @@ The web app (SvelteKit 3, Svelte 5, Lily Design System):
 cd openemr-web && pnpm install
 pnpm run dev                              # proxies /_health and /apis to openemr-server
 pnpm run check && pnpm run test && pnpm run build
-OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # serves the build
+OPENEMR_WEB_DIR="$PWD/build" cargo run -p openemr-server   # serves the build
 pnpm run test:e2e   # browser tests (needs OPENEMR_TEST_DATABASE_URL); starts the server itself
 ```
 
@@ -145,10 +152,43 @@ scripts/container-verify.sh --target full
 scripts/container-test-independence.sh
 ```
 
+Standalone OCI archives omit Containerfile health checks. Configure a
+runtime probe explicitly when running outside Compose, for example
+`--health-cmd="/usr/local/bin/openemr-server health --ready"` for the
+application or `--health-cmd="pg_isready -h 127.0.0.1 -U openemr"` for PostgreSQL.
+
 For deployment with read-only root filesystems, dropped capabilities,
 `no-new-privileges`, loopback port binding, and mounted secret files
 (`<NAME>_FILE`), see [`containers/compose.yaml`](containers/compose.yaml).
-Release signing and verification use OpenSSH Ed25519 keys via
+
+To start that stack, provision seven single-line secrets or PEM files in a
+private `containers/secrets/` directory (or set `OPENEMR_SECRETS_DIR` to an
+absolute path outside the checkout). The non-root services must be able to
+read their respective mounts. For file-backed Compose secrets, protect the
+host directory with mode 0700 and make the files readable to the mapped
+container users.
+
+| File | Contents |
+| --- | --- |
+| `pg_password` | A new database password, for example the output of `openssl rand -hex 32` |
+| `pg_cert`, `pg_key` | PostgreSQL server certificate chain with DNS SAN `postgres` and its matching private key in PEM format |
+| `pg_ca` | Trusted issuing CA certificate in PEM format |
+| `db_url` | `postgres://openemr:PASSWORD@postgres:5432/openemr?sslmode=verify-full&sslrootcert=/run/secrets/pg_ca` with the URL-encoded password above |
+| `session_signing_key`, `session_database_key` | Two independent outputs of `openssl rand -base64 64`, each on one line |
+
+Run `podman compose -f containers/compose.yaml up -d`. On startup the
+application verifies TLS and applies pending embedded migrations, including
+on empty volumes. Back up an existing database before upgrading. Set
+`OPENEMR_AUTO_MIGRATE=false` for an already migrated schema if upgrades are
+managed separately. Check `http://127.0.0.1:1241/_health/ready`.
+`scripts/container-test-compose.sh` exercises a fresh stack and restart
+with disposable secrets and volumes.
+
+Retain each signed release bundle outside the build directory. Attach the
+`openemr-<target>-<arch>.oci.tar` assets to the corresponding versioned
+GitHub Release for scheduled rescans with that tag's lockfiles. The rescanner
+reports when no such archives exist. Release signing and verification use
+OpenSSH Ed25519 keys via
 `scripts/container-release.sh` and `scripts/container-verify-release.sh`.
 
 Queries are checked at compile time against the committed `openemr-db/.sqlx/`

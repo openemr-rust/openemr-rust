@@ -194,6 +194,14 @@ Requirement prefix for this document: `W0`.
 - **W0.35** A claim about CI MUST cite a run. Read the latest run before
   writing one.
 
+- **W0.46** Live fixtures that replace site data, delete rows by range or
+  recreate tables MUST run in a private database created for the test or
+  suite. They MUST leave the supplied database intact and drop only databases
+  they created. This includes OAuth and golden replay, browser tests and
+  the import of OpenEMR's installer fixtures.
+  Routine live runs MUST exclude optional fixture writers. Explicitly
+  selected writers and live tests MUST fail on missing prerequisites.
+
 ## License
 
 - **W0.36** The repository and every crate in it MUST be licensed
@@ -449,3 +457,5 @@ Requirement prefix for this document: `W0`.
 | 2026-12-24 | `AC4.45` amended: signing out ends the session on every server over the database, not only where it was done. `AC4.191` written: a server answers one session's requests in turn. |
 | 2026-12-25 | `CP14.1`–`CP14.26` written in `containerization-with-podman/index.md` with dependency inventory and independence report; `OS1.12` added (`openemr-server health` without `curl`); `OS1.3`, `AC4.12`, `AC4.42`, and `MG3.17` amended to accept `<NAME>_FILE` mounted secret files; `W-23` opened for remaining optional/CI Docker and Chromium dependencies. |
 | 2026-12-26 | `OS1.13`–`OS1.15` written in `operations/index.md`: cross-platform release binary archives, the Homebrew tap formula (`brew install`), and Windows Package Manager manifests (`winget install`). |
+| 2026-12-27 | Added `W0.46` for fixture isolation and explicit live-test prerequisites. Clarified bundled deployment startup in `CP14.14` and release verification in `CP14.25`. |
+| 2026-12-27 | Clarified writer exclusion, source name collisions, null depth and verifier prerequisites in `MG3.1`, `MG3.5`, `MG3.14`, `MG3.16`. Corrected the `UI8.10` cross-reference. |

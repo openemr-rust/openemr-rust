@@ -55,7 +55,7 @@ async fn source(url: &str, bad_name: bool) -> sqlx::mysql::MySqlConnection {
          INSERT INTO patient_data (id, uuid, pid, fname, lname, DOB) VALUES
            (41, UNHEX('0102030405060708090A0B0C0D0E0F10'), 7, {fname}, 'Lovelace', '0000-00-00');
          INSERT INTO documents (id, type, url, hash, storagemethod, path_depth, encrypted, deleted, revision) VALUES
-           (1, 'file_url', 'file:///var/www/openemr/sites/default/documents/7/a.txt', '{HELLO_SHA1}', 0, 1, 0, 0, NOW()),
+           (1, 'file_url', 'file:///var/www/openemr/sites/default/documents/7/a.txt', '{HELLO_SHA1}', 0, NULL, 0, 0, NOW()),
            (2, 'file_url', 'file:///old/host/documents/encounters/7/b.txt', '{hi_sha3}', 0, 2, 0, 0, NOW()),
            (3, 'file_url', 'file:///x/documents/7/c.bin', '00', 0, 1, 1, 0, NOW()),
            (4, 'file_url', 'file:///x/documents/7/gone.txt', NULL, 0, 1, 0, 1, NOW());"
@@ -84,6 +84,8 @@ fn make_site() -> std::path::PathBuf {
     let site = std::env::temp_dir().join(format!("mg3_site_{}", std::process::id()));
     std::fs::create_dir_all(site.join("documents/7")).expect("site");
     std::fs::create_dir_all(site.join("documents/encounters/7")).expect("site");
+    // MG3.14: null depth uses one directory. The zero-depth file differs.
+    std::fs::write(site.join("documents/a.txt"), "wrong").expect("decoy");
     std::fs::write(site.join("documents/7/a.txt"), "hello").expect("a");
     std::fs::write(site.join("documents/encounters/7/b.txt"), "hi").expect("b");
     std::fs::write(site.join("documents/7/c.bin"), "x").expect("c");
@@ -231,6 +233,54 @@ async fn verifier_sees_a_change(
     // rightly counts as a difference.
 }
 
+async fn final_clock_failure_rolls_back(
+    from: &sqlx::mysql::MySqlConnectOptions,
+    pg: &mut sqlx::PgConnection,
+    tables: &[openemr_schema::Table],
+    allow_missing: &std::collections::BTreeSet<String>,
+) {
+    let seeded_options = count(pg, "SELECT count(*) FROM list_options").await;
+    let next_ids = positions(pg).await;
+    // MG3.1, MG3.4, MG3.15. Fail the final report query on this
+    // connection only. The imported rows and writer exclusion must both
+    // still be visible to it. The refusal must roll back the entire copy.
+    sqlx::raw_sql(
+        "CREATE FUNCTION public.clock_timestamp() RETURNS timestamptz LANGUAGE plpgsql AS $$
+         BEGIN
+           IF NOT EXISTS (SELECT 1 FROM patient_data WHERE pid = 7) THEN
+             RAISE EXCEPTION 'copy incomplete';
+           END IF;
+           IF NOT EXISTS (SELECT 1 FROM pg_locks WHERE pid = pg_backend_pid()
+             AND relation = 'patient_data'::regclass AND granted
+             AND mode = 'ShareRowExclusiveLock') THEN
+             RAISE EXCEPTION 'target not protected';
+           END IF;
+           RAISE EXCEPTION 'synthetic final clock failure';
+         END $$;
+         SET search_path = public, pg_catalog",
+    )
+    .execute(&mut *pg)
+    .await
+    .expect("install clock failure");
+    let error = run::run(from, pg, tables, allow_missing)
+        .await
+        .expect_err("report failure");
+    assert!(
+        error.to_string().contains("synthetic final clock failure"),
+        "{error}"
+    );
+    sqlx::raw_sql("RESET search_path; DROP FUNCTION public.clock_timestamp()")
+        .execute(&mut *pg)
+        .await
+        .expect("restore clock");
+    assert_eq!(count(pg, "SELECT count(*) FROM patient_data").await, 0);
+    assert_eq!(
+        count(pg, "SELECT count(*) FROM list_options").await,
+        seeded_options
+    );
+    assert_eq!(positions(pg).await, next_ids);
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
 async fn an_import_copies_the_site_or_nothing() {
@@ -272,6 +322,8 @@ async fn an_import_copies_the_site_or_nothing() {
     drop(my);
 
     let my = source(&my_url, false).await;
+    final_clock_failure_rolls_back(&from, &mut pg, &tables, &allow_missing).await;
+
     // The command's import (MG3.17): its checks, then the run.
     let report = openemr_migrate::cli::import(&my_url, &target_url, &allow_missing)
         .await

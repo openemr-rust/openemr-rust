@@ -198,4 +198,16 @@ fn dependency_inventory_covers_every_container_and_workflow_image() {
     ] {
         assert!(inv.contains(needed), "inventory.md missing {needed}");
     }
+    for workflow in [".github/workflows/ci.yml", ".github/workflows/quality.yml"] {
+        for image in read(workflow)
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("image: "))
+        {
+            let reference = image.split_whitespace().next().expect("service image");
+            let (repo, sha) = reference.split_once("@sha256:").expect("CP14.2 digest");
+            assert!(repo.starts_with("docker.io/library/"));
+            assert!(sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit()));
+            assert!(inv.contains(reference), "CP14.3: missing {reference}");
+        }
+    }
 }

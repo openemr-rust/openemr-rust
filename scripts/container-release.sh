@@ -4,6 +4,7 @@
 # CP14.21).
 set -eu
 
+here=$(cd "$(dirname "$0")/.." && pwd)
 archive=""
 sbom=""
 provenance=""
@@ -52,15 +53,20 @@ cp "$archive" "$out_dir/$archive_name"
 cp "$sbom" "$out_dir/$sbom_name"
 cp "$provenance" "$out_dir/$prov_name"
 
-oci_digest=$(python3 - "$out_dir/$archive_name" <<'PY'
-import json, sys, tarfile
-with tarfile.open(sys.argv[1], "r") as tf:
-    idx = json.load(tf.extractfile("index.json"))
-    print(idx["manifests"][0]["digest"])
-PY
-)
-
+oci_digest=$(python3 "$here/scripts/container-archive.py" validate "$out_dir/$archive_name" "$out_dir/$prov_name" "$here")
+# CP14.19. Always scan the staged bytes, including an offline rebuild.
+case "$archive_name" in
+  openemr-full-*.oci.tar) target=full ;;
+  openemr-server-*.oci.tar) target=server ;;
+  openemr-migrate-*.oci.tar) target=migrate ;;
+  *) echo "Unsupported release archive: $archive_name" >&2; exit 1 ;;
+esac
 archive_sha=$(sha256_file "$out_dir/$archive_name")
+sh "$here/scripts/container-verify.sh" --target "$target" --archive "$out_dir/$archive_name" --scan-only
+[ "$(sha256_file "$out_dir/$archive_name")" = "$archive_sha" ] || {
+  echo "Archive changed during scan" >&2
+  exit 1
+}
 sbom_sha=$(sha256_file "$out_dir/$sbom_name")
 prov_sha=$(sha256_file "$out_dir/$prov_name")
 
@@ -87,7 +93,8 @@ echo "=== signed release bundle written to $out_dir ($oci_digest)"
 
 if [ -n "$publish" ]; then
   engine=${CONTAINER_ENGINE:-podman}
-  loaded=$("$engine" load -i "$out_dir/$archive_name" | sed -n 's/^Loaded image[^:]*: //p' | tail -n 1)
+  verified=$(python3 "$here/scripts/container-archive.py" verified "$out_dir")
+  loaded=$(sh "$here/scripts/container-load.sh" "$verified")
   "$engine" tag "$loaded" "$publish"
   "$engine" push "$publish"
   echo "=== published $publish"

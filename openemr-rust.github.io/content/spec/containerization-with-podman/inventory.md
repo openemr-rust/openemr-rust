@@ -86,9 +86,9 @@ reference GitHub Actions helper steps and hosted service images:
 
 | Workflow image / helper | Purpose | Independent alternative |
 | --- | --- | --- |
-| `postgres:19` (`.github/workflows/ci.yml`, `quality.yml`) | CI PostgreSQL 19 service container (**flagged**; Docker Hub short name) | `containers/postgres19/Containerfile` via Podman, or distribution `postgresql19-server` |
-| `mariadb:11` (`.github/workflows/ci.yml`, `quality.yml`) | CI MariaDB service container for `openemr-migrate` (**flagged**; Docker Hub short name) | `containers/mariadb/Containerfile` via Podman, or distribution `mariadb-server` |
-| `mysql:8.4` (`.github/workflows/ci.yml`) | CI MySQL 8.4 service container for `W-19` TLS login test (**flagged**; Docker Hub short name) | Self-hosted MySQL 8.4 built from upstream GPL source on Fedora 45, or Oracle's non-Docker RPMs |
+| `postgres:19` (`docker.io/library/postgres@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e`, `.github/workflows/ci.yml`, `quality.yml`) | CI PostgreSQL 19 service container (**flagged**; pinned Docker Hub image) | `containers/postgres19/Containerfile` via Podman, or distribution `postgresql19-server` |
+| `mariadb:11` (`docker.io/library/mariadb@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8`, `.github/workflows/ci.yml`, `quality.yml`) | CI MariaDB service container for `openemr-migrate` (**flagged**; pinned Docker Hub image) | `containers/mariadb/Containerfile` via Podman, or distribution `mariadb-server` |
+| `mysql:8.4` (`docker.io/library/mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902`, `.github/workflows/ci.yml`) | CI MySQL 8.4 service container for `W-19` TLS login test (**flagged**; pinned Docker Hub image) | Self-hosted MySQL 8.4 built from upstream GPL source on Fedora 45, or Oracle's non-Docker RPMs |
 | `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `pnpm/action-setup`, `shivammathur/setup-php`, `EmbarkStudios/cargo-deny-action` | GitHub Actions runner helpers | Standard `git`, OS packages (`nodejs26`, `pnpm12`, `php`), `cargo deny`, and runner artifact storage |
 | Playwright Chromium (`pnpm exec playwright install chromium`) | Browser e2e and axe accessibility tests (**flagged**; upstream Chromium project) | Distribution-packaged `chromium` built from source with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` |
 
@@ -118,7 +118,7 @@ Tracked in [`../audit.md`](../audit.md) as `W-23`:
    OpenEMR 8.6.0 (`72d558ee`) from source on Fedora 45 with `php`, `httpd`,
    `composer`, and `containers/mariadb`.
 2. **GitHub Actions hosted `services:` images (`postgres:19`, `mariadb:11`, `mysql:8.4`).**
-   CI currently uses Docker Hub short names in `.github/workflows/ci.yml` and
+   CI currently uses pinned Docker Hub images in `.github/workflows/ci.yml` and
    `quality.yml`. Alternatives: `containers/postgres19` and
    `containers/mariadb` (already used locally and by
    `.github/workflows/containers.yml`), plus MySQL 8.4 built from source or

@@ -11,6 +11,10 @@ target=full
 image=""
 archive=""
 skip_scan=false
+export PYTHONPATH="$here/scripts"
+export PYTHONDONTWRITEBYTECODE=1
+scan_only=false
+lock_dir=$here
 skip_runtime=false
 pull_never=false
 
@@ -23,6 +27,8 @@ usage: scripts/container-verify.sh [options]
   --pull-never
   --skip-scan
   --skip-runtime
+  --scan-only
+  --lock-dir <source directory>
 EOF
   exit 2
 }
@@ -35,6 +41,8 @@ while [ "$#" -gt 0 ]; do
     --pull-never) pull_never=true; shift ;;
     --skip-scan) skip_scan=true; shift ;;
     --skip-runtime) skip_runtime=true; shift ;;
+    --scan-only) scan_only=true; skip_runtime=true; shift ;;
+    --lock-dir) lock_dir=$2; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -54,24 +62,28 @@ if [ -z "$archive" ]; then
   archive="$here/target/containers/openemr-$target-$arch.oci.tar"
 fi
 
-echo "=== inspecting image metadata: $image"
-user_val=$("$engine" image inspect --format '{{.Config.User}}' "$image")
-entrypoint_json=$("$engine" image inspect --format '{{json .Config.Entrypoint}}' "$image")
-case "$target" in
-  postgres19) expected_user="26:26" ;;
-  *) expected_user="65532:65532" ;;
-esac
-if [ "$user_val" != "$expected_user" ]; then
-  echo "FAIL: expected User=$expected_user, got User=$user_val" >&2
-  exit 1
-fi
-case "$entrypoint_json" in
-  \[*\]) ;;
-  *)
-    echo "FAIL: entrypoint must be exec-form JSON array, got: $entrypoint_json" >&2
+if [ "$scan_only" = true ]; then
+  [ "$skip_scan" = false ] && [ "$target" != postgres19 ] && [ -f "$archive" ] || usage
+else
+  echo "=== inspecting image metadata: $image"
+  user_val=$("$engine" image inspect --format '{{.Config.User}}' "$image")
+  entrypoint_json=$("$engine" image inspect --format '{{json .Config.Entrypoint}}' "$image")
+  case "$target" in
+    postgres19) expected_user="26:26" ;;
+    *) expected_user="65532:65532" ;;
+  esac
+  if [ "$user_val" != "$expected_user" ]; then
+    echo "FAIL: expected User=$expected_user, got User=$user_val" >&2
     exit 1
-    ;;
-esac
+  fi
+  case "$entrypoint_json" in
+    \[*\]) ;;
+    *)
+      echo "FAIL: entrypoint must be exec-form JSON array, got: $entrypoint_json" >&2
+      exit 1
+      ;;
+  esac
+fi
 
 if [ "$target" != "postgres19" ] && [ -f "$archive" ]; then
   echo "=== verifying runtime archive has no shell, package manager, or setuid/setgid files"
@@ -188,29 +200,32 @@ if [ "$skip_runtime" = "false" ] && { [ "$target" = "full" ] || [ "$target" = "s
   done
 
   port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
-  # shellcheck disable=SC2086
-  "$engine" run -d $pull_arg --name "$app_name" \
-    --network "$net" \
-    --user 65532:65532 \
-    --read-only \
-    --cap-drop=ALL --security-opt=no-new-privileges \
-    --pids-limit=256 --memory=512m --cpus=2.0 \
-    --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
-    -v "$vol:/var/lib/openemr/sites/default" \
-    -v "$tmpdir/certs/ca.crt:/certs/ca.crt:ro" \
-    -p "127.0.0.1:$port:1241" \
-    --secret "$sec_db,target=db_url" \
-    --secret "$sec_sign,target=session_signing_key" \
-    --secret "$sec_dbk,target=session_database_key" \
-    -e APP_ENV=production \
-    -e BINDING=0.0.0.0 \
-    -e PORT=1241 \
-    -e DB_AUTO_MIGRATE=true \
-    -e HTTP_HSTS=false \
-    -e DB_URL_FILE=/run/secrets/db_url \
-    -e OPENEMR_SESSION_SIGNING_KEY_FILE=/run/secrets/session_signing_key \
-    -e OPENEMR_SESSION_DATABASE_KEY_FILE=/run/secrets/session_database_key \
-    "$image" >/dev/null
+  start_application() {
+    # shellcheck disable=SC2086
+    "$engine" run -d $pull_arg --name "$app_name" \
+      --network "$net" \
+      --user 65532:65532 \
+      --read-only \
+      --cap-drop=ALL --security-opt=no-new-privileges \
+      --pids-limit=256 --memory=512m --cpus=2.0 \
+      --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+      -v "$vol:/var/lib/openemr/sites/default" \
+      -v "$tmpdir/certs/ca.crt:/certs/ca.crt:ro" \
+      -p "127.0.0.1:$port:1241" \
+      --secret "$sec_db,target=db_url" \
+      --secret "$sec_sign,target=session_signing_key" \
+      --secret "$sec_dbk,target=session_database_key" \
+      -e APP_ENV=production \
+      -e BINDING=0.0.0.0 \
+      -e PORT=1241 \
+      -e DB_AUTO_MIGRATE=true \
+      -e HTTP_HSTS=false \
+      -e DB_URL_FILE=/run/secrets/db_url \
+      -e OPENEMR_SESSION_SIGNING_KEY_FILE=/run/secrets/session_signing_key \
+      -e OPENEMR_SESSION_DATABASE_KEY_FILE=/run/secrets/session_database_key \
+      "$image" >/dev/null
+  }
+  start_application
 
   tries=0
   until "$engine" exec "$app_name" /usr/local/bin/openemr-server health --ready >/dev/null 2>&1; do
@@ -277,7 +292,14 @@ if [ "$skip_runtime" = "false" ] && { [ "$target" = "full" ] || [ "$target" = "s
 
   # Check persistence across restart (volume mounted at /var/lib/openemr/sites/default).
   "$engine" exec "$app_name" /usr/local/bin/openemr-server health --ready >/dev/null
-  "$engine" restart "$app_name" >/dev/null
+  printf 'synthetic volume check %s\n' "$suffix" >"$tmpdir/marker"
+  marker=/var/lib/openemr/sites/default/volume-check
+  "$engine" cp "$tmpdir/marker" "$app_name:$marker"
+  "$engine" stop -t 15 "$app_name" >/dev/null
+  "$engine" rm "$app_name" >/dev/null
+  start_application
+  "$engine" cp "$app_name:$marker" "$tmpdir/recovered"
+  cmp "$tmpdir/marker" "$tmpdir/recovered"
   tries=0
   until "$engine" exec "$app_name" /usr/local/bin/openemr-server health --ready >/dev/null 2>&1; do
     tries=$((tries + 1))
@@ -289,9 +311,9 @@ if [ "$skip_runtime" = "false" ] && { [ "$target" = "full" ] || [ "$target" = "s
     sleep 1
   done
   "$engine" exec "$app_name" /usr/local/bin/openemr-server health >/dev/null
-  # Login again after restart to prove DB + persistent site volume state survived.
+  # Login again after recreating the app against the original volume.
   curl -fsS -o /dev/null -H 'Content-Type: application/json' -d "$login_body" "http://127.0.0.1:$port/auth/login"
-  echo "OK: container restart and persistent storage smoke test passed"
+  echo "OK: container recreation and persistent storage smoke test passed"
 
   # Graceful SIGTERM shutdown.
   "$engine" stop -t 15 "$app_name" >/dev/null
@@ -351,13 +373,13 @@ if [ "$skip_scan" = "false" ] && [ "$target" != "postgres19" ]; then
     --db-repository "$trivy_db_repo" \
     --java-db-repository "$trivy_java_db_repo" \
     --checks-bundle-repository "$trivy_checks_repo" \
-    $trivy_offline --scanners vuln --pkg-types library --format json --output "$rust_report" "$here/Cargo.lock"
+    $trivy_offline --scanners vuln --pkg-types library --format json --output "$rust_report" "$lock_dir/Cargo.lock"
   # shellcheck disable=SC2086
   trivy fs --quiet --disable-telemetry \
     --db-repository "$trivy_db_repo" \
     --java-db-repository "$trivy_java_db_repo" \
     --checks-bundle-repository "$trivy_checks_repo" \
-    $trivy_offline --scanners vuln --pkg-types library --format json --output "$web_report" "$here/openemr-web/pnpm-lock.yaml"
+    $trivy_offline --scanners vuln --pkg-types library --format json --output "$web_report" "$lock_dir/openemr-web/pnpm-lock.yaml"
 
   python3 - "$img_report" "$rust_report" "$web_report" "$here/containers/exceptions.tsv" "$target" <<'PY'
 import datetime, json, pathlib, sys
@@ -365,16 +387,8 @@ import datetime, json, pathlib, sys
 img_path, rust_path, web_path, exc_path, target = sys.argv[1:]
 today = datetime.date.today().isoformat()
 
-exceptions = {}
-for line in pathlib.Path(exc_path).read_text().splitlines():
-    line = line.strip()
-    if not line or line.startswith("#"):
-        continue
-    cols = line.split("\t")
-    if len(cols) >= 6:
-        vid, pkg, owner, expires, mitigation, reason = cols[:6]
-        if expires >= today:
-            exceptions[(vid, pkg)] = (owner, expires)
+import container_policy
+exceptions = container_policy.exceptions(exc_path)
 
 img = json.loads(pathlib.Path(img_path).read_text())
 rust_fs = json.loads(pathlib.Path(rust_path).read_text())
@@ -390,11 +404,10 @@ def scan_doc(doc, label):
             sev = v.get("Severity", "")
             vid = v.get("VulnerabilityID", "")
             pkg = v.get("PkgName", "")
-            fixed = bool(v.get("FixedVersion"))
             kev = bool(v.get("Status") == "kev" or v.get("CISAKEV"))
             if (vid, pkg) in exceptions:
                 continue
-            if sev in ("HIGH", "CRITICAL") and (fixed or kev):
+            if container_policy.blocked(v):
                 blocked.append((label, target_name, sev, vid, pkg, v.get("FixedVersion", ""), kev))
             elif sev in ("HIGH", "CRITICAL"):
                 review.append((label, target_name, sev, vid, pkg))
@@ -432,13 +445,13 @@ PY
     --db-repository "$trivy_db_repo" \
     --java-db-repository "$trivy_java_db_repo" \
     --checks-bundle-repository "$trivy_checks_repo" \
-    $trivy_offline --list-all-pkgs --pkg-types library --format json --output "$rust_pkgs" "$here/Cargo.lock"
+    $trivy_offline --list-all-pkgs --pkg-types library --format json --output "$rust_pkgs" "$lock_dir/Cargo.lock"
   # shellcheck disable=SC2086
   trivy fs --quiet --disable-telemetry \
     --db-repository "$trivy_db_repo" \
     --java-db-repository "$trivy_java_db_repo" \
     --checks-bundle-repository "$trivy_checks_repo" \
-    $trivy_offline --list-all-pkgs --pkg-types library --format json --output "$web_pkgs" "$here/openemr-web/pnpm-lock.yaml"
+    $trivy_offline --list-all-pkgs --pkg-types library --format json --output "$web_pkgs" "$lock_dir/openemr-web/pnpm-lock.yaml"
 
   sbom_file="${archive%.oci.tar}.cdx.json"
   if [ ! -f "$sbom_file" ]; then
@@ -482,8 +495,12 @@ PY
     -v "$scanroot/usr/lib/sysimage/rpm:/scanroot/usr/lib/sysimage/rpm:ro" \
     "$fedora_base" rpm --root=/scanroot -qa | wc -l | tr -d ' ')
   fedora_adv="$tmpdir/fedora-advisories.json"
+  # Metadata is disposable. Keep the DNF cache off the container's
+  # writable image layer for both host and installroot paths.
   # shellcheck disable=SC2086
   "$engine" run --rm $pull_arg \
+    --tmpfs /var/cache:rw,nosuid,nodev,noexec,size=1g \
+    --tmpfs /scanroot/var/cache:rw,nosuid,nodev,noexec,size=1g \
     -v "$scanroot/usr/lib/sysimage/rpm:/scanroot/usr/lib/sysimage/rpm:ro" \
     "$fedora_base" dnf --installroot=/scanroot --use-host-config --releasever=45 \
     advisory list --available --security --json > "$fedora_adv"
@@ -500,16 +517,8 @@ exc_path = sys.argv[7]
 target = sys.argv[8]
 today = datetime.date.today().isoformat()
 
-exceptions = {}
-for line in pathlib.Path(exc_path).read_text().splitlines():
-    line = line.strip()
-    if not line or line.startswith("#"):
-        continue
-    cols = line.split("\t")
-    if len(cols) >= 6:
-        vid, pkg, owner, expires = cols[:4]
-        if expires >= today:
-            exceptions[(vid, pkg)] = (owner, expires)
+import container_policy
+exceptions = container_policy.exceptions(exc_path)
 
 def count_pkgs(doc):
     rust_c = web_c = 0
@@ -548,13 +557,10 @@ for adv in advisories:
     pkg_names = [p.get("name", "") if isinstance(p, dict) else str(p) for p in pkgs]
     if not pkg_names:
         pkg_names = [""]
-    exempt = False
-    for pname in pkg_names:
-        if (adv_id, pname) in exceptions or any((cve, pname) in exceptions for cve in refs):
-            exempt = True
-    if exempt:
+    pkg_names = container_policy.affected(adv_id, refs, pkg_names, exceptions)
+    if not pkg_names:
         continue
-    if sev in ("Critical", "Important"):
+    if sev in ("Critical", "Important") or container_policy.blocked(adv):
         blocked_adv.append((adv_id, sev, pkg_names, refs))
     elif sev:
         review_adv.append((adv_id, sev, pkg_names, refs))

@@ -82,7 +82,10 @@ integration (CI).
 - **CP14.14** Deployments MUST limit network access, exposed ports, CPU,
   memory, and process counts (`containers/compose.yaml`,
   `scripts/container-verify.sh`). Local development and smoke-test ports MUST
-  bind to loopback (`127.0.0.1`) by default.
+  bind to loopback (`127.0.0.1`) by default. With the documented secrets,
+  the bundled deployment MUST start on empty volumes, verify PostgreSQL
+  TLS and apply the embedded migrations before serving (`OS1.4`, `OS1.5`,
+  `OS1.10`).
 - **CP14.15** Secrets MUST be kept out of the build context
   (`.containerignore`), image layers, build arguments, and logs. Runtime
   binaries MUST accept `<NAME>_FILE` secret mounts (`OS1.3`, `AC4.12`,
@@ -135,7 +138,9 @@ integration (CI).
 - **CP14.25** Transfer the portable OCI archive and verification material to a
   clean location or second host, verify against a separately trusted public
   key (`allowed_signers`), load the image with `podman load`, and run the
-  smoke tests without pulling from a registry (`--pull=never`).
+  smoke tests without pulling from a registry (`--pull=never`). The loader
+  MUST use the sole verified archive and require a successful load with one
+  image reference. A same-host test MUST confirm local tag removal first.
 - **CP14.26** Record which checks passed, which were skipped or require a
   second host, and any remaining provider dependencies in
   [`independence-report.md`](independence-report.md).

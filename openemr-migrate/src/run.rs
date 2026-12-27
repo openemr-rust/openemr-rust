@@ -282,20 +282,27 @@ pub async fn run(
     allow_missing: &BTreeSet<String>,
 ) -> Result<Report, Error> {
     let mut source = crate::connection::open_source(from).await?;
-    mysql::snapshot(&mut source).await?;
-    let version = mysql::version(&mut source).await?;
-    crate::version::check(version.0, version.1)?;
-    let shape = shape::read(&mut source, tables, allow_missing).await?;
+    let (version, shape) = shape::checked(&mut source, tables, allow_missing).await?;
     if !shape.missing.is_empty() {
         return Err(Error::MissingSourceTables(shape.missing));
     }
-    mysql::check_charsets(&mut source, tables).await?;
     let mut report = Report {
         version,
         not_in_source: shape.allowed,
         ..Report::default()
     };
     let mut tx = pg.begin().await?;
+    // MG3.1. Lock in deterministic order before inspecting even the first
+    // table. READ COMMITTED will then see writers that finished while we waited.
+    let names: BTreeSet<_> = tables
+        .iter()
+        .map(|t| postgres::ident(&t.name.to_ascii_lowercase()))
+        .collect();
+    if !names.is_empty() {
+        let list = names.into_iter().collect::<Vec<_>>().join(", ");
+        let lock = format!("LOCK TABLE {list} IN SHARE ROW EXCLUSIVE MODE");
+        sqlx::raw_sql(AssertSqlSafe(lock)).execute(&mut *tx).await?;
+    }
     check_target(&mut tx, tables).await?;
     for table in tables {
         let name = table.name.to_ascii_lowercase();
@@ -304,6 +311,8 @@ pub async fn run(
             report.tables.insert(name, part);
         }
     }
+    // MG3.4, MG3.15. No fallible report queries after commit.
+    report.finished = crate::cli::now(&mut tx).await?;
     tx.commit().await?;
     Ok(report)
 }

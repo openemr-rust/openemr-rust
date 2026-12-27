@@ -144,6 +144,47 @@ async fn a_missing_table_needs_the_operators_word(
     assert!(out.ends_with("; NOT verified\n"), "{out}");
 }
 
+/// MG3.2, MG3.5, MG3.8, MG3.16: check the same prerequisites for both commands.
+async fn prerequisites(my: &mut MySqlConnection, ends: &Ends, site: &Path) {
+    let present = [&KEPT[..], &["prescriptions"]].concat();
+    for (change, reason, undo) in [
+        (
+            "UPDATE version SET v_acl = 14",
+            "v_acl",
+            "UPDATE version SET v_acl = 15",
+        ),
+        (
+            "ALTER TABLE patient_data MODIFY fname varchar(255) CHARACTER SET latin1",
+            "latin1",
+            "ALTER TABLE patient_data MODIFY fname varchar(255) CHARACTER SET utf8mb4",
+        ),
+    ] {
+        execute(my, change.into()).await;
+        for verb in [&[][..], &["verify"]] {
+            let (status, _, err) = ends.run(verb, &present, site);
+            assert_eq!(status, 1);
+            assert!(err.contains(reason), "{err}");
+        }
+        execute(my, undo.into()).await;
+    }
+    let folding: i64 = sqlx::query_scalar("SELECT CAST(@@lower_case_table_names AS SIGNED)")
+        .fetch_one(&mut *my)
+        .await
+        .expect("table case rules");
+    if folding == 0 {
+        execute(my, "CREATE TABLE Patient_Data LIKE patient_data".into()).await;
+        for verb in [&[][..], &["verify"]] {
+            let (status, _, err) = ends.run(verb, &present, site);
+            assert_eq!(status, 1);
+            assert!(
+                err.contains("Patient_Data") && err.contains("patient_data"),
+                "{err}"
+            );
+        }
+        execute(my, "DROP TABLE Patient_Data".into()).await;
+    }
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_MYSQL_URL and OPENEMR_TEST_DATABASE_URL"]
 async fn nothing_is_left_behind_unseen() {
@@ -158,6 +199,7 @@ async fn nothing_is_left_behind_unseen() {
     };
     let mut my = make_source(&my_url).await;
 
+    prerequisites(&mut my, &ends, site.path()).await;
     extra_columns_stop_both(&mut my, &ends, site.path()).await;
     a_missing_table_needs_the_operators_word(&mut my, &mut pg, &ends, site.path()).await;
 

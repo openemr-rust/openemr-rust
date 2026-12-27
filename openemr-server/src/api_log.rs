@@ -157,16 +157,23 @@ pub async fn record(
     answer: Response,
 ) -> Response {
     let (parts, answered) = answer.into_parts();
-    let Ok(answered) = to_bytes(answered, usize::MAX).await else {
-        return server_error();
+    // AU5.18 excludes file downloads and non-JSON bodies. Never drain a
+    // streaming response just to discard its contents before auditing it.
+    let (answered, bytes) = if response_stored(&parts.headers) {
+        let Ok(bytes) = to_bytes(answered, usize::MAX).await else {
+            return server_error();
+        };
+        (Body::from(bytes.clone()), bytes)
+    } else {
+        (answered, axum::body::Bytes::new())
     };
-    if let Err(error) = written(pool, who, asked, body, (&parts.headers, &answered)).await {
+    if let Err(error) = written(pool, who, asked, body, (&parts.headers, &bytes)).await {
         tracing::error!(%error, "API request not audited");
         if asked.method == Method::GET {
             return server_error();
         }
     }
-    Response::from_parts(parts, Body::from(answered))
+    Response::from_parts(parts, answered)
 }
 
 #[cfg(test)]

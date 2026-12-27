@@ -57,7 +57,10 @@ FROM rust-toolchain AS rust-builder
 ARG OFFLINE=false
 WORKDIR /src
 COPY . /src
-RUN set -eu; \
+# Keep intermediate Rust objects out of both the exported layer and the
+# builder's persistent storage. Only the binaries in /out are needed later.
+RUN --mount=type=tmpfs,target=/src/target \
+    --mount=type=tmpfs,target=/root/.cargo/registry set -eu; \
     extra=""; \
     if [ "$OFFLINE" = "true" ]; then \
       test -d /src/.offline-cache/vendor; \
@@ -71,8 +74,7 @@ RUN set -eu; \
     cp target/release/openemr-server /out/bin/openemr-server; \
     cp target/release/openemr-first-user /out/bin/openemr-first-user; \
     cp target/release/openemr-migrate /out/bin/openemr-migrate; \
-    chmod 0755 /out/bin/openemr-server /out/bin/openemr-first-user /out/bin/openemr-migrate
-RUN set -eu; \
+    chmod 0755 /out/bin/openemr-server /out/bin/openemr-first-user /out/bin/openemr-migrate; \
     for pkg in openemr-server openemr-migrate; do \
       CARGO_NET_OFFLINE="$OFFLINE" SQLX_OFFLINE=true \
         cargo cyclonedx --manifest-path "/src/$pkg/Cargo.toml" \
@@ -107,7 +109,8 @@ ENV pnpm_config_manage_package_manager_versions=false \
     pnpm_config_package_import_method=copy
 WORKDIR /src
 COPY . /src
-RUN set -eu; \
+RUN --mount=type=tmpfs,target=/root/.local/share/pnpm \
+    --mount=type=tmpfs,target=/src/openemr-web/node_modules set -eu; \
     cd /src/openemr-web; \
     if [ "$OFFLINE" = "true" ]; then \
       test -d /src/.offline-cache/pnpm-store; \

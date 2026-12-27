@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use futures_util::TryStreamExt as _;
 use sha1::Sha1;
 use sha3::Sha3_512;
 use sqlx::{PgConnection, Row as _};
@@ -52,24 +53,7 @@ impl FileCheck {
 /// file name. `None` for an empty name or a `..` part.
 #[must_use]
 pub fn file_path(site_dir: &Path, url: &str, path_depth: u32) -> Option<PathBuf> {
-    let path = url.rfind("://").map_or(url, |i| &url[i + 3..]);
-    let mut parts: Vec<&str> = path.split('/').collect();
-    let name = parts.pop().filter(|n| !n.is_empty())?;
-    let depth = usize::try_from(path_depth).ok()?.min(parts.len());
-    let directories = &parts[parts.len() - depth..];
-    if directories
-        .iter()
-        .chain([&name])
-        .any(|p| *p == ".." || *p == ".")
-    {
-        return None;
-    }
-    let mut file = site_dir.join("documents");
-    for directory in directories.iter().filter(|d| !d.is_empty()) {
-        file.push(directory);
-    }
-    file.push(name);
-    Some(file)
+    openemr_db::documents::file_path(site_dir, url, Some(path_depth))
 }
 
 /// The digest OpenEMR stored, by its length
@@ -110,20 +94,19 @@ pub fn digest(file: &Path, stored: &str) -> std::io::Result<String> {
 ///
 /// [`Error::Target`] when the rows cannot be read.
 pub async fn check(pg: &mut PgConnection, site_dir: &Path) -> Result<FileCheck, Error> {
-    let rows = sqlx::query(
-        "SELECT id::int8, url, hash, encrypted::int4, coalesce(path_depth, 0)::int4, deleted::int4,
+    let mut rows = sqlx::query(
+        "SELECT id::int8, url, hash, encrypted::int4, path_depth::int4, deleted::int4,
                 coalesce(date_expires <= localtimestamp, false), storagemethod::int4
            FROM documents WHERE type = 'file_url' ORDER BY id",
     )
-    .fetch_all(&mut *pg)
-    .await?;
+    .fetch(&mut *pg);
     let mut report = FileCheck::default();
-    for row in rows {
+    while let Some(row) = rows.try_next().await? {
         let id: i64 = row.try_get(0)?;
         let url: Option<String> = row.try_get(1)?;
         let hash: Option<String> = row.try_get(2)?;
         let encrypted: i32 = row.try_get(3)?;
-        let depth: i32 = row.try_get(4)?;
+        let depth: Option<i32> = row.try_get(4)?;
         let (deleted, expired): (i32, bool) = (row.try_get(5)?, row.try_get(6)?);
         let storage: i32 = row.try_get(7)?;
         if deleted != 0 {
@@ -138,8 +121,10 @@ pub async fn check(pg: &mut PgConnection, site_dir: &Path) -> Result<FileCheck, 
             report.in_couchdb += 1;
             continue;
         }
-        let depth = u32::try_from(depth).unwrap_or(0);
-        let Some(file) = file_path(site_dir, url.as_deref().unwrap_or_default(), depth) else {
+        let depth = depth.map(|d| u32::try_from(d).unwrap_or(0));
+        let Some(file) =
+            openemr_db::documents::file_path(site_dir, url.as_deref().unwrap_or_default(), depth)
+        else {
             report.fail(id, "its url gives no safe file name");
             continue;
         };

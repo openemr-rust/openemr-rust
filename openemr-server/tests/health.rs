@@ -74,6 +74,7 @@ async fn the_binary_probes_liveness_and_readiness_without_curl() {
     let port_str = port.to_string();
     let live = tokio::task::spawn_blocking(move || {
         std::process::Command::new(env!("CARGO_BIN_EXE_openemr-server"))
+            .env("BINDING", "192.0.2.1") // OS1.12 probes loopback even with an explicit bind.
             .args(["health", "--port", &port_str])
             .output()
             .expect("run live probe")

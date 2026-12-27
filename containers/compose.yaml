@@ -1,5 +1,5 @@
 # Hardened rootless Podman deployment compose file (CP14.12-CP14.16).
-# Supply real secret files before running:
+# Supply the seven files described in README.md before running:
 #   podman compose -f containers/compose.yaml up -d
 services:
   postgres:
@@ -26,11 +26,16 @@ services:
       POSTGRES_USER: openemr
       POSTGRES_DB: openemr
       POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+      POSTGRES_TLS_CERT: /run/secrets/pg_cert
+      POSTGRES_TLS_KEY: /run/secrets/pg_key
+      POSTGRES_SSL_GROUPS: X25519MLKEM768:X25519:prime256v1
     secrets:
       - pg_password
+      - pg_cert
+      - pg_key
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m
-      - /run/postgresql:rw,nosuid,nodev,size=16m
+      - /run/postgresql:rw,nosuid,nodev,size=16m,mode=1777
     volumes:
       - pgdata:/var/lib/pgsql/data
     networks:
@@ -61,12 +66,13 @@ services:
       retries: 3
       start_period: 10s
     ports:
-      - "127.0.0.1:1241:1241"
+      - "127.0.0.1:${OPENEMR_HOST_PORT:-1241}:1241"
     environment:
       APP_ENV: production
       BINDING: "0.0.0.0"
       PORT: "1241"
-      DB_AUTO_MIGRATE: "false"
+      # OS1.5. Apply pending embedded migrations before the first query.
+      DB_AUTO_MIGRATE: "${OPENEMR_AUTO_MIGRATE:-true}"
       DB_URL_FILE: /run/secrets/db_url
       OPENEMR_SESSION_SIGNING_KEY_FILE: /run/secrets/session_signing_key
       OPENEMR_SESSION_DATABASE_KEY_FILE: /run/secrets/session_database_key
@@ -74,6 +80,7 @@ services:
       OPENEMR_WEB_DIR: /usr/share/openemr/web
     secrets:
       - db_url
+      - pg_ca
       - session_signing_key
       - session_database_key
     tmpfs:
@@ -95,10 +102,16 @@ networks:
 
 secrets:
   pg_password:
-    file: ./secrets/pg_password
+    file: ${OPENEMR_SECRETS_DIR:-./secrets}/pg_password
   db_url:
-    file: ./secrets/db_url
+    file: ${OPENEMR_SECRETS_DIR:-./secrets}/db_url
   session_signing_key:
-    file: ./secrets/session_signing_key
+    file: ${OPENEMR_SECRETS_DIR:-./secrets}/session_signing_key
   session_database_key:
-    file: ./secrets/session_database_key
+    file: ${OPENEMR_SECRETS_DIR:-./secrets}/session_database_key
+  pg_ca:
+    file: ${OPENEMR_SECRETS_DIR:-./secrets}/pg_ca
+  pg_cert:
+    file: ${OPENEMR_SECRETS_DIR:-./secrets}/pg_cert
+  pg_key:
+    file: ${OPENEMR_SECRETS_DIR:-./secrets}/pg_key

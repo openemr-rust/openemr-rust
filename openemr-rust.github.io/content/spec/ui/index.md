@@ -124,7 +124,7 @@ System, only the specified API, WCAG 2.2 AA.
   any other failure is as `UI8.47` says, the text kept. A saved note says
   "The note was saved.", empties the form, and shows in the list at once.
   The screen applies no length rule of its own: the API's (`AP6.57`) is the
-  one. **Not yet:** editing a note (`PUT`, `AP6.58`), and writing vitals.
+  one. See `UI8.17` for editing a note and `UI8.11` for writing vitals.
   Evidence: `src/lib/notes.test.ts`, `e2e/patients.spec.ts` (a refused and a
   saved note, with axe-core).
 

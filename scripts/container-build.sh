@@ -179,17 +179,27 @@ fedora_base=$(sed -n 's/^ARG FEDORA_BASE=//p' "$here/Containerfile" | head -n 1)
 git_commit=$(git -C "$here" rev-parse HEAD 2>/dev/null || echo "unknown")
 cargo_lock_sha=$(sha256_file "$here/Cargo.lock")
 pnpm_lock_sha=$(sha256_file "$here/openemr-web/pnpm-lock.yaml")
-built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+# Identify the actual inputs even when building a modified checkout.
+inputs=$(git -C "$here" ls-files -z --cached --others --exclude-standard -- Cargo.toml Cargo.lock rust-toolchain.toml Containerfile .containerignore openemr openemr-auth openemr-core openemr-db openemr-migrate openemr-schema openemr-server openemr-web spec containers/postgres19 containers/mariadb scripts/container-build.sh | python3 -c '
+import hashlib, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+h = hashlib.sha256()
+for path in sorted(sys.stdin.buffer.read().split(b"\0")):
+    file = root / path.decode()
+    if path and file.is_file():
+        h.update(path + b"\0" + hashlib.sha256(file.read_bytes()).digest())
+print(h.hexdigest())' "$here")
 
 write_provenance() {
   img_tag=$1
   archive_path=$2
   out_json=$3
-  digest=$("$engine" image inspect --format '{{.Digest}}' "$img_tag")
+  digest=$(python3 "$here/scripts/container-archive.py" digest "$archive_path")
+  built_at=$(python3 -c 'import datetime; print(datetime.datetime.now(datetime.timezone.utc).isoformat())')
   archive_sha=$(sha256_file "$archive_path")
-  python3 - "$out_json" "$img_tag" "$digest" "$archive_sha" "$arch" "$git_commit" "$fedora_base" "$cargo_lock_sha" "$pnpm_lock_sha" "$built_at" "$offline" <<'PY'
+  python3 - "$out_json" "$img_tag" "$digest" "$archive_sha" "$arch" "$git_commit" "$fedora_base" "$cargo_lock_sha" "$pnpm_lock_sha" "$built_at" "$offline" "$inputs" <<'PY'
 import json, pathlib, sys
-out, tag, digest, asha, arch, commit, fbase, csha, psha, ts, offline = sys.argv[1:]
+out, tag, digest, asha, arch, commit, fbase, csha, psha, ts, offline, inputs = sys.argv[1:]
 doc = {
     "_type": "https://in-toto.io/Statement/v1",
     "subject": [
@@ -212,6 +222,7 @@ doc = {
                 "offline": offline == "true",
             },
             "resolvedDependencies": [
+                {"uri": "file://build-inputs", "digest": {"sha256": inputs}},
                 {"uri": "git+local", "digest": {"sha1": commit}},
                 {"uri": f"oci://{fbase}"},
                 {"uri": "file://Cargo.lock", "digest": {"sha256": csha}},

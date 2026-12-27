@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 90
     services:
       postgres:
-        image: postgres:19
+        image: docker.io/library/postgres@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e # postgres:19
         env:
           POSTGRES_USER: openemr
           POSTGRES_PASSWORD: openemr
@@ -33,7 +33,7 @@ jobs:
           --health-retries 10
       # The importer's source (MG3): its reader's live test.
       mariadb:
-        image: mariadb:11
+        image: docker.io/library/mariadb@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8 # mariadb:11
         env:
           MARIADB_USER: migrate
           MARIADB_PASSWORD: migrate-pass
@@ -58,6 +58,7 @@ jobs:
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: "8.4"
+      - run: scripts/test-check-mutants.sh
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked
       - run: cargo doc --workspace --no-deps --locked
@@ -66,7 +67,7 @@ jobs:
       - run: cargo test --workspace --locked
       # A TLS PostgreSQL for the live TLS test (OS1.10).
       - run: scripts/tls-postgres.sh target/tls-postgres 55420
-      - run: cargo test --workspace --locked -- --ignored
+      - run: cargo test --workspace --locked -- --ignored --skip golden_record --skip write_a_pair_for_php
         env:
           OPENEMR_TEST_TLS_DIR: ${{ github.workspace }}/target/tls-postgres
           OPENEMR_TEST_TLS_PORT: "55420"
@@ -87,7 +88,7 @@ jobs:
     timeout-minutes: 45
     services:
       postgres:
-        image: postgres:19
+        image: docker.io/library/postgres@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e # postgres:19
         env:
           POSTGRES_USER: openemr
           POSTGRES_PASSWORD: openemr
@@ -100,7 +101,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       mysql:
-        image: mysql:8.4
+        image: docker.io/library/mysql@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902 # mysql:8.4
         env:
           MYSQL_DATABASE: openemr_src
           MYSQL_ROOT_PASSWORD: root-pass
@@ -185,7 +186,7 @@ jobs:
     timeout-minutes: 60
     services:
       postgres:
-        image: postgres:19
+        image: docker.io/library/postgres@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e # postgres:19
         env:
           POSTGRES_USER: openemr
           POSTGRES_PASSWORD: openemr
@@ -231,7 +232,7 @@ jobs:
     timeout-minutes: 45
     services:
       postgres:
-        image: postgres:19
+        image: docker.io/library/postgres@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e # postgres:19
         env:
           POSTGRES_USER: openemr
           POSTGRES_PASSWORD: openemr

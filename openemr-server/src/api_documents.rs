@@ -3,11 +3,12 @@
 
 use std::fmt::Write as _;
 use std::io::Write as _;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use axum::Json;
+use axum::body::Body;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use openemr_db::login::{global, php_bool};
@@ -17,6 +18,7 @@ use openemr_db::{access, documents, encounters};
 use serde_json::json;
 use sha3::{Digest as _, Sha3_512};
 use sqlx::PgConnection;
+use tokio::io::AsyncReadExt as _;
 
 use crate::api_sensitivity::Sight;
 use crate::api_soap::nothing;
@@ -191,18 +193,8 @@ fn denied() -> Response {
 
 /// The file under `<site>/documents` that `url` names with `depth`
 /// directories; nothing for a name that would leave it.
-pub(crate) fn file_of(site_dir: &Path, url: &str, depth: i16) -> Option<PathBuf> {
-    let path = url.split_once("://").map_or(url, |(_, path)| path);
-    let mut parts = path.rsplit('/');
-    let name = parts.next().filter(|name| !name.is_empty())?;
-    let mut below: Vec<&str> = parts.take(usize::try_from(depth).unwrap_or(0)).collect();
-    below.reverse();
-    below.push(name);
-    let relative: PathBuf = below.iter().collect();
-    relative
-        .components()
-        .all(|part| matches!(part, Component::Normal(_)))
-        .then(|| site_dir.join("documents").join(relative))
+pub(crate) fn file_of(site_dir: &Path, url: &str, depth: Option<i16>) -> Option<PathBuf> {
+    documents::file_path(site_dir, url, depth.map(|d| u32::try_from(d).unwrap_or(0)))
 }
 
 /// `HeaderUtils::makeDisposition` for an attachment, with a stand-in for a
@@ -241,7 +233,7 @@ fn attachment(name: &str) -> String {
     format!("attachment; filename={quoted}; filename*=utf-8''{encoded}")
 }
 
-pub(crate) fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<u8>) -> Response {
+pub(crate) fn download(name: Option<&str>, mimetype: Option<&str>, content: Body) -> Response {
     let mimetype = mimetype
         .filter(|m| !m.is_empty())
         .unwrap_or("application/octet-stream");
@@ -262,6 +254,52 @@ pub(crate) fn download(name: Option<&str>, mimetype: Option<&str>, content: Vec<
         (header::EXPIRES, expires.to_owned()),
     ];
     (headers, content).into_response()
+}
+
+/// AP6.94, FH7.138. Plain files stream with backpressure. Decrypting an
+/// authenticated document requires its complete contents. Serialize decryption
+/// so concurrent requests do not each allocate a full ciphertext buffer.
+pub(crate) async fn content(
+    conn: &mut PgConnection,
+    site: &SiteKeys,
+    document: &documents::Stored,
+) -> Result<Option<Body>, openemr_db::site_keys::KeyError> {
+    static DECRYPT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let Some(path) = file_of(
+        site.site_dir(),
+        document.url.as_deref().unwrap_or_default(),
+        document.path_depth,
+    ) else {
+        return Ok(None);
+    };
+    let Ok(file) = tokio::fs::File::open(path).await else {
+        return Ok(None);
+    };
+    if !file
+        .metadata()
+        .await
+        .is_ok_and(|m| m.is_file() && m.len() > 0)
+    {
+        return Ok(None);
+    }
+    if !document.encrypted {
+        return Ok(Some(Body::from_stream(tokio_util::io::ReaderStream::new(
+            file,
+        ))));
+    }
+    let Ok(_permit) = DECRYPT.acquire().await else {
+        return Ok(None);
+    };
+    let mut file = file;
+    let mut encrypted = Vec::new();
+    if file.read_to_end(&mut encrypted).await.is_err() {
+        return Ok(None);
+    }
+    let plain = site.decrypt_from_filesystem(conn, &encrypted).await?;
+    if plain.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(Body::from(plain)))
 }
 
 /// `GET /api/patient/:pid/document/:did` (`AP6.94`).
@@ -308,17 +346,9 @@ pub async fn one(
         let message = "CouchDB documents are not supported";
         return Ok(crate::api::failure(StatusCode::NOT_IMPLEMENTED, message, 0));
     }
-    let url = document.url.as_deref().unwrap_or_default();
-    let path = file_of(site.site_dir(), url, document.path_depth.unwrap_or(1));
-    let Some(Ok(mut content)) = path.map(std::fs::read) else {
+    let Some(content) = content(conn, site, &document).await? else {
         return Ok(no_file());
     };
-    if document.encrypted {
-        content = site.decrypt_from_filesystem(conn, &content).await?;
-    }
-    if content.is_empty() {
-        return Ok(no_file());
-    }
     let (name, mimetype) = (document.name.as_deref(), document.mimetype.as_deref());
     Ok(download(name, mimetype, content))
 }
@@ -568,16 +598,23 @@ mod tests {
     fn a_stored_url_cannot_leave_the_documents() {
         let site = Path::new("/site");
         assert_eq!(
-            file_of(site, "file:///old/documents/7/abc", 1).as_deref(),
+            file_of(site, "file:///old/documents/7/abc", Some(1)).as_deref(),
             Some(Path::new("/site/documents/7/abc"))
         );
         assert_eq!(
-            file_of(site, "file:///etc/passwd", 1).as_deref(),
+            file_of(site, "file:///etc/passwd", Some(1)).as_deref(),
             Some(Path::new("/site/documents/etc/passwd"))
         );
-        assert_eq!(file_of(site, "file:///a/../x", 1), None);
-        assert_eq!(file_of(site, "file:///a/..", 1), None);
-        assert_eq!(file_of(site, "", 1), None);
+        assert_eq!(file_of(site, "file:///a/../x", Some(1)), None);
+        assert_eq!(file_of(site, "file:///a/..", Some(1)), None);
+        assert_eq!(file_of(site, "", Some(1)), None);
+        // AP6.94, MG3.14. A null depth differs from an explicit zero.
+        let url = "file:///old/documents/7/abc";
+        assert_eq!(file_of(site, url, None), Some(site.join("documents/7/abc")));
+        assert_eq!(
+            file_of(site, url, Some(0)),
+            Some(site.join("documents/abc"))
+        );
     }
 
     #[test]
@@ -643,7 +680,7 @@ mod properties {
         #[test]
         fn a_stored_path_stays_in_the_documents(url in path_text(), depth in any::<i16>()) {
             let site = Path::new("/site");
-            if let Some(path) = file_of(site, &url, depth) {
+            if let Some(path) = file_of(site, &url, Some(depth)) {
                 prop_assert!(path.starts_with("/site/documents"), "{}", path.display());
                 let below = path.strip_prefix("/site/documents").unwrap();
                 prop_assert!(below.components().all(|c| matches!(c, Component::Normal(_))));

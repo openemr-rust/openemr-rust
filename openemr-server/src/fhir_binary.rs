@@ -9,7 +9,7 @@ use openemr_db::{access, documents, fhir_files};
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
 
-use crate::api_documents::{download, file_of};
+use crate::api_documents::{content, download};
 use crate::fhir_encounter::{Asking, given, may_see};
 use crate::fhir_search::full_uuid;
 
@@ -33,27 +33,6 @@ pub(crate) async fn allowed(
         }
     }
     may_see(conn, username, record).await
-}
-
-/// The file's content, decrypted; none when it cannot be read.
-async fn content(
-    conn: &mut PgConnection,
-    keys: &SiteKeys,
-    stored: &documents::Stored,
-) -> Result<Option<Vec<u8>>, openemr_db::Error> {
-    let url = stored.url.as_deref().unwrap_or_default();
-    let path = file_of(keys.site_dir(), url, stored.path_depth.unwrap_or(1));
-    let Some(Ok(mut content)) = path.map(std::fs::read) else {
-        return Ok(None);
-    };
-    if stored.encrypted {
-        // What cannot be decrypted is not served.
-        match keys.decrypt_from_filesystem(conn, &content).await {
-            Ok(plain) => content = plain,
-            Err(_) => return Ok(None),
-        }
-    }
-    Ok((!content.is_empty()).then_some(content))
 }
 
 /// The file of the document `id`, when `asking` may have it.
@@ -95,7 +74,7 @@ pub(crate) async fn one(
     if stored.couch {
         return Ok(nothing(StatusCode::NOT_IMPLEMENTED));
     }
-    let Some(content) = content(conn, keys, &stored).await? else {
+    let Ok(Some(content)) = content(conn, keys, &stored).await else {
         return Ok(nothing(StatusCode::NOT_FOUND));
     };
     let (name, mimetype) = (stored.name.as_deref(), stored.mimetype.as_deref());

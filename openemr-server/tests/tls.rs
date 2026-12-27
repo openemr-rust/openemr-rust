@@ -47,11 +47,6 @@ fn uri(host: &str, port: &str, root: &str) -> String {
 #[tokio::test]
 #[ignore = "needs scripts/tls-postgres.sh and OPENEMR_TEST_DATABASE_URL"]
 async fn only_a_verified_server_is_reached() {
-    // Locally the TLS server is optional; in CI (`CI` set) it is required.
-    if std::env::var_os("OPENEMR_TEST_TLS_DIR").is_none() && std::env::var_os("CI").is_none() {
-        eprintln!("skipped: run scripts/tls-postgres.sh and set OPENEMR_TEST_TLS_DIR");
-        return;
-    }
     let dir = var("OPENEMR_TEST_TLS_DIR");
     let port = var("OPENEMR_TEST_TLS_PORT");
     let ca = format!("{dir}/ca.crt");

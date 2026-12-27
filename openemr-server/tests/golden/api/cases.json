@@ -14564,7 +14564,10 @@
     },
     "varies": [
       "/meta/lastUpdated",
-      "/address"
+      "/address/0/period/start",
+      "/address/2/period/start",
+      "/address/4/period/start",
+      "/address/6/period/start"
     ]
   },
   {

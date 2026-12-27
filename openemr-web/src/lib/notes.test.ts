@@ -79,7 +79,7 @@ describe("addVitals", () => {
     const calls: { url: string; init?: RequestInit }[] = [];
     const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(url), init });
-      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response("{}", { status: 201 });
+      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response(JSON.stringify({ vid: 1, fid: 2 }), { status: 201 });
     };
     expect(await addVitals(9731, 97410, { ...blank, pulse: "62" }, fetcher)).toMatchObject({ kind: "done", status: 201 });
     expect(calls[1].url).toBe("/apis/default/api/patient/9731/encounter/97410/vital");

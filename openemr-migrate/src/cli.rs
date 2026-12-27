@@ -145,7 +145,7 @@ async fn check_target_schema(pg: &mut PgConnection) -> Result<(), Error> {
     )))
 }
 
-async fn now(pg: &mut PgConnection) -> Result<String, sqlx::Error> {
+pub(crate) async fn now(pg: &mut PgConnection) -> Result<String, sqlx::Error> {
     sqlx::query_scalar(
         r#"SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')"#,
     )
@@ -191,7 +191,6 @@ pub async fn import(
     report.source = source.label;
     report.target = target.label;
     report.started = started;
-    report.finished = now(&mut pg).await?;
     Ok(report)
 }
 

@@ -9,8 +9,18 @@ missed=$(mktemp)
 accepted=$(mktemp)
 trap 'rm -f "$missed" "$accepted"' EXIT
 
+for file in "$out/missed.txt" "$out/timeout.txt" "$here/mutants-accepted.txt"; do
+  [ -f "$file" ] && [ -r "$file" ] || { echo "Missing mutation results or policy: $file" >&2; exit 1; }
+done
+if [ -s "$out/timeout.txt" ]; then
+  echo "Inconclusive mutation tests. Review each timeout before retrying." >&2
+  cat "$out/timeout.txt" >&2
+  exit 1
+fi
+
 # file:line:column: what  ->  file: what
-sed -E 's/^([^:]+):[0-9]+:[0-9]+: /\1: /' "$out/missed.txt" | LC_ALL=C sort >"$missed"
+sed -E 's/^([^:]+):[0-9]+:[0-9]+: /\1: /' "$out/missed.txt" >"$missed"
+LC_ALL=C sort -o "$missed" "$missed"
 grep -v '^#' "$here/mutants-accepted.txt" | LC_ALL=C sort >"$accepted"
 
 new=$(LC_ALL=C comm -13 "$accepted" "$missed")

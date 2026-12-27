@@ -1,7 +1,7 @@
 // The patient finder (UI8.6), in a browser against openemr-server and
 // PostgreSQL, with axe-core (W0.40). The patients are synthetic.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PASSWORD, USERNAME, makeUser, psql, removeUser } from "./database.ts";
 
 test.describe.configure({ mode: "serial" });
@@ -129,9 +129,12 @@ test("a new patient is entered, and opened (UI8.15)", async ({ page }) => {
 
 test("signed out, the finder sends the person to sign in", async ({ page }) => {
   await page.goto("/patients");
+  // The first call generates signing keys for the private site. Check the
+  // API refusal (AP6.124) before checking the UI redirect (UI8.6).
+  const refusal = page.waitForResponse("**/apis/default/api/patient?*");
   await page.getByRole("button", { name: "Search" }).click();
-  // The first call to the API makes the server's signing keys, which takes a while.
-  await expect(page).toHaveURL(/\/login$/, { timeout: 30_000 });
+  expect((await refusal).status()).toBe(401);
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("a signed-in user finds patients by name and page through them", async ({ page }) => {
@@ -821,4 +824,66 @@ test("a transaction saved but not read again is not said to be unchanged (UI8.36
   await referral.getByRole("button", { name: "Save referral" }).click();
   await expect(referral.getByRole("status")).toHaveText(unchecked);
   await expect(referral.getByRole("alert")).toHaveCount(0);
+});
+
+test("namesakes get separate tables in By Provider (UI8.44)", async ({ page }) => {
+  await signIn(page);
+  await page.route("**/api/appointment?date=*", (route) =>
+    route.fulfill({ json: ["7", "8", null].map((pc_aid, index) => ({
+      pc_aid, pc_eid: String(index + 1), pc_eventDate: "2025-04-05", pc_startTime: "10:00:00",
+      pce_aid_fname: pc_aid ? "Synthetic" : null, pce_aid_lname: pc_aid ? "Same" : null,
+      pc_title: "Synthetic appointment " + index, pc_apptstatus: "", puuid: null,
+    })) }),
+  );
+  await page.goto("/calendar?date=2025-04-05&by=provider");
+  await expect(page.getByRole("table", { name: "Appointments Synthetic Same" })).toHaveCount(2);
+  await expect(page.getByRole("table", { name: "Appointments No provider" })).toHaveCount(1);
+});
+
+// UI8.47. Each response follows a submitted change, so a second click
+// could duplicate the record. Only a real confirmed save clears the form.
+async function checkUnconfirmed(page: Page, form: Locator, field: string, button: string, path: string, saved: string) {
+  const input = form.getByLabel(field, { exact: true });
+  const draft = await input.inputValue();
+  expect(draft).not.toBe("");
+  const submit = form.getByRole("button", { name: button, exact: true });
+  for (const [status, contentType, body] of [
+    [201, "application/json", "{"],
+    [201, "application/json", "{}"],
+    [200, "text/html", "<html>"],
+  ] as const) {
+    await page.route(path, (route) => route.fulfill({ status, contentType, body }), { times: 1 });
+    await Promise.all([page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(path.slice(2))), submit.click()]);
+    await expect(submit).toBeEnabled();
+    await expect(form.getByRole("alert")).toContainText("may or may not have been saved");
+    await expect(input).toHaveValue(draft);
+    await expect(form.getByText(saved)).toHaveCount(0);
+  }
+  await submit.click();
+  await expect(form.getByText(saved)).toBeVisible();
+}
+
+test("encounter drafts survive malformed success responses (UI8.47)", async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/encounter?patient=${FIRST}&pid=9731&eid=97410`);
+  const note = page.getByRole("form", { name: "New SOAP Note" });
+  await note.getByLabel("Subjective").fill("Synthetic note to keep");
+  await checkUnconfirmed(page, note, "Subjective", "Save", "**/soap_note", "The note was saved.");
+  const vitals = page.getByRole("form", { name: "New Vitals" });
+  await vitals.getByLabel("Pulse").fill("73");
+  await checkUnconfirmed(page, vitals, "Pulse", "Save vitals", "**/vital", "The vitals were saved.");
+});
+
+test("transaction drafts survive malformed success responses (UI8.47)", async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/patient?id=${FIRST}`);
+  const legal = page.getByRole("form", { name: "New Transaction" });
+  await legal.getByLabel("Type").selectOption({ label: "Legal" });
+  await legal.getByLabel("Details").fill("Synthetic details to keep");
+  await checkUnconfirmed(page, legal, "Details", "Add transaction", "**/transaction", "The transaction was saved.");
+  const referral = page.getByRole("form", { name: "New Referral" });
+  await referral.getByLabel("Referral Date").fill("2025-05-07");
+  await referral.getByLabel("Referred By (NPI)").fill("1234567893");
+  await referral.getByLabel("Reason").fill("Synthetic reason to keep");
+  await checkUnconfirmed(page, referral, "Reason", "Add referral", "**/transaction", "The referral was saved.");
 });

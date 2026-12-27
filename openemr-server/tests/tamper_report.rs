@@ -1,5 +1,8 @@
-//! `GET /audit/tamper` (`AU5.14`), live: it commits its own users and
-//! one tampered row in 2097, and removes them again.
+//! `GET /audit/tamper` (`AU5.14`).
+//! Uses a private database for each test (W0.46).
+
+mod common;
+use common::Database;
 
 use axa::config::Config;
 use axa::{AppContext, Environment};
@@ -10,17 +13,6 @@ use openemr_auth::{Algorithm, Policy, hash};
 use openemr_db::site_keys::SiteKeys;
 use openemr_server::auth::{session_options, store};
 use tower::ServiceExt as _;
-
-const CLEANUP: &str = "
-DELETE FROM users_secure WHERE id IN (9514, 9515);
-DELETE FROM users WHERE id IN (9514, 9515);
-DELETE FROM groups WHERE \"user\" IN ('au514_ada', 'au514_dan');
-DELETE FROM gacl_groups_aro_map WHERE aro_id IN (9514, 9515);
-DELETE FROM gacl_aro WHERE id IN (9514, 9515);
-DELETE FROM ip_tracking WHERE ip_string = '192.0.2.17';
-DELETE FROM log_comment_encrypt WHERE log_id IN (SELECT id FROM log WHERE \"user\" = 'au514_tampered');
-DELETE FROM log WHERE \"user\" = 'au514_tampered';
-";
 
 const FIXTURE: &str = "
 INSERT INTO users (id, username, active) VALUES (9514, 'au514_ada', 1), (9515, 'au514_dan', 1);
@@ -77,13 +69,7 @@ async fn sign_in(app: &axum::Router, username: &str) -> String {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn only_an_administrator_reads_the_tamper_report() {
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let pool = sqlx::PgPool::connect(&url).await.expect("connect");
-    openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
+    let (_database, pool) = Database::create().await;
     sqlx::raw_sql(FIXTURE)
         .execute(&pool)
         .await
@@ -174,8 +160,4 @@ async fn only_an_administrator_reads_the_tamper_report() {
             "{bad}"
         );
     }
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
 }

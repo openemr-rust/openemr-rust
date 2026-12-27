@@ -1,19 +1,18 @@
 // Browser tests (AC4.66): the static build served by openemr-server, built
 // and started here, against the PostgreSQL in OPENEMR_TEST_DATABASE_URL.
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.OPENEMR_E2E_PORT ?? 18743);
 const root = resolve(import.meta.dirname, "..");
-// A site of its own, so the site keys it makes go away with it.
-const site = mkdtempSync(join(tmpdir(), "openemr-e2e-site-"));
+const site = process.env.OPENEMR_E2E_SITE;
+const database = process.env.OPENEMR_TEST_DATABASE_URL;
+if (!site || !database || !/^\/e2e_[0-9a-f]{32}$/.test(new URL(database).pathname)) {
+  throw new Error("Use pnpm run test:e2e to create a private site and database (W0.46)");
+}
 
 export default defineConfig({
   testDir: "e2e",
-  globalSetup: "./e2e/keys.ts",
-  globalTeardown: "./e2e/keys.ts",
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
@@ -28,14 +27,14 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "cargo run -q -p openemr-server",
+    command: process.env.OPENEMR_E2E_PREBUILT === "1" ? "target/debug/openemr-server" : "cargo run -q -p openemr-server",
     cwd: root,
     url: `http://localhost:${PORT}/_health/ready`,
     timeout: 600_000,
     reuseExistingServer: false,
     stdout: "pipe",
     env: {
-      DB_URL: process.env.OPENEMR_TEST_DATABASE_URL ?? "",
+      DB_URL: database,
       DB_AUTO_MIGRATE: "true",
       PORT: String(PORT),
       OPENEMR_WEB_DIR: join(root, "openemr-web", "build"),

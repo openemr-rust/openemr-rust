@@ -219,6 +219,21 @@ fn winget_manifests_match_workspace_and_os1_15() {
 #[test]
 fn release_workflow_and_packaging_scripts_exist() {
     let workflow = read(".github/workflows/release.yml");
+    // OS1.13. Both downstream jobs must use the resolved commit.
+    assert!(workflow.contains("ref: refs/tags/${{ inputs.tag || github.ref_name }}"));
+    assert_eq!(
+        workflow
+            .matches("ref: ${{ needs.resolve.outputs.commit }}")
+            .count(),
+        2
+    );
+    for check in [
+        "tag/version mismatch",
+        "refs/tags/$TAG^{commit}",
+        "--verify-tag",
+    ] {
+        assert!(workflow.contains(check), "missing release guard {check}");
+    }
     for target in RELEASE_TARGETS {
         assert!(
             workflow.contains(&format!("target: {target}")),

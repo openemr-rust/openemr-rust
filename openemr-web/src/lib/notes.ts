@@ -1,6 +1,6 @@
 // What was recorded at an encounter (UI8.9): SOAP notes (AP6.56) and vitals
 // (AP6.59), each a bare list that is `404` when empty.
-import { getList, send, type Reply, type Sent } from "./api.ts";
+import { getList, recordId, send, type Reply, type Sent } from "./api.ts";
 
 /** A SOAP note (AP6.56; the members it shows). */
 export type SoapNote = {
@@ -59,13 +59,21 @@ export function soapBody(fields: Record<keyof SoapFields, string>): Partial<Soap
   return body;
 }
 
+/** AP6.57 and AP6.60 return both the new record and its encounter form. */
+function created(kind: "sid" | "vid") {
+  return (status: number, result: unknown) => {
+    const row = result as Record<string, unknown> | null;
+    return status === 201 && recordId(row?.[kind]) && recordId(row?.fid);
+  };
+}
+
 /** Write a SOAP note at an encounter (AP6.57). */
 export const addSoapNote = (
   pid: number | string,
   eid: number | string,
   fields: Record<keyof SoapFields, string>,
   fetcher: typeof fetch = fetch,
-): Promise<Sent> => send("POST", encounterPath(pid, eid, "soap_note"), soapBody(fields), fetcher);
+): Promise<Sent> => send("POST", encounterPath(pid, eid, "soap_note"), soapBody(fields), fetcher, created("sid"));
 
 /** The numbers a person may enter (AP6.60), with their labels. */
 export const ENTERED = MEASUREMENTS.filter(([name]) => name !== "BMI") as unknown as readonly (readonly [
@@ -92,7 +100,7 @@ export const addVitals = (
   eid: number | string,
   draft: VitalsDraft,
   fetcher: typeof fetch = fetch,
-): Promise<Sent> => send("POST", encounterPath(pid, eid, "vital"), vitalsBody(draft), fetcher);
+): Promise<Sent> => send("POST", encounterPath(pid, eid, "vital"), vitalsBody(draft), fetcher, created("vid"));
 
 /** Change a SOAP note (AP6.58): every part is set from the body, so an absent one is cleared. */
 export const updateSoapNote = (
@@ -102,7 +110,8 @@ export const updateSoapNote = (
   fields: Record<keyof SoapFields, string>,
   fetcher: typeof fetch = fetch,
 ): Promise<Sent> =>
-  send("PUT", `${encounterPath(pid, eid, "soap_note")}/${encodeURIComponent(String(sid))}`, soapBody(fields), fetcher);
+  send("PUT", `${encounterPath(pid, eid, "soap_note")}/${encodeURIComponent(String(sid))}`, soapBody(fields), fetcher,
+    (status, result) => status === 200 && (result as { sid?: unknown } | null)?.sid === String(sid));
 
 /** The vitals taken at an encounter, newest first. */
 export const vitals = (pid: number | string, eid: number | string, fetcher: typeof fetch = fetch) =>

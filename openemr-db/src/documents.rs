@@ -1,6 +1,7 @@
 //! Patient documents' rows (`spec/api` `AP6.92`–`AP6.96`).
 
 use sqlx::PgConnection;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 use crate::Error;
@@ -250,4 +251,36 @@ pub async fn insert(conn: &mut PgConnection, new: &New<'_>) -> Result<(), Error>
         .await?;
     }
     Ok(())
+}
+
+/// Where OpenEMR finds a document's file (`Document::get_filesystem_filepath`):
+/// the URL without its scheme (up to the last `://`), then the site's
+/// `documents` directory, the URL's last `path_depth` directories, and its
+/// file name. `None` for an empty name or a `..` part.
+#[must_use]
+pub fn file_path(site_dir: &Path, url: &str, path_depth: Option<u32>) -> Option<PathBuf> {
+    let path = url.rfind("://").map_or(url, |i| &url[i + 3..]);
+    let mut parts: Vec<&str> = path.split('/').collect();
+    let name = parts.pop().filter(|n| !n.is_empty())?;
+    let depth = usize::try_from(path_depth.unwrap_or(1))
+        .ok()?
+        .min(parts.len());
+    let directories = &parts[parts.len() - depth..];
+    if directories
+        .iter()
+        .chain([&name])
+        .any(|p| *p == ".." || *p == ".")
+    {
+        return None;
+    }
+    let mut file = site_dir.join("documents");
+    for directory in directories.iter().filter(|d| !d.is_empty()) {
+        file.push(directory);
+    }
+    file.push(name);
+    let relative = file.strip_prefix(site_dir.join("documents")).ok()?;
+    relative
+        .components()
+        .all(|c| matches!(c, std::path::Component::Normal(_)))
+        .then_some(file)
 }

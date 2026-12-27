@@ -24,16 +24,40 @@ pub(crate) struct Shape {
 }
 
 /// The source's base tables, lower case.
-async fn source_tables(conn: &mut MySqlConnection) -> Result<BTreeSet<String>, mysql::Error> {
+async fn source_tables(conn: &mut MySqlConnection) -> Result<BTreeSet<String>, Error> {
     let rows = sqlx::query(
         "SELECT CAST(table_name AS BINARY) FROM information_schema.tables
           WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'",
     )
     .fetch_all(&mut *conn)
-    .await?;
-    rows.into_iter()
-        .map(|r| Ok(String::from_utf8_lossy(&r.try_get::<Vec<u8>, _>(0)?).to_ascii_lowercase()))
-        .collect()
+    .await
+    .map_err(mysql::Error::from)?;
+    let mut names = BTreeMap::new();
+    for row in rows {
+        let name =
+            String::from_utf8_lossy(&row.try_get::<Vec<u8>, _>(0).map_err(mysql::Error::from)?)
+                .into_owned();
+        if let Some(first) = names.insert(name.to_ascii_lowercase(), name.clone()) {
+            return Err(Error::Schema(format!(
+                "source tables {first} and {name} have the same normalized name (MG3.5)"
+            )));
+        }
+    }
+    Ok(names.into_keys().collect())
+}
+
+/// Shared source prerequisites for import and comparison (MG3.2, MG3.8, MG3.16).
+pub(crate) async fn checked(
+    source: &mut MySqlConnection,
+    tables: &[Table],
+    allow: &BTreeSet<String>,
+) -> Result<((i64, i64), Shape), Error> {
+    mysql::snapshot(source).await?;
+    let version = mysql::version(source).await?;
+    crate::version::check(version.0, version.1)?;
+    let shape = read(source, tables, allow).await?;
+    mysql::check_charsets(source, tables).await?;
+    Ok((version, shape))
 }
 
 /// Every column of the source's database, as (table, column), in order.

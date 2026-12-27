@@ -17,7 +17,8 @@ column mapping is `SC2`'s; this document covers the values and the run.
   since: its rows are compared with a digest, kept in the importer, of
   those the migrations make. Nine columns that hold the time the migrations
   ran (`seeds::MIGRATED_AT`) are left out, as they differ in every
-  database.
+  database. Before checking any rows the importer MUST exclude competing
+  writes to all target tables through commit.
 - **MG3.2** The source's `version` row MUST say `v_database` 589 and
   `v_acl` 15 (`W0.9`). Any other version is refused, naming the value
   found and the one expected; the importer never upgrades a database. Run
@@ -40,6 +41,7 @@ column mapping is `SC2`'s; this document covers the values and the run.
   the importer and the verifier read the source's tables and columns from
   `information_schema`, and nothing that would be left behind passes
   unseen:
+  - two source names equal after ASCII case folding stop the run, naming both;
   - a source table this schema does not have stops the run, naming it;
   - source columns this schema does not have stop the run, naming every one
     as `table.column`, never a value. A site can have them: OpenEMR's
@@ -112,7 +114,7 @@ column mapping is `SC2`'s; this document covers the values and the run.
   where OpenEMR would look for its file (`Document::get_filesystem_filepath`):
   the stored `url` without its scheme (up to the last `://`), then the site
   directory's `documents/`, the URL's last `path_depth` directories, and
-  its file name. A URL with no file name or a `.` or `..` part fails. The
+  its file name. A null depth means one, an explicit zero means no directories. A URL with no file name or a `.` or `..` part fails. The
   file MUST exist. Where the row is not encrypted (`encrypted` 0) and has a
   `hash`, the file's digest MUST equal it, compared without regard to
   case: SHA-1 hex when the stored hash is shorter than 50 characters,
@@ -132,7 +134,7 @@ column mapping is `SC2`'s; this document covers the values and the run.
   start and end, rows per table, and each conversion counted by
   `MG3.10` and `MG3.12`, per column.
 - **MG3.16** The verifier (`openemr-migrate verify`) reads the source (as
-  `MG3.3`) and the target, after the checks of `MG3.17`, and compares
+  `MG3.3`) and the target, after the checks of `MG3.2`, `MG3.8` and `MG3.17`, and compares
   every source table value by value in one canonical text form: the
   source's values converted as the importer converts them
   (`MG3.7`–`MG3.12`), the target's formatted by PostgreSQL to the same

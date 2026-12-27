@@ -75,7 +75,7 @@ describe("addOther (UI8.39)", () => {
     const calls: [string, RequestInit | undefined][] = [];
     const fetcher = async (url: RequestInfo | URL, init?: RequestInit) => {
       calls.push([String(url), init]);
-      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response(JSON.stringify({ data: [{ id: 1 }] }), { status: 201 });
+      return String(url) === "/auth/session" ? new Response(JSON.stringify({ csrf_token: "tok" })) : new Response(JSON.stringify({ data: [{ id: 1, form_id: 1 }] }), { status: 201 });
     };
     expect((await addOther(9731, "LBTbill", "Synthetic", "Default", fetcher)).kind).toBe("done");
     const [url, init] = calls.at(-1) ?? ["", undefined];

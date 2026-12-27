@@ -73,6 +73,10 @@ export type Sent =
   | { kind: "unconfirmed" }
   | { kind: "unreachable" };
 
+/** A positive numeric record identifier in a create response (UI8.47). */
+export const recordId = (id: unknown): id is number =>
+  typeof id === "number" && Number.isSafeInteger(id) && id > 0;
+
 /**
  * Send a change to a route (AP6.126): the session's form token goes in
  * `x-csrf-token`, read from `/auth/session` just before. Only a `401` is
@@ -83,6 +87,7 @@ export async function send(
   path: string,
   body: unknown,
   fetcher: typeof fetch = fetch,
+  confirms?: (status: number, result: unknown) => boolean,
 ): Promise<Sent> {
   const content = JSON.stringify(body);
   const who = await signedIn(fetcher);
@@ -112,7 +117,11 @@ export async function send(
   if (!response.ok) {
     return { kind: "failed", status: response.status };
   }
-  return { kind: "done", status: response.status, body: await response.json().catch(() => null) };
+  const result: unknown = await response.json().catch(() => null);
+  if (confirms && !confirms(response.status, result)) {
+    return { kind: "unconfirmed" };
+  }
+  return { kind: "done", status: response.status, body: result };
 }
 
 /** The refusal's messages, wherever the body keeps them (AP6.38's form). */
@@ -184,7 +193,11 @@ async function read<T>(response: Response): Promise<Reply<T>> {
   }
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as { message?: string };
-    return { kind: "refused", status: response.status, message: problem.message ?? "The request was refused." };
+    return { kind: "refused", status: response.status, message: problem?.message ?? "The request was refused." };
   }
-  return { kind: "done", value: (await response.json()) as T };
+  try {
+    return { kind: "done", value: (await response.json()) as T };
+  } catch {
+    return { kind: "unreachable" };
+  }
 }

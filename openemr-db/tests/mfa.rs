@@ -1,6 +1,9 @@
 //! The TOTP second factor (AC4.58, AC4.59), live in a rolled-back
 //! transaction.
 
+mod common;
+use common::Database;
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use openemr_auth::cryptogen::{KeyPair, encrypt};
@@ -125,8 +128,8 @@ async fn counters(conn: &mut PgConnection) -> (Option<i64>, Option<i64>, Option<
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn totp_codes_are_checked_and_used_once_as_in_openemr() {
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let mut conn = PgConnection::connect(&url).await.expect("connect");
+    let (_database, pool) = Database::create().await;
+    let mut conn = pool.acquire().await.expect("connection").detach();
     let mut tx = conn.begin().await.expect("begin");
     let site = tempfile::tempdir().expect("tempdir");
     let keys = fixture(&mut tx, site.path()).await;
@@ -235,8 +238,8 @@ async fn installer_var1(tx: &mut PgConnection) -> String {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn an_installer_secret_is_read_with_the_password_hash_and_moved_to_the_site_keys() {
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let mut conn = PgConnection::connect(&url).await.expect("connect");
+    let (_database, pool) = Database::create().await;
+    let mut conn = pool.acquire().await.expect("connection").detach();
     let mut tx = conn.begin().await.expect("begin");
     let site = tempfile::tempdir().expect("tempdir");
     let keys = fixture(&mut tx, site.path()).await;

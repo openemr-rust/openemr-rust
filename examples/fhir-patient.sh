@@ -56,6 +56,10 @@ bundle=$(curl -fsS -b "$jar" -H 'accept: application/fhir+json' "$search")
 echo "Patients found (first page): $(printf '%s' "$bundle" | jq '.entry // [] | length')"
 patient=$(printf '%s' "$bundle" | jq -r '.entry[0].resource.id // empty')
 if [ -z "$patient" ]; then
+  if [ "${OPENEMR_REQUIRE_EXAMPLES:-}" = 1 ]; then
+    echo "Expected the synthetic example patient" >&2
+    exit 1
+  fi
   exit 0
 fi
 
@@ -70,9 +74,11 @@ for query in Condition AllergyIntolerance MedicationRequest Immunization Encount
   body=$(mktemp)
   status=$(curl -sS -b "$jar" -H 'accept: application/fhir+json' -o "$body" -w '%{http_code}' "$address")
   if [ "$status" = 200 ]; then
-    echo "$query: $(jq '.entry // [] | length' "$body")"
+    count=$(jq -er 'select(.resourceType == "Bundle") | .entry // [] | length' "$body")
+    echo "$query: $count"
   else
     echo "$query: status $status"
+    if [ "${OPENEMR_REQUIRE_EXAMPLES:-}" = 1 ]; then rm -f "$body"; exit 1; fi
   fi
   rm -f "$body"
 done

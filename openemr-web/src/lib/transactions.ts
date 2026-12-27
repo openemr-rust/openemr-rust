@@ -1,6 +1,6 @@
 // A patient's transactions (UI8.26): `GET /api/patient/:pid/transaction`
 // (AP6.115), whose `data` holds one element, the array of the rows.
-import { get, noneIfMissing, send, type Reply, type Sent, type Shown } from "./api.ts";
+import { get, noneIfMissing, recordId, send, type Reply, type Sent, type Shown } from "./api.ts";
 
 /** A transaction as the list shows one (AP6.115; the members it shows). */
 export type Transaction = {
@@ -144,9 +144,17 @@ export const OTHER_TYPES = [
 /** The body of another transaction (AP6.116, UI8.39): its type, the user's group, and the details, trimmed. */
 export const otherBody = (type: string, details: string, group: string): Record<string, string> => ({ type, groupname: group, body: details.trim() });
 
+/** AP6.116 identifies the one transaction made by both id and form_id. */
+function created(status: number, result: unknown): boolean {
+  const data = (result as { data?: unknown } | null)?.data;
+  if (status !== 201 || !Array.isArray(data) || data.length !== 1) return false;
+  const row = data[0];
+  return recordId(row?.id) && row.id === row.form_id;
+}
+
 /** Add a transaction of another type to the patient's transactions (AP6.116, UI8.39). */
 export const addOther = (pid: number | string, type: string, details: string, group: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
-  send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, otherBody(type, details, group), fetcher);
+  send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, otherBody(type, details, group), fetcher, created);
 
 /** Change another type's details (AP6.117, UI8.40). */
 export const changeDetails = (formId: number, details: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
@@ -157,4 +165,4 @@ export const isOther = (t: Pick<Transaction, "title">): boolean => OTHER_TYPES.s
 
 /** Add a referral to the patient's transactions (AP6.116, UI8.31). */
 export const addReferral = (pid: number | string, draft: ReferralDraft, group: string, fetcher: typeof fetch = fetch): Promise<Sent> =>
-  send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, referralBody(draft, group), fetcher);
+  send("POST", `/patient/${encodeURIComponent(String(pid))}/transaction`, referralBody(draft, group), fetcher, created);

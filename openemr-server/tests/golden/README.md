@@ -26,9 +26,14 @@ Answers recorded from PHP OpenEMR 8.6.0, the oracle for this server.
   answer.
 - `oauth/<name>.json`: the recorded status, the compared headers and the
   body.
-- `oauth/differences.json`: every place this server knowingly differs,
+- `oauth/differences.json` and `api/differences.json` list every known difference
   by case (`*` for all), part (`status`, `body` or `header:<name>`),
-  the spec reference and the reason.
+  the exact normalized Rust value (`expected`), the spec reference and the
+  reason. The replay rejects a different value, including an unrelated
+  error, and flags case-specific exceptions that now agree with PHP.
+  A reference ending in `/<uuid:1>` must retain its full prefix and
+  end in a valid, non-nil UUID. Within one response, equal labels must
+  identify the same resource and different labels must remain distinct.
 
 To record again: `docker compose -p openemr-golden -f golden/compose.yaml up -d`,
 wait for the install, `golden/configure.sh`, then

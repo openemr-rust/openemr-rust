@@ -1,14 +1,14 @@
 //! The site's keys, laid out as OpenEMR's `CryptoGen` lays them out
 //! (AC4.57).
 
+mod common;
+use common::Database;
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use openemr_auth::cryptogen::{CryptoError, KeyPair, encrypt};
 use openemr_db::site_keys::{KeyError, SiteKeys, version_word};
 use sqlx::Connection as _;
-
-/// The tests here write the same `keys` rows, so they take turns.
-static KEYS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn pair(a: u8, b: u8) -> KeyPair {
     KeyPair {
@@ -31,9 +31,8 @@ const OPENEMR_SITE: ([(&str, &str); 2], &str) = (
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn a_value_openemr_encrypted_reads() {
-    let _turn = KEYS.lock().await;
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
+    let (_database, pool) = Database::create().await;
+    let mut conn = pool.acquire().await.expect("connection").detach();
     let mut tx = conn.begin().await.expect("begin");
     let (rows, value) = OPENEMR_SITE;
     for (name, key) in rows {
@@ -69,9 +68,8 @@ const OPENEMR_FILE: ([(&str, &str); 2], &str) = (
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn a_file_openemr_encrypted_reads_and_one_written_here_reads_back() {
-    let _turn = KEYS.lock().await;
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
+    let (_database, pool) = Database::create().await;
+    let mut conn = pool.acquire().await.expect("connection").detach();
     let mut tx = conn.begin().await.expect("begin");
     sqlx::query(r#"DELETE FROM "keys" WHERE "name" IN ('sevena', 'sevenb')"#)
         .execute(&mut *tx)
@@ -122,9 +120,8 @@ fn versions_are_named_as_keyversion_names_them() {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn database_values_read_through_drive_and_database_keys() {
-    let _turn = KEYS.lock().await;
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
+    let (_database, pool) = Database::create().await;
+    let mut conn = pool.acquire().await.expect("connection").detach();
     let mut tx = conn.begin().await.expect("begin");
     let site = tempfile::tempdir().expect("tempdir");
     let methods = site.path().join("documents/logs_and_misc/methods");
@@ -233,16 +230,8 @@ async fn database_values_read_through_drive_and_database_keys() {
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn missing_keys_are_made_as_openemr_makes_them() {
-    let _turn = KEYS.lock().await;
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let mut conn = sqlx::PgConnection::connect(&url).await.expect("connect");
-    openemr_db::MIGRATOR.run(&mut conn).await.expect("migrate");
-    let saved: Vec<(String, Option<String>)> = sqlx::query_as(
-        r#"DELETE FROM "keys" WHERE "name" IN ('sevena', 'sevenb') RETURNING "name", "value""#,
-    )
-    .fetch_all(&mut conn)
-    .await
-    .expect("set aside");
+    let (_database, pool) = Database::create().await;
+    let mut conn = pool.acquire().await.expect("connection").detach();
     let temp = tempfile::tempdir().expect("tempdir");
     let site = std::env::var_os("OPENEMR_KEEP_SITE")
         .map_or_else(|| temp.path().to_owned(), std::path::PathBuf::from);
@@ -318,17 +307,5 @@ async fn missing_keys_are_made_as_openemr_makes_them() {
     assert_eq!(rows.len(), 2);
     if std::env::var_os("OPENEMR_KEEP_SITE").is_some() {
         println!("KEEP {}", serde_json::json!({"keys": rows, "value": value}));
-    }
-    sqlx::query(r#"DELETE FROM "keys" WHERE "name" IN ('sevena', 'sevenb')"#)
-        .execute(&mut conn)
-        .await
-        .expect("clear");
-    for (name, value) in saved {
-        sqlx::query(r#"INSERT INTO "keys" ("name", "value") VALUES ($1, $2)"#)
-            .bind(name)
-            .bind(value)
-            .execute(&mut conn)
-            .await
-            .expect("restore");
     }
 }

@@ -1,6 +1,8 @@
-//! Signing in with an OpenEMR U2F key through WebAuthn (`AC4.67`). The live
-//! test needs `OPENEMR_TEST_DATABASE_URL`; it commits, so it uses its own
-//! user and address and removes them again.
+//! Signing in with an OpenEMR U2F key through WebAuthn (`AC4.67`).
+//! Uses a private database for each test (W0.46).
+
+mod common;
+use common::Database;
 
 use std::net::SocketAddr;
 
@@ -22,16 +24,6 @@ use tower::ServiceExt as _;
 
 const HOST: &str = "emr.example.test";
 const APP_ID: &str = "https://emr.example.test";
-
-const CLEANUP: &str = "
-DELETE FROM login_mfa_registrations WHERE user_id = 9403;
-DELETE FROM users_secure WHERE id = 9403;
-DELETE FROM users WHERE id = 9403;
-DELETE FROM groups WHERE \"user\" = 'ac67_kim';
-DELETE FROM gacl_groups_aro_map WHERE aro_id = 9403;
-DELETE FROM gacl_aro WHERE id = 9403;
-DELETE FROM ip_tracking WHERE ip_string = '192.0.2.67';
-";
 
 const FIXTURE: &str = "
 INSERT INTO users (id, username, active) VALUES (9403, 'ac67_kim', 1);
@@ -146,18 +138,9 @@ async fn stored(pool: &sqlx::PgPool) -> String {
         .expect("var1")
 }
 
-/// The live tests share the user and its key, so they take turns.
-static USER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
 /// The user with one security key, and a server over them.
-async fn fixture() -> (sqlx::PgPool, axum::Router, tempfile::TempDir) {
-    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
-    let pool = sqlx::PgPool::connect(&url).await.expect("connect");
-    openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
+async fn fixture() -> (Database, sqlx::PgPool, axum::Router, tempfile::TempDir) {
+    let (database, pool) = Database::create().await;
     sqlx::raw_sql(FIXTURE)
         .execute(&pool)
         .await
@@ -197,14 +180,13 @@ async fn fixture() -> (sqlx::PgPool, axum::Router, tempfile::TempDir) {
     )
     .expect("router");
 
-    (pool, app, site)
+    (database, pool, app, site)
 }
 
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn a_u2f_key_signs_in_through_webauthn() {
-    let _turn = USER.lock().await;
-    let (pool, app, _site) = fixture().await;
+    let (_database, pool, app, _site) = fixture().await;
 
     // The challenge names the key and OpenEMR's app id.
     let (jar, challenge) = held(&app).await;
@@ -259,11 +241,6 @@ async fn a_u2f_key_signs_in_through_webauthn() {
     let (jar, challenge) = held(&app).await;
     let replay = send(&app, respond(&jar, &challenge, &good)).await;
     assert_eq!(replay.status(), StatusCode::UNPROCESSABLE_ENTITY);
-
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
 }
 
 /// A form post to the authorization server from the same host and address.
@@ -352,8 +329,7 @@ fn key_post(jar: &str, page: &serde_json::Value, answered: &str) -> Request<Body
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn an_applications_sign_in_takes_a_security_key() {
-    let _turn = USER.lock().await;
-    let (pool, app, _site) = fixture().await;
+    let (_database, pool, app, _site) = fixture().await;
     sqlx::query("DELETE FROM globals WHERE gl_name IN ('rest_api', 'site_addr_oath')")
         .execute(&pool)
         .await
@@ -403,15 +379,4 @@ async fn an_applications_sign_in_takes_a_security_key() {
         "https://emr.example.test/oauth2/default/scope-authorize-confirm",
         "AC4.106"
     );
-
-    for sql in [
-        "DELETE FROM oauth_clients WHERE client_name = 'AC4 key test'",
-        "DELETE FROM globals WHERE gl_name IN ('rest_api', 'site_addr_oath')",
-    ] {
-        sqlx::query(sql).execute(&pool).await.expect("cleanup");
-    }
-    sqlx::raw_sql(CLEANUP)
-        .execute(&pool)
-        .await
-        .expect("cleanup");
 }

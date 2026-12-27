@@ -298,67 +298,6 @@ const ROUTES: [(&str, &str, &str); 136] = [
     ("DELETE", "/fhir/$bulkdata-status", "admin/users/write"),
 ];
 
-/// The writes OpenEMR does not implement (`FH7.4`): the route's number in
-/// the table, and its reason.
-const NOT_SUPPORTED: [(usize, &str); 14] = [
-    (
-        45,
-        "FHIR Group is a computed aggregation in OpenEMR (e.g. patients-by-provider); it has no persistent storage and cannot be written directly.",
-    ),
-    (
-        46,
-        "FHIR Group is a computed aggregation in OpenEMR (e.g. patients-by-provider); it has no persistent storage and cannot be written directly.",
-    ),
-    (
-        53,
-        "FHIR Location is a virtual projection over patient_data/users/facility in OpenEMR; writes are not supported. Create the underlying Patient, Practitioner, or Organization instead.",
-    ),
-    (
-        54,
-        "FHIR Location is a virtual projection over patient_data/users/facility in OpenEMR; writes are not supported. Update the underlying Patient, Practitioner, or Organization instead.",
-    ),
-    (
-        109,
-        "FHIR DiagnosticReport writes are not yet supported. The OpenEMR read path federates Laboratory and ClinicalNotes sub-services; writing requires choosing a target sub-service per request (typically via category code) which is being designed in a follow-up PR.",
-    ),
-    (
-        110,
-        "FHIR DiagnosticReport writes are not yet supported. See POST /fhir/DiagnosticReport for the rationale.",
-    ),
-    (
-        111,
-        "FHIR DocumentReference writes are not yet supported. The OpenEMR read path federates three sub-services (clinical notes, patient documents, advance care directives); writing requires routing per sub-service which is being designed in a follow-up PR. The existing $docref operation remains available.",
-    ),
-    (
-        112,
-        "FHIR DocumentReference writes are not yet supported. See POST /fhir/DocumentReference for the rationale.",
-    ),
-    (
-        113,
-        "FHIR MedicationDispense writes are not yet supported. Pharmacy dispensary persistence in OpenEMR varies by deployment (drug_inventory, pharmacy module, external dispensary integrations); writing needs a per-deployment design that is being scoped in a follow-up PR.",
-    ),
-    (
-        114,
-        "FHIR MedicationDispense writes are not yet supported. See POST /fhir/MedicationDispense for the rationale.",
-    ),
-    (
-        115,
-        "FHIR Procedure writes are not yet supported. The OpenEMR read path federates clinical procedures (procedure_order/procedure_order_code) with surgery procedures; writing overlaps with ServiceRequest writes already provided. Use POST /fhir/ServiceRequest with intent=order for procedure orders; standalone Procedure writes are being designed in a follow-up PR.",
-    ),
-    (
-        116,
-        "FHIR Procedure writes are not yet supported. See POST /fhir/Procedure for the rationale.",
-    ),
-    (
-        117,
-        "FHIR Provenance is a derived audit-trail resource; it is synthesized from other domain resources and cannot be written directly.",
-    ),
-    (
-        118,
-        "FHIR Provenance is a derived audit-trail resource; it is synthesized from other domain resources and cannot be written directly.",
-    ),
-];
-
 /// The routes of the FHIR API.
 #[must_use]
 pub fn routes() -> Routes {
@@ -464,19 +403,6 @@ fn context(caller: &Caller, resource: &str) -> &'static str {
     }
 }
 
-/// A write OpenEMR does not implement (`FH7.4`).
-fn not_supported(reason: &str) -> Response {
-    let outcome = json!({
-        "resourceType": "OperationOutcome",
-        "issue": [{
-            "severity": "error",
-            "code": "not-supported",
-            "details": { "text": reason },
-        }],
-    });
-    (StatusCode::METHOD_NOT_ALLOWED, Json(outcome)).into_response()
-}
-
 fn not_implemented() -> Response {
     failure(StatusCode::NOT_IMPLEMENTED, "Not implemented", 0)
 }
@@ -543,7 +469,7 @@ async fn answer(
     let mut answered = if context == "patient" {
         for_patient(&mut conn, caller, wanted).await
     } else {
-        for_staff(&mut conn, caller, (index, acl), wanted).await
+        for_staff(&mut conn, caller, acl, wanted).await
     };
     if let Some(asked) = revinclude.as_ref().filter(|_| provenance) {
         answered = fhir_revinclude::include(&mut conn, kind, &asked.query, answered)
@@ -934,7 +860,7 @@ async fn for_patient(conn: &mut PgConnection, caller: &Caller, wanted: Wanted<'_
 async fn for_staff(
     conn: &mut PgConnection,
     caller: &Caller,
-    (index, acl): (usize, &str),
+    acl: &str,
     wanted: Wanted<'_>,
 ) -> Response {
     // One's own `Person` needs no directory right (`FH7.178`).
@@ -952,12 +878,7 @@ async fn for_staff(
         }
         _ => match built(conn, wanted, Asking::Staff(&caller.username)).await {
             Some(answered) => answered,
-            None => {
-                return NOT_SUPPORTED
-                    .iter()
-                    .find(|(number, _)| *number == index + 1)
-                    .map_or_else(not_implemented, |(_, reason)| not_supported(reason));
-            }
+            None => return not_implemented(),
         },
     };
     answered.unwrap_or_else(failed)
@@ -1095,7 +1016,7 @@ async fn dispatch(
 
 #[cfg(test)]
 mod tests {
-    use super::{NOT_SUPPORTED, ROUTES, needed, public, resolve};
+    use super::{ROUTES, needed, public, resolve};
 
     const SPEC: &str = include_str!("../../spec/fhir/index.md");
 
@@ -1121,7 +1042,12 @@ mod tests {
             .map(|(m, p, a)| ((*m).to_owned(), (*p).to_owned(), (*a).to_owned()))
             .collect();
         assert_eq!(ours, rows);
-        for (number, _) in NOT_SUPPORTED {
+        for (method, path, _) in crate::fhir_unsupported::DECLINED {
+            let number = ROUTES
+                .iter()
+                .position(|(m, p, _)| (*m, *p) == (method, path))
+                .expect("declined route in FH7.1")
+                + 1;
             assert!(SPEC.lines().any(|l| l.starts_with(&format!("| {number} |"))
                 && l.contains("answers `405`")));
         }

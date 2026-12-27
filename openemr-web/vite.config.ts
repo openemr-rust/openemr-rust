@@ -12,6 +12,7 @@ export default defineConfig({
     proxy: {
       "/_health": "http://localhost:1241",
       "/apis": "http://localhost:1241",
+      "/audit": "http://localhost:1241",
       "/auth": "http://localhost:1241",
       "/oauth2": "http://localhost:1241",
     },
