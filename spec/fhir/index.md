@@ -2397,7 +2397,10 @@ answers.
   the list's id as its id; and `appointment-type`, the calendar's categories.
   `GET /fhir/ValueSet/:id` answers one (`404` when none); `GET /fhir/ValueSet`
   takes `_id`, paged by `_count` and `_offset`: `appointment-type` first, then the
-  lists by sequence. Staff need `admin/super`; a patient's token is `403`.
+  lists by sequence. Differs from OpenEMR in specifying a bytewise list id
+  tie-breaker for equal sequences so that changing the PostgreSQL locale
+  cannot change page boundaries. Staff need `admin/super`. A patient's token
+  is `403`.
 - **FH7.197** The resource: `id`; `status` `active`; the list's title; and as
   `compose` the code of each option in order, with its title as display when it
   has one. Of the calendar, the categories that are active and of type 0.

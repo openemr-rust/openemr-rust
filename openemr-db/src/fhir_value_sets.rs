@@ -37,7 +37,8 @@ pub async fn lists(
         query.push_str(&options.join(" OR "));
         query.push(')');
     }
-    query.push_str(" ORDER BY lo.seq, lo.list_id, lo.option_id");
+    // FH7.196. Equal sequences must page identically in every database locale.
+    query.push_str(r#" ORDER BY lo.seq, lo.option_id COLLATE "C""#);
     objects(conn, query, binds).await
 }
 

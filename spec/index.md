@@ -461,3 +461,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-27 | Clarified writer exclusion, source name collisions, null depth and verifier prerequisites in `MG3.1`, `MG3.5`, `MG3.14`, `MG3.16`. Corrected the `UI8.10` cross-reference. |
 | 2026-12-27 | Refreshed the Fedora 45 image digest in `CP14.2` and the container inventory. |
 | 2026-12-27 | Updated `OS1.15` to Winget manifest schema 1.28.0 for new submissions per the [community repository template](https://github.com/microsoft/winget-pkgs/blob/master/.github/PULL_REQUEST_TEMPLATE.md). |
+| 2026-12-27 | Specified the list id tie-breaker for equal ValueSet sequences in `FH7.196` after [CI replay](https://github.com/openemr-rust/openemr-rust/actions/runs/52094748743) exposed locale-dependent pagination. |
