@@ -187,7 +187,7 @@ fn dependency_inventory_covers_every_container_and_workflow_image() {
     // CP14.3, CP14.6
     let inv = read("spec/containerization-with-podman/inventory.md");
     for needed in [
-        "registry.fedoraproject.org/fedora@sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e",
+        "registry.fedoraproject.org/fedora@sha256:024ca3174951235b039b6103d7d99011f65d740c0d641645f76ce16056c76fa8",
         "localhost/openemr-postgres19:45",
         "localhost/openemr-mariadb:45",
         "docker.io/openemr/openemr@sha256:e3e1174fa8da2a54cbdcbda4ce481f3ff99b0aa797a38b1b0011875f883a51a1",

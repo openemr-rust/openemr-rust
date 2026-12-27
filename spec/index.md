@@ -459,3 +459,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-26 | `OS1.13`–`OS1.15` written in `operations/index.md`: cross-platform release binary archives, the Homebrew tap formula (`brew install`), and Windows Package Manager manifests (`winget install`). |
 | 2026-12-27 | Added `W0.46` for fixture isolation and explicit live-test prerequisites. Clarified bundled deployment startup in `CP14.14` and release verification in `CP14.25`. |
 | 2026-12-27 | Clarified writer exclusion, source name collisions, null depth and verifier prerequisites in `MG3.1`, `MG3.5`, `MG3.14`, `MG3.16`. Corrected the `UI8.10` cross-reference. |
+| 2026-12-27 | Refreshed the Fedora 45 image digest in `CP14.2` and the container inventory. |
