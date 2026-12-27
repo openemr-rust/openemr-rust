@@ -10,6 +10,49 @@ Triage: **P0** blocks everything. **P1** is the first useful release
 **P3** is the rest of parity. Size: S (hours), M (days), L (weeks), XL (a
 track).
 
+## Release handoff — 2026-12-27
+
+- [x] Published all seven workspace crates at [0.5.2](https://crates.io/crates/openemr/0.5.2).
+  Each download matched its registry checksum and reported the clean source
+  commit `f47845b` in `.cargo_vcs_info.json`. Semver checks against 0.5.1
+  found no breaking changes.
+- [x] Fixed ValueSet ordering across database locales (`FH7.196`) after
+  [the earlier replay failed](https://github.com/openemr-rust/openemr-rust/actions/runs/52094748743).
+  All 1,915 recorded cases passed locally on PostgreSQL 19 with
+  `en_US.utf8`. SQLx preparation and the cache check passed.
+- [ ] Finish the native release from the existing tag. GitHub could not
+  allocate a runner for the Intel build in [the original run](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559177).
+  Check [Intel recovery](https://github.com/openemr-rust/openemr-rust/actions/runs/52107071257)
+  on `release-052-intel`, which reuses the other four artifacts. Verify the
+  five published downloads against `SHA256SUMS.txt`, check the bundled
+  commands and web UI, and confirm the [tag CI retry](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559197)
+  passes. The original tag check timed out waiting for checksums.
+- [ ] On `release-0.5.2` run `scripts/update-package-manifests.sh --version 0.5.2`
+  once the assets are available. The branch includes the version, locale
+  fix and workflow updates. Its packaging tests need the new manifests.
+  Validate the formula and Winget schema, run the workspace tests, commit,
+  merge into `main` and push. Check CI and the Windows install workflow.
+- [ ] Run `scripts/publish-homebrew.sh`, verify the tap install and tests,
+  submit the verified Windows manifests to `microsoft/winget-pkgs` and
+  confirm availability in the catalog after review.
+- [ ] Sync, test and build `openemr-rust.github.io`, including accessibility
+  checks. Commit and push the synced site, run `scripts/publish-site.sh`
+  and verify the live changelog and tasks. Delete both temporary release
+  branches after publication and merge.
+- [ ] Retry the two blocked patch updates when upstream permits them.
+  Axum 0.8.9 requires exactly `matchit` 0.8.4 and `crypto-common` 0.1.7
+  requires exactly `generic-array` 0.14.7. Cargo rejected 0.8.6 and 0.14.9
+  respectively.
+- [ ] Recheck Dependabot alerts if the owner enables them. GitHub returned
+  403 because alerts are disabled. There were no open issues or pull
+  requests. Cargo audit, Cargo deny and both pnpm audits found no
+  vulnerabilities.
+- [ ] Record the long-term naming decision in `TRADEMARKS.md`.
+  This release kept the existing package names.
+
+GitHub Pages is the configured deployment target. The research application
+has no configured production deployment (`W0.13`).
+
 ## 2026-12-27 follow-up
 
 ### P0 — [26 December audit](docs/audits/2026-12-26.md)
