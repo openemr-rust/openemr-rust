@@ -219,6 +219,11 @@ jobs:
           cat SHA256SUMS.txt
           test "$(wc -l < SHA256SUMS.txt)" -eq 5
 
+      - name: Validate manifests from the five staged archives
+        run: |
+          scripts/update-package-manifests.sh --sha256sums artifacts/SHA256SUMS.txt
+          cargo test --locked -p openemr-schema --test packaging
+
       - name: Create or update GitHub Release
         shell: bash
         env:

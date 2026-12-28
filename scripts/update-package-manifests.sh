@@ -85,6 +85,8 @@ for raw in sums_path.read_text(encoding="utf-8").splitlines():
     digest, filename = parts[0].lower(), parts[1].lstrip("*")
     if not re.fullmatch(r"[0-9a-f]{64}", digest) or digest == "0" * 64:
         sys.exit(f"update-package-manifests.sh: invalid SHA-256 for {filename}: {digest!r}")
+    if filename in checksums:
+        sys.exit(f"update-package-manifests.sh: duplicate checksum for {filename}")
     checksums[filename] = digest
 
 tag = f"v{version}"
