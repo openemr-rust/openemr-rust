@@ -5,12 +5,33 @@
 use std::collections::BTreeMap;
 
 use openemr_core::consent::{
-    Answer, Card, action_label, cards, filter_to_registration, has_supported_constraint, resolve,
+    Answer, Card, action_label, cards, category_constraint, filter_to_registration,
+    has_supported_constraint, resolve,
 };
-use openemr_core::scope::Groups;
+use openemr_core::scope::{ConstraintValue, Groups, parse_str};
 use serde_json::{Map, Value, json};
 
 const FIXTURE: &str = include_str!("fixtures/consent_parity.json");
+
+/// AC4.153, AC4.163. PHP's `urldecode` and `parse_str` require two hex digits.
+#[test]
+fn scope_and_consent_decode_the_same_category() {
+    for (encoded, expected) in [
+        ("%+1", "% 1"),
+        ("%2b+%2B", "+ +"),
+        ("%%%41", "%%A"),
+        ("%F", "%F"),
+        ("%0g%", "%0g%"),
+        ("caf%C3%A9", "café"),
+    ] {
+        let query = format!("cat%65gory={encoded}");
+        assert_eq!(category_constraint(&query).as_deref(), Some(expected));
+        assert_eq!(
+            parse_str(&query).get("category"),
+            Some(&ConstraintValue::One(expected.to_owned()))
+        );
+    }
+}
 
 fn strings(value: &Value) -> Vec<String> {
     value.as_array().map_or_default(|a| {

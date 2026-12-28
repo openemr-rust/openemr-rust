@@ -367,26 +367,21 @@ fn is_ordered_cruds(input: &str) -> bool {
 }
 
 /// PHP's `urldecode`: `+` is a space, `%XX` a byte.
-fn url_decode(s: &str) -> String {
-    let bytes = s.as_bytes();
+pub(crate) fn url_decode(s: &str) -> String {
+    let mut bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'+' => out.push(b' '),
-            b'%' if i + 2 < bytes.len() => {
-                let hex = |b: u8| (b as char).to_digit(16);
-                match (hex(bytes[i + 1]), hex(bytes[i + 2])) {
-                    (Some(h), Some(l)) => {
-                        out.push(u8::try_from(h * 16 + l).unwrap_or(b'?'));
-                        i += 2;
-                    }
-                    _ => out.push(b'%'),
-                }
-            }
-            b => out.push(b),
+    while let Some((&byte, rest)) = bytes.split_first() {
+        bytes = rest;
+        if byte == b'%'
+            && let &[high, low, ref tail @ ..] = rest
+            && let Some(h) = char::from(high).to_digit(16)
+            && let Some(l) = char::from(low).to_digit(16)
+        {
+            out.push(u8::try_from(h * 16 + l).expect("two hex digits fit in a byte"));
+            bytes = tail;
+        } else {
+            out.push(if byte == b'+' { b' ' } else { byte });
         }
-        i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
 }
