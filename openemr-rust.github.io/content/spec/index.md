@@ -462,3 +462,6 @@ Requirement prefix for this document: `W0`.
 | 2026-12-27 | Refreshed the Fedora 45 image digest in `CP14.2` and the container inventory. |
 | 2026-12-27 | Updated `OS1.15` to Winget manifest schema 1.28.0 for new submissions per the [community repository template](https://github.com/microsoft/winget-pkgs/blob/master/.github/PULL_REQUEST_TEMPLATE.md). |
 | 2026-12-27 | Specified the list id tie-breaker for equal ValueSet sequences in `FH7.196` after [CI replay](https://github.com/openemr-rust/openemr-rust/actions/runs/52094748743) exposed locale-dependent pagination. |
+| 2026-12-28 | Clarified IPv4 and IPv6 loopback handling for the health command in `OS1.12`. |
+| 2026-12-28 | Corrected stale scope summaries in access, API, FHIR, schema and translation. Reconciled the descriptions of audit filters in `AU5.8` and `AU5.15` with `AU5.9` and `AU5.14`. |
+| 2026-12-28 | Named the search columns compared under `SC2.23` in `AP6.44`, `AP6.87`, `AP6.99` and `AP6.102` (`W-04`). |

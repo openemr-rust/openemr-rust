@@ -2,12 +2,10 @@
 
 OpenEMR 8.6.0's FHIR R4 API, from
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
-controllers it names. Built so far: the checks every request passes,
-the writes OpenEMR does not implement, the read and search of patients
-and encounters (`FH7.12`, `FH7.17`, `FH7.30`) by staff and in a patient's
-own context (`FH7.26`),
-and the documents that say so (`FH7.23`, `FH7.24`);
-every other resource answers `501` (`FH7.11`).
+controllers it names. The resource sections describe the supported
+reads, searches and writes. See `FH7.24` and `FH7.25` for what the server
+advertises, `FH7.207` for the list of writes, and `FH7.11` for the response
+to a route still awaiting implementation.
 
 Requirement ids are `FH7.n` (`W0`).
 
@@ -2789,10 +2787,9 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 
 ## Not yet specified
 
-Search parameters; the content of each resource and its US Core 3.1.0
-profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
-SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s, `Person`'s, `Medication`'s, `Device`'s and `RelatedPerson`'s; the patient app write review; and the Task writes' `If-Match`.
+Full US Core 3.1.0 profile conformance, `$docref`, Bulk Data export and
+patient app write review. Each resource section lists outstanding searches
+and writes. The Task version check is specified in `FH7.305`.
 
 ## Evidence
 

@@ -119,8 +119,8 @@ What OpenEMR 8.6.0 writes when it records an event, from
   then say that no tampering was detected in rows it did not read. The
   report here returns the stored
   `comments`; OpenEMR's page also decrypts and translates them for display,
-  and joins `oauth_clients` for the client's name (not yet migrated). The
-  user, patient, and event filters of the page are not yet ported.
+  and joins `oauth_clients` for the client's name. See `AU5.9` and `AU5.14`
+  for the report filters.
 
 - **AU5.9** The report's filters, as the page passes them to `getEvents`:
   `form_user` (a `LIKE` pattern on `log.user`), `form_pid` (a `LIKE`
@@ -234,14 +234,14 @@ What OpenEMR 8.6.0 writes when it records an event, from
   leading `success` or `failure` and ` encounter` translated. A refusal
   shows its reason; anyone not signed in is sent to sign in; a user without
   `admin`/`super` is told "You do not have permission to view this
-  report." **Differs from OpenEMR:** the patient is chosen by id, as there
-  is no patient finder yet; encrypted comments (`encrypt` `Yes`) are not
-  decrypted; the sort headers are buttons, marked `aria-sort`.
+  report." **Differs from OpenEMR:** the report takes a patient id
+  directly because this form does not integrate the finder. Encrypted
+  comments (`encrypt` `Yes`) are not decrypted. The sort headers are
+  buttons marked `aria-sort`.
 
 ## Not yet specified
 
-The patient-portal form of `newEvent`, ATNA (syslog) output, the API
-request middleware that will call `record_api`.
+The patient-portal form of `newEvent` and ATNA (syslog) output.
 
 ## Evidence
 

@@ -8,8 +8,15 @@ with the application.
 
 ## Unreleased
 
+- Support IPv6 loopback in `openemr-server health`, including the default
+  development listener on macOS. For 0.5.2, set `BINDING=127.0.0.1`
+  when starting the server locally if the health probe cannot reach it.
+- Decode category values the same way on consent cards and in SMART
+  scope constraints, including malformed percent escapes.
+
 ## 0.5.2 — 2026-12-27
 
+- Order ValueSet lists with equal sequences consistently across PostgreSQL locales.
 - Preserve encounter drafts when a save response cannot be confirmed.
   Keep providers with identical names separate and clear stale audit results.
 - Lock migration targets before validation, check source versions and character

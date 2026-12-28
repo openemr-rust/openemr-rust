@@ -151,8 +151,7 @@ after `CREATE`), which is why a line-based count finds 295.
 
 ## Not yet specified
 
-Which columns each search compares under `openemr_ci` (audit `W-04`,
-open until the first search endpoint), and the upgrade scripts
+Which columns each search compares under `openemr_ci` (audit `W-04`), and the upgrade scripts
 (`sql/*_upgrade.sql`).
 
 ## Tables migrated

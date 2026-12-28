@@ -60,3 +60,105 @@ async fn openemr_ci_ignores_case_and_accents() {
     .expect("order");
     assert_eq!(order, "a,b,C,Éa,eb");
 }
+
+/// SC2.23, AP6.44, AP6.87, AP6.99, AP6.102. Synthetic data only.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn names_and_codes_ignore_accents_but_identifiers_are_exact() {
+    use openemr_db::employers::{self, Search as Employer};
+    use openemr_db::insurance_companies::{self, Search as Company};
+    use openemr_db::insurance_policies::{self, Search as Policy};
+    use openemr_db::patients::{self, Match, Search};
+
+    let pool = pool().await;
+    let mut tx = pool.begin().await.expect("begin");
+    sqlx::raw_sql(
+        "INSERT INTO patient_data (id, pid, uuid, lname, email)
+           VALUES (99120, 99120, '00000000-0000-4000-8000-000000099120',
+                   'Synthétic99120', 'Test99120@example.invalid');
+         INSERT INTO employer_data (id, pid, name, occupation, industry)
+           VALUES (99120, 99120, 'Synthétic99120', 'Tést', 'Café');
+         INSERT INTO insurance_companies (id, name, cms_id, alt_cms_id)
+           VALUES (99120, 'Synthétic99120', 'Ab', 'Cd');
+         INSERT INTO insurance_data
+           (id, pid, type, policy_type, plan_name, policy_number, group_number)
+           VALUES (99120, 99120, 'primary', 'Tést', 'Synthétic99120', 'Ab', 'Cd')",
+    )
+    .execute(&mut *tx)
+    .await
+    .expect("synthetic fixture");
+    let patient = uuid::uuid!("00000000-0000-4000-8000-000000099120");
+    let name = "THETIC99120".to_owned();
+    let mut query = Search {
+        conditions: vec![("lname", Match::Contains, name.clone())],
+        ..Search::default()
+    };
+    assert_eq!(patients::count(&mut tx, &query).await.unwrap(), 1);
+    query.conditions.push((
+        "email",
+        Match::Exact,
+        "test99120@example.invalid".to_owned(),
+    ));
+    assert_eq!(patients::count(&mut tx, &query).await.unwrap(), 0);
+
+    let employer = [
+        Employer::Name(vec![name.clone()]),
+        Employer::Code("occupation", vec!["test".to_owned()]),
+        Employer::Code("industry", vec!["cafe".to_owned()]),
+    ];
+    assert_eq!(
+        employers::search(&mut tx, patient, &employer)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let company = Company::Name(vec![name.clone()]);
+    assert_eq!(
+        insurance_companies::search(&mut tx, std::slice::from_ref(&company))
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    for (column, value) in [("cms_id", "ab"), ("alt_cms_id", "cd")] {
+        let filters = [
+            company.clone(),
+            Company::Exact(column, vec![value.to_owned()]),
+        ];
+        assert_eq!(
+            insurance_companies::search(&mut tx, &filters)
+                .await
+                .unwrap()
+                .len(),
+            0,
+            "{column}"
+        );
+    }
+    let mut policy = vec![
+        Policy::PlanName(vec![name]),
+        Policy::Code("type", vec!["PRIMARY".to_owned()]),
+        Policy::Code("policy_type", vec!["test".to_owned()]),
+    ];
+    assert_eq!(
+        insurance_policies::search(&mut tx, patient, &policy)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    for (column, value) in [("policy_number", "ab"), ("group_number", "cd")] {
+        policy.push(Policy::Exact(column, vec![value.to_owned()]));
+        assert_eq!(
+            insurance_policies::search(&mut tx, patient, &policy)
+                .await
+                .unwrap()
+                .len(),
+            0,
+            "{column}"
+        );
+        policy.pop();
+    }
+    tx.rollback().await.expect("rollback");
+}

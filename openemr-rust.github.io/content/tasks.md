@@ -20,23 +20,27 @@ track).
   [the earlier replay failed](https://github.com/openemr-rust/openemr-rust/actions/runs/52094748743).
   All 1,915 recorded cases passed locally on PostgreSQL 19 with
   `en_US.utf8`. SQLx preparation and the cache check passed.
-- [ ] Finish the native release from the existing tag. GitHub could not
-  allocate a runner for the Intel build in [the original run](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559177).
-  Check [Intel recovery](https://github.com/openemr-rust/openemr-rust/actions/runs/52107071257)
-  on `release-052-intel`, which reuses the other four artifacts. Verify the
-  five published downloads against `SHA256SUMS.txt`, check the bundled
-  commands and web UI, and confirm the [tag CI retry](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559197)
-  passes. The original tag check timed out waiting for checksums.
-- [ ] On `release-0.5.2` run `scripts/update-package-manifests.sh --version 0.5.2`
-  once the assets are available. The branch includes the version, locale
-  fix and workflow updates. Its packaging tests need the new manifests.
-  Validate the formula and Winget schema, run the workspace tests, commit,
-  merge into `main` and push. Check CI and the Windows install workflow.
+- [x] [Intel recovery](https://github.com/openemr-rust/openemr-rust/actions/runs/52107071257)
+  published the [five native archives](https://github.com/openemr-rust/openemr-rust/releases/tag/v0.5.2).
+  On 28 December all five downloads matched `SHA256SUMS.txt`. Each had
+  the four commands, license, README, UI fallback and referenced scripts.
+  On arm64 macOS the schema translation, first-user and importer usage
+  checks, server readiness over verified database TLS, home page and
+  fallback passed with `BINDING=127.0.0.1`.
+- [x] [Tag CI retry](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559197) passed on 28 December.
+  The original job timed out waiting for publication. Future tags check
+  the generated manifests in the release job before uploading.
+- [x] Generated the 0.5.2 Homebrew formula and Winget manifests using the
+  published checksums and 27 December release date. Ruby syntax and all
+  three Winget 1.28.0 schema checks passed. Regeneration was byte-identical.
+- [ ] Merge the verified release changes into `main` and push. Check the
+  branch CI and the Windows install workflow.
 - [ ] Run `scripts/publish-homebrew.sh`, verify the tap install and tests,
   submit the verified Windows manifests to `microsoft/winget-pkgs` and
   confirm availability in the catalog after review.
-- [ ] Sync, test and build `openemr-rust.github.io`, including accessibility
-  checks. Commit and push the synced site, run `scripts/publish-site.sh`
+- [x] Synced and built the documentation site. Its 16 tests and automated
+  accessibility checks across 29 pages in both themes passed locally.
+- [ ] Push the synced site, run `scripts/publish-site.sh`
   and verify the live changelog and tasks. Delete both temporary release
   branches after publication and merge.
 - [ ] Retry the two blocked patch updates when upstream permits them.
@@ -52,6 +56,22 @@ track).
 
 GitHub Pages is the configured deployment target. The research application
 has no configured production deployment (`W0.13`).
+
+## 2026-12-28 review
+
+- [x] Fixed `OS1.12` in source. The 0.5.2 health command tried only IPv4
+  when the development server listened on `::1`. The health suite checked
+  liveness and an unavailable database on IPv6. The rebuilt binary reached
+  the default listener on macOS and served the published UI.
+- [x] Fixed inconsistent URL decoding in `AC4.153` and `AC4.163`.
+  `scope_and_consent_decode_the_same_category` reproduced the consent
+  parser interpreting `%+1` as a control character. PHP reports `% 1`.
+  Both paths now share a decoder that consumes at least one byte per step.
+- [ ] Recheck the [weekly quality run](https://github.com/openemr-rust/openemr-rust/actions/runs/52286495936)
+  after integration. Coverage stopped on the ValueSet ordering case on
+  `main`, and four mutations stalled in the old decoder loops. Keep the
+  timeout policy in place. A focused local run caught all 20 mutations
+  that compiled. Three failed to compile and none timed out.
 
 ## 2026-12-27 follow-up
 
@@ -527,7 +547,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       to user creation.
 - [~] **Case-insensitive search** (M). Audit `W-04`. 2026-12-06: the
       `openemr_ci` collation (`SC2.23`), used by the sign-in menu. Left:
-      name it per column in each search's spec.
+      finish naming it per column in each search's spec. The list lookup
+      (`AP6.28`) and the patient, insurer, employer and insurance policy
+      filters (`AP6.44`, `AP6.87`, `AP6.99`, `AP6.102`) now name the comparisons.
+      See `openemr-db/tests/collation.rs` for the exact-match controls.
 - [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
       documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the
@@ -540,13 +563,15 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       the first user with `openemr-first-user` (`AC4.12`) done 2026-12-06,
       with the installer's TOTP option (`--totp`, `AC4.70`).
       `aclCheckForm`, `aclCheckIssue`, and the calendar
-      category ACO done 2026-12-06 (`AC4.71`–`AC4.73`). Left: OAuth 2, SMART.
+      category ACO done 2026-12-06 (`AC4.71`–`AC4.73`). The authorization server is specified in `spec/access/oauth2.md`.
+      Left: launching an app from an EHR screen (`AC4.170`).
 - [~] **`spec/api/`** (M). The standard routes, each with method, path,
       scope, request, response, and status codes. 2026-12-06: the shared
       surface and the route table (`AP6.1`–`AP6.9`): OpenEMR 8.6.0 has 100
       standard routes, not 95 (five `$`-operation routes use single-quoted
-      keys); the table is tested against the route file. Open: per-route
-      fields, resource scopes, and the error-body decision (audit `W-06`).
+      keys); the table is tested against the route file. The route sections now
+      specify fields and `AP6.25`–`AP6.26` cover resource scopes. The
+      error-body decision is still open (audit `W-06`).
 
 ### Build
 

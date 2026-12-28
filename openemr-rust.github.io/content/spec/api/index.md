@@ -455,8 +455,8 @@ From `PatientRestController::getAll` and `getOne`, `PatientService::getAll`,
 - **AP6.44** `GET /api/patient` (ACL `patients/demo`) answers `200` with
   a page of patients (`AP6.29`, numbers as numbers). A query parameter
   `fname`, `lname`, `street`, `postal_code`, `city`, or `state` keeps
-  patients whose column contains its value, without regard to case or
-  accents (`%` and `_` in the value are wildcards); `ss`, `phone_home`,
+  patients whose column contains its value under `openemr_ci` (`SC2.23`),
+  ignoring case and accents. `%` and `_` are wildcards. Each of `ss`, `phone_home`,
   `phone_biz`, `phone_cell`, `sex`, `country_code`, `email`, or `DOB`
   keeps those whose column, as text, equals it exactly (`AP6.31`). Other
   parameters are not searched. Patients without a uuid are never found.
@@ -1097,8 +1097,8 @@ uuid are given one first.
 
 - **AP6.87** `GET /api/insurance_company` lists companies by id with their
   address, work and fax numbers, and X12 partner name, one row for each
-  pairing of address and numbers. It takes `uuid`, `name` (any part,
-  whatever the case), `cms_id` and `alt_cms_id` (exact), and
+  pairing of address and numbers. It takes `uuid`, `name` (any part
+  under `openemr_ci`, `SC2.23`), `cms_id` and `alt_cms_id` (exact), and
   `ins_type_code` and `inactive` (the number the value begins with);
   parameters are all required to match, and an array's values any. For
   `uuid` and the two numbers, only what follows the last `|` is read. Any
@@ -1217,9 +1217,9 @@ The route reads `employer_data`; its ACL and UUID checks are `AP6.6` and
   `title` of the `OccupationODH` and `IndustryODH` list options. A UUID
   that names no patient selects nothing.
 - **AP6.99** The query's parameters search, and every one must hold; a
-  parameter given as an array holds when any of its values does. `name` is
-  contained in the name, whatever its case, `%` and `_` being wildcards.
-  `occupation` and `industry` equal the column, whatever its case; of
+  parameter given as an array holds when any of its values does. Under
+  `openemr_ci` (`SC2.23`), `name` is contained in the name, with `%` and
+  `_` as wildcards, and `occupation` and `industry` equal the column. Of
   `system|code` the code is searched, written `<type>:<code>` when the
   system is one OpenEMR has code types for. `pid` takes a UUID, and so
   selects nothing. `puuid` is replaced by the path's patient. Any other
@@ -1252,8 +1252,9 @@ one. A **record** is every column of the row, `subscriber_DOB` so spelt.
   `insureruuid`, `ins_type_code` and `cqm_sop`; ordered by `type`, then
   current policies (no `date_end`, or one after today), those with a future
   `date_end` first, then `date` and `date_end` downward and
-  `policy_number` upward. It searches as `AP6.99` does: `type` and
-  `policy_type` as codes; `plan_name` contained, whatever its case;
+  `policy_number` upward. It searches as `AP6.99` does, comparing `type`
+  and `policy_type` as codes and `plan_name` by containment under
+  `openemr_ci` (`SC2.23`). The other filters are
   `policy_number` and `group_number` exactly; `date` and `date_end` as
   `AP6.100` periods, by day; `uuid`. A path or `uuid` that is no UUID, and
   any other name, is `400` under `search`.
@@ -1613,10 +1614,9 @@ read these from the database directly.
 
 ## Not yet specified
 
-The patient context a SMART launch token carries into a request; the
-local (in-EHR, `APICSRFTOKEN`) API; per-route request and response fields, search parameters, and validation;
-the resource scopes of `AP6.2`; the API's `api_log` rows (`AU5.6`) and
-`api_log_option`.
+The patient context of a SMART launch on the standard API (`AP6.6`) and
+OpenEMR's local `APICSRFTOKEN` interface. For this project's session
+interface see `AP6.124`–`AP6.129`. For API logging see `AU5.16`–`AU5.20`.
 
 ## Evidence
 

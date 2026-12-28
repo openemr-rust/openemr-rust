@@ -113,11 +113,6 @@ every label is a property the page passes through `xl`. `Field` adds only
 a `*` hidden from assistive technology. A component added later that
 brings its own words needs checking again.
 
-## Not yet specified
-
-- A user's own language setting, which OpenEMR's `user_settings` may
-  hold over the globals.
-
 ## Evidence
 
 | Id | Test |

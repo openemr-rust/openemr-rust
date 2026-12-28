@@ -265,7 +265,17 @@ pub async fn probe_health(
     } else {
         axa::health::LIVE
     };
-    axa::cli::probe("127.0.0.1", resolved_port, path, axa::cli::HEALTH_TIMEOUT).await?;
+    // Axa binds localhost in development, which can resolve to ::1 first.
+    // Its TCP client tries the resolved addresses until one connects, so
+    // an HTTP refusal is final. Never probe an arbitrary BINDING host.
+    let binding = lookup("BINDING").unwrap_or_default();
+    let host = match binding.trim() {
+        "" => "localhost",
+        name if name.eq_ignore_ascii_case("localhost") => "localhost",
+        ip if ip.parse::<std::net::Ipv6Addr>().is_ok() => "::1",
+        _ => "127.0.0.1",
+    };
+    axa::cli::probe(host, resolved_port, path, axa::cli::HEALTH_TIMEOUT).await?;
     println!("{path}: ok");
     Ok(())
 }
