@@ -1,0 +1,30 @@
+# Created by scripts/update-package-manifests.sh (OS1.15)
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: openemr-rust.openemr-rust
+PackageVersion: 0.5.3
+PackageLocale: en-US
+Publisher: openemr-rust
+PublisherUrl: https://openemr-rust.github.io
+PublisherSupportUrl: https://github.com/openemr-rust/openemr-rust/issues
+PackageName: openemr-rust
+PackageUrl: https://openemr-rust.github.io
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/openemr-rust/openemr-rust/blob/main/LICENSE
+ShortDescription: Rewrite of OpenEMR in Rust (research work in progress, not for production)
+Description: >-
+  Independent rewrite of OpenEMR 8.6.0 in Rust using Axum, Axa, sqlx, and
+  PostgreSQL 19, bundled with the static openemr-web UI. Research work in
+  progress: not certified, not in production use, and not for real patient
+  data (W0.13).
+Moniker: openemr-rust
+Tags:
+  - ehr
+  - emr
+  - fhir
+  - healthcare
+  - openemr
+  - rust
+ReleaseNotesUrl: https://github.com/openemr-rust/openemr-rust/releases/tag/v0.5.3
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0
