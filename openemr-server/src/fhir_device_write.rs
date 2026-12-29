@@ -295,7 +295,7 @@ pub(crate) async fn update(
         "UPDATE lists SET diagnosis = coalesce($1, diagnosis), title = coalesce($2, title), \
            udi = coalesce($3, udi), udi_data = coalesce($4, udi_data), \
            modifydate = LOCALTIMESTAMP(0) \
-         WHERE uuid = $5::uuid AND type = 'medical_device'",
+         WHERE uuid = $5::uuid AND type COLLATE openemr_ci = 'medical_device'",
     )
     .bind(device.diagnosis)
     .bind(device.title)

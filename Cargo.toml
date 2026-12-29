@@ -7,7 +7,7 @@ members = ["openemr", "openemr-auth", "openemr-core", "openemr-db", "openemr-mig
 [workspace.package]
 version = "0.5.2"
 edition = "2024"
-# MSRV N-2 against the pinned 1.100 toolchain, as openehr-rust does.
+# MSRV N-2 against Rust 1.101, as openehr-rust does.
 rust-version = "1.99"
 # The same license as OpenEMR (W0.36).
 license = "GPL-3.0-or-later"

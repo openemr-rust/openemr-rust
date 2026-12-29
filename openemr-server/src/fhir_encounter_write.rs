@@ -209,7 +209,7 @@ async fn read(
 async fn office_visit(conn: &mut PgConnection) -> Result<i64, openemr_db::Error> {
     let found: Option<i64> = sqlx::query_scalar(
         "SELECT pc_catid::bigint FROM openemr_postcalendar_categories \
-         WHERE pc_constant_id = 'office_visit' ORDER BY pc_catid LIMIT 1",
+         WHERE pc_constant_id COLLATE openemr_ci = 'office_visit' ORDER BY pc_catid LIMIT 1",
     )
     .fetch_optional(&mut *conn)
     .await?;

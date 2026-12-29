@@ -13,7 +13,7 @@ use crate::records::objects;
 macro_rules! field {
     ($name:literal) => {
         concat!(
-            "(SELECT d.field_value FROM lbt_data d WHERE d.form_id = t.id AND d.field_id = '",
+            "(SELECT d.field_value FROM lbt_data d WHERE d.form_id = t.id AND d.field_id COLLATE openemr_ci = '",
             $name,
             "') AS ",
             $name
@@ -23,11 +23,11 @@ macro_rules! field {
 
 /// The recipient's own task for the referral: not one that OpenEMR set aside.
 const TASK: &str = "(SELECT k.status FROM task k \
-    JOIN lbt_data d ON d.form_id = t.id AND d.field_id = 'refer_to' \
+    JOIN lbt_data d ON d.form_id = t.id AND d.field_id COLLATE openemr_ci = 'refer_to' \
     JOIN users w ON w.id::text = d.field_value \
-    WHERE k.focus_type = 'ServiceRequest' AND k.focus_uuid = t.uuid AND k.owner_uuid = w.uuid \
-      AND k.code = 'fulfill' AND k.part_of_uuid IS NULL \
-      AND NOT (k.status IN ('cancelled', 'entered-in-error') AND coalesce(k.status_reason, '') IN \
+    WHERE k.focus_type COLLATE openemr_ci = 'ServiceRequest' AND k.focus_uuid = t.uuid AND k.owner_uuid = w.uuid \
+      AND k.code COLLATE openemr_ci = 'fulfill' AND k.part_of_uuid IS NULL \
+      AND NOT (k.status COLLATE openemr_ci IN ('cancelled', 'entered-in-error') AND coalesce(k.status_reason, '') IN \
         ('The referral was sent to another recipient.', \
          'The referral no longer names a recipient.', \
          'The referral was deleted.', \
@@ -60,7 +60,7 @@ macro_rules! practitioner {
             $alias,
             ".username, '') <> '' OR ",
             $alias,
-            ".abook_type IN ('ord_lab', 'spe', 'external_provider'))"
+            ".abook_type COLLATE openemr_ci IN ('ord_lab', 'spe', 'external_provider'))"
         )
     };
 }
@@ -76,7 +76,7 @@ const PEOPLE: &str = concat!(
     " THEN 'Practitioner' END AS requester_kind, f.uuid::text AS performer_uuid, \
      CASE WHEN ",
     practitioner!("f"),
-    " THEN 'Practitioner' WHEN f.abook_type = 'external_org' AND coalesce(f.username, '') = '' \
+    " THEN 'Practitioner' WHEN f.abook_type COLLATE openemr_ci = 'external_org' AND coalesce(f.username, '') = '' \
      THEN 'Organization' END AS performer_kind"
 );
 
@@ -94,10 +94,10 @@ pub async fn search(
     let mut binds = Vec::new();
     let mut source = format!(
         "SELECT t.id, t.uuid, p.uuid AS puuid, t.date, {FIELDS}, {TASK}, \
-         (SELECT max(k.last_modified) FROM task k WHERE k.focus_type = 'ServiceRequest' \
-           AND k.focus_uuid = t.uuid AND k.code = 'fulfill' AND k.part_of_uuid IS NULL) AS tasked \
+         (SELECT max(k.last_modified) FROM task k WHERE k.focus_type COLLATE openemr_ci = 'ServiceRequest' \
+           AND k.focus_uuid = t.uuid AND k.code COLLATE openemr_ci = 'fulfill' AND k.part_of_uuid IS NULL) AS tasked \
          FROM transactions t JOIN patient_data p ON p.pid = t.pid \
-         WHERE t.title = 'LBTref' AND t.uuid IS NOT NULL"
+         WHERE t.title COLLATE openemr_ci = 'LBTref' AND t.uuid IS NOT NULL"
     );
     for set in ids {
         within(&mut source, &mut binds, &["t.uuid"], set);
@@ -109,7 +109,7 @@ pub async fn search(
         "SELECT r.uuid::text AS uuid, r.puuid::text AS puuid, r.refer_date, r.body, \
            r.refer_diag, r.refer_related_code, r.reply_date, r.task_status, \
            to_char(greatest(r.date, r.tasked), 'YYYY-MM-DD HH24:MI:SS') AS last_update, \
-           {PEOPLE}, CASE WHEN f.abook_type = 'external_org' AND coalesce(f.username, '') = '' \
+           {PEOPLE}, CASE WHEN f.abook_type COLLATE openemr_ci = 'external_org' AND coalesce(f.username, '') = '' \
              THEN {ORGANIZATION} ELSE coalesce(nullif(trim(concat_ws(' ', f.fname, f.lname)), ''), \
              f.organization) END AS performer_name \
          FROM ({source}) r \

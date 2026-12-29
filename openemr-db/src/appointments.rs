@@ -242,7 +242,7 @@ pub async fn visit_categories(
     let rows = sqlx::query!(
         r#"SELECT pc_catid AS "pc_catid!", pc_catname, pc_cattype AS "pc_cattype!", aco_spec
            FROM openemr_postcalendar_categories
-           WHERE pc_active = 1 AND pc_cattype IN (0, 3) AND pc_constant_id <> 'no_show'
+           WHERE pc_active = 1 AND pc_cattype IN (0, 3) AND pc_constant_id COLLATE openemr_ci <> 'no_show'
            ORDER BY pc_seq, pc_catid"#
     )
     .fetch_all(&mut *conn)

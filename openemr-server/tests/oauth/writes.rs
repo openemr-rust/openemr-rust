@@ -1704,3 +1704,192 @@ async fn fhir_related_persons_are_written() {
             .expect("cleaned");
     }
 }
+
+async fn assert_w04_immunization_dose_units(
+    app: &axum::Router,
+    pool: &sqlx::PgPool,
+    staff: &str,
+    patient: &str,
+) {
+    let imm = |dose: serde_json::Value| {
+        serde_json::json!({
+            "resourceType": "Immunization",
+            "status": "completed",
+            "vaccineCode": { "coding": [{ "system": "http://hl7.org/fhir/sid/cvx", "code": "208" }] },
+            "patient": { "reference": format!("Patient/{patient}") },
+            "occurrenceDateTime": "2026-01-02T10:00:00Z",
+            "doseQuantity": dose,
+        })
+    };
+    let post = |body: serde_json::Value| {
+        let request = Request::builder()
+            .method("POST")
+            .uri("/apis/default/fhir/Immunization")
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(app, request)
+    };
+    // Exact code mismatch (wrong case) and inactive unit must both be refused.
+    for dose in [
+        serde_json::json!({ "value": 1, "code": "syntheticunit" }),
+        serde_json::json!({ "value": 1, "unit": "InactiveUnit" }),
+    ] {
+        let (status, _, refused) = post(imm(dose)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    }
+    // Unit text without code matches ASCII case-insensitively under 'DRÚG_UNITS'.
+    let (status, _, made) = post(imm(
+        serde_json::json!({ "value": 1, "unit": "syntheticunit" }),
+    ))
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let imm_uuid = made["uuid"].as_str().expect("uuid");
+    let stored_unit: Option<String> = sqlx::query_scalar(
+        "SELECT amount_administered_unit FROM immunizations WHERE uuid = $1::uuid",
+    )
+    .bind(imm_uuid)
+    .fetch_one(pool)
+    .await
+    .expect("stored unit");
+    assert_eq!(stored_unit.as_deref(), Some("99630"));
+}
+
+async fn assert_w04_other_fhir_writes(
+    app: &axum::Router,
+    staff: &str,
+    patient: &str,
+    (dev_uuid, org_uuid, fac_uuid): (&str, &str, &str),
+) {
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(app, request)
+    };
+    let (status, _, updated) = write(
+        "PUT",
+        format!("/Device/{dev_uuid}"),
+        serde_json::json!({
+            "resourceType": "Device",
+            "id": dev_uuid,
+            "patient": { "reference": format!("Patient/{patient}") },
+            "type": { "text": "Updated synthetic implant" },
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+
+    let (status, _, dup) = write(
+        "POST",
+        "/RelatedPerson".to_owned(),
+        serde_json::json!({
+            "resourceType": "RelatedPerson",
+            "patient": { "reference": format!("Patient/{patient}") },
+            "relationship": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode", "code": "MTH" }] }],
+            "name": [{ "family": "garcia99630", "given": ["jose"] }],
+            "birthDate": "1980-01-01",
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{dup}");
+    assert!(
+        dup["validationErrors"]["duplicate"]
+            .as_str()
+            .is_some_and(|s| s.contains("99630")),
+        "{dup}"
+    );
+
+    let (status, _, appt) = write(
+        "POST",
+        "/Appointment".to_owned(),
+        serde_json::json!({
+            "resourceType": "Appointment",
+            "status": "booked",
+            "appointmentType": { "coding": [{ "code": "syn_appt_99630", "display": "Synthetic Appt" }] },
+            "start": "2026-06-01T10:00:00Z",
+            "end": "2026-06-01T10:30:00Z",
+            "comment": "Synthetic visit",
+            "participant": [
+                { "actor": { "reference": format!("Patient/{patient}") } },
+                { "actor": { "reference": format!("Location/{fac_uuid}") } },
+            ],
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{appt}");
+    assert_eq!(appt["pc_catid"], 99630, "{appt}");
+
+    let (status, _, refused) = write(
+        "POST",
+        "/Task".to_owned(),
+        serde_json::json!({
+            "resourceType": "Task",
+            "status": "requested",
+            "intent": "order",
+            "for": { "reference": format!("Patient/{patient}") },
+            "owner": { "reference": format!("Practitioner/{org_uuid}") },
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+}
+
+/// `FH7.231`, `FH7.265`, `FH7.268`, `FH7.272`, `FH7.303` (`W-04`):
+/// immunization `drug_units` (`list_id` collated, `DoseUnit::optionFor`
+/// exact on `code` and ASCII case-insensitive on `unit`), device updates,
+/// related-person duplicate checks, appointment categories and Task
+/// Practitioner checks against `external_org`.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn w04_fhir_writes_match_collated_lists_and_exact_dose_codes() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const DEV_UUID: &str = "00000000-0000-4000-8000-000000099630";
+    const ORG_UUID: &str = "00000000-0000-4000-8000-000000099631";
+    const FAC_UUID: &str = "00000000-0000-4000-8000-000000099632";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql(
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450); \
+         INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES \
+           ('DRÚG_UNITS', '99630', 'SyntheticUnit', 1, 1), \
+           ('DRÚG_UNITS', '99631', 'InactiveUnit', 2, 0); \
+         INSERT INTO lists (id, pid, uuid, type, title, activity) VALUES \
+           (99630, (SELECT pid FROM patient_data WHERE uuid = '9a0e0000-0000-4000-8000-0000000000ba'::uuid), \
+            '00000000-0000-4000-8000-000000099630'::uuid, 'MÉDICAL_DEVICE', 'Synthetic implant', 1); \
+         INSERT INTO person (id, uuid, first_name, last_name, birth_date, active) VALUES \
+           (99630, '00000000-0000-4000-8000-000000099633'::uuid, 'José', 'García99630', '1980-01-01', 1); \
+         INSERT INTO openemr_postcalendar_categories (pc_catid, pc_constant_id, pc_catname, pc_cattype, pc_active, pc_seq) VALUES \
+           (99630, 'SYN_APPT_99630', 'Synthetic Appt', 0, 1, 1); \
+         INSERT INTO facility (id, uuid, name) VALUES \
+           (99630, '00000000-0000-4000-8000-000000099632'::uuid, 'Synthetic Clinic'); \
+         INSERT INTO users (id, uuid, username, organization, abook_type, active) VALUES \
+           (99631, '00000000-0000-4000-8000-000000099631'::uuid, '', 'External Org', 'ÉXTERNAL_ORG', 1);",
+    )
+    .execute(&pool)
+    .await
+    .expect("synthetic rows");
+
+    let (_, staff) = api_token(
+        &live,
+        "openid%20user%2FImmunization.crus%20user%2FDevice.crus%20user%2FRelatedPerson.crus%20user%2FAppointment.crus%20user%2FTask.crus",
+    )
+    .await;
+    assert_w04_immunization_dose_units(&app, &pool, &staff, VERA).await;
+    assert_w04_other_fhir_writes(&app, &staff, VERA, (DEV_UUID, ORG_UUID, FAC_UUID)).await;
+}

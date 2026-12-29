@@ -1190,8 +1190,9 @@ uuid are given one first. Each route answers `400` ("Invalid pid" under
 `pid`) unless a patient has the number `pid` begins with.
 
 - **AP6.92** The `path` parameter names a category: parts separated by `/`,
-  each matched to a category name whatever the case, with the name's spaces
-  and the part's underscores removed. The first element, empty when the path
+  each matched to a category name under `openemr_ci` (`SC2.23`), with the
+  name's spaces and the part's underscores removed. The first element, empty
+  when the path
   begins with `/`, is not checked; the second may be any category; each
   later one MUST be a child of the one before, where an unknown name's
   parent and id are both taken as nothing. The category chosen is the one
@@ -1224,8 +1225,10 @@ uuid are given one first. Each route answers `400` ("Invalid pid" under
   the service's body limit, and no body is read before the token is
   accepted; one too large is `413`. It is `404` with an empty
   body, storing nothing, when `secure_upload` is on and the file's media
-  type (`AP6.97`) is not on the active `files_white_list` (an entry
-  `type/*` admits the type), when `AP6.92` rejects `path`, or when the file
+  type (`AP6.97`) is not on the active `files_white_list` (`list_id` compared
+  under `openemr_ci`, `SC2.23`; the media type or `type/*` matched byte-for-byte
+  against each active `option_id`, as PHP `in_array` in `isWhiteFile`), when
+  `AP6.92` rejects `path`, or when the file
   is empty. Otherwise it stores the file (`AP6.96`) and a `documents` row
   numbered from `sequences`, with the name, size, SHA3-512 digest, media
   type, owner, today's date, and the `eid` parameter as the encounter; files
@@ -1335,7 +1338,8 @@ one. A **record** is every column of the row, `subscriber_DOB` so spelt.
   `500` "Invalid UUID string: <it>" when the body has a `date`.
 - **AP6.107** `GET .../insurance/$swap-insurance?type=&uuid=` needs write
   access, and in one transaction gives the policy `uuid` the `type`, and the
-  patient's latest policy of that `type`, if any, the policy's former type;
+  patient's latest policy of that `type` (compared under `openemr_ci`,
+  `SC2.23`), if any, the policy's former type;
   it answers `{"src": record, "target": record or null}`. It is refused when
   the `type` already holds another policy with the source's `date`, or when
   either record would not pass an update (`AP6.106`). While the two trade
@@ -1420,7 +1424,8 @@ transaction with no fields.
 
 - **AP6.115** `GET /api/patient/:pid/transaction` answers a list
   (`AP6.29`, its links naming the `site`) whose `data` holds one element,
-  the array of the patient's rows, or is empty when there are none.
+  the array of the patient's rows (matching `lbt_data.field_id` under
+  `openemr_ci`, `SC2.23`), or is empty when there are none.
 - **AP6.116** `POST` with an empty or absent `type` is `500` "type is not
   valid" (`AP6.5`). A `LBTref` needs `referralDate` (`Y-m-d`), `body` (2
   to 150 bytes), and `groupname` and `referByNpi` as strings. It stores the
@@ -1430,7 +1435,8 @@ transaction with no fields.
   `riskLevel` in lower case, a field not given is null; and answers `201`
   `data` `[{"id": n, "form_id": n}]`.
 - **AP6.117** `PUT /api/transaction/:tid` sets the transaction's date to
-  now, replaces each field it already has whose new value PHP does not call
+  now, replaces each field it already has (`lbt_data.field_id` compared under
+  `openemr_ci`, `SC2.23`) whose new value PHP does not call
   empty, and answers `200` with `data` the array of its rows.
 - **AP6.118** **Differs from OpenEMR:** a `POST` of a message or
   transaction MUST name a patient by all digits, else `404` with an empty
@@ -1445,7 +1451,7 @@ transaction with no fields.
 
 From `BackgroundServiceRestController`, `BackgroundServiceRunner` and
 `BackgroundServiceRegistry`; a service is a `background_services` row.
-A name matches without regard to case. A **lease** is live while
+A name matches under `openemr_ci` (`SC2.23`). A **lease** is live while
 `lock_expires_at` is later than now.
 
 - **AP6.119** `GET /api/background_service` answers every service by
@@ -1540,7 +1546,8 @@ read these from the database directly.
   (`interface/forms/newpatient/C_EncounterVisitForm.class.php`) offers
   them: rows of `openemr_postcalendar_categories` with `pc_active` 1,
   `pc_cattype` 0 (patients) or 3 (groups, only when the global
-  `enable_group_therapy` is true), and `pc_constant_id` not `no_show`,
+  `enable_group_therapy` is true), and `pc_constant_id` not `no_show`
+  (compared under `openemr_ci`, `SC2.23`),
   each kept only when its `aco_spec` allows the caller `write`
   (`AC4.11`; an empty spec allows), in `pc_seq` order, then
   `pc_catid`. Each is `{"pc_catid": <number>, "pc_catname": <text>,

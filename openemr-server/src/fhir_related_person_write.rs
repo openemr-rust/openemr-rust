@@ -367,8 +367,8 @@ pub(crate) async fn create(
     }
     if let (Some(first), Some(last), Some(birth)) = (&parsed.first, &parsed.last, &birth) {
         let duplicate: Option<i64> = sqlx::query_scalar(
-            "SELECT id::bigint FROM person WHERE first_name = $1 AND last_name = $2 \
-             AND birth_date = $3::date LIMIT 1",
+            "SELECT id::bigint FROM person WHERE first_name COLLATE openemr_ci = $1 \
+             AND last_name COLLATE openemr_ci = $2 AND birth_date = $3::date LIMIT 1",
         )
         .bind(first)
         .bind(last)

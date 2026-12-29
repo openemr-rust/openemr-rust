@@ -134,11 +134,12 @@ pub async fn insert_dsi_attributes(
     let Some(list) = dsi_list(dsi_type) else {
         return Ok(());
     };
-    let options: Vec<String> =
-        sqlx::query_scalar("SELECT option_id FROM list_options WHERE list_id = $1 ORDER BY seq")
-            .bind(list)
-            .fetch_all(&mut *conn)
-            .await?;
+    let options: Vec<String> = sqlx::query_scalar(
+        "SELECT option_id FROM list_options WHERE list_id COLLATE openemr_ci = $1 ORDER BY seq",
+    )
+    .bind(list)
+    .fetch_all(&mut *conn)
+    .await?;
     for option in options {
         let value = sent
             .iter()
@@ -241,9 +242,9 @@ pub async fn dsi_attributes(
     };
     Ok(sqlx::query_as::<_, (String, String)>(
         "SELECT lo.option_id, COALESCE(dsi.source_value, '') FROM list_options lo \
-         LEFT JOIN dsi_source_attributes dsi ON lo.list_id = dsi.list_id \
-         AND dsi.option_id = lo.option_id AND dsi.client_id = $1 \
-         WHERE lo.list_id = $2 ORDER BY lo.seq",
+         LEFT JOIN dsi_source_attributes dsi ON lo.list_id COLLATE openemr_ci = dsi.list_id \
+         AND dsi.option_id COLLATE openemr_ci = lo.option_id AND dsi.client_id = $1 \
+         WHERE lo.list_id COLLATE openemr_ci = $2 ORDER BY lo.seq",
     )
     .bind(client_id)
     .bind(list)

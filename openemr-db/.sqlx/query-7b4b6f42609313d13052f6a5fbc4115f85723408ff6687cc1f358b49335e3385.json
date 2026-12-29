@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE background_services SET running = 0, lock_expires_at = NULL WHERE name COLLATE openemr_ci = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7b4b6f42609313d13052f6a5fbc4115f85723408ff6687cc1f358b49335e3385"
+}

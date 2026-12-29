@@ -126,17 +126,17 @@ pub enum Of {
 
 const ROWS: &str = "SELECT d.form_id, t.title, t.groupname, \
        (array_agg(t.authorized ORDER BY t.id))[1] AS authorized, \
-       max(CASE WHEN d.field_id = 'body' THEN d.field_value ELSE '' END) AS \"body\", \
-       max(CASE WHEN d.field_id = 'refer_date' THEN d.field_value ELSE '' END) AS \"refer_date\", \
-       max(CASE WHEN d.field_id = 'refer_diag' THEN d.field_value ELSE '' END) AS \"refer_diag\", \
-       max(CASE WHEN d.field_id = 'refer_from' THEN d.field_value ELSE '' END) AS \"refer_from\", \
-       max(CASE WHEN d.field_id = 'refer_to' THEN d.field_value ELSE '' END) AS \"refer_to\", \
-       max(CASE WHEN d.field_id = 'refer_risk_level' THEN d.field_value ELSE '' END) AS \"refer_risk_level\", \
-       max(CASE WHEN d.field_id = 'refer_vitals' THEN d.field_value ELSE '' END) AS \"refer_vitals\", \
-       max(CASE WHEN d.field_id = 'refer_authorization' THEN d.field_value ELSE '' END) AS \"refer_authorization\", \
-       max(CASE WHEN d.field_id = 'refer_visits' THEN d.field_value ELSE '' END) AS \"refer_visits\", \
-       max(CASE WHEN d.field_id = 'refer_validFrom' THEN d.field_value ELSE '' END) AS \"refer_validFrom\", \
-       max(CASE WHEN d.field_id = 'refer_validThrough' THEN d.field_value ELSE '' END) AS \"refer_validThrough\" \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'body' THEN d.field_value ELSE '' END) AS \"body\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_date' THEN d.field_value ELSE '' END) AS \"refer_date\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_diag' THEN d.field_value ELSE '' END) AS \"refer_diag\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_from' THEN d.field_value ELSE '' END) AS \"refer_from\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_to' THEN d.field_value ELSE '' END) AS \"refer_to\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_risk_level' THEN d.field_value ELSE '' END) AS \"refer_risk_level\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_vitals' THEN d.field_value ELSE '' END) AS \"refer_vitals\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_authorization' THEN d.field_value ELSE '' END) AS \"refer_authorization\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_visits' THEN d.field_value ELSE '' END) AS \"refer_visits\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_validFrom' THEN d.field_value ELSE '' END) AS \"refer_validFrom\", \
+       max(CASE WHEN d.field_id COLLATE openemr_ci = 'refer_validThrough' THEN d.field_value ELSE '' END) AS \"refer_validThrough\" \
      FROM transactions t LEFT JOIN lbt_data d ON d.form_id = t.id";
 
 /// The rows of `wanted` (`AP6.115`).
@@ -235,7 +235,9 @@ pub async fn change(
         .execute(&mut *tx)
         .await?;
     for (name, value) in fields {
-        sqlx::query("UPDATE lbt_data SET field_value = $1 WHERE field_id = $2 AND form_id = $3")
+        sqlx::query(
+            "UPDATE lbt_data SET field_value = $1 WHERE field_id COLLATE openemr_ci = $2 AND form_id = $3",
+        )
             .bind(value)
             .bind(name)
             .bind(id)

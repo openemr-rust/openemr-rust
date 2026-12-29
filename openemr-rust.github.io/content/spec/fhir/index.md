@@ -573,9 +573,12 @@ refused as `FH7.200` says.
   `create_date`; and `primarySource`, true as `new_immunization_record` and
   false as `other_provider`.
 - **FH7.231** A dose unit (the code, else the unit's text) is the first active
-  `drug_units` entry whose title is the code or whose UCUM code (as `FH7.68`
-  knows them) is; a code of a system other than UCUM matches none; a unit
-  by name matches a title in any case. A unit that matches none is `400`
+  `drug_units` entry (`list_id` compared under `openemr_ci`, `SC2.23`, with a
+  non-empty PHP-trimmed title, ordered by `seq`, `list_id` and `option_id`)
+  whose title is the code (byte-exact) or whose UCUM code (as `FH7.68` knows
+  them) is; a code of a system other than UCUM matches none; a unit by name
+  matches the PHP-trimmed title ASCII case-insensitively (`strcasecmp`) or its
+  UCUM code exactly, as `DoseUnit::optionFor` does. A unit that matches none is `400`
   `{"validationErrors": {"doseQuantity": "Immunization.doseQuantity unit
   \"…\" names no unit in the Drug Units list; send one of its units as a
   UCUM code (mL, ug, g) or by name with no code"}}`, the system named after
@@ -889,9 +892,10 @@ From the routes `POST /fhir/Device` and `PUT /fhir/Device/:uuid` (ACL
 - **FH7.265** `PUT` refuses a uuid that names no row of `lists`
   (`{"uuid": {"invalid or nonexisting value": "value …"}}`); sets the
   diagnosis, title, UDI and its elements that the body gives (the elements
-  replaced together, the patient never changed); answers a row of another
-  type `404` `[]`; and else `200` with the device as `GET
-  /fhir/Device/:uuid` reads it (`FH7.115`).
+  replaced together, the patient never changed) where `type` equals
+  `medical_device` under `openemr_ci` (`SC2.23`, as `DeviceService::update`
+  does); answers a row of another type `404` `[]`; and else `200` with the
+  device as `GET /fhir/Device/:uuid` reads it (`FH7.115`).
 
 ## RelatedPerson writes
 
@@ -928,9 +932,10 @@ and refused as `FH7.200` says.
   `active` is false), the telecoms (active) and the addresses with a line
   or city (each a new `addresses` row, `both`), and answers `201`
   `{"uuid": …, "person_id": …, "relation_id": …}`. For both writes,
-  compare table names and the list id as in `FH7.109`. Validate submitted
-  relationship codes exactly as PHP array keys in
-  `ContactRelationService::unknownRelationshipMessage`.
+  compare table names, `person.first_name` and `person.last_name` for
+  duplicate checks (`PersonService::checkForDuplicates`), and the list id as
+  in `FH7.109`. Validate submitted relationship codes exactly as PHP array
+  keys in `ContactRelationService::unknownRelationshipMessage`.
 - **FH7.269** `PUT` refuses, with `400`: no patient (`{"patient": "FHIR
   RelatedPerson PUT requires a patient reference identifying which patient
   owns this relationship"}`) or an unknown one; an id that is not a uuid
@@ -968,7 +973,8 @@ body is read and refused as `FH7.200` says. OpenEMR 8.6.0 has no
   `-`, `pending` `^`, `booked` `*`, `arrived` `@`, `fulfilled` `>`,
   `cancelled` `x`, `noshow` `?`, `checked-in` `<`, `waitlist` `CALL`,
   anything else or none `-`); the first coding of `appointmentType` gives
-  the category whose active `pc_constant_id` is its code, and the title
+  the category whose active `pc_constant_id` is its code (compared under
+  `openemr_ci`, `SC2.23`), and the title
   from its display, else "Office Visit". Each participant's actor
   reference, read as `FH7.219` reads a patient's, with a uuid: a
   `Patient` the patient (a second, different patient is the `400` of
@@ -1146,7 +1152,8 @@ From the routes `POST /fhir/Encounter` (ACL `encounters/auth_a` `write` or
 - **FH7.289** The author is the caller and the group theirs; the performer
   and referrer become `provider_id` and `referring_provider_id` as
   `FH7.227` resolves a recorder. `POST` takes the `office_visit` category
-  (else 5) and, with no performer, the caller as provider, then checks and
+  (`pc_constant_id` compared under `openemr_ci`, `SC2.23`, else 5) and, with no
+  performer, the caller as provider, then checks and
   stores the encounter as `AP6.53` and `AP6.54` do and answers `201` with it
   as that create reads it, without the standard API's envelope. A refusal
   is `400` `{"validationErrors": …}`.
@@ -1327,7 +1334,8 @@ as `FH7.200` says.
   of the same patient (and not the task itself, nor make a loop), and each
   reference to a ServiceRequest, RelatedPerson, QuestionnaireResponse,
   Observation, Procedure or DocumentReference must be found for the patient,
-  and to a Questionnaire, Organization, Practitioner (a user, not an address
+  and to a Questionnaire, Organization, Practitioner (a user whose
+  `abook_type` is not `external_org` under `openemr_ci`, `SC2.23`, not an address
   book organization) or PractitionerRole on the server, as their reads find
   them; else `400` `{"validationErrors": …}`.
 - **FH7.304** `POST` stores the task, version 1, by the caller, authored now
@@ -1840,7 +1848,8 @@ From `FhirOrganizationService` and its `Organization/` services,
 - **FH7.78** An organization is, in this order: a facility with a name, NPI or
   CLIA number; an insurance company with a name or CMS id; a procedure
   provider (laboratory) with a name; or an address book entry of type
-  `external_org` without a username, named by its organization or person.
+  `external_org` (`abook_type` compared under `openemr_ci`, `SC2.23`) without a
+  username, named by its organization or person.
   `GET /fhir/Organization/:uuid` answers one as `FH7.30`; `GET
   /fhir/Organization` takes `_id`, `name` (a case-insensitive start) and those
   of `FH7.323`, paged by `_count` and `_offset`. A patient's token may read any (`FH7.3`).
@@ -2666,7 +2675,8 @@ From `FhirRelatedPersonService`, `ContactRelationService::searchPatientRelations
 
 From `FhirDeviceService`, `DeviceService::search` and OpenEMR's answers.
 
-- **FH7.114** A device is a `lists` row of type `medical_device`.
+- **FH7.114** A device is a `lists` row of type `medical_device` (compared
+  under `openemr_ci`, `SC2.23`, as `DeviceService::search` does).
   `GET /fhir/Device/:uuid` answers one as `FH7.30`; `GET /fhir/Device` takes
   `_id` and `patient`, by `lists` id, paged by `_count` and `_offset`. In a
   patient's context, only that patient's (`FH7.32`). Staff need `admin/super`
@@ -2759,7 +2769,11 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
   `locationReference`, `supportingInfo` and `insurance`; creating and updating.
 - **FH7.126** A referral is a `transactions` row of the form `LBTref`, with its
   fields in `lbt_data` (`ReferralService::search`,
-  `FhirServiceRequestReferralService`). The resource: `id`; `meta` with the US
+  `FhirServiceRequestReferralService`). Compare `transactions.title`,
+  `lbt_data.field_id`, `users.abook_type`, and `task.focus_type`, `task.code`
+  and `task.status` under `openemr_ci` (`SC2.23`), keeping `task.status_reason`
+  byte-exact (`CAST(... AS BINARY)` in `ReferralService::countsForRecipientSql`).
+  The resource: `id`; `meta` with the US
   Core profile and the later of the referral's and its task's changes;
   `status`: `completed` with a reply date or a completed task, `revoked` or
   `entered-in-error` as the task says, else `active`; the task is the

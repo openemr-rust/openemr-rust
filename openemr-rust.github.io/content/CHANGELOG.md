@@ -8,6 +8,16 @@ with the application.
 
 ## Unreleased
 
+- Close `W-04` (`W-36`): match immunization `drug_units`, document
+  categories and `files_white_list`, medical devices, address book
+  organizations, referrals and transaction fields, insurance swap
+  targets, calendar categories, background services, SMART patient
+  searches, DSI attributes and duplicate related-person checks under
+  `openemr_ci` while preserving exact PHP/binary checks for dose unit
+  codes, media types and referral `status_reason`.
+- Confirm Rust MSRV N-2 (`1.99` against Rust `1.101`) and update the
+  workspace comment in `Cargo.toml`.
+
 - Reject deleted visits consistently across FHIR care plan, goal, order
   and vital sign writes. Require the form, line and encounter to agree
   on the patient and visit when reading or replacing a care plan.

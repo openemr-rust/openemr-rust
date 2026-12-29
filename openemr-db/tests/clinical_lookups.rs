@@ -436,3 +436,6 @@ mod mappings;
 
 #[path = "clinical_lookups/observations.rs"]
 mod observations;
+
+#[path = "clinical_lookups/remaining.rs"]
+mod remaining;

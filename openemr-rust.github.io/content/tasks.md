@@ -15,26 +15,36 @@ track).
 Work is local on `release-0.5.2`. The release handoff below remains open.
 No merge, push or publication was performed for this work.
 
-- [x] `c10ef46` closes `W-35` after `af07a37` closed `W-34`. Start with
+- [x] `7d7a9e7` closes `W-35` after `3e4df1b` closed `W-34`. Start with
   the 29 December review and [audit](spec/audit.md) for preceding changes.
   The five FHIR writers now use `fhir_generic_write::active_encounter`.
   A deleted visit form for the same patient and encounter takes precedence
   over a live one. Care plan replacements retain other line types.
-- [x] Local verification of `c10ef46` passed 563 Rust tests, 192 live
+- [x] Local verification of `7d7a9e7` passed 563 Rust tests, 192 live
   tests including the recorded OpenEMR comparison, 166 web tests, 40
   Chromium tests and 16 site tests. Accessibility passed on 29 pages in
   both themes. SQLx preparation and verification for all targets left the
   cache unchanged. All 12 fuzz targets and the container, Compose and
   MariaDB checks passed. The disposable test databases have been removed.
-- [ ] Resume `W-04` at `openemr-server/src/fhir_immunization_write.rs`
-  (`FH7.231`). Check the SQL lookup of `drug_units` separately from
-  OpenEMR's `DoseUnit::optionFor` comparisons of titles and UCUM codes.
-- [ ] Then check `openemr-db/src/documents.rs` (`AP6.95`–`AP6.97`).
-  Trace the `files_white_list` lookup and the media type check separately.
-  For both items, verify the comparisons in OpenEMR `72d558ee` and add
-  synthetic cases for case and accent differences, inactive entries and
-  near misses before changing the queries. Keep `W-04` open until the
-  remaining comparisons have been reviewed.
+- [x] Resumed and closed `W-04` (`W-36`): updated
+  `openemr-server/src/fhir_immunization_write.rs` (`FH7.231`),
+  `openemr-db/src/documents.rs` (`AP6.92`, `AP6.95`),
+  `openemr-db/src/fhir_devices.rs`, `openemr-server/src/fhir_device_write.rs`,
+  `openemr-db/src/insurance_policies.rs`, `openemr-db/src/fhir_organizations.rs`,
+  `openemr-db/src/fhir_referrals.rs`, `openemr-server/src/fhir_task_write.rs`,
+  `openemr-db/src/notes.rs`, `openemr-db/src/appointments.rs`,
+  `openemr-server/src/fhir_appointment_write.rs`,
+  `openemr-server/src/fhir_encounter_write.rs`,
+  `openemr-server/src/fhir_related_person_write.rs`,
+  `openemr-db/src/background.rs`, `openemr-db/src/patient_search.rs`, and
+  `openemr-db/src/oauth_clients.rs` against OpenEMR `72d558ee`, with five
+  synthetic regressions in `openemr-db/tests/clinical_lookups/remaining.rs`,
+  `openemr-server/tests/documents.rs`, and `openemr-server/tests/oauth/writes.rs`
+  that failed before the fix and passed after it. Refreshed `openemr-db/.sqlx/`
+  with `-- --all-targets`.
+- [x] Verified Rust MSRV N-2 (`rust-version = "1.99"` against Rust `1.101.0`):
+  `rustup run 1.99 cargo check --workspace --locked` passed; updated stale
+  comment in `Cargo.toml`.
 
 ## Release handoff — 2026-12-27
 

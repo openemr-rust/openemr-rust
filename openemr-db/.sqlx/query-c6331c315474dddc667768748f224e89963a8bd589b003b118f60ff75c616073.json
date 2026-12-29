@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT pc_catid AS \"pc_catid!\", pc_catname, pc_cattype AS \"pc_cattype!\", aco_spec\n           FROM openemr_postcalendar_categories\n           WHERE pc_active = 1 AND pc_cattype IN (0, 3) AND pc_constant_id <> 'no_show'\n           ORDER BY pc_seq, pc_catid",
+  "query": "SELECT pc_catid AS \"pc_catid!\", pc_catname, pc_cattype AS \"pc_cattype!\", aco_spec\n           FROM openemr_postcalendar_categories\n           WHERE pc_active = 1 AND pc_cattype IN (0, 3) AND pc_constant_id COLLATE openemr_ci <> 'no_show'\n           ORDER BY pc_seq, pc_catid",
   "describe": {
     "columns": [
       {
@@ -58,5 +58,5 @@
       false
     ]
   },
-  "hash": "421b0acc760d6d51023cddbaaae8764e7f92ff4e177a68c97245b4d0e0240496"
+  "hash": "c6331c315474dddc667768748f224e89963a8bd589b003b118f60ff75c616073"
 }

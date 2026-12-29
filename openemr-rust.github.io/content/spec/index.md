@@ -483,3 +483,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-29 | Specified how Group mappings and ValueSet list ids compare, retaining the exact calendar token in `FH7.181` and `FH7.196` (`W-04`).
 | 2026-12-29 | Defined bidirectional Observation UUID matching and decoded path fields in `FH7.59`. Required patient agreement and specified form directory comparisons for vital sign writes in `FH7.295`–`FH7.296`. |
 | 2026-12-29 | Specified the screening history option comparisons in `FH7.151`, form and line ownership in `FH7.97` and `FH7.238`, and shared visit deletion checks for FHIR writes in `FH7.237`. |
+| 2026-12-29 | Named the remaining `SC2.23` SQL comparisons and exact PHP/binary checks in `FH7.78`, `FH7.114`, `FH7.126`, `FH7.231`, `FH7.265`, `FH7.268`, `FH7.272`, `FH7.289`, `FH7.303`, `AP6.92`, `AP6.95`, `AP6.107`, `AP6.115`, `AP6.117`, `AP6.119`, `AP6.131`, `AC4.171` and `AC4.179` (`W-04`). |

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT 1 AS \"live!\" FROM background_services\n           WHERE name = $1 AND lock_expires_at > LOCALTIMESTAMP",
+  "query": "SELECT 1 AS \"live!\" FROM background_services\n           WHERE name COLLATE openemr_ci = $1 AND lock_expires_at > LOCALTIMESTAMP",
   "describe": {
     "columns": [
       {
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "9b0f8a7d516472e473f6ed2e4ba1955ad1a68c17235b6abda804b70acc5b5f19"
+  "hash": "92c0a43386086f56b39f90d097b2d3df7e64f8fdc0b74125d90eef2a8eef4b33"
 }
