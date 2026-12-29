@@ -15,10 +15,18 @@ services:
     command: ["--character-set-server=utf8mb4"]
     environment:
       MYSQL_ROOT_PASSWORD: golden-root
+    # Podman's OCI build can omit the Containerfile health check.
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "--protocol=tcp", "-h", "127.0.0.1", "ping", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
   openemr:
     # pin: docker.io/openemr/openemr:8.6.0 (8.6.0-dev; audit W-09, W-23)
     image: docker.io/openemr/openemr@sha256:e3e1174fa8da2a54cbdcbda4ce481f3ff99b0aa797a38b1b0011875f883a51a1
-    depends_on: [mariadb]
+    depends_on:
+      mariadb:
+        condition: service_healthy
     ports:
       - "127.0.0.1:58086:80"
     environment:

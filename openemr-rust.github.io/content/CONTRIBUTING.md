@@ -44,6 +44,8 @@ OPENEMR_TEST_TLS_DIR=… OPENEMR_TEST_TLS_PORT=… OPENEMR_TEST_DATABASE_URL=…
 cargo deny check
 shellcheck --severity=warning examples/*.sh scripts/*.sh containers/*/*.sh golden/*.sh
 scripts/container-build.sh --target all --block-docker-google
+scripts/container-build.sh --target mariadb --block-docker-google
+scripts/container-test-mariadb.sh
 scripts/container-verify.sh --target full
 scripts/container-test-compose.sh
 python3 scripts/container-test-release.py

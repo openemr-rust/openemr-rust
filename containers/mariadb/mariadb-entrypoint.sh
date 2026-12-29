@@ -31,11 +31,14 @@ if [ ! -d "$datadir/mysql" ]; then
     echo "mariadb-entrypoint: set MYSQL_ROOT_PASSWORD or MYSQL_ROOT_PASSWORD_FILE" >&2
     exit 2
   fi
-  mariadb-install-db --user=mysql --datadir="$datadir" --skip-test-db >/dev/null
+  # UID 27 authenticates as mysql on the bootstrap socket. MariaDB's
+  # root@localhost socket account belongs to the system root user.
+  mariadb-install-db --user=mysql --auth-root-socket-user=mysql \
+    --datadir="$datadir" --skip-test-db >/dev/null
   mariadbd --user=mysql --datadir="$datadir" --socket="$socket" --skip-networking &
   pid=$!
   tries=0
-  until mariadb-admin --socket="$socket" ping >/dev/null 2>&1; do
+  until mariadb-admin --socket="$socket" -umysql ping >/dev/null 2>&1; do
     tries=$((tries + 1))
     if [ "$tries" -gt 60 ]; then
       echo "mariadb-entrypoint: temporary server failed to start" >&2
@@ -43,15 +46,22 @@ if [ ! -d "$datadir/mysql" ]; then
     fi
     sleep 1
   done
-  mariadb --socket="$socket" -uroot <<SQL
+  root_pw=$(printf '%s' "$root_pw" | sed "s/'/''/g")
+  if ! mariadb --socket="$socket" -umysql 2>/dev/null <<SQL
+SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES';
 ALTER USER 'root'@'localhost' IDENTIFIED BY '${root_pw}';
 CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY '${root_pw}';
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
 SQL
-  mariadb-admin --socket="$socket" -uroot -p"${root_pw}" shutdown
+  then
+    echo "mariadb-entrypoint: failed to initialize database accounts" >&2
+    exit 1
+  fi
+  mariadb-admin --socket="$socket" -umysql shutdown
   wait "$pid"
 fi
 
 mariadbd_bin=$(command -v mariadbd || echo /usr/libexec/mariadbd)
-exec "$mariadbd_bin" --user=mysql --datadir="$datadir" --socket="$socket" --bind-address=0.0.0.0 "$@"
+# Use the distribution's default socket for the golden fixture clients.
+exec "$mariadbd_bin" --user=mysql --datadir="$datadir" --bind-address=0.0.0.0 "$@"

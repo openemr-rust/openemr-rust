@@ -201,6 +201,9 @@ Requirement prefix for this document: `W0`.
   the import of OpenEMR's installer fixtures.
   Routine live runs MUST exclude optional fixture writers. Explicitly
   selected writers and live tests MUST fail on missing prerequisites.
+  A golden recording limited to a named group MUST leave answers outside
+  that group untouched. An unknown or empty selection MUST fail before
+  loading fixtures. Replay MUST always check the full set.
 
 ## License
 
@@ -468,3 +471,8 @@ Requirement prefix for this document: `W0`.
 | 2026-12-29 | Named the FHIR Patient search and sort columns under `SC2.23` in `FH7.18`, `FH7.319` and `FH7.318`. Clarified the single joined address row in `FH7.319` and `FH7.321` from `PatientService::search`. |
 | 2026-12-29 | Required distinct archive checksums and a valid calendar date before generating package manifests in `OS1.13` and `OS1.15`. |
 | 2026-12-29 | Named the practitioner and user directory joins and the code and SNOMED comparisons under `SC2.23` in `AP6.34`, `AP6.36` and `AP6.65` (`W-04`). |
+| 2026-12-29 | Distinguished exact filters from collated list and location lookups in `AP6.50`, `AP6.53`–`AP6.55`, `AP6.62`, `AP6.69`, `AP6.71`–`AP6.73`, `AP6.77`, `AP6.81`–`AP6.82`, `FH7.36`, `FH7.44` and `FH7.82` (`W-04`). |
+| 2026-12-29 | Clarified non-root MariaDB initialization and the PHP oracle's startup dependency in `CP14.12`. |
+| 2026-12-29 | Recorded mixed-case problem and allergy writes and their exact read back in `AP6.67`, `AP6.68`, `AP6.70` and `FH7.223`, including the rollback on a FHIR refusal. |
+| 2026-12-29 | Limited selective PHP recording to the chosen cases in `W0.46` so image differences (`W-09`) cannot overwrite unrelated answers. |
+| 2026-12-29 | Named the immunization, medication and dispense comparisons under `SC2.23` in `AP6.77`, `FH7.170` and `FH7.173`. |

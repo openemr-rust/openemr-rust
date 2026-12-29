@@ -756,9 +756,44 @@ fn golden_body(case: &GoldenCase) -> (Vec<(&'static str, String)>, Vec<u8>) {
     }
 }
 
+/// W0.46. The pinned image cannot issue the full suite's scope (W-09).
+/// Only the recorder selects a group. Replay always uses `golden_cases()`.
+fn recording_cases(group: Option<&str>) -> Vec<GoldenCase> {
+    let mut cases = golden_cases();
+    match group {
+        None => {}
+        Some("issue-types") => cases.retain(|case| case.name.contains("-mixed-type-")),
+        Some(_) => panic!("unknown OPENEMR_GOLDEN_GROUP"),
+    }
+    assert!(!cases.is_empty(), "no golden cases selected");
+    cases
+}
+
+#[test]
+fn issue_type_recording_keeps_the_write_sequence_isolated() {
+    let cases = recording_cases(Some("issue-types"));
+    assert_eq!(cases.len(), 11);
+    assert_eq!(cases[0].name, "api-fhir-condition-mixed-type-put");
+    for (kind, sequence) in ["problem", "allergy"].into_iter().zip(cases[1..].chunks(5)) {
+        for (case, stage) in
+            sequence
+                .iter()
+                .zip(["before", "put", "after-put", "delete", "after-delete"])
+        {
+            assert_eq!(case.name, format!("api-{kind}-mixed-type-{stage}"));
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "unknown OPENEMR_GOLDEN_GROUP")]
+fn unknown_recording_group_cannot_select_the_full_suite() {
+    recording_cases(Some("unknown"));
+}
+
 /// Load the fixtures into the golden OpenEMR again (the write cases
 /// change them), and get its staff token when a case needs one.
-fn golden_recorder_setup() -> Option<String> {
+fn golden_recorder_setup(cases: &[GoldenCase]) -> Option<String> {
     // The fixtures again, as the write cases change them.
     let configure = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/configure.sh");
     let out = std::process::Command::new(configure)
@@ -769,7 +804,7 @@ fn golden_recorder_setup() -> Option<String> {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    golden_cases().iter().any(|c| c.auth.is_some()).then(|| {
+    cases.iter().any(|c| c.auth.is_some()).then(|| {
         let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../golden/token.sh");
         let out = std::process::Command::new(script)
             .output()
@@ -798,8 +833,10 @@ async fn golden_record() {
         .expect("an http:// URL")
         .trim_end_matches('/')
         .to_owned();
-    let staff = golden_recorder_setup();
-    for case in golden_cases() {
+    let group = std::env::var_os("OPENEMR_GOLDEN_GROUP");
+    let cases = recording_cases(group.as_ref().map(|s| s.to_str().expect("group name")));
+    let staff = golden_recorder_setup(&cases);
+    for case in cases {
         let stream = tokio::net::TcpStream::connect(&authority)
             .await
             .expect("connect");
@@ -1198,6 +1235,23 @@ fn patient_put_compares_streets_and_ignores_generated_dates() {
     assert_ne!(expected["body"], changed["body"], "W0.12");
 }
 
+/// Empty response bodies cannot distinguish a successful update (AP6.67,
+/// AP6.70) from a rolled-back FHIR refusal (FH7.223, AP6.132).
+async fn check_issue_write(pool: &sqlx::PgPool, case: &str) {
+    let (id, expected) = match case {
+        "api-fhir-condition-mixed-type-put" => (9799_i64, "Synthetic mixed problem"),
+        "api-problem-mixed-type-put" => (9799, "Changed synthetic title"),
+        "api-allergy-mixed-type-put" => (9810, "Changed synthetic title"),
+        _ => return,
+    };
+    let title: String = sqlx::query_scalar("SELECT title FROM lists WHERE id = $1 AND pid = 9801")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .expect("synthetic issue");
+    assert_eq!(title, expected, "{case}");
+}
+
 /// Replay each recorded case against this server: every difference MUST
 /// be one `differences.json` documents, and each documented one MUST
 /// still differ.
@@ -1250,6 +1304,7 @@ async fn golden_oauth_matches_openemr() {
             .await
             .expect("body");
         let mut actual = golden_answer(&case, status, &headers, &body);
+        check_issue_write(&live.pool, &case.name).await;
         golden_set_aside(&case, &mut expected, &mut actual);
         unexplained.extend(compare_answer(&case.name, &documented, &expected, &actual));
     }

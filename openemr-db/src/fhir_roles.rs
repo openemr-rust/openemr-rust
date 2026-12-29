@@ -24,7 +24,8 @@ const ROLES: &str = "SELECT r.uuid::text AS uuid, u.uuid::text AS uuuid, \
   FROM facility_user_ids r \
   JOIN users u ON u.id = r.uid \
   JOIN facility f ON f.id = r.facility_id \
-  LEFT JOIN uuid_mapping m ON m.target_uuid = f.uuid AND m.resource = 'Location' \
+  LEFT JOIN uuid_mapping m ON m.target_uuid = f.uuid \
+    AND m.resource COLLATE openemr_ci = 'Location' \
   LEFT JOIN LATERAL (SELECT o.option_id AS code, o.title, c.last_updated AS changed \
     FROM facility_user_ids c JOIN list_options o \
       ON o.list_id = 'us-core-provider-role' AND o.option_id = c.field_value \

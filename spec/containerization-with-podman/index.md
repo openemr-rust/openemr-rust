@@ -73,7 +73,12 @@ integration (CI).
 - **CP14.12** Application containers MUST run as an explicit non-root numeric
   UID and GID: `65532:65532` (`openemr`) for `server` and `migrate`; `26:26`
   (`postgres`) for `containers/postgres19`; `27:27` (`mysql`) for
-  `containers/mariadb`.
+  `containers/mariadb`. On an empty volume, MariaDB MUST initialize as
+  that same user over a local socket with networking disabled. The PHP
+  oracle (`golden/compose.yaml`) MUST wait for the final MariaDB server's
+  TCP health check before starting its installer. The running server MUST
+  accept local connections on the default socket used by the MariaDB
+  client in `golden/configure.sh`, `golden/token.sh` and `golden/uuid.sh`.
 - **CP14.13** Application containers MUST run with a read-only root
   filesystem, all Linux capabilities dropped (`--cap-drop=ALL`), and
   `no-new-privileges` enabled. Only explicit writable paths MAY be mounted:
@@ -160,7 +165,7 @@ integration (CI).
 | `CP14.9` | `Containerfile` stage `rootfs-toolchain`; [`inventory.md`](inventory.md) §Minimal runtime base |
 | `CP14.10` | `Containerfile`, [`inventory.md`](inventory.md) §Minimal runtime base |
 | `CP14.11` | `Containerfile` stage `rootfs-toolchain` shell/package-manager removal assertion; `scripts/container-verify.sh` |
-| `CP14.12` | `Containerfile`, `containers/postgres19/Containerfile`, `containers/mariadb/Containerfile`; `openemr-schema/tests/containers.rs` `runtime_stages_use_scratch_non_root_uid_and_executable_entrypoints` |
+| `CP14.12` | `Containerfile`, `containers/postgres19/Containerfile`, `containers/mariadb/Containerfile`; `openemr-schema/tests/containers.rs` `runtime_stages_use_scratch_non_root_uid_and_executable_entrypoints`; `scripts/container-test-mariadb.sh` |
 | `CP14.13` | `containers/compose.yaml`; `scripts/container-verify.sh` |
 | `CP14.14` | `containers/compose.yaml`, `compose.yaml`; `scripts/container-verify.sh` |
 | `CP14.15` | `.containerignore`; `openemr-schema/tests/containers.rs` `containerignore_excludes_secrets_and_build_directories`; `OS1.3`, `AC4.12`, `AC4.42`, `MG3.17` |

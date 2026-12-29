@@ -54,7 +54,7 @@ pub async fn search(
          FROM lists t \
          JOIN patient_data patient ON patient.pid = t.pid \
          LEFT JOIN list_options verification ON verification.option_id = t.verification \
-           COLLATE openemr_ci AND verification.list_id = 'condition-verification' \
+           COLLATE openemr_ci AND verification.list_id COLLATE openemr_ci = 'condition-verification' \
          LEFT JOIN issue_encounter issue ON issue.list_id = t.id \
          LEFT JOIN form_encounter encounter ON encounter.encounter = issue.encounter \
          LEFT JOIN users provider ON provider.username = t.\"user\" COLLATE openemr_ci \
@@ -103,9 +103,9 @@ pub async fn allergies(
          FROM lists t \
          JOIN patient_data patient ON patient.pid = t.pid \
          LEFT JOIN list_options reaction ON reaction.option_id = t.reaction COLLATE openemr_ci \
-           AND reaction.list_id = 'reaction' \
+           AND reaction.list_id COLLATE openemr_ci = 'reaction' \
          LEFT JOIN list_options verification ON verification.option_id = t.verification \
-           COLLATE openemr_ci AND verification.list_id = 'allergyintolerance-verification' \
+           COLLATE openemr_ci AND verification.list_id COLLATE openemr_ci = 'allergyintolerance-verification' \
          LEFT JOIN users prac ON prac.username = t.\"user\" COLLATE openemr_ci \
          LEFT JOIN facility org ON org.name = prac.facility COLLATE openemr_ci \
          WHERE t.uuid IS NOT NULL AND {} \
@@ -193,14 +193,14 @@ pub async fn pid_of(
     issue: Issue,
     uuid: Uuid,
 ) -> Result<Option<i64>, Error> {
-    Ok(
-        sqlx::query_scalar("SELECT pid::bigint FROM lists WHERE uuid = $1 AND type = $2")
-            .bind(uuid)
-            .bind(issue.kind())
-            .fetch_optional(&mut *conn)
-            .await?
-            .flatten(),
+    Ok(sqlx::query_scalar(
+        "SELECT pid::bigint FROM lists WHERE uuid = $1 AND type COLLATE openemr_ci = $2",
     )
+    .bind(uuid)
+    .bind(issue.kind())
+    .fetch_optional(&mut *conn)
+    .await?
+    .flatten())
 }
 
 /// Set `values` (of [`Issue::fields`]) on the patient `pid`'s `issue`
@@ -228,7 +228,7 @@ pub async fn update(
     }
     // Safe: the columns are constants; values are bound.
     let sql = format!(
-        "UPDATE lists SET {} WHERE uuid = $1 AND type = $3 AND pid = $2",
+        "UPDATE lists SET {} WHERE uuid = $1 AND type COLLATE openemr_ci = $3 AND pid = $2",
         sets.join(", ")
     );
     let mut query = sqlx::query(AssertSqlSafe(sql))
@@ -254,7 +254,7 @@ pub async fn delete(
     uuid: Uuid,
 ) -> Result<(), Error> {
     sqlx::query(
-        "DELETE FROM lists WHERE uuid = $2 AND type = $3 \
+        "DELETE FROM lists WHERE uuid = $2 AND type COLLATE openemr_ci = $3 \
           AND pid = (SELECT pid FROM patient_data WHERE uuid = $1 LIMIT 1)",
     )
     .bind(puuid)

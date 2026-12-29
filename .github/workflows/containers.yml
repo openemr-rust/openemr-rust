@@ -44,6 +44,10 @@ jobs:
         run: scripts/container-update-digests.sh --verify
       - name: Build OCI images without Docker or Google registries
         run: scripts/container-build.sh --target all --block-docker-google
+      - name: Check non-root MariaDB initialization for the PHP oracle
+        run: |
+          scripts/container-build.sh --target mariadb --block-docker-google
+          scripts/container-test-mariadb.sh
       - name: Verify runtime restrictions and scan vulnerabilities
         run: |
           scripts/container-verify.sh --target full

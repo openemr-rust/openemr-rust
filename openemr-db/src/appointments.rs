@@ -38,9 +38,11 @@ fn select(detail: bool) -> String {
            f2_map.uuid::text AS billing_location_uuid \
          FROM openemr_postcalendar_events pce \
          LEFT JOIN facility f1 ON pce.pc_facility = f1.id \
-         LEFT JOIN uuid_mapping f1_map ON f1_map.target_uuid = f1.uuid AND f1_map.resource = 'Location' \
+         LEFT JOIN uuid_mapping f1_map ON f1_map.target_uuid = f1.uuid \
+           AND f1_map.resource COLLATE openemr_ci = 'Location' \
          LEFT JOIN facility f2 ON pce.pc_billing_location = f2.id \
-         LEFT JOIN uuid_mapping f2_map ON f2_map.target_uuid = f2.uuid AND f2_map.resource = 'Location' \
+         LEFT JOIN uuid_mapping f2_map ON f2_map.target_uuid = f2.uuid \
+           AND f2_map.resource COLLATE openemr_ci = 'Location' \
          LEFT JOIN patient_data pd ON pd.pid = {patient} \
          LEFT JOIN users providers ON providers.id = {provider}",
         duration = only("pce.pc_duration,"),

@@ -59,6 +59,22 @@ has no configured production deployment (`W0.13`).
 
 ## 2026-12-29 review
 
+- [x] Fixed missing medication entries, missing list titles and duplicate
+  Location mappings (`W-28`). The first three PostgreSQL regressions
+  in `openemr-db/tests/clinical_lookups.rs` failed before the change and
+  passed after it. The tests distinguish token and exact issue types,
+  check group membership and verify the patient and type on list writes.
+- [x] Reproduced missing vaccine and drug form titles on PostgreSQL.
+  All six clinical lookup tests now pass, including the dispense check
+  that keeps the dosage of another patient's prescription out.
+- [x] Restored the PHP oracle's fresh MariaDB install (`W-29`). Recorded
+  11 mixed-case problem and allergy cases twice, including a refused
+  FHIR update. Both recordings agreed. Local PostgreSQL 19 replay passed
+  all 1,900 API and 26 OAuth cases. It also verified the saved standard
+  API updates and rollback of the refused FHIR write (`FH7.223`).
+  See the golden README for the limited recording command. Re-recording
+  the full suite still needs `W-09`.
+
 - [x] Fixed FHIR Patient searches that combined fields from different
   additional addresses (`W-26`). The live regression reproduced the false
   match and passed after the query changed to use one joined row.
@@ -562,8 +578,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Directory, terminology and FHIR Patient lookups now name the
       comparisons in `AP6.34`, `AP6.36`, `AP6.65`, `FH7.18`, `FH7.318` and
       `FH7.319`. See `openemr-db/tests/{collation,codes,patient_search}.rs`
-      for the exact-match controls. Next review the encounter, condition
-      and prescription joins, including their list identifiers.
+      for the exact-match controls. Encounter, condition, allergy, medication,
+      prescription and location lookups are covered by `W-28`.
+      Drug, dispense and immunization options and mixed-case problem
+      and allergy writes now have live tests. Next check clinical note
+      categories, abnormal lab flags and Observation list options.
 - [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
       documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the

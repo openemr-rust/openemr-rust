@@ -492,7 +492,10 @@ as `FH7.200` says.
   problem (`{"uuid": "Condition not found"}`).
 - **FH7.223** `PUT` then sets what the record holds and answers `200` with
   the problem as a problem list item (`FH7.37`), its asserted and recorded
-  date when it was entered.
+  date when it was entered. If the owner lookup matches but the exact
+  read back finds no row (`AP6.67`), answer `404` with `[]`. **Differs from
+  OpenEMR:** roll back the failed write under `AP6.132`. PHP keeps the
+  update despite the error response.
 - **FH7.224** **Differs from OpenEMR:** a `PUT` that gives nothing to
   change is `500` `OperationOutcome` `exception` "The resource could not
   be updated: see server logs for details (incident …)", as OpenEMR's
@@ -1371,7 +1374,12 @@ From `FhirConditionService`, its `Condition/` services and
   it to; a **problem list item**, an active `medical_problem` linked to none;
   or a **health concern**, an active `health_concern`. They are listed in that
   order, each by `lists` id. A diagnosis's id is its link's uuid, or, for a
-  link made before 2025-11-15, the problem's.
+  link made before 2025-11-15, the problem's. The encounter diagnosis
+  service compares `lists.type` as a token under `openemr_ci` (`SC2.23`).
+  The problem list item and health concern services use
+  `SearchModifier::EXACT` for `lists.type`. For a concern, compare
+  `list_options.list_id` with `Observation_Types` and `option_id` with
+  `lists.subtype` under `openemr_ci`.
 - **FH7.37** The resource: `id`; `meta` with `versionId` "1", `lastUpdated`
   (when the entry last changed) and the US Core profiles of its kind;
   `category` (and a health concern's subtype, from the list
@@ -1411,6 +1419,7 @@ From `FhirAllergyIntoleranceService`, `AllergyIntoleranceService::search` and
 OpenEMR's answers.
 
 - **FH7.44** An allergy is a `lists` entry of type `allergy`, active or not.
+  Use the type, user, reaction and verification comparisons of `AP6.69`.
   `GET /fhir/AllergyIntolerance/:uuid` answers it as `FH7.30`; `GET
   /fhir/AllergyIntolerance` takes `_id` and `patient`, in `lists` id order,
   paged by `_count` and `_offset`. In a patient's context, only that
@@ -1815,7 +1824,11 @@ OpenEMR's answers.
 
 - **FH7.82** A location is a patient's home, a facility, or a user's home, in
   that order, each with its own uuid in `uuid_mapping`, made where there is
-  none. `GET /fhir/Location/:uuid` answers one as `FH7.30`; `GET
+  none. As in `UuidMapping::createMissingResourceUuidsStep` and
+  `LocationService`, match `target_uuid` by UUID and `resource` against
+  `Location` under `openemr_ci` (`SC2.23`). Use that same comparison
+  when joining locations to encounters, appointments, immunizations and
+  practitioner roles. `GET /fhir/Location/:uuid` answers one as `FH7.30`; `GET
   /fhir/Location` takes `_id`, `name` and those of `FH7.324`, paged by
   `_count` and `_offset`.
 - **FH7.83** The resource: `id`; `meta`; `status` `active`; the facility's name,
@@ -2201,7 +2214,9 @@ From `FhirMedicationService`, `DrugService::search` and OpenEMR's answers.
 - **FH7.170** The resource: `id`; `meta` with when the entry changed; `status`
   `active` or `inactive`; `code`: the drug's code (RxNorm when it names no type)
   and always its name as `text`; the form's name as `form.text`; and as `batch`
-  the lot and expiry when exactly one lot is in stock.
+  the lot and expiry when exactly one lot is in stock. Match `drug_form`
+  and `drugs.form` against the list and option ids under `openemr_ci`
+  (`SC2.23`), as for the dispense in `FH7.173`.
 - **FH7.171** **Differs from OpenEMR:**
   - the name is always sent: OpenEMR sends nothing to identify a drug that has
     no code;
@@ -2233,6 +2248,10 @@ and OpenEMR's answers.
   primary business entity as `performer`s; `type` when the kind of fill was
   recorded; `quantity` in the drug's form when not zero; `whenHandedOver`, the
   day; the note; and `dosageInstruction` from the prescription as `FH7.56`.
+  Use `openemr_ci` (`SC2.23`) to match the dispenser's username and
+  both the list and option ids for drug form, route, unit and interval
+  (`DrugSalesService::search`). Apply the same comparisons to the
+  `act_pharmacy_supply_type` option for the recorded fill (`FH7.174`).
 - **FH7.174** **Differs from OpenEMR:**
   - a prescription or visit of **another patient** is not linked, nor its
     dosage shown;
@@ -2845,13 +2864,13 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.235–FH7.239 | golden cases `api-fhir-goal-post-*` and `api-fhir-goal-put-*`; `fhir_goal_write::tests`; live test `fhir_goals_are_written` |
 | FH7.229–FH7.234 | golden cases `api-fhir-immunization-post-*` and `api-fhir-immunization-put-*`; `fhir_immunization_write::tests`; live test `fhir_immunizations_are_written` |
 | FH7.225–FH7.228 | golden cases `api-fhir-allergy-post-*`; `fhir_allergy_write::tests`, `fhir_generic_write::tests`; live test `fhir_allergies_are_written` |
-| FH7.218–FH7.224 | golden cases `api-fhir-condition-post-*` and `api-fhir-condition-put-*`; `fhir_condition_write::tests`; live test `fhir_conditions_are_written` |
+| FH7.218–FH7.224 | golden cases `api-fhir-condition-post-*`, `api-fhir-condition-put-*` and `api-fhir-condition-mixed-type-put` with `check_issue_write`; `fhir_condition_write::tests`; live test `fhir_conditions_are_written` |
 | FH7.213–FH7.217 | golden cases `api-fhir-organization-post*` and `api-fhir-organization-put*`; `fhir_organization_write::tests` |
 | FH7.208–FH7.212 | golden cases `api-fhir-practitioner-post-*` and `api-fhir-practitioner-put-*`; `fhir_practitioner_write::tests`; live `tests/oauth.rs` `fhir_practitioners_are_written` |
 | FH7.200–FH7.207 | golden cases `api-fhir-patient-post-*` and `api-fhir-patient-put-*`; `fhir_patient_write::tests`, `fhir_write::tests`; live `tests/oauth.rs` `fhir_patients_are_written` |
 | FH7.30–FH7.35 | golden cases `api-fhir-encounter-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_encounters_are_limited`; `fhir_encounter::tests` |
-| FH7.36–FH7.43 | golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
-| FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |
+| FH7.36–FH7.43 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
+| FH7.44–FH7.49 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |
 | FH7.50–FH7.54 | golden cases `api-fhir-immunization-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_immunization::tests` |
 | FH7.55–FH7.58 | golden cases `api-fhir-medication-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited` (medications too); `fhir_medication_request::tests` |
 | FH7.59–FH7.64 | golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
@@ -2859,7 +2878,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.69–FH7.72 | golden cases `api-fhir-smoking-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (smoking too); `fhir_observation::smoking::tests` |
 | FH7.73–FH7.77 | golden cases `api-fhir-practitioner-*`; `openemr-server` live `tests/oauth.rs` `fhir_practitioners_show_patients_a_directory`; `fhir_practitioner::tests` |
 | FH7.78–FH7.81 | golden cases `api-fhir-organization-*`; `fhir_organization::tests` |
-| FH7.82–FH7.86 | golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
+| FH7.82–FH7.86 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
 | FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
 | FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
 | FH7.128–FH7.131 | golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
@@ -2875,8 +2894,8 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.158–FH7.161 | golden cases `api-fhir-coverage-*`; `openemr-server` live `tests/oauth.rs` `fhir_coverage_is_ones_own`; `fhir_coverage::tests` |
 | FH7.162–FH7.165 | golden cases `api-fhir-appointment-*`; `openemr-server` live `tests/oauth.rs` `fhir_appointments_are_ones_own`; `fhir_appointment::tests` |
 | FH7.166–FH7.168 | golden cases `api-fhir-provenance-*`; `openemr-server` live `tests/oauth.rs` `fhir_provenance_shows_no_more_than_its_target`; `fhir_provenance::tests` |
-| FH7.169–FH7.171 | golden cases `api-fhir-medication-drug-*`; `openemr-server` live `tests/oauth.rs` `fhir_medications_hold_nothing_of_patients`; `fhir_medication::tests` |
-| FH7.172–FH7.174 | golden cases `api-fhir-dispense-*`; `openemr-server` live `tests/oauth.rs` `fhir_dispenses_stay_with_their_patient`; `fhir_dispense::tests` |
+| FH7.169–FH7.171 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-medication-drug-*`; `openemr-server` live `tests/oauth.rs` `fhir_medications_hold_nothing_of_patients`; `fhir_medication::tests` |
+| FH7.172–FH7.174 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-dispense-*`; `openemr-server` live `tests/oauth.rs` `fhir_dispenses_stay_with_their_patient`; `fhir_dispense::tests` |
 | FH7.175–FH7.177 | golden cases `api-fhir-role-*`; `fhir_role::tests` |
 | FH7.178–FH7.180 | golden cases `api-fhir-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_person_without_the_directory_right` |
 | FH7.181–FH7.183 | golden cases `api-fhir-group-*`; `openemr-server` live `tests/oauth.rs` `fhir_groups_are_not_for_patients`; `fhir_group::tests` |

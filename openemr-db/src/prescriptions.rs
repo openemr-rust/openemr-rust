@@ -53,7 +53,7 @@ const COMBINED: &str = "
       LEFT JOIN (SELECT pid, list_id, min(encounter)::bigint AS encounter
                    FROM issue_encounter GROUP BY pid, list_id) i
         ON l.pid = i.pid AND l.id = i.list_id
-     WHERE l.type = 'medication' AND m.prescription_id IS NULL";
+     WHERE l.type COLLATE openemr_ci = 'medication' AND m.prescription_id IS NULL";
 
 /// The answered columns, over [`COMBINED`] as `c`.
 const ANSWERED: &str = "
@@ -83,12 +83,15 @@ const ANSWERED: &str = "
 /// The lists and people the rows name. The information source is looked up
 /// in the `medication_adherence` list, as OpenEMR does.
 const JOINS: &str = "
-    LEFT JOIN list_options rl ON rl.list_id = 'drug_route' AND rl.option_id = c.route COLLATE openemr_ci
-    LEFT JOIN list_options il ON il.list_id = 'drug_interval' AND il.option_id = c.\"interval\"::text
-    LEFT JOIN list_options ul ON ul.list_id = 'drug_units' AND ul.option_id = c.unit COLLATE openemr_ci
-    LEFT JOIN list_options ma ON ma.list_id = 'medication_adherence'
+    LEFT JOIN list_options rl ON rl.list_id COLLATE openemr_ci = 'drug_route'
+         AND rl.option_id = c.route COLLATE openemr_ci
+    LEFT JOIN list_options il ON il.list_id COLLATE openemr_ci = 'drug_interval'
+         AND il.option_id = c.\"interval\"::text COLLATE openemr_ci
+    LEFT JOIN list_options ul ON ul.list_id COLLATE openemr_ci = 'drug_units'
+         AND ul.option_id = c.unit COLLATE openemr_ci
+    LEFT JOIN list_options ma ON ma.list_id COLLATE openemr_ci = 'medication_adherence'
          AND ma.option_id = c.medication_adherence COLLATE openemr_ci
-    LEFT JOIN list_options ms ON ms.list_id = 'medication_adherence'
+    LEFT JOIN list_options ms ON ms.list_id COLLATE openemr_ci = 'medication_adherence'
          AND ms.option_id = c.medication_adherence_information_source COLLATE openemr_ci
     LEFT JOIN patient_data pt ON pt.pid = c.patient_id
     LEFT JOIN form_encounter e ON e.encounter = c.encounter
@@ -216,7 +219,7 @@ pub async fn owner(conn: &mut PgConnection, uuid: Uuid) -> Result<Option<Uuid>, 
              UNION
              SELECT l.uuid, l.pid::bigint FROM lists l
                LEFT JOIN lists_medication m ON m.list_id = l.id
-              WHERE l.type = 'medication' AND m.prescription_id IS NULL
+              WHERE l.type COLLATE openemr_ci = 'medication' AND m.prescription_id IS NULL
          ) c JOIN patient_data p ON p.pid = c.pid
          WHERE c.uuid = $1 AND p.uuid IS NOT NULL LIMIT 1",
     )

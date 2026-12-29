@@ -8,6 +8,16 @@ with the application.
 
 ## Unreleased
 
+- Restore fresh non-root MariaDB installs for the PHP recording suite.
+- Match imported immunization codes, medication forms and dispense
+  options across case and accent differences.
+- Allow problem and allergy updates and deletes when the stored type
+  differs in case. Exact reads still return no row for those types.
+- Reuse existing Location UUIDs and find medication entries and clinical
+  list titles when imported names differ in case or accents.
+- Match FHIR encounter diagnoses by token while keeping exact type
+  matching for unlinked problems, health concerns and allergies.
+
 - Keep FHIR Patient address filters together on one active address row.
   A search can no longer combine a city and state from two different
   additional addresses.

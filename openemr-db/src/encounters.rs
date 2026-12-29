@@ -35,14 +35,16 @@ const SELECT: &str = "SELECT fe.encounter AS eid, fe.uuid::text AS euuid, \
   LEFT JOIN openemr_postcalendar_categories opc ON opc.pc_catid = fe.pc_catid \
   LEFT JOIN list_options class ON class.option_id = fe.class_code COLLATE openemr_ci \
   LEFT JOIN facility fa ON fa.id = fe.billing_facility \
-  LEFT JOIN uuid_mapping bloc ON bloc.target_uuid = fa.uuid AND bloc.resource = 'Location' \
+  LEFT JOIN uuid_mapping bloc ON bloc.target_uuid = fa.uuid \
+    AND bloc.resource COLLATE openemr_ci = 'Location' \
   LEFT JOIN patient_data patient ON patient.pid = fe.pid \
   LEFT JOIN users prov ON prov.id = fe.provider_id AND prov.npi IS NOT NULL AND prov.npi <> '' \
   LEFT JOIN users ref ON ref.id = fe.referring_provider_id \
     AND ref.npi IS NOT NULL AND ref.npi <> '' \
   LEFT JOIN facility fac ON fac.id = fe.facility_id \
-  LEFT JOIN uuid_mapping floc ON floc.target_uuid = fac.uuid AND floc.resource = 'Location' \
-  LEFT JOIN list_options dl ON dl.list_id = 'discharge-disposition' \
+  LEFT JOIN uuid_mapping floc ON floc.target_uuid = fac.uuid \
+    AND floc.resource COLLATE openemr_ci = 'Location' \
+  LEFT JOIN list_options dl ON dl.list_id COLLATE openemr_ci = 'discharge-disposition' \
     AND dl.option_id = fe.discharge_disposition COLLATE openemr_ci";
 
 /// The encounters of the patient `puuid`, only `euuid` when given, newest
@@ -436,7 +438,7 @@ pub async fn provider_of(
 /// [`Error::Sqlx`] when the query fails.
 pub async fn class_listed(conn: &mut PgConnection, code: &str) -> Result<bool, Error> {
     let found: Option<String> = sqlx::query_scalar(
-        "SELECT option_id FROM list_options WHERE list_id = '_ActEncounterCode' \
+        "SELECT option_id FROM list_options WHERE list_id COLLATE openemr_ci = '_ActEncounterCode' \
            AND option_id = $1 COLLATE openemr_ci LIMIT 1",
     )
     .bind(code)
