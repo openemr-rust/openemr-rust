@@ -51,3 +51,41 @@ async fn employer_and_smoking_options_ignore_case_and_accents() {
     assert!(exact[0]["value_codes"].is_null());
     tx.rollback().await.unwrap();
 }
+
+/// FH7.151–FH7.152. Status and intent may share an option id, but only
+/// their own list supplies the coding. The encounter must be the patient's.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn screening_uses_the_right_list_and_encounter() {
+    let mut tx = fixture(
+        r"
+        INSERT INTO patient_data (id, pid, uuid) VALUES
+          (99500, 99500, '00000000-0000-4000-8000-000000099500');
+        INSERT INTO form_encounter (id, pid, encounter, uuid, sensitivity) VALUES
+          (99500, 99500, 99500, '00000000-0000-4000-8000-000000099501', 'restricted'),
+          (99501, 99501, 99501, '00000000-0000-4000-8000-000000099502', 'other');
+        INSERT INTO form_history_sdoh (id, uuid, pid, encounter, pregnancy_status, pregnancy_intent) VALUES
+          (99500, '00000000-0000-4000-8000-000000099503', 99500, 99500, 'syn99500', 'SÝN99500'),
+          (99501, '00000000-0000-4000-8000-000000099504', 99500, 99501, 'syn99501', NULL);
+        INSERT INTO list_options (list_id, option_id, title, codes) VALUES
+          ('Pregnancy_Status', 'Sýn99500', 'Synthetic status', 'X:01'),
+          ('Pregnancy_Intént', 'syn99500', 'Synthetic intent', 'X:02'),
+          ('pregnancy_intent', 'syn99501', 'Different list', 'X:03');
+        ",
+    )
+    .await;
+    let patients = [vec![uuid!("00000000-0000-4000-8000-000000099500")]];
+    let rows = fhir_social::pregnancies(&mut tx, &[], &patients)
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["status_codes"], "X:01");
+    assert_eq!(rows[0]["status_title"], "Synthetic status");
+    assert_eq!(rows[0]["intent_codes"], "X:02");
+    assert_eq!(rows[0]["intent_title"], "Synthetic intent");
+    assert_eq!(rows[0]["sensitivity"], "restricted");
+    assert_eq!(rows[1]["pregnancy_status"], "syn99501");
+    assert!(rows[1]["status_codes"].is_null());
+    assert!(rows[1]["euuid"].is_null());
+    tx.rollback().await.unwrap();
+}

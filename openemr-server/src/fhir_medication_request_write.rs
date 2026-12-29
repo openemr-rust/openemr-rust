@@ -15,8 +15,8 @@ use uuid::Uuid;
 use crate::api_prescriptions::{change_allowed, stored_new};
 use crate::fhir_encounter::Asking;
 use crate::fhir_generic_write::{
-    attributed, checked, codings, db_date, fhir_address, member, reference_uuid, safe_error,
-    stored, string, uuid_text,
+    active_encounter, attributed, checked, codings, db_date, fhir_address, member, reference_uuid,
+    safe_error, stored, string, uuid_text,
 };
 use crate::fhir_medication_request;
 use crate::fhir_patient_write::{invalid, items};
@@ -253,15 +253,7 @@ async fn resolved(
         out.pid = Some(pid);
     }
     if let Some(euuid) = &parsed.euuid {
-        let found: Option<i64> = sqlx::query_scalar(
-            "SELECT fe.encounter::bigint FROM form_encounter fe WHERE fe.uuid = $1::uuid \
-               AND NOT EXISTS (SELECT 1 FROM forms f WHERE f.encounter = fe.encounter \
-                 AND f.pid = fe.pid AND f.formdir = 'newpatient' AND f.deleted <> 0) LIMIT 1",
-        )
-        .bind(euuid)
-        .fetch_optional(&mut *conn)
-        .await?;
-        let Some(encounter) = found else {
+        let Some((encounter, _)) = active_encounter(conn, euuid).await? else {
             let why = format!("Encounter reference could not be resolved: {euuid}");
             return Ok(Err(invalid(&json!({ "encounter": why }))));
         };

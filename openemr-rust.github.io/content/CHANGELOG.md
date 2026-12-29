@@ -8,6 +8,12 @@ with the application.
 
 ## Unreleased
 
+- Reject deleted visits consistently across FHIR care plan, goal, order
+  and vital sign writes. Require the form, line and encounter to agree
+  on the patient and visit when reading or replacing a care plan.
+- Recognize imported pregnancy status, intent and care plan options
+  when list names or codes differ in case or accents.
+
 - Prevent a FHIR vital sign write from taking over another patient's
   reading through a conflicting form link.
 - Preserve Observation UUIDs when imported mapping fields are reordered

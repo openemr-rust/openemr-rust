@@ -86,8 +86,10 @@ const PREGNANCIES: &str = "SELECT x.uuid::text AS uuid, p.uuid::text AS puuid, \
   FROM form_history_sdoh x \
   JOIN patient_data p ON p.pid = x.pid \
   LEFT JOIN form_encounter e ON e.encounter = x.encounter AND e.pid = x.pid \
-  LEFT JOIN list_options s ON s.list_id = 'pregnancy_status' AND s.option_id = x.pregnancy_status \
-  LEFT JOIN list_options i ON i.list_id = 'pregnancy_intent' AND i.option_id = x.pregnancy_intent \
+  LEFT JOIN list_options s ON s.list_id COLLATE openemr_ci = 'pregnancy_status' \
+    AND s.option_id COLLATE openemr_ci = x.pregnancy_status \
+  LEFT JOIN list_options i ON i.list_id COLLATE openemr_ci = 'pregnancy_intent' \
+    AND i.option_id COLLATE openemr_ci = x.pregnancy_intent \
   LEFT JOIN users a ON a.id = x.updated_by \
   WHERE x.uuid IS NOT NULL \
     AND (coalesce(x.pregnancy_status, '') <> '' OR coalesce(x.pregnancy_intent, '') <> '')";

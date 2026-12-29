@@ -9,10 +9,10 @@ use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
 use crate::api_validate::{is_ymd, is_ymd_his};
-use crate::care_plan_forms::{self as forms, Item, active_encounter, key_parts};
+use crate::care_plan_forms::{self as forms, Item, key_parts};
 use crate::fhir_generic_write::{
-    Day, checked, codings, fhir_address, member, openemr_code, partial_date, patient_uuid,
-    reference_uuid, safe_error, string, uuid_text,
+    Day, active_encounter, checked, codings, fhir_address, member, openemr_code, partial_date,
+    patient_uuid, reference_uuid, safe_error, string, uuid_text,
 };
 use crate::fhir_patient_write::{invalid, is_array, items, set};
 use crate::fhir_write::outcome;
@@ -335,7 +335,7 @@ pub(crate) async fn update(
         let text = "Invalid CarePlan id; expected encounter-uuid + \"-SK-\" + form-id";
         return Ok(invalid(&json!({ "uuid": text })));
     };
-    let Some((encounter, _)) = active_encounter(conn, euuid).await? else {
+    let Some(visit) = active_encounter(conn, euuid).await? else {
         let text = "Encounter not found for given CarePlan id";
         return Ok(invalid(&json!({ "uuid": text })));
     };
@@ -344,7 +344,7 @@ pub(crate) async fn update(
         Err(refused) => return Ok(refused),
     };
     if let Err(refused) =
-        forms::replace(conn, (KIND, user), (pid, encounter, form), parsed.items).await?
+        forms::replace(conn, (KIND, user), visit, (pid, form), parsed.items).await?
     {
         return Ok(refused);
     }

@@ -498,6 +498,21 @@ async fn fhir_goals_are_written() {
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
     assert_eq!(id, format!("{VISIT}-SK-{}", made["form_id"]));
+    // FH7.238. An imported goal must still belong to the visit's patient.
+    sqlx::raw_sql("UPDATE form_encounter SET pid = 9471 WHERE encounter = 94701")
+        .execute(&pool)
+        .await
+        .expect("conflicting encounter");
+    let (status, _, refused) = write("PUT", format!("/Goal/{id}"), goal("Wrong visit")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["validationErrors"]["subject"].is_string(),
+        "{refused}"
+    );
+    sqlx::raw_sql("UPDATE form_encounter SET pid = 9470 WHERE encounter = 94701")
+        .execute(&pool)
+        .await
+        .expect("original encounter");
     let (status, _, changed) = write("PUT", format!("/Goal/{id}"), goal("Zz run")).await;
     assert_eq!(status, StatusCode::OK, "{changed}");
     let rows: Vec<(String, String, String)> = sqlx::query_as(
@@ -526,6 +541,23 @@ async fn fhir_goals_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+}
+
+/// FH7.238, FH7.243. Replace just the imported plan lines. The goal
+/// sharing the form number must survive.
+async fn import_plan_with_goal(pool: &sqlx::PgPool, form: i64) {
+    for sql in [
+        "UPDATE forms SET formdir = 'CARE_PLÁN' WHERE form_id = $1 AND formdir = 'care_plan'",
+        "UPDATE form_care_plan SET care_plan_type = 'PLÁN_OF_CARE' WHERE id = $1",
+        "INSERT INTO form_care_plan (id, pid, encounter, care_plan_type, description) \
+         VALUES ($1, 9470, '94701', 'GÓAL', 'Synthetic goal')",
+    ] {
+        sqlx::query(sql)
+            .bind(form)
+            .execute(pool)
+            .await
+            .expect("imported plan");
+    }
 }
 
 #[tokio::test]
@@ -578,12 +610,13 @@ async fn fhir_care_plans_are_written() {
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
     let form = made["form_id"].as_i64().expect("form id");
+    import_plan_with_goal(&pool, form).await;
     let (status, _, changed) = write("PUT", format!("/CarePlan/{id}"), plan("2025-08-15")).await;
     assert_eq!(status, StatusCode::OK, "{changed}");
     let rows: Vec<(String, String, Option<String>, String)> = sqlx::query_as(
         "SELECT codetext || description, plan_status, to_char(proposed_date, 'YYYY-MM-DD'), \
            to_char(date, 'YYYY-MM-DD') \
-         FROM form_care_plan WHERE id = $1 AND care_plan_type = 'plan_of_care' ORDER BY codetext DESC",
+         FROM form_care_plan WHERE id = $1 AND care_plan_type COLLATE openemr_ci = 'plan_of_care' ORDER BY codetext DESC",
     )
     .bind(form)
     .fetch_all(&pool)
@@ -606,9 +639,17 @@ async fn fhir_care_plans_are_written() {
             ),
         ]
     );
+    let goal: String = sqlx::query_scalar(
+        "SELECT description FROM form_care_plan WHERE id = $1 AND care_plan_type = 'GÓAL'",
+    )
+    .bind(form)
+    .fetch_one(&pool)
+    .await
+    .expect("goal");
+    assert_eq!(goal, "Synthetic goal");
     for sql in [
         "DELETE FROM form_care_plan WHERE id = $1",
-        "DELETE FROM forms WHERE form_id = $1 AND formdir = 'care_plan'",
+        "DELETE FROM forms WHERE form_id = $1 AND formdir = 'CARE_PLÁN'",
     ] {
         sqlx::query(sql)
             .bind(form)
@@ -1064,6 +1105,22 @@ async fn fhir_tasks_are_written() {
     .expect("cleaned");
 }
 
+/// FH7.237, FH7.282, FH7.299. One deleted visit form outweighs a live
+/// one. Rows from another patient or directory are unrelated.
+async fn deleted_visit(pool: &sqlx::PgPool) -> serde_json::Value {
+    sqlx::raw_sql(
+        "INSERT INTO forms (id, form_id, pid, encounter, formdir, deleted) VALUES \
+          (99510, 9470, 9470, 94701, 'newpatient', 0), \
+          (99511, 9470, 9470, 94701, 'NewPátient', 1), \
+          (99512, 9472, 9471, 94703, 'NewPátient', 1), \
+          (99513, 9472, 9470, 94703, 'vitals', 1)",
+    )
+    .execute(pool)
+    .await
+    .expect("synthetic visit forms");
+    serde_json::json!({"reference": "Encounter/9a0e0000-0000-4000-8000-0000000000c1"})
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_medication_requests_are_written() {
@@ -1105,6 +1162,14 @@ async fn fhir_medication_requests_are_written() {
             "dosageInstruction": [{ "text": "One daily" }],
         })
     };
+    let mut deleted = order("active");
+    deleted["encounter"] = deleted_visit(&pool).await;
+    let (status, _, refused) = write("POST", "/MedicationRequest".to_owned(), deleted).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["validationErrors"]["encounter"].is_string(),
+        "{refused}"
+    );
     let (status, _, made) = write("POST", "/MedicationRequest".to_owned(), order("active")).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
@@ -1353,7 +1418,18 @@ async fn fhir_service_requests_are_written() {
         })
     };
     let glucose = serde_json::json!([{ "system": "http://loinc.org", "code": "2345-7", "display": "Glucose" }]);
-    let (status, _, made) = write("POST", "/ServiceRequest".to_owned(), order(glucose)).await;
+    let mut deleted = order(glucose.clone());
+    deleted["encounter"] = deleted_visit(&pool).await;
+    let (status, _, refused) = write("POST", "/ServiceRequest".to_owned(), deleted).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["validationErrors"]["encounter"].is_string(),
+        "{refused}"
+    );
+    let mut active = order(glucose);
+    active["encounter"] =
+        serde_json::json!({"reference": "Encounter/9a0e0000-0000-4000-8000-0000000000c3"});
+    let (status, _, made) = write("POST", "/ServiceRequest".to_owned(), active).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
     let two = serde_json::json!([

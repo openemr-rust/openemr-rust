@@ -110,11 +110,13 @@ async fn care_plan_form_type_and_mood_share_the_list_comparison() {
         INSERT INTO form_encounter (id,pid,encounter,uuid) VALUES (99320,99320,99320,'00000000-0000-4000-8000-000000099321');
         INSERT INTO forms (id, form_id, pid, encounter, formdir, deleted) VALUES
           (99320,99320,99320,99320,'CARE_PLÁN',0),
-          (99321,99321,99320,99320,'care_plan',1);
+          (99321,99321,99320,99320,'care_plan',1),
+          (99322,99322,99320,99321,'care_plan',0);
         INSERT INTO form_care_plan (id,pid,encounter,care_plan_type,description) VALUES
           (99320,99320,99320,'PLÁN_OF_CARE','Synthetic plan'),
           (99320,99320,99320,'GÓAL','Synthetic goal'),
-          (99321,99320,99320,'plan_of_care','Deleted')").await;
+          (99321,99320,99320,'plan_of_care','Deleted'),
+          (99322,99320,99320,'plan_of_care','Wrong encounter')").await;
     let patients = [vec![uuid!("00000000-0000-4000-8000-000000099320")]];
     let lines = fhir_care_plans::lines(&mut tx, "plan_of_care", &[], &patients)
         .await

@@ -636,7 +636,13 @@ read and refused as `FH7.200` says.
   another patient (`encounter`). Else it files a `Care Plan Form` in the
   encounter, its id the next of `sequences`, under the caller and their
   group, with the row, and answers `201` `{"pid": …, "encounter": …,
-  "form_id": …, "uuid": …}`.
+  "form_id": …, "uuid": …}`. As in
+  `EncounterService::getActiveEncounterByUuid`, any deleted form for the
+  same encounter and patient whose directory matches `newpatient` under
+  `openemr_ci` (`SC2.23`) rules out the encounter, even alongside a live
+  one. A missing visit form alone does not. This applies to both writes
+  here and in `FH7.242`–`FH7.243`, `FH7.295`–`FH7.296`, `FH7.299`–`FH7.300`
+  and to `POST` in `FH7.282`.
 - **FH7.238** `PUT` refuses, with `400`: an id that names no encounter and
   form (`{"uuid": "Invalid Goal id; expected encounter-uuid + \"-SK-\" +
   form-id"}`; the older `_` separator is read too); an encounter not found
@@ -644,7 +650,12 @@ read and refused as `FH7.200` says.
   patient; no goal form there (`{"uuid": "Care plan form not found for given
   encounter and form id"}`); and another patient's
   (`{"subject": "Care plan does not belong to the referenced patient"}`).
-  Else the form's rows are replaced by the one.
+  Else the form's rows are replaced by the one. As in
+  `CarePlanService::replace`, match the form directory and line type as
+  in `FH7.97`, including when deleting the old lines. **Differs from
+  OpenEMR** in checking the encounter's patient too. Refuse a conflicting
+  owner as another patient's form, so that a malformed link cannot
+  authorize an update. These rules apply to `FH7.243` as well.
 - **FH7.239** `PUT` answers `200` with the goal OpenEMR makes of the
   form's id alone: `lifecycleStatus` `active`, the category
   `physiological`, and a subject missing as `unknown`; `GET` reads the
@@ -1730,7 +1741,9 @@ and OpenEMR's answers.
   (`82810-3`) or intent (`86645-9`) is an observation of each, its id kept in
   `uuid_mapping`. The resource is `FH7.149`'s, with the US Core pregnancy
   profile, the last user to change it as `performer`, and the encounter. A
-  sensitive encounter applies (`FH7.33`). `survey` is the observation form
+  sensitive encounter applies (`FH7.33`). Compare both list and option
+  ids for `pregnancy_status` and `pregnancy_intent` under `openemr_ci`
+  (`SC2.23`), as in `HistorySdohService::search`. `survey` is the observation form
   entries of that category: the screening history's social factors make no
   observation, as in OpenEMR, which maps no id for them.
 - **FH7.152** **Differs from OpenEMR:** the encounter is sent and its
@@ -2531,7 +2544,10 @@ From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
   directory against `care_plan`, the line type against the requested
   type and its option id, the list id against `Plan_of_Care_Type` and
   the author's username under `openemr_ci` (`SC2.23`), as in
-  `CarePlanService::search`. Its id is the encounter's uuid, `-SK-` (`_`
+  `CarePlanService::search`. **Differs from OpenEMR** in requiring the
+  form, line and encounter to agree on patient and encounter number, so
+  a line cannot appear under an unrelated visit. Its id is the
+  encounter's uuid, `-SK-` (`_`
   for a form of 2022-04-09 or before) and the form's number. `GET
   /fhir/Goal/:uuid` answers one; `GET /fhir/Goal` takes `_id` (ids joined by
   commas are any of them) and `patient`,
@@ -2975,7 +2991,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.142–FH7.144 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
 | FH7.145–FH7.147 | golden cases `api-fhir-preference-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::preference::tests` |
 | FH7.148–FH7.150 | `openemr-db` live `tests/clinical_lookups/observations.rs`, `openemr-db` live `tests/clinical_lookups/social.rs`, golden cases `api-fhir-social-occupation*` (sexual orientation matched OpenEMR by hand 2026-12-09, not recorded: the patient column it needs is in the older patient list recordings); `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::social::tests` |
-| FH7.151–FH7.152 | `openemr-db` live `tests/clinical_lookups/observations.rs`, golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
+| FH7.151–FH7.152 | `openemr-db` live `tests/clinical_lookups/observations.rs` and `tests/clinical_lookups/social.rs`, golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
 | FH7.153–FH7.154 | golden cases `api-fhir-adi-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_observation::directive::tests` |
 | FH7.155–FH7.157 | `openemr-db` live `tests/clinical_lookups/observations.rs`, `openemr-db` live `tests/clinical_lookups/forms.rs`, `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
 | FH7.158–FH7.161 | golden cases `api-fhir-coverage-*`; `openemr-server` live `tests/oauth.rs` `fhir_coverage_is_ones_own`; `fhir_coverage::tests` |

@@ -16,8 +16,8 @@ use uuid::Uuid;
 
 use crate::fhir_encounter::Asking;
 use crate::fhir_generic_write::{
-    codings, db_date, fhir_address, member, outcome_internal, reference_uuid, stored, string,
-    uuid_text,
+    active_encounter, codings, db_date, fhir_address, member, outcome_internal, reference_uuid,
+    stored, string, uuid_text,
 };
 use crate::fhir_observation;
 use crate::fhir_patient_write::{invalid, items};
@@ -345,15 +345,7 @@ async fn context(
         let why = format!("Patient reference could not be resolved: {}", reading.puuid);
         return Ok(Err(invalid(&json!({ "subject": why }))));
     };
-    let visit: Option<(i64, i64)> = sqlx::query_as(
-        "SELECT fe.encounter::bigint, fe.pid::bigint FROM form_encounter fe WHERE fe.uuid = $1::uuid \
-           AND NOT EXISTS (SELECT 1 FROM forms f WHERE f.encounter = fe.encounter \
-             AND f.pid = fe.pid AND f.formdir COLLATE openemr_ci = 'newpatient' AND f.deleted <> 0) LIMIT 1",
-    )
-    .bind(&reading.euuid)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let Some((encounter, owner)) = visit else {
+    let Some((encounter, owner)) = active_encounter(conn, &reading.euuid).await? else {
         let why = format!(
             "Encounter reference could not be resolved: {}",
             reading.euuid

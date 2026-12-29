@@ -59,6 +59,12 @@ has no configured production deployment (`W0.13`).
 
 ## 2026-12-29 review
 
+- [x] Matched screening status and intent against their own lists.
+  Kept care plan lines with the correct encounter and patient, including
+  on replacement. Shared the active encounter lookup across five FHIR
+  writers. Two PostgreSQL tests and four write tests reproduced the
+  previous behavior (`W-35`).
+
 - [x] Made Observation UUID lookups agree on the resource, source table,
   category, code and calculation. Reuse one ID per code in a batch.
   Both new PostgreSQL regressions failed before the fix. All 21 live
@@ -614,9 +620,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Practitioner roles, care teams, related persons, occupation,
       industry and smoking status are covered by `W-32`. See `W-33` for
       Group UUID mappings and ValueSet list lookups. See `W-34` for
-      Observation UUID lookups, resource paths and vitals writes. Next
-      check pregnancy status and intent option lookups in screening
-      histories and the remaining form directory comparisons.
+      Observation UUID lookups, resource paths and vitals writes.
+      Screening history lists, care plan replacements and FHIR visit
+      checks are covered by `W-35`. Next check the `drug_units` list
+      used on immunization writes and the document upload list
+      `files_white_list`, distinguishing list lookup from validation.
 - [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
       documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the

@@ -20,7 +20,8 @@ const SELECT: &str = "SELECT p.uuid::text AS puuid, e.uuid::text AS euuid, e.sen
     to_char(c.proposed_date, 'YYYY-MM-DD HH24:MI:SS') AS proposed_date \
   FROM forms f \
   JOIN form_care_plan c ON c.id = f.form_id AND c.pid = f.pid \
-  JOIN form_encounter e ON e.encounter::text = c.encounter::text AND e.pid = f.pid \
+    AND c.encounter = f.encounter::text \
+  JOIN form_encounter e ON e.encounter = f.encounter AND e.pid = f.pid \
   JOIN patient_data p ON p.pid = f.pid \
   LEFT JOIN users u ON u.username = c.\"user\" COLLATE openemr_ci AND u.username <> '' \
   LEFT JOIN list_options m ON m.list_id COLLATE openemr_ci = 'Plan_of_Care_Type' \

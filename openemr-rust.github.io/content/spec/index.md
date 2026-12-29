@@ -482,3 +482,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-29 | Named the employer and social history SQL comparisons and exact PHP keys in `AP6.98`, `FH7.69` and `FH7.149`. |
 | 2026-12-29 | Specified how Group mappings and ValueSet list ids compare, retaining the exact calendar token in `FH7.181` and `FH7.196` (`W-04`).
 | 2026-12-29 | Defined bidirectional Observation UUID matching and decoded path fields in `FH7.59`. Required patient agreement and specified form directory comparisons for vital sign writes in `FH7.295`–`FH7.296`. |
+| 2026-12-29 | Specified the screening history option comparisons in `FH7.151`, form and line ownership in `FH7.97` and `FH7.238`, and shared visit deletion checks for FHIR writes in `FH7.237`. |
