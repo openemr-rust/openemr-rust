@@ -418,3 +418,9 @@ async fn dispense_and_drug_share_the_form_but_dosage_requires_the_same_patient()
     }
     tx.rollback().await.unwrap();
 }
+
+#[path = "clinical_lookups/reports.rs"]
+mod reports;
+
+#[path = "clinical_lookups/forms.rs"]
+mod forms;

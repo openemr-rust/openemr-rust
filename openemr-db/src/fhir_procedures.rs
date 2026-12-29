@@ -23,7 +23,7 @@ const ORDERS: &str = "SELECT o.uuid::text AS uuid, p.uuid::text AS puuid, c.proc
   LEFT JOIN procedure_report rp ON rp.procedure_order_id = o.procedure_order_id \
     AND rp.procedure_order_seq = c.procedure_order_seq \
   LEFT JOIN LATERAL (SELECT standard_code FROM procedure_type y \
-    WHERE y.procedure_code = c.procedure_code ORDER BY y.procedure_type_id LIMIT 1) t ON TRUE \
+    WHERE y.procedure_code COLLATE openemr_ci = c.procedure_code ORDER BY y.procedure_type_id LIMIT 1) t ON TRUE \
   LEFT JOIN patient_data p ON p.pid = o.patient_id \
   LEFT JOIN form_encounter e ON e.encounter = o.encounter_id AND e.pid = o.patient_id \
   LEFT JOIN users u ON u.id = o.provider_id \
@@ -42,7 +42,7 @@ const SURGERIES: &str = "SELECT l.uuid::text AS uuid, p.uuid::text AS puuid, l.t
     JOIN form_encounter f ON f.encounter = i.encounter AND f.pid = i.pid \
     WHERE i.list_id = l.id AND i.pid = l.pid ORDER BY i.id LIMIT 1) e ON TRUE \
   LEFT JOIN users u ON u.username = l.\"user\" COLLATE openemr_ci AND u.username <> '' \
-  WHERE l.type = 'surgery' AND l.uuid IS NOT NULL";
+  WHERE l.type COLLATE openemr_ci = 'surgery' AND l.uuid IS NOT NULL";
 
 /// The procedure orders whose uuid is in every set of `ids` and patient in
 /// every set of `patients`, one each, with the last report of the order.

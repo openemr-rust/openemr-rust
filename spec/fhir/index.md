@@ -1525,11 +1525,14 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   under its two LOINC codes, each with both codings), temperature and its
   location, height, head circumference, weight, BMI, blood pressure, and the
   three pediatric percentiles. Each has its own uuid in `uuid_mapping`.
+  As in `FhirObservationVitalsService` calling `VitalsService::search`,
+  a current form has `deleted = 0` and its directory matches `vitals`
+  under `openemr_ci` (`SC2.23`). Require the same patient as in `AP6.59`.
 - **FH7.60** Each has `id`, `meta` with `versionId` "1", `lastUpdated` and its
   US Core profiles, `status` `final`, category `vital-signs`, its LOINC code,
   `subject`, `encounter`, `effectiveDateTime` and the user with an NPI as
   `performer`. The value is a UCUM quantity, in the units the global
-  `units_of_measurement` selects (`AP6.67`), or data-absent `unknown` when not
+  `units_of_measurement` selects (`AP6.59`), or data-absent `unknown` when not
   recorded, with the recorded interpretation. Blood pressure and oxygen
   saturation have components; the panel names its members and carries the
   note.
@@ -1563,7 +1566,7 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
 
 From `FhirObservationVitalsService` and `VitalsCalculatedService`.
 
-- **FH7.155** A reading is a vitals form, not deleted, with both pressures above
+- **FH7.155** A reading is a current vitals form (`FH7.59`) with both pressures above
   zero. Of each patient's readings there is a mean of the last five, of those
   of the last three days, and of each encounter's; none where there are no
   readings. They are `vital-signs` with code `96607-7`, follow the other vital
@@ -1588,8 +1591,11 @@ From `FhirObservationLaboratoryService`, `ProcedureService::search`,
 `FhirObservationTrait` and OpenEMR's answers.
 
 - **FH7.65** A laboratory observation is a result of a report of an active
-  order's code; results `DNR` and `TNP` (not reported, not performed) are left
-  out. `category=laboratory` finds them, alone or with `vital-signs`, vital
+  order's code. As in `ProcedureService::search`, exclude `DNR` and `TNP`
+  (not reported, not performed) byte for byte (`NOT_EQUALS_EXACT`).
+  Match the abnormal flag against `list_options.option_id` and the list id
+  against `proc_res_abnormal` under `openemr_ci` (`SC2.23`).
+  `category=laboratory` finds them, alone or with `vital-signs`, vital
   signs first; `code`, `patient`, `date` (the report's), `_id` and paging as
   `FH7.61`. A vital sign's `code` without `category` finds results with that
   code too. `FH7.62` applies, with `laboratory` for the category.
@@ -1618,7 +1624,13 @@ From `FhirObservationObservationFormService`, `ObservationService::search`,
 `FhirObservationTrait` and OpenEMR's answers.
 
 - **FH7.142** An entry is an active `form_observation` row with a code, whose
-  form is not deleted. Its category is its `ob_type`, else `survey`. Searches
+  form is not deleted. For the entry, its parent and its parts, compare
+  `forms.formdir` with `observation` under `openemr_ci` (`SC2.23`), as in
+  `ObservationService::observationFormEncounter`. Match the form number
+  and patient together. For the two `Observation_Types` joins compare the
+  list id and both option ids (`ob_type`, `category`) under the same
+  collation, as well as the nonempty performer's username.
+  Its category is its `ob_type`, else `survey`. Searches
   of `vital-signs` and `laboratory` include those of that category; `exam`,
   `imaging`, `procedure` and `therapy` are these alone; `FH7.30`, `FH7.32` and
   `FH7.33` apply, and scopes limited to categories (`FH7.43`). They follow the
@@ -1858,7 +1870,12 @@ From `FhirProcedureService`, its `Procedure/` services,
 
 - **FH7.87** A procedure is an active order with a code whose title is not
   `laboratory_test` (one with no title is not taken either), by its order's
-  uuid; or a `surgery` entry of `lists`. Orders come first. `GET
+  uuid; or a `surgery` entry of `lists`. As in
+  `FhirProcedureOEProcedureService`, the title exclusion is byte-exact
+  (`NOT_EQUALS_EXACT`). The procedure code join uses `FH7.93`'s comparison.
+  `SurgeryService::search` compares `lists.type` with `surgery` and
+  `lists.user` with the recorder's username under `openemr_ci` (`SC2.23`).
+  Orders come first. `GET
   /fhir/Procedure/:uuid` answers one as `FH7.30`; `GET /fhir/Procedure` takes
   `_id`, `patient` and `date`, paged by `_count` and `_offset`. `FH7.32` and
   `FH7.33` apply, a surgery by the encounter it is linked to.
@@ -1889,7 +1906,12 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
 `ProcedureService::search` and OpenEMR's answers.
 
 - **FH7.93** A laboratory report is a report of an active order's code whose
-  title is `laboratory_test`. `GET /fhir/DiagnosticReport/:uuid` answers one as
+  title is `laboratory_test`. Match the title token under `openemr_ci`
+  (`SC2.23`), as in `FhirDiagnosticReportLaboratoryService`. A title
+  differing only in case can therefore appear here and in `FH7.87`.
+  Use that collation for `procedure_order_code.procedure_code` against
+  `procedure_type.procedure_code`. Filter result links as in `FH7.65`.
+  `GET /fhir/DiagnosticReport/:uuid` answers one as
   `FH7.30`; `GET /fhir/DiagnosticReport` takes `_id`, `category`, `code` (`FH7.327`), `patient` and `date`;
   `category=LAB` is these, and a search naming none is the clinical note
   reports (`FH7.128`) and then these, paged by `_count` and `_offset`. `FH7.32` and `FH7.33`
@@ -1916,8 +1938,12 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
   matches when its `code` is a value's code with `LOINC:` before it, typed by
   the value's system; a laboratory report when its panel's `standard_code` is
   the code (with the LOINC system or none) or the code typed by its system;
-  `unknown` is a panel with no standard code. Texts compare as MySQL's do,
-  in any case and without trailing spaces. An empty `code` finds nothing.
+  `unknown` selects panels with a null or space-only standard code, taking
+  precedence over other alternatives in that parameter. Compare the
+  `Clinical_Note_Type` list id under `openemr_ci` (`SC2.23`). Compare
+  its `notes` and the note and panel codes under the same collation after
+  removing trailing spaces. Each repeated parameter must match, with
+  alternatives within it. An empty `code` finds nothing.
 
 ## DiagnosticReport: clinical notes
 
@@ -1926,7 +1952,14 @@ and OpenEMR's answers.
 
 - **FH7.128** A clinical note report is a `form_clinical_notes` row, with its
   `clinical_notes` form, whose category is in the list
-  `Clinical_Note_Category` with a code. A search takes `category` as that code,
+  `Clinical_Note_Category` with a code. As in `ClinicalNotesService::search`,
+  use `openemr_ci` (`SC2.23`) for `forms.formdir`, the category list and
+  option ids, and the author's nonempty username. A null, empty or
+  space-only category code counts as missing (`SearchModifier::MISSING`).
+  As in `FhirDiagnosticReportClinicalNotesService::supportsCategory` and
+  its token filter, compare the requested category with `LOINC:` prepended
+  against the option's `notes` as in `FH7.327`.
+  A search takes `category` as that code,
   with or without the LOINC system, by note id. `FH7.30`, `FH7.32` and
   `FH7.33` apply.
 - **FH7.129** The resource: `id`; `meta` with the US Core profile and when the
@@ -2404,7 +2437,11 @@ From `FhirQuestionnaireResponseService`, `FhirQuestionnaireResponseFormService`,
   display, and the `encounter` set. The `source` is the practitioner who entered
   it; else a caregiver the stored JSON names; else, where no user entered it,
   the patient. The visit is the response's own, else the one its assessment
-  form is filed under, and in either case the patient's.
+  form is filed under, and in either case the patient's. For the fallback
+  compare `response_id` and the directory `questionnaire_assessments`
+  under `openemr_ci` (`SC2.23`) as in `QuestionnaireResponseService::search`.
+  Use only an undeleted form whose patient matches both the assessment
+  and the response, to avoid attributing a visit across patients.
 - **FH7.195** **Differs from OpenEMR:** `versionId` is text, and `lastUpdated` is
   when the row was last updated, not the time of asking; the `questionnaire` URL
   names the questionnaire by the id its own `Questionnaire` is read by (OpenEMR's
@@ -2452,7 +2489,11 @@ From `FhirOperationDefinitionRestController` and OpenEMR's answers.
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
 
 - **FH7.97** A goal is the `goal` lines of one care plan form (`form_care_plan`)
-  of an encounter, not deleted. Its id is the encounter's uuid, `-SK-` (`_`
+  of an encounter, not deleted. Here and in `FH7.101`, compare the form
+  directory against `care_plan`, the line type against the requested
+  type and its option id, the list id against `Plan_of_Care_Type` and
+  the author's username under `openemr_ci` (`SC2.23`), as in
+  `CarePlanService::search`. Its id is the encounter's uuid, `-SK-` (`_`
   for a form of 2022-04-09 or before) and the form's number. `GET
   /fhir/Goal/:uuid` answers one; `GET /fhir/Goal` takes `_id` (ids joined by
   commas are any of them) and `patient`,
@@ -2827,8 +2868,8 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
 | FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |
-| FH7.328 | golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |
-| FH7.327 | golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |
+| FH7.328 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |
+| FH7.327 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |
 | FH7.326 | golden cases `api-fhir-goal-search-target-*` and `api-fhir-goal-search-description-*` |
 | FH7.325 | golden cases `api-fhir-task-search-authored-*` and `api-fhir-questionnaire-response-search-authored-*`; `fhir_search::tests` |
 | FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |
@@ -2873,24 +2914,24 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.44–FH7.49 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |
 | FH7.50–FH7.54 | golden cases `api-fhir-immunization-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_immunization::tests` |
 | FH7.55–FH7.58 | golden cases `api-fhir-medication-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited` (medications too); `fhir_medication_request::tests` |
-| FH7.59–FH7.64 | golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
-| FH7.65–FH7.68 | golden cases `api-fhir-lab-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (results too); `fhir_observation::lab::tests` |
+| FH7.59–FH7.64 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
+| FH7.65–FH7.68 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-lab-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (results too); `fhir_observation::lab::tests` |
 | FH7.69–FH7.72 | golden cases `api-fhir-smoking-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (smoking too); `fhir_observation::smoking::tests` |
 | FH7.73–FH7.77 | golden cases `api-fhir-practitioner-*`; `openemr-server` live `tests/oauth.rs` `fhir_practitioners_show_patients_a_directory`; `fhir_practitioner::tests` |
 | FH7.78–FH7.81 | golden cases `api-fhir-organization-*`; `fhir_organization::tests` |
 | FH7.82–FH7.86 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
-| FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
-| FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
-| FH7.128–FH7.131 | golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
-| FH7.132–FH7.135 | golden cases `api-fhir-note-document-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_documents_are_limited`; `fhir_document::tests` |
+| FH7.87–FH7.92 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
+| FH7.93–FH7.96 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
+| FH7.128–FH7.131 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
+| FH7.132–FH7.135 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-note-document-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_documents_are_limited`; `fhir_document::tests` |
 | FH7.136–FH7.139 | golden cases `api-fhir-filed-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited` |
 | FH7.140–FH7.141 | golden cases `api-fhir-directive-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_document::tests` |
-| FH7.142–FH7.144 | golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
+| FH7.142–FH7.144 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
 | FH7.145–FH7.147 | golden cases `api-fhir-preference-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::preference::tests` |
 | FH7.148–FH7.150 | golden cases `api-fhir-social-occupation*` (sexual orientation matched OpenEMR by hand 2026-12-09, not recorded: the patient column it needs is in the older patient list recordings); `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::social::tests` |
 | FH7.151–FH7.152 | golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
 | FH7.153–FH7.154 | golden cases `api-fhir-adi-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_observation::directive::tests` |
-| FH7.155–FH7.157 | `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
+| FH7.155–FH7.157 | `openemr-db` live `tests/clinical_lookups/forms.rs`, `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
 | FH7.158–FH7.161 | golden cases `api-fhir-coverage-*`; `openemr-server` live `tests/oauth.rs` `fhir_coverage_is_ones_own`; `fhir_coverage::tests` |
 | FH7.162–FH7.165 | golden cases `api-fhir-appointment-*`; `openemr-server` live `tests/oauth.rs` `fhir_appointments_are_ones_own`; `fhir_appointment::tests` |
 | FH7.166–FH7.168 | golden cases `api-fhir-provenance-*`; `openemr-server` live `tests/oauth.rs` `fhir_provenance_shows_no_more_than_its_target`; `fhir_provenance::tests` |
@@ -2902,11 +2943,11 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.184–FH7.186 | golden cases `api-fhir-task-*`; `openemr-server` live `tests/oauth.rs` `fhir_tasks_stay_with_their_patient`; `fhir_task::tests` |
 | FH7.187–FH7.189 | golden cases `api-fhir-media-*`; `openemr-server` live `tests/oauth.rs` `fhir_media_stays_with_its_patient`; `fhir_media::tests` |
 | FH7.190–FH7.192 | golden cases `api-fhir-questionnaire-*`; `fhir_questionnaire::tests` |
-| FH7.193–FH7.195 | golden cases `api-fhir-qresponse-*`; `openemr-server` live `tests/oauth.rs` `fhir_responses_stay_with_their_patient`; `fhir_questionnaire_response::tests` |
+| FH7.193–FH7.195 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-qresponse-*`; `openemr-server` live `tests/oauth.rs` `fhir_responses_stay_with_their_patient`; `fhir_questionnaire_response::tests` |
 | FH7.196–FH7.198 | golden cases `api-fhir-valueset-*`; `openemr-server` live `tests/oauth.rs` `fhir_value_sets_are_for_administrators`; `fhir_value_set::tests` |
 | FH7.199 | golden cases `api-fhir-operation-*` |
-| FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
-| FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
+| FH7.97–FH7.100 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
+| FH7.101–FH7.104 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
 | FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
 | FH7.109–FH7.113 | golden cases `api-fhir-related-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_related_persons_are_ones_own`; `fhir_related_person::tests` |
 | FH7.114–FH7.117 | golden cases `api-fhir-device-*`; `openemr-server` live `tests/oauth.rs` `fhir_devices_say_what_and_whether`; `fhir_device::tests` |

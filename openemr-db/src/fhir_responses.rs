@@ -26,9 +26,9 @@ const RESPONSES: &str = "SELECT q.uuid::text AS uuid, q.version::text AS version
   LEFT JOIN LATERAL (SELECT x.uuid, x.sensitivity FROM form_encounter x \
     WHERE x.pid = q.patient_id AND x.encounter = coalesce(q.encounter, \
       (SELECT f.encounter FROM form_questionnaire_assessments a \
-         JOIN forms f ON f.form_id = a.id AND f.formdir = 'questionnaire_assessments' \
-          AND f.deleted = 0 \
-        WHERE a.response_id = q.response_id AND a.pid = q.patient_id \
+         JOIN forms f ON f.form_id = a.id AND f.pid = a.pid AND f.deleted = 0 \
+          AND f.formdir COLLATE openemr_ci = 'questionnaire_assessments' \
+        WHERE a.response_id COLLATE openemr_ci = q.response_id AND a.pid = q.patient_id \
         ORDER BY f.id LIMIT 1)) \
     LIMIT 1) e ON TRUE \
   WHERE q.uuid IS NOT NULL";

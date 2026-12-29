@@ -1380,17 +1380,18 @@ const NOTED: &str = "
 DELETE FROM form_clinical_notes WHERE id BETWEEN 9470 AND 9479;
 DELETE FROM forms WHERE id BETWEEN 9470 AND 9479;
 INSERT INTO form_clinical_notes (id, uuid, form_id, pid, activity, description, clinical_notes_category) VALUES
-  (9470, '9a0e0000-0000-4000-8000-0000000001a1', 9470, 9470, 1, 'Synthetic own', 'radiology'),
+  (9470, '9a0e0000-0000-4000-8000-0000000001a1', 9470, 9470, 1, 'Synthetic own', 'RADIÓLOGY'),
   (9471, '9a0e0000-0000-4000-8000-0000000001a2', 9471, 9470, 1, 'Synthetic deleted', 'radiology'),
   (9472, '9a0e0000-0000-4000-8000-0000000001a3', 9472, 9470, 0, 'Synthetic inactive', 'radiology'),
   (9473, '9a0e0000-0000-4000-8000-0000000001a4', 9473, 9470, 1, 'Synthetic secret', 'radiology'),
   (9474, '9a0e0000-0000-4000-8000-0000000001a5', 9474, 9471, 1, 'Synthetic other', 'radiology');
 INSERT INTO forms (id, form_id, pid, encounter, deleted, formdir) VALUES
-  (9470, 9470, 9470, 94701, 0, 'clinical_notes'),
+  (9470, 9470, 9470, 94701, 0, 'CLÍNICAL_NOTES'),
   (9471, 9471, 9470, 94701, 1, 'clinical_notes'),
   (9472, 9472, 9470, 94701, 0, 'clinical_notes'),
   (9473, 9473, 9470, 94702, 0, 'clinical_notes'),
-  (9474, 9474, 9471, 94711, 0, 'clinical_notes');";
+  (9474, 9474, 9471, 94711, 0, 'clinical_notes');
+UPDATE form_clinical_notes SET code = 'LÓINC:51848-0 ' WHERE id IN (9470, 9471, 9472, 9474);";
 
 const NOTED_GONE: &str = "
 DELETE FROM form_clinical_notes WHERE id BETWEEN 9470 AND 9479;
@@ -1424,6 +1425,14 @@ async fn fhir_note_reports_are_limited() {
     let (status, body) = fhir_get(&app, vera, "/DiagnosticReport?category=LP29684-5").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(bundled(&body), [OWN, SECRET]);
+    // FH7.128, FH7.327. The category and the first code both route to
+    // notes. Only the current note of this patient matches the code.
+    for query in ["category=lp29684-5&code=51848-0", "code=51848-0"] {
+        let path = format!("/DiagnosticReport?{query}");
+        let (status, body) = fhir_get(&app, vera, &path).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(bundled(&body), [OWN], "{path}");
+    }
     for hidden in ["a2", "a3", "a5"] {
         let path = format!("/DiagnosticReport/9a0e0000-0000-4000-8000-0000000001{hidden}");
         let (status, _) = fhir_get(&app, vera, &path).await;
@@ -1490,6 +1499,10 @@ async fn fhir_note_documents_are_limited() {
         let (status, _) = fhir_get(&app, vera, &path).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
     }
+    // FH7.328. The same type filter applies when there is no report code.
+    let (status, body) = fhir_get(&app, vera, "/DocumentReference?type=51848-0").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ["9a0e0000-0000-4000-8000-0000000001a1"]);
     // A category not built is refused rather than answered in part.
     let (status, _) = fhir_get(&app, vera, "/DocumentReference?category=advance-directive").await;
     assert_eq!(status, StatusCode::NOT_IMPLEMENTED);

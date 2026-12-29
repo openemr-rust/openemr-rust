@@ -59,6 +59,17 @@ has no configured production deployment (`W0.13`).
 
 ## 2026-12-29 review
 
+- [x] Fixed mismatched form links and missing care plan lines (`W-31`).
+  Four live tests failed before the changes and passed afterwards.
+  They cover SOAP reads and updates, the two vitals filters, blood
+  pressure averages, care plan types and questionnaire visit selection.
+
+- [x] Reproduced a deleted Observation replacing a current one, a note
+  classified under the wrong category and a missing laboratory flag
+  (`W-30`). All nine PostgreSQL clinical lookup tests now pass. They
+  check the report and procedure title comparisons separately, and cover
+  grouped code filters, missing values and case and accent differences.
+
 - [x] Fixed missing medication entries, missing list titles and duplicate
   Location mappings (`W-28`). The first three PostgreSQL regressions
   in `openemr-db/tests/clinical_lookups.rs` failed before the change and
@@ -581,8 +592,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       for the exact-match controls. Encounter, condition, allergy, medication,
       prescription and location lookups are covered by `W-28`.
       Drug, dispense and immunization options and mixed-case problem
-      and allergy writes now have live tests. Next check clinical note
-      categories, abnormal lab flags and Observation list options.
+      and allergy writes now have live tests. See `W-30` for clinical
+      notes, procedures, laboratory reports and Observation forms.
+      Form directory checks and patient agreement are covered by `W-31`.
+      Next check practitioner role, care team and related person lists,
+      and the employer and social history occupation and industry joins.
 - [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
       documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the

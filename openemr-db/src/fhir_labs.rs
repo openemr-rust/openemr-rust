@@ -25,7 +25,7 @@ const SELECT: &str = "SELECT r.uuid::text AS uuid, p.uuid::text AS puuid, r.resu
     AND rp.procedure_order_seq = c.procedure_order_seq \
   JOIN procedure_result r ON r.procedure_report_id = rp.procedure_report_id \
   JOIN patient_data p ON p.pid = o.patient_id \
-  LEFT JOIN list_options a ON a.list_id = 'proc_res_abnormal' \
+  LEFT JOIN list_options a ON a.list_id COLLATE openemr_ci = 'proc_res_abnormal' \
     AND a.option_id = r.abnormal COLLATE openemr_ci \
   LEFT JOIN form_encounter e ON e.encounter = o.encounter_id AND e.pid = o.patient_id \
   LEFT JOIN users u ON u.id = o.provider_id \

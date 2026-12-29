@@ -476,3 +476,5 @@ Requirement prefix for this document: `W0`.
 | 2026-12-29 | Recorded mixed-case problem and allergy writes and their exact read back in `AP6.67`, `AP6.68`, `AP6.70` and `FH7.223`, including the rollback on a FHIR refusal. |
 | 2026-12-29 | Limited selective PHP recording to the chosen cases in `W0.46` so image differences (`W-09`) cannot overwrite unrelated answers. |
 | 2026-12-29 | Named the immunization, medication and dispense comparisons under `SC2.23` in `AP6.77`, `FH7.170` and `FH7.173`. |
+| 2026-12-29 | Distinguished exact result and procedure filters from collated note, lab, surgery and observation lookups in `FH7.65`, `FH7.87`, `FH7.93`, `FH7.128`, `FH7.142` and `FH7.327` (`W-04`). |
+| 2026-12-29 | Defined form matching and patient agreement for SOAP, vitals, care plans and assessment visits in `AP6.56`, `AP6.59`, `FH7.59`, `FH7.97`, `FH7.155` and `FH7.194`. Corrected the units reference in `FH7.60`. |

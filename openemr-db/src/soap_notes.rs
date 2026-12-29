@@ -12,9 +12,8 @@ use crate::records::{Bind, Table, columns, objects};
 /// The four note fields, in their order.
 pub type Fields = [Option<String>; 4];
 
-/// The notes of patient `pid` whose `forms` row (of any kind) names
-/// encounter `eid` and the note's id, only note `sid` when given; one row
-/// per such form.
+/// The notes of patient `pid` linked to encounter `eid` by that patient's
+/// SOAP forms, only note `sid` when given. One row per such form.
 ///
 /// # Errors
 ///
@@ -26,8 +25,8 @@ pub async fn notes(
     sid: Option<f64>,
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut select = format!(
-        "SELECT {} FROM forms fo JOIN form_soap t ON t.id = fo.form_id \
-          WHERE fo.formdir = 'soap' AND fo.encounter = $1 AND t.pid = $2",
+        "SELECT {} FROM forms fo JOIN form_soap t ON t.id = fo.form_id AND t.pid = fo.pid \
+          WHERE fo.formdir COLLATE openemr_ci = 'soap' AND fo.encounter = $1 AND t.pid = $2",
         columns(conn, Table::FormSoap).await?.join(", ")
     );
     let mut binds = vec![Bind::id(eid), Bind::id(pid)];
@@ -76,8 +75,7 @@ pub async fn insert(
 }
 
 /// Set `fields` on note `sid` of patient `pid` and encounter `eid` (by
-/// its `soap` form), active and dated now; whether that note exists (by a
-/// form of any kind, as `getSoapNote` finds it).
+/// its `soap` form), active and dated now. Return whether a row matched.
 ///
 /// # Errors
 ///
@@ -87,14 +85,12 @@ pub async fn update(
     (pid, eid, sid): (f64, f64, f64),
     fields: Fields,
 ) -> Result<bool, Error> {
-    if notes(conn, pid, eid, Some(sid)).await?.is_empty() {
-        return Ok(false);
-    }
     let [subjective, objective, assessment, plan] = fields;
-    sqlx::query(
+    let result = sqlx::query(
         "UPDATE form_soap fs SET date = LOCALTIMESTAMP(0), activity = 1, \
            subjective = $1, objective = $2, assessment = $3, plan = $4 \
-         FROM forms fo WHERE fo.form_id = fs.id AND fo.formdir = 'soap' \
+         FROM forms fo WHERE fo.form_id = fs.id AND fo.pid = fs.pid \
+           AND fo.formdir COLLATE openemr_ci = 'soap' \
            AND fs.id = $5::float8 AND fo.encounter = $6::float8 AND fs.pid = $7::float8",
     )
     .bind(subjective)
@@ -106,5 +102,5 @@ pub async fn update(
     .bind(pid)
     .execute(&mut *conn)
     .await?;
-    Ok(true)
+    Ok(result.rows_affected() == 1)
 }

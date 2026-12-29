@@ -8,6 +8,18 @@ with the application.
 
 ## Unreleased
 
+- Require matching patient IDs across SOAP and vitals form links and
+  questionnaire assessment visits. Use the same eligible readings for
+  FHIR vital signs and blood pressure averages.
+- Recognize imported care plans and goals when their directory or type
+  differs in case or accents.
+
+- Keep deleted Observation entries out of FHIR responses when imported
+  form directory names differ in case or accents.
+- Match clinical note categories, authors, laboratory flags and report
+  codes across case and accent differences. Treat space-only category
+  codes as missing when choosing between reports and documents.
+
 - Restore fresh non-root MariaDB installs for the PHP recording suite.
 - Match imported immunization codes, medication forms and dispense
   options across case and accent differences.

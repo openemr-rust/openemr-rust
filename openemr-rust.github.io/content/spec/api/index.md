@@ -691,8 +691,12 @@ and `putSoapNote`, `EncounterService::getSoapNotes`, `getSoapNote`,
   `encounters/notes`) answers `200` with the bare JSON array of the
   patient's `form_soap` rows (every column, in table order) that a
   `forms` row of encounter `eid` with `formdir` `soap` names by
-  `form_id`, whatever its `deleted`, one per such form, by form. **Differs
-  from OpenEMR:** OpenEMR matches any `forms` row by `form_id`, so a form
+  `form_id`, whatever its `deleted`, one per such form, by form. Compare
+  the directory under `openemr_ci` (`SC2.23`) here and in `AP6.58`, as
+  `EncounterService::updateSoapNote` does. **Differs from OpenEMR:** also
+  require the form and note to agree on the patient so a misfiled note
+  cannot be read or changed through a different patient's visit.
+  OpenEMR matches any `forms` row by `form_id` on read, so a form
   of another kind with the same id lists another visit's note, or one note
   twice; none is `404` with
   an empty `text/html;charset=utf-8` body. `…/soap_note/:sid` answers the
@@ -728,7 +732,12 @@ From `EncounterRestController::getVitals` and `getVital`,
   whose `forms` row is `vitals` and not deleted, whose patient's `pid`
   and encounter number are written exactly `pid` and `eid` (`9801x` and
   `09801` match nothing), by encounter date and then vitals date, newest
-  first; none is `404` as `AP6.56`. A vitals record is `pid`, `puuid`,
+  first. Both standard reads compare `forms.formdir` byte for byte
+  (`getVitalsForPatientEncounter` and `getVitalsForForm` use
+  `SearchModifier::EXACT`). **Differs from OpenEMR:** require
+  `form_vitals.pid = forms.pid` as well as matching form ids, so a
+  conflicting link cannot assign one patient's readings to another.
+  No match is `404` as `AP6.56`. A vitals record is `pid`, `puuid`,
   `eid`, `euuid`, `user_uuid` and `user_npi` (the user whose username is
   the vitals' `user`), `id`, `form_id`, `uuid`, `date`, `external_id`,
   `note`, the measurements (decimals as text at their column's scale),
@@ -1681,8 +1690,8 @@ interface see `AP6.124`–`AP6.129`. For API logging see `AU5.16`–`AU5.20`.
 | AP6.66–AP6.68 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-problem-mixed-type-*`, `api-problem-post*`, `api-problem-put*`, `api-problem-delete*`, `api-problem-after-*` (all fields, minimal, invalid, missing, types, an array, an object, empty, an unknown or bad patient, not JSON, the created rows; an update, nothing, unlisted fields, invalid, blank, another patient's, an unknown or bad patient, an allergy, an unknown or bad uuid; deletes of an allergy, another patient's, unknown, a bad patient, a problem, and what is left) |
 | AP6.62–AP6.65 | `openemr-db` live `tests/clinical_lookups.rs`, `openemr-db` live `tests/codes.rs`, `api_conditions::tests` (array keys); `codes::tests` (systems); golden cases `api-problem-*` (the global list with and without query parameters, one, an allergy's uuid, a bad uuid, a patient's, none, an unknown or bad patient, one of a patient's, another patient's, an unknown or bad problem) |
 | AP6.60, AP6.61 | `api_vitals::tests` (dates, uuids, saved values); golden cases `api-vital-post*`, `api-vital-put*`, `api-vital-after-p*` (all fields, empty, invalid, not JSON, unknown patient, details, a bad uuid, a boolean, odd values, the created rows, an update, another encounter, deleted, invalid, the updated row) |
-| AP6.59 | `openemr-db` `vitals::tests` (number formats, records, units, details); `api_vitals::tests`; golden cases `api-vital-*` (a list, another encounter, none, text ids, one with details, zeros, deleted, another encounter, unknown) |
-| AP6.56–AP6.58 | `api_soap::tests` (path numbers, the checks); golden cases `api-soap-*` (lists, none, text ids, one, nulls, another encounter, unknown, creates, invalid, an array, not JSON, the created rows, an update, another encounter, invalid, dotted ids, the updated row) |
+| AP6.59 | `openemr-db` live `tests/clinical_lookups/forms.rs`, `openemr-db` `vitals::tests` (number formats, records, units, details); `api_vitals::tests`; golden cases `api-vital-*` (a list, another encounter, none, text ids, one with details, zeros, deleted, another encounter, unknown) |
+| AP6.56–AP6.58 | `openemr-db` live `tests/clinical_lookups/forms.rs`, `api_soap::tests` (path numbers, the checks); golden cases `api-soap-*` (lists, none, text ids, one, nulls, another encounter, unknown, creates, invalid, an array, not JSON, the created rows, an update, another encounter, invalid, dotted ids, the updated row) |
 | AP6.53–AP6.55 | `openemr-db` live `tests/clinical_lookups.rs`, `api_encounters::tests` (integers, empty, taxonomy codes); golden cases `api-encounter-post*`, `api-encounter-put*`, `api-encounter-after-p*` (valid, minimal, missing, a bad or empty class, unknown and not-uuid patients, not JSON, the created rows, no user, an update, a facility, bad fields, unknown encounter, another patient's, nothing to set, the updated row) |
 | AP6.50–AP6.52 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-encounter-*` with `golden/fixtures.sql` (a list, query parameters, unknown codes and missing facilities, none, not a uuid, unknown patient, one, upper case, another patient's, unknown, a bad patient); `newer` drops `provider_taxonomy`, which the recorded image predates |
 | AP6.47–AP6.49 | `api_validate::tests::dates_are_real_and_written_in_full`; `api_patients::tests::values_are_stored_as_openemr_builds_its_columns`; `openemr-db` `patients::tests::the_active_status_is_settled_as_openemr_settles_it`; golden cases `api-patient-post*`, `api-patient-put*`, `api-patient-after-post` (valid, missing, invalid, types, not JSON, inactive, the created rows, an update with a death date, no fields, invalid, not a uuid, unknown uuid, reactivating the dead) |
