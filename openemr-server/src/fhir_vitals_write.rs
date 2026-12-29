@@ -348,7 +348,7 @@ async fn context(
     let visit: Option<(i64, i64)> = sqlx::query_as(
         "SELECT fe.encounter::bigint, fe.pid::bigint FROM form_encounter fe WHERE fe.uuid = $1::uuid \
            AND NOT EXISTS (SELECT 1 FROM forms f WHERE f.encounter = fe.encounter \
-             AND f.pid = fe.pid AND f.formdir = 'newpatient' AND f.deleted <> 0) LIMIT 1",
+             AND f.pid = fe.pid AND f.formdir COLLATE openemr_ci = 'newpatient' AND f.deleted <> 0) LIMIT 1",
     )
     .bind(&reading.euuid)
     .fetch_optional(&mut *conn)
@@ -367,7 +367,7 @@ async fn context(
     Ok(Ok((pid, encounter)))
 }
 
-/// Set `values` on the vitals `id`, with the patient.
+/// Update only the named patient's vitals (`FH7.295`–`FH7.296`).
 async fn set_values(
     conn: &mut PgConnection,
     id: i64,
@@ -382,12 +382,12 @@ async fn set_values(
         };
         // Safe: the column is a constant of [`columns`]; values are bound.
         sqlx::query(sqlx::AssertSqlSafe(format!(
-            "UPDATE form_vitals SET \"{column}\" = $1{cast}, pid = $2, last_updated = LOCALTIMESTAMP(0) WHERE id = $3"
+            "UPDATE form_vitals SET \"{column}\" = $1{cast}, last_updated = LOCALTIMESTAMP(0) WHERE pid = $2 AND id = $3 RETURNING id"
         )))
         .bind(php_float(*value))
         .bind(pid)
         .bind(id)
-        .execute(&mut *conn)
+        .fetch_one(&mut *conn)
         .await?;
     }
     Ok(())
@@ -416,7 +416,8 @@ async fn save(
         .await?;
     let existing: Option<(i64, Uuid)> = sqlx::query_as(
         "SELECT v.id::bigint, v.uuid FROM form_vitals v \
-           JOIN forms f ON f.form_id = v.id AND f.formdir = 'vitals' \
+           JOIN forms f ON f.form_id = v.id AND f.pid = v.pid \
+             AND f.formdir COLLATE openemr_ci = 'vitals' \
          WHERE f.encounter = $1 AND f.pid = $2 \
            AND to_char(v.date, 'YYYY-MM-DD HH24:MI:SS') = $3 \
            AND (f.deleted IS NULL OR f.deleted = 0) ORDER BY v.id LIMIT 1",
@@ -571,7 +572,8 @@ pub(crate) async fn update(
     let held: Option<(i64, i64, String, i64)> = sqlx::query_as(
         "SELECT v.id::bigint, coalesce(v.pid, 0)::bigint, coalesce(to_char(v.date, 'YYYY-MM-DD HH24:MI:SS'), ''), \
            coalesce(f.encounter, 0)::bigint \
-         FROM form_vitals v JOIN forms f ON f.form_id = v.id AND f.formdir = 'vitals' \
+         FROM form_vitals v JOIN forms f ON f.form_id = v.id AND f.pid = v.pid \
+             AND f.formdir COLLATE openemr_ci = 'vitals' \
          WHERE v.uuid = $1 AND (f.deleted IS NULL OR f.deleted = 0) LIMIT 1",
     )
     .bind(row)

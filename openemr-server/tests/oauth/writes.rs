@@ -1126,6 +1126,23 @@ async fn fhir_medication_requests_are_written() {
         .expect("cleaned");
 }
 
+/// FH7.59, FH7.295–FH7.296. The imported link and reordered mapping
+/// must identify the same reading for POST, PUT and its GET response.
+async fn import_vital_mapping(pool: &sqlx::PgPool, id: &str) {
+    sqlx::query(
+        "UPDATE uuid_mapping SET resource_path = 'code=29463%2D7&category=vital-signs' \
+         WHERE uuid = $1::uuid",
+    )
+    .bind(id)
+    .execute(pool)
+    .await
+    .expect("imported path");
+    sqlx::raw_sql("UPDATE forms SET formdir = 'VÍTALS' WHERE formdir = 'vitals' AND id <> 99480")
+        .execute(pool)
+        .await
+        .expect("imported form directory");
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_vital_signs_are_written() {
@@ -1170,14 +1187,32 @@ async fn fhir_vital_signs_are_written() {
             "valueQuantity": { "value": kilograms, "unit": "kg" },
         })
     };
+    // FH7.295. A mislinked form cannot make POST take another patient's row.
+    sqlx::raw_sql(
+        "INSERT INTO form_vitals (id, pid, uuid, date) \
+           VALUES (99480, 9471, gen_random_uuid(), '2026-04-01 09:00:00'); \
+         INSERT INTO forms (id, form_id, pid, encounter, formdir) \
+           VALUES (99480, 99480, 9470, 94701, 'vitals')",
+    )
+    .execute(&pool)
+    .await
+    .expect("conflicting link in the isolated database");
     let (status, _, made) = write("POST", "/Observation".to_owned(), weight(70.0)).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let owner: i64 = sqlx::query_scalar("SELECT pid FROM form_vitals WHERE id = 99480")
+        .fetch_one(&pool)
+        .await
+        .expect("original owner");
+    assert_eq!(owner, 9471);
+    import_vital_mapping(&pool, &id).await;
     // A second reading of the same vital sign at the same time is refused.
     let (status, _, again) = write("POST", "/Observation".to_owned(), weight(71.0)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
+    assert!(again.to_string().contains(&id), "{again}");
     let (status, _, answered) = write("PUT", format!("/Observation/{id}"), weight(72.0)).await;
     assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["id"], id);
     let stored: String = sqlx::query_scalar(
         "SELECT weight::text FROM form_vitals WHERE pid = 9470 ORDER BY id DESC LIMIT 1",
     )
@@ -1186,9 +1221,23 @@ async fn fhir_vital_signs_are_written() {
     .expect("stored");
     // Stored in pounds, as OpenEMR stores weight.
     assert_eq!(stored, "158.732829");
+    // FH7.295. A deleted encounter stays deleted with an imported spelling.
     sqlx::raw_sql(
-        "DELETE FROM forms WHERE formdir = 'vitals' AND pid = 9470; \
-         DELETE FROM form_vitals WHERE pid = 9470;",
+        "INSERT INTO forms (id, form_id, pid, encounter, formdir, deleted) \
+           VALUES (99481, 9470, 9470, 94701, 'NewPátient', 1)",
+    )
+    .execute(&pool)
+    .await
+    .expect("deleted encounter");
+    let (status, _, refused) = write("PUT", format!("/Observation/{id}"), weight(73.0)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["validationErrors"]["encounter"].is_string(),
+        "{refused}"
+    );
+    sqlx::raw_sql(
+        "DELETE FROM forms WHERE id = 99481 OR (formdir COLLATE openemr_ci = 'vitals' AND pid = 9470); \
+         DELETE FROM form_vitals WHERE pid = 9470 OR id = 99480;",
     )
     .execute(&pool)
     .await

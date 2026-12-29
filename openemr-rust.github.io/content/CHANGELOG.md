@@ -8,6 +8,11 @@ with the application.
 
 ## Unreleased
 
+- Prevent a FHIR vital sign write from taking over another patient's
+  reading through a conflicting form link.
+- Preserve Observation UUIDs when imported mapping fields are reordered
+  or URL-encoded. Keep separate IDs for different pressure averages.
+
 - Reuse existing FHIR Group UUIDs and find ValueSet options and updates
   when imported resource names or list IDs differ in case or accents.
 

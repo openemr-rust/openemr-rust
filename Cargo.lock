@@ -1957,6 +1957,7 @@ name = "openemr-db"
 version = "0.5.2"
 dependencies = [
  "base64 0.23.1",
+ "form_urlencoded",
  "getrandom 0.4.4",
  "openemr-auth",
  "openemr-core",

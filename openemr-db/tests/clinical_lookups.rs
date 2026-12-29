@@ -433,3 +433,6 @@ mod social;
 
 #[path = "clinical_lookups/mappings.rs"]
 mod mappings;
+
+#[path = "clinical_lookups/observations.rs"]
+mod observations;

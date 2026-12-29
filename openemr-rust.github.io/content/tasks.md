@@ -59,6 +59,11 @@ has no configured production deployment (`W0.13`).
 
 ## 2026-12-29 review
 
+- [x] Made Observation UUID lookups agree on the resource, source table,
+  category, code and calculation. Reuse one ID per code in a batch.
+  Both new PostgreSQL regressions failed before the fix. All 21 live
+  clinical lookup tests passed afterwards. See `W-34` for vitals writes.
+
 - [x] Reused imported Group UUIDs and matched ValueSet list ids across
   catalog entries, options and change dates (`W-33`). Both synthetic
   regressions failed before correction. All 19 clinical lookup tests
@@ -608,8 +613,10 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       Form directory checks and patient agreement are covered by `W-31`.
       Practitioner roles, care teams, related persons, occupation,
       industry and smoking status are covered by `W-32`. See `W-33` for
-      Group UUID mappings and ValueSet list lookups. Next check Observation
-      UUID lookups in both directions and the handling of resource paths.
+      Group UUID mappings and ValueSet list lookups. See `W-34` for
+      Observation UUID lookups, resource paths and vitals writes. Next
+      check pregnancy status and intent option lookups in screening
+      histories and the remaining form directory comparisons.
 - [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
       documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the
