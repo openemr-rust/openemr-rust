@@ -62,6 +62,9 @@ has no configured production deployment (`W0.13`).
 - [x] Fixed FHIR Patient searches that combined fields from different
   additional addresses (`W-26`). The live regression reproduced the false
   match and passed after the query changed to use one joined row.
+- [x] Reject duplicate native digests and invalid release dates before
+  writing package files (`W-27`). The offline tests passed, and regenerating
+  from the published 0.5.2 checksums reproduced all four files unchanged.
 
 ## 2026-12-28 review
 

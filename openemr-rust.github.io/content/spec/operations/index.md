@@ -106,7 +106,10 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
   containing `openemr-server.exe`, `openemr-first-user.exe`,
   `openemr-migrate.exe`, `openemr-schema.exe`, `share/web/`, `LICENSE`, and
   `README.md` at the archive root). Build runners MUST smoke-test native
-  executables before packaging. Differs from OpenEMR: PHP OpenEMR ships PHP
+  executables before packaging. Before writing either package format,
+  `scripts/update-package-manifests.sh` MUST check that each of these five
+  distinct native archives has one nonzero SHA-256 digest in the sums file
+  and that the five digests are distinct. Differs from OpenEMR: PHP OpenEMR ships PHP
   source archives rather than compiled native executables.
 - **OS1.14** The repository MUST keep a Homebrew formula at
   `packaging/homebrew/Formula/openemr-rust.rb`, published to the
@@ -132,7 +135,9 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
   `InstallerType: zip` with `NestedInstallerType: portable` pinned by
   `InstallerSha256` to the `x86_64-pc-windows-msvc.zip` release archive
   (`OS1.13`), and expose portable command aliases `openemr-server`,
-  `openemr-first-user`, `openemr-migrate`, and `openemr-schema`. Differs
+  `openemr-first-user`, `openemr-migrate`, and `openemr-schema`. The generator
+  MUST reject an invalid calendar date for `ReleaseDate` (`YYYY-MM-DD`)
+  before writing either package format. Differs
   from OpenEMR: PHP OpenEMR distributes XAMPP/PHP bundles rather than native
   Winget portable executables.
 
@@ -151,6 +156,6 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
 | OS1.6 | `Cargo.lock` holds one `sqlx` |
 | OS1.8 | `openemr-server/tests/web.rs`; `openemr-server` unit tests for `web_dir_from` |
 | OS1.11 | `openemr-server/tests/web.rs` |
-| OS1.13 | `.github/workflows/release.yml`; `openemr-schema/tests/packaging.rs` |
+| OS1.13 | `.github/workflows/release.yml`; `openemr-schema/tests/packaging.rs`; `scripts/test-package-manifests.py` |
 | OS1.14 | `packaging/homebrew/Formula/openemr-rust.rb`; `openemr-schema/tests/packaging.rs`; `brew install` and `brew test` |
-| OS1.15 | `packaging/winget/manifests/o/openemr-rust/openemr-rust/`; `openemr-schema/tests/packaging.rs` |
+| OS1.15 | `packaging/winget/manifests/o/openemr-rust/openemr-rust/`; `openemr-schema/tests/packaging.rs`; `scripts/test-package-manifests.py` |

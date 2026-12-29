@@ -47,6 +47,7 @@ scripts/container-build.sh --target all --block-docker-google
 scripts/container-verify.sh --target full
 scripts/container-test-compose.sh
 python3 scripts/container-test-release.py
+python3 scripts/test-package-manifests.py
 OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p openemr-server
 (cd fuzz && for t in $(cargo fuzz list); do cargo fuzz run "$t" -- -max_total_time=30; done)
 (cd openemr-web && pnpm run check && pnpm run test && pnpm run build)

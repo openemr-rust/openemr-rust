@@ -466,4 +466,5 @@ Requirement prefix for this document: `W0`.
 | 2026-12-28 | Corrected stale scope summaries in access, API, FHIR, schema and translation. Reconciled the descriptions of audit filters in `AU5.8` and `AU5.15` with `AU5.9` and `AU5.14`. |
 | 2026-12-28 | Named the search columns compared under `SC2.23` in `AP6.44`, `AP6.87`, `AP6.99` and `AP6.102` (`W-04`). |
 | 2026-12-29 | Named the FHIR Patient search and sort columns under `SC2.23` in `FH7.18`, `FH7.319` and `FH7.318`. Clarified the single joined address row in `FH7.319` and `FH7.321` from `PatientService::search`. |
+| 2026-12-29 | Required distinct archive checksums and a valid calendar date before generating package manifests in `OS1.13` and `OS1.15`. |
 | 2026-12-29 | Named the practitioner and user directory joins and the code and SNOMED comparisons under `SC2.23` in `AP6.34`, `AP6.36` and `AP6.65` (`W-04`). |

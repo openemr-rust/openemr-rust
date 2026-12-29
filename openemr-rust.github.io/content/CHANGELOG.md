@@ -13,6 +13,9 @@ with the application.
   additional addresses.
 - Ignore case and accents when matching directory list names and
   SNOMED description suffixes, as OpenEMR does.
+- Reject invalid release dates and duplicate archive checksums before
+  generating Homebrew and Winget package files.
+
 - Support IPv6 loopback in `openemr-server health`, including the default
   development listener on macOS. For 0.5.2, set `BINDING=127.0.0.1`
   when starting the server locally if the health probe cannot reach it.

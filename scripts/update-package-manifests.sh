@@ -63,6 +63,7 @@ if [ -z "$sha256sums_file" ]; then
 fi
 
 python3 - "$version" "$sha256sums_file" "$release_date" <<'PY'
+import datetime
 import pathlib
 import re
 import sys
@@ -71,7 +72,11 @@ version, sums_path, release_date = sys.argv[1], pathlib.Path(sys.argv[2]), sys.a
 
 if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version):
     sys.exit(f"update-package-manifests.sh: invalid version: {version!r}")
-if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", release_date):
+try:
+    day = datetime.date.fromisoformat(release_date)
+except ValueError:
+    sys.exit(f"update-package-manifests.sh: invalid release date: {release_date!r}")
+if day.isoformat() != release_date:
     sys.exit(f"update-package-manifests.sh: invalid release date: {release_date!r}")
 
 checksums = {}
@@ -103,6 +108,8 @@ expected = {
 missing = [name for name in expected.values() if name not in checksums]
 if missing:
     sys.exit(f"update-package-manifests.sh: missing checksums for: {', '.join(missing)}")
+if len({checksums[name] for name in expected.values()}) != len(expected):
+    sys.exit("update-package-manifests.sh: duplicate digest across native archives")
 
 formula_path = pathlib.Path("packaging/homebrew/Formula/openemr-rust.rb")
 formula_path.parent.mkdir(parents=True, exist_ok=True)
