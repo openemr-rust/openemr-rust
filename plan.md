@@ -252,7 +252,7 @@ where the problem differs.
 | Deleted vs absent | `410` vs `404` (`db:S1.20`) | Keep; OpenEMR soft-deletes (`activity`, `deleted`) | Same clinical reason |
 | Audit | Append-only, hash-chained, HMAC-capable | Same, plus OpenEMR's `log`, `api_log`, ATNA, and its tamper report | ONC §170.315(d)(2) |
 | Lints | `missing_docs` deny, `unsafe_code` forbid, clippy pedantic, zero warnings, `overflow-checks` in release | Same | Proven |
-| Toolchain | Edition 2024, pinned `1.100.1`, MSRV N−2 (`RV`) | Same | Family convention |
+| Toolchain | Edition 2024, pinned `1.101.0`, MSRV N−2 (`RV`) | Same | Family convention |
 | Supply chain | `deny.toml`, crypto inventory, no `ring`, Dependabot, signed commits | Same | Same threat model |
 | Testing | Unit, live-database `#[ignore]`, fuzz, mutants, coverage goal 100% | Same (mutants and coverage weekly), plus golden responses from PHP OpenEMR and certification tool runs | Parity needs an oracle |
 | License | Seven-way choice | GPL-3.0-or-later, the same as OpenEMR | Derivative work; decision 1 |
