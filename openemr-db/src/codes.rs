@@ -97,14 +97,14 @@ const fn snomed_join(id: i64) -> &'static str {
     match id {
         2 => {
             " INNER JOIN sct_concepts c ON t.conceptid = c.conceptid \
-              AND c.fullyspecifiedname LIKE '%(disorder)'"
+              AND c.fullyspecifiedname COLLATE openemr_ci LIKE '%(disorder)'"
         }
         9 => {
             " INNER JOIN sct_concepts c ON t.conceptid = c.conceptid \
-              AND c.fullyspecifiedname LIKE '%(procedure)'"
+              AND c.fullyspecifiedname COLLATE openemr_ci LIKE '%(procedure)'"
         }
-        10 => " AND t.term LIKE '%(disorder)'",
-        12 => " AND t.term LIKE '%(procedure)'",
+        10 => " AND t.term COLLATE openemr_ci LIKE '%(disorder)'",
+        12 => " AND t.term COLLATE openemr_ci LIKE '%(procedure)'",
         _ => "",
     }
 }

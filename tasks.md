@@ -57,6 +57,12 @@ track).
 GitHub Pages is the configured deployment target. The research application
 has no configured production deployment (`W0.13`).
 
+## 2026-12-29 review
+
+- [x] Fixed FHIR Patient searches that combined fields from different
+  additional addresses (`W-26`). The live regression reproduced the false
+  match and passed after the query changed to use one joined row.
+
 ## 2026-12-28 review
 
 - [x] Fixed `OS1.12` in source. The 0.5.2 health command tried only IPv4
@@ -550,7 +556,11 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       finish naming it per column in each search's spec. The list lookup
       (`AP6.28`) and the patient, insurer, employer and insurance policy
       filters (`AP6.44`, `AP6.87`, `AP6.99`, `AP6.102`) now name the comparisons.
-      See `openemr-db/tests/collation.rs` for the exact-match controls.
+      Directory, terminology and FHIR Patient lookups now name the
+      comparisons in `AP6.34`, `AP6.36`, `AP6.65`, `FH7.18`, `FH7.318` and
+      `FH7.319`. See `openemr-db/tests/{collation,codes,patient_search}.rs`
+      for the exact-match controls. Next review the encounter, condition
+      and prescription joins, including their list identifiers.
 - [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
       documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the

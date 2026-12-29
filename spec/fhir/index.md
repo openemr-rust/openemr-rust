@@ -187,13 +187,13 @@ and OpenEMR's answers.
   order; no `entry` member when none is found.
 - **FH7.18** Parameters all hold together; a parameter's comma-separated
   values are alternatives; a value that is empty is not a parameter. `name`
-  searches first, middle and last names and the title, `family` the last
-  name, `given` the first and middle: a value matches the start of one,
-  without regard to case or accents, `%` and `_` being themselves;
-  `:contains` matches anywhere, `:exact` the whole, with case; another
-  modifier is ignored. `_id` is the uuid; `identifier` the social security or
-  patient number, `gender` the sex, each the whole value without regard to
-  case, a system before `|` ignored.
+  searches `patient_data.fname`, `mname`, `lname` and `title`, `family` the
+  last name and `given` the first and middle. A value matches the start of
+  one, or anywhere for `:contains`, under `openemr_ci` (`SC2.23`). The
+  characters `%`, `_` and backslash are literal. `:exact` compares the whole
+  value byte for byte. Another name modifier is ignored. `_id` is the uuid.
+  `identifier` compares `ss` and `pubpid`, and `gender` compares `sex`, by
+  whole-value equality under `openemr_ci`, ignoring a system before `|`.
 - **FH7.19** `birthdate` is a year, month or day, with an optional prefix:
   `eq` (the default) and `ne` inside and outside that period, `gt` and `sa`
   after it, `lt` and `eb` before it, `ge` and `le` from its start and to its
@@ -217,14 +217,20 @@ and OpenEMR's answers.
   server's time, one naming none is in it. A patient never changed is not
   found. Text that is not a date-time is `400` as `FH7.19`, naming
   `_lastUpdated`; the `ap` prefix and modifiers are `501`.
-- **FH7.319** `email` is the e-mail or direct address, `phone` the home,
-  work or mobile number, `telecom` any of these, each the whole value
-  without regard to case, a system before `|` ignored. `address` searches the
-  street, its second line, the postal code, city and state, and the lines,
-  postal code, city, state and district of each active additional address;
-  `address-city`, `address-postalcode` and `address-state` the one part of
-  each; as `name` does, with `:contains` and `:exact` (`FH7.18`), from
-  `FhirPatientService` and `PatientService`. **Differs from OpenEMR:** an
+- **FH7.319** `email` searches `email` and `email_direct`, `phone` searches
+  `phone_home`, `phone_biz` and `phone_cell`, and `telecom` searches all five
+  as `identifier` does (`FH7.18`). `address` searches `patient_data.street`,
+  `street_line_2`, `postal_code`, `city` and `state`, and `addresses.line1`,
+  `line2`, `zip`, `city`, `state` and `district` as `name` does (`FH7.18`).
+  `address-city`, `address-postalcode` and `address-state` search only the
+  corresponding parts. As in `FhirPatientService` and `PatientService::search`,
+  all address conditions must hold on one row of the left join to active
+  additional addresses. Each condition can match a patient column or that
+  row's additional address. A patient with no active additional address
+  keeps the patient columns. Compare `contact.foreign_table_name` to
+  `patient_data` and `contact_address.status` to `A` under `openemr_ci`
+  (`SC2.23`) when searching and returning the addresses.
+  **Differs from OpenEMR:** an
   empty value is passed over, as for the other parameters.
 - **FH7.320** `active` is `true` or `false`, the stored 1 or 0, with `:exact`
   or no modifier; any other value or modifier finds no one, as
@@ -234,9 +240,10 @@ and OpenEMR's answers.
   stored uuid's bytes and so finds no one.
 - **FH7.321** `:missing` takes one value, `true` or `false`, as
   `SearchFieldStatementResolver` does: `true` finds the patients with every
-  column of the parameter empty (null, blank or spaces), additional addresses
-  included for the address parameters; `false` those with one that has a
-  value. Any other value, or more than one, finds no one, as do `birthdate`,
+  column of the parameter empty (null, blank or spaces), and `false` those
+  with one that has a value. For address parameters the test applies to
+  the same joined row as the other address conditions (`FH7.319`).
+  Any other value, or more than one, finds no one, as do `birthdate`,
   `_lastUpdated` and `generalPractitioner` either way, **as OpenEMR does**.
 - **FH7.22** **Not yet:** other modifiers of `_id`, `identifier`, `gender`,
   `email`, `phone`, `telecom`, `birthdate` and `_lastUpdated`, the `ap` prefix
@@ -2173,8 +2180,10 @@ OpenEMR's answers.
   first, middle and last names and title, `birthdate`, `gender`, `address`
   the street, postal code, city and state, `address-city`,
   `address-postalcode`, `address-state`, `email`, `family`, `given`,
-  `phone` and `telecom` the numbers, `_lastUpdated`), nulls first going up
-  and text without regard to case, before the page is taken; a parameter
+  `phone` the numbers, `telecom` the email then the numbers, `_lastUpdated`).
+  Sort the `patient_data` text columns of `FH7.18` and `FH7.319` under
+  `openemr_ci` (`SC2.23`), omitting `ss`, `street_line_2` and `email_direct`.
+  Nulls come first going up. Sort before taking the page. A parameter
   with none is passed over. Patients alike in all of them are in uuid order.
   **As OpenEMR does**, every other search ignores `_sort`. **Differs from
   OpenEMR:** a sort by `_id` is passed over, where OpenEMR answers an error.
@@ -2806,10 +2815,10 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |
 | FH7.323 | golden cases `api-fhir-organization-search-email*`, `-phone*`, `-telecom*` and `-address-*`; `fhir_organization::tests` |
 | FH7.322 | golden cases `api-fhir-practitioner-post-telecom`, `api-fhir-practitioner-search-email*`, `-phone-*`, `-telecom-*`, `-address-*` and `api-fhir-person-search-email`, `-phone`, `-telecom`, `-address*`; `fhir_practitioner::tests` |
-| FH7.321 | golden cases `api-fhir-search-missing-*`; `fhir_search::tests` |
+| FH7.321 | `openemr-db` live `address_conditions_share_one_active_row`, golden cases `api-fhir-search-missing-*`; `fhir_search::tests` |
 | FH7.320 | golden cases `api-fhir-search-active-*` and `api-fhir-search-general-practitioner`; `fhir_capability::tests` |
-| FH7.319 | golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
-| FH7.318 | golden cases `api-fhir-sort-*`; `fhir_revinclude::tests` |
+| FH7.319 | `openemr-db` live `address_conditions_share_one_active_row`, golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
+| FH7.318 | `openemr-db` live `address_conditions_share_one_active_row`, golden cases `api-fhir-sort-*`; `fhir_revinclude::tests` |
 | FH7.317 | golden cases `api-fhir-last-updated-observation-*` |
 | FH7.316 | golden cases `api-fhir-last-updated-group-*` |
 | FH7.315 | golden cases `api-fhir-last-updated-value-set-*`; `fhir_value_set::tests` |

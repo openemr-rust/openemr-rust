@@ -298,7 +298,9 @@ From `PractitionerRestController`, `PractitionerService`, and
   numbers), by `id`: the `users` rows (`AP6.33`) with an `npi` that is
   neither null nor only spaces, and either a `username` that is neither
   null nor only spaces or an `abook_type` of `ord_lab`, `spe`, or
-  `external_provider` (without regard to case). Each row is every
+  `external_provider`. Compare `abook_type` with those values and both
+  `abook_type` and `physician_type` with `list_options.option_id` under
+  `openemr_ci` (`SC2.23`), as in `PractitionerService::search`. Each row is every
   `users` column, then `abook_title` (the `title` of the `list_options`
   row whose `option_id` is the `abook_type`, in any list), and
   `physician_title` and `physician_code` (the `title` and `codes` of the
@@ -336,8 +338,10 @@ From `UserRestController`, `UserService`, and
   `street`, `streetb`, `city`, `state`, `zip`, `phone`, `fax`,
   `phonew1`, `phonecell`, `notes`, `state_license_number`, `abook_title`
   (the title of the `abook_type` list's option named by the user's
-  `abook_type`, without regard to case; `null` when none), and
-  `last_updated`; never `username`. Missing uuids are not made: a user
+  `abook_type`, or `null` when none), and `last_updated`, never `username`.
+  As in `UserService::search`, compare both `list_options.list_id` with
+  `abook_type` and `option_id` with `users.abook_type` under `openemr_ci`
+  (`SC2.23`). Missing uuids are not made: a user
   without one has `uuid` `null`. A query parameter named `id`, `title`,
   `fname`, `lname`, `mname`, `federaltaxid`, `federaldrugid`, `upin`,
   `facility_id`, `facility`, `npi`, `email`, `specialty`, `billname`,
@@ -805,10 +809,16 @@ From `EncounterRestController::getVitals` and `getVital`,
 - **AP6.65** A code's `description` is
   `CodeTypesService::lookup_code_description`'s (`custom/code_types.inc.php`
   `lookup_code_descriptions`): for an active `code_types` entry whose
-  `ct_key` is the type, the first row of its `ct_external` code set whose
-  code matches in any case (and the modifier, when a third part is given
-  and not `0`), as `define_external_table` orders and filters it, giving
-  its long description, or, when that is empty, its short one. A set whose
+  `ct_key` matches the type exactly (a PHP array key), take the first
+  matching row of its `ct_external` set as `define_external_table` orders
+  and filters it. Use its long description or, when empty, its short one.
+  Compare `code` in `codes`, `valueset` and `valueset_oid`, the ICD
+  `formatted_dx_code`, `formatted_sg_code` and `pcs_code`, and the SNOMED
+  `conceptid` as text under `openemr_ci` (`SC2.23`). The same collation
+  applies to `modifier` when the third part is nonempty and not `0`, and
+  to the `(disorder)` and `(procedure)` suffix filters on
+  `sct_concepts.fullyspecifiedname` and `sct2_description.term` (tables
+  from `library/standard_tables_capture.inc.php`). A set whose
   table this schema does not have (the SNOMED sets before an import) gives
   none, where OpenEMR fails.
 
@@ -1639,7 +1649,7 @@ interface see `AP6.124`–`AP6.129`. For API logging see `AU5.16`–`AU5.20`.
 | AP6.73–AP6.76 | `api_appointments::tests`; live `appointments_are_listed_made_and_deleted` (`openemr-server/tests/appointments.rs`). golden cases `api-appointment-*` (lists, one, loose and unknown ids, a patient's, none, unknown or text patients, another patient's; posts, minimal, invalid, empty, an unknown or text patient, the created row; deletes, and what is left) |
 | AP6.69, AP6.70 | `api_conditions::tests` (binary uuids); golden cases `api-allergy-*` (lists, one, a reaction's coding, a problem's uuid, bad uuids, a patient's, none, one of a patient's, another patient's, unknown; the 500s of a user and of a blank user; posts, minimal, invalid, missing, an unknown patient, the created rows; puts, nothing, blank, a problem, another patient's, an unknown patient or uuid, a bad uuid; deletes) |
 | AP6.66–AP6.68 | golden cases `api-problem-post*`, `api-problem-put*`, `api-problem-delete*`, `api-problem-after-*` (all fields, minimal, invalid, missing, types, an array, an object, empty, an unknown or bad patient, not JSON, the created rows; an update, nothing, unlisted fields, invalid, blank, another patient's, an unknown or bad patient, an allergy, an unknown or bad uuid; deletes of an allergy, another patient's, unknown, a bad patient, a problem, and what is left) |
-| AP6.62–AP6.65 | `api_conditions::tests` (array keys); `codes::tests` (systems); golden cases `api-problem-*` (the global list with and without query parameters, one, an allergy's uuid, a bad uuid, a patient's, none, an unknown or bad patient, one of a patient's, another patient's, an unknown or bad problem) |
+| AP6.62–AP6.65 | `openemr-db` live `tests/codes.rs`, `api_conditions::tests` (array keys); `codes::tests` (systems); golden cases `api-problem-*` (the global list with and without query parameters, one, an allergy's uuid, a bad uuid, a patient's, none, an unknown or bad patient, one of a patient's, another patient's, an unknown or bad problem) |
 | AP6.60, AP6.61 | `api_vitals::tests` (dates, uuids, saved values); golden cases `api-vital-post*`, `api-vital-put*`, `api-vital-after-p*` (all fields, empty, invalid, not JSON, unknown patient, details, a bad uuid, a boolean, odd values, the created rows, an update, another encounter, deleted, invalid, the updated row) |
 | AP6.59 | `openemr-db` `vitals::tests` (number formats, records, units, details); `api_vitals::tests`; golden cases `api-vital-*` (a list, another encounter, none, text ids, one with details, zeros, deleted, another encounter, unknown) |
 | AP6.56–AP6.58 | `api_soap::tests` (path numbers, the checks); golden cases `api-soap-*` (lists, none, text ids, one, nulls, another encounter, unknown, creates, invalid, an array, not JSON, the created rows, an update, another encounter, invalid, dotted ids, the updated row) |
@@ -1649,8 +1659,8 @@ interface see `AP6.124`–`AP6.129`. For API logging see `AU5.16`–`AU5.20`.
 | AP6.44–AP6.46 | `api_patients::tests` (pages, sorts, links); `openemr-db` `patients::tests` (suffixes, formatted names, each address and name once); golden cases `api-patient-*` with `golden/fixtures.sql` (the list, contains and exact searches, case, wildcards, unknown parameters, limits, offsets, `_maxresults`, sorts, negative pages, one with name history and addresses, suffixes, not a uuid, unknown uuid) |
 | AP6.41–AP6.43 | `api_validate::tests::mysql_reads_the_number_text_begins_with`; golden cases `api-practitioner-post*`, `api-practitioner-put*`, `api-practitioner-after-put` (valid, missing, invalid, an unknown facility, a facility id as text with a space, an update and its read back, no fields, not a uuid, unknown uuid) |
 | AP6.38–AP6.40 | `api_validate::tests` (PHP's `is_numeric`, email and URL filters, Particle's messages, bodies that are not objects); golden cases `api-facility-post*`, `api-facility-put*`, `api-facility-after-put` (valid, missing, invalid, empty, not JSON, typed values and unknown fields, an update and its read back, no fields, not a uuid, unknown uuid) |
-| AP6.36, AP6.37 | `api_records::tests` (`site_is_set_in_place_or_last`, `an_unbound_query_answers_text`); golden cases `api-user-*` (a field, `id`, `username`, `title`, `notes`, case, unknown parameters, one in either case, not a uuid, unknown uuid) |
-| AP6.34, AP6.35 | golden cases `api-practitioner-*` with `golden/fixtures.sql` (the list, a field, a username or'd with the address book, `npi` empty and given, `title`, one, one without an `npi`, not a uuid, unknown uuid) |
+| AP6.36, AP6.37 | `openemr-db` live `tests/collation.rs`, `api_records::tests` (`site_is_set_in_place_or_last`, `an_unbound_query_answers_text`); golden cases `api-user-*` (a field, `id`, `username`, `title`, `notes`, case, unknown parameters, one in either case, not a uuid, unknown uuid) |
+| AP6.34, AP6.35 | `openemr-db` live `tests/collation.rs`, golden cases `api-practitioner-*` with `golden/fixtures.sql` (the list, a field, a username or'd with the address book, `npi` empty and given, `title`, one, one without an `npi`, not a uuid, unknown uuid) |
 | AP6.29–AP6.33 | `openemr-server` `api_records::tests` (`query_parameters_are_read_as_php_reads_them`, `links_drop_limit_and_offset_and_keep_count`, `an_unbound_query_answers_text`); golden cases `api-facility-*` (list, exact and case-sensitive search, empty value, numbers as text unbound, paging ignored, one by uuid in either case, not a uuid, unknown uuid) |
 | AP6.28 | `tests/oauth.rs` `golden_oauth_matches_openemr`, golden cases `api-list-*` (case and accents, query ignored, equal `seq`, `null` notes, unknown list, a name outside `AP6.24`'s characters) |
 | AP6.24–AP6.27 | `openemr-server` `api::tests` (`routes_resolve_in_table_order`, `the_scope_a_route_needs`, `patient_only_resources_are_patient_requests`) and `tests/oauth.rs` `api_scopes_and_acl` |

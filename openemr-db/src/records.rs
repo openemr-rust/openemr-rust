@@ -518,7 +518,7 @@ pub async fn users(
     let (conditions, binds) = conditions(filter);
     let sql = format!(
         "SELECT {} FROM users t \
-           LEFT JOIN list_options abook ON abook.list_id = 'abook_type' \
+           LEFT JOIN list_options abook ON abook.list_id COLLATE openemr_ci = 'abook_type' \
             AND abook.option_id = t.abook_type COLLATE openemr_ci{} \
           ORDER BY t.id",
         select.join(", "),

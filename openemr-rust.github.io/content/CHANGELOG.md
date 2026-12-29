@@ -8,6 +8,11 @@ with the application.
 
 ## Unreleased
 
+- Keep FHIR Patient address filters together on one active address row.
+  A search can no longer combine a city and state from two different
+  additional addresses.
+- Ignore case and accents when matching directory list names and
+  SNOMED description suffixes, as OpenEMR does.
 - Support IPv6 loopback in `openemr-server health`, including the default
   development listener on macOS. For 0.5.2, set `BINDING=127.0.0.1`
   when starting the server locally if the health probe cannot reach it.

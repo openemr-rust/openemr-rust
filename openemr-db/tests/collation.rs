@@ -162,3 +162,54 @@ async fn names_and_codes_ignore_accents_but_identifiers_are_exact() {
     }
     tx.rollback().await.expect("rollback");
 }
+
+/// The directory joins use the MySQL collation, even when an explicit
+/// search value on the same user must match exactly (`AP6.34`, `AP6.36`).
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn directory_joins_ignore_case_and_accents_but_filters_are_exact() {
+    use openemr_db::records::{Filter, practitioners, users};
+
+    let pool = pool().await;
+    let mut tx = pool.begin().await.expect("begin");
+    sqlx::raw_sql(
+        "INSERT INTO users (id, username, fname, npi, abook_type, physician_type) VALUES
+           (99121, '', 'Synthétic99121', '99121', 'SPÉ', 'SYN99121'),
+           (99122, 'syn99122', 'Synthétic99122', '99122', 'SYN99122', '');
+         INSERT INTO list_options (list_id, option_id, title) VALUES
+           ('physician_type', 'sýn99121', 'Synthetic physician'),
+           ('ÁBOOK_TYPE', 'sýn99122', 'Synthetic book'),
+           ('different_list', 'SYN99122', 'Wrong book')",
+    )
+    .execute(&mut *tx)
+    .await
+    .expect("synthetic directory");
+    let named = |name: &str| Filter {
+        equal: vec![("fname", name.to_owned())],
+        uuid: None,
+    };
+    let found = practitioners(&mut tx, &named("Synthétic99121"))
+        .await
+        .unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0]["abook_title"], "Specialist");
+    assert_eq!(found[0]["physician_title"], "Synthetic physician");
+    assert_eq!(
+        practitioners(&mut tx, &named("Synthetic99121"))
+            .await
+            .unwrap()
+            .len(),
+        0
+    );
+    let found = users(&mut tx, &named("Synthétic99122")).await.unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0]["abook_title"], "Synthetic book");
+    assert_eq!(
+        users(&mut tx, &named("SYNTHÉTIC99122"))
+            .await
+            .unwrap()
+            .len(),
+        0
+    );
+    tx.rollback().await.expect("rollback");
+}
