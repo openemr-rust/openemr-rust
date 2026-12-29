@@ -201,6 +201,9 @@ Requirement prefix for this document: `W0`.
   the import of OpenEMR's installer fixtures.
   Routine live runs MUST exclude optional fixture writers. Explicitly
   selected writers and live tests MUST fail on missing prerequisites.
+  A golden recording limited to a named group MUST leave answers outside
+  that group untouched. An unknown or empty selection MUST fail before
+  loading fixtures. Replay MUST always check the full set.
 
 ## License
 
@@ -460,3 +463,24 @@ Requirement prefix for this document: `W0`.
 | 2026-12-27 | Added `W0.46` for fixture isolation and explicit live-test prerequisites. Clarified bundled deployment startup in `CP14.14` and release verification in `CP14.25`. |
 | 2026-12-27 | Clarified writer exclusion, source name collisions, null depth and verifier prerequisites in `MG3.1`, `MG3.5`, `MG3.14`, `MG3.16`. Corrected the `UI8.10` cross-reference. |
 | 2026-12-27 | Refreshed the Fedora 45 image digest in `CP14.2` and the container inventory. |
+| 2026-12-27 | Updated `OS1.15` to Winget manifest schema 1.28.0 for new submissions per the [community repository template](https://github.com/microsoft/winget-pkgs/blob/master/.github/PULL_REQUEST_TEMPLATE.md). |
+| 2026-12-27 | Specified the list id tie-breaker for equal ValueSet sequences in `FH7.196` after [CI replay](https://github.com/openemr-rust/openemr-rust/actions/runs/52094748743) exposed locale-dependent pagination. |
+| 2026-12-28 | Clarified IPv4 and IPv6 loopback handling for the health command in `OS1.12`. |
+| 2026-12-28 | Corrected stale scope summaries in access, API, FHIR, schema and translation. Reconciled the descriptions of audit filters in `AU5.8` and `AU5.15` with `AU5.9` and `AU5.14`. |
+| 2026-12-28 | Named the search columns compared under `SC2.23` in `AP6.44`, `AP6.87`, `AP6.99` and `AP6.102` (`W-04`). |
+| 2026-12-29 | Named the FHIR Patient search and sort columns under `SC2.23` in `FH7.18`, `FH7.319` and `FH7.318`. Clarified the single joined address row in `FH7.319` and `FH7.321` from `PatientService::search`. |
+| 2026-12-29 | Required distinct archive checksums and a valid calendar date before generating package manifests in `OS1.13` and `OS1.15`. |
+| 2026-12-29 | Named the practitioner and user directory joins and the code and SNOMED comparisons under `SC2.23` in `AP6.34`, `AP6.36` and `AP6.65` (`W-04`). |
+| 2026-12-29 | Distinguished exact filters from collated list and location lookups in `AP6.50`, `AP6.53`–`AP6.55`, `AP6.62`, `AP6.69`, `AP6.71`–`AP6.73`, `AP6.77`, `AP6.81`–`AP6.82`, `FH7.36`, `FH7.44` and `FH7.82` (`W-04`). |
+| 2026-12-29 | Clarified non-root MariaDB initialization and the PHP oracle's startup dependency in `CP14.12`. |
+| 2026-12-29 | Recorded mixed-case problem and allergy writes and their exact read back in `AP6.67`, `AP6.68`, `AP6.70` and `FH7.223`, including the rollback on a FHIR refusal. |
+| 2026-12-29 | Limited selective PHP recording to the chosen cases in `W0.46` so image differences (`W-09`) cannot overwrite unrelated answers. |
+| 2026-12-29 | Named the immunization, medication and dispense comparisons under `SC2.23` in `AP6.77`, `FH7.170` and `FH7.173`. |
+| 2026-12-29 | Distinguished exact result and procedure filters from collated note, lab, surgery and observation lookups in `FH7.65`, `FH7.87`, `FH7.93`, `FH7.128`, `FH7.142` and `FH7.327` (`W-04`). |
+| 2026-12-29 | Defined form matching and patient agreement for SOAP, vitals, care plans and assessment visits in `AP6.56`, `AP6.59`, `FH7.59`, `FH7.97`, `FH7.155` and `FH7.194`. Corrected the units reference in `FH7.60`. |
+| 2026-12-29 | Defined directory lookups and write comparisons in `FH7.106`, `FH7.109`, `FH7.175`, `FH7.252` and `FH7.268`. Limited related participants to current relationships with the team's patient in `FH7.107`. |
+| 2026-12-29 | Named the employer and social history SQL comparisons and exact PHP keys in `AP6.98`, `FH7.69` and `FH7.149`. |
+| 2026-12-29 | Specified how Group mappings and ValueSet list ids compare, retaining the exact calendar token in `FH7.181` and `FH7.196` (`W-04`).
+| 2026-12-29 | Defined bidirectional Observation UUID matching and decoded path fields in `FH7.59`. Required patient agreement and specified form directory comparisons for vital sign writes in `FH7.295`–`FH7.296`. |
+| 2026-12-29 | Specified the screening history option comparisons in `FH7.151`, form and line ownership in `FH7.97` and `FH7.238`, and shared visit deletion checks for FHIR writes in `FH7.237`. |
+| 2026-12-29 | Named the remaining `SC2.23` SQL comparisons and exact PHP/binary checks in `FH7.78`, `FH7.114`, `FH7.126`, `FH7.231`, `FH7.265`, `FH7.268`, `FH7.272`, `FH7.289`, `FH7.303`, `AP6.92`, `AP6.95`, `AP6.107`, `AP6.115`, `AP6.117`, `AP6.119`, `AP6.131`, `AC4.171` and `AC4.179` (`W-04`). |

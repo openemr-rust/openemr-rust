@@ -17,7 +17,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
-use crate::fhir_report::{Code, note, note_has, routed_by, token_codes};
+use crate::fhir_report::{Code, note, note_codes, routed_by, token_codes};
 use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient_changed, dates, full_uuid, not_a_uuid, on, refused,
 };
@@ -226,12 +226,16 @@ async fn found(
     // Each with whether it is a filed document.
     let mut rows = Vec::new();
     if only != Some(Only::Directives) {
-        for note in fhir_notes::search(conn, Kind::Documents, ids, patients).await? {
-            let code = given(&note, "code").unwrap_or_default();
-            if search.types.iter().all(|codes| note_has(code, codes)) {
-                rows.push((false, note));
-            }
-        }
+        let notes = fhir_notes::filtered(
+            conn,
+            Kind::Documents,
+            ids,
+            patients,
+            &[],
+            note_codes(&search.types),
+        )
+        .await?;
+        rows.extend(notes.into_iter().map(|note| (false, note)));
     }
     if only != Some(Only::Notes) {
         for file in fhir_files::search(conn, ids, patients).await? {

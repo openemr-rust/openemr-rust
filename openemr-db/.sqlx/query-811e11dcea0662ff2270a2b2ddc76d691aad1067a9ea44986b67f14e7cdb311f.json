@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT option_id FROM list_options WHERE list_id = 'files_white_list' AND activity = 1",
+  "query": "SELECT option_id FROM list_options WHERE list_id COLLATE openemr_ci = 'files_white_list' AND activity = 1",
   "describe": {
     "columns": [
       {
@@ -22,5 +22,5 @@
       false
     ]
   },
-  "hash": "5d66e4fdb6b7e42bc4a9fd169bf81208acb957ce302fc4d8668651717708d982"
+  "hash": "811e11dcea0662ff2270a2b2ddc76d691aad1067a9ea44986b67f14e7cdb311f"
 }

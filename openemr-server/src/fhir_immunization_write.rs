@@ -217,14 +217,20 @@ fn parsed(body: &Value, fhir: &str) -> Result<Parsed, String> {
     Ok(out)
 }
 
+/// PHP's `trim`: ASCII space, tab, newline, carriage return, vertical tab and NUL.
+fn php_trim(text: &str) -> &str {
+    text.trim_matches([' ', '\t', '\n', '\r', '\x0b', '\0'])
+}
+
 /// `DoseUnit::optionFor` (`FH7.231`) over the active `drug_units` with a
 /// title, matched by the UCUM codes `FH7.68` knows.
 fn dose_option(
     (system, code, unit): (&str, Option<&str>, Option<&str>),
     options: &[(String, String)],
 ) -> Option<String> {
-    let code = code.unwrap_or_default().trim();
-    let unit = unit.unwrap_or_default().trim();
+    let system = php_trim(system);
+    let code = php_trim(code.unwrap_or_default());
+    let unit = php_trim(unit.unwrap_or_default());
     let ucum_of = |title: &str| {
         if is_numeric(title.trim()) {
             None
@@ -246,7 +252,9 @@ fn dose_option(
     }
     options
         .iter()
-        .find(|(_, title)| title.trim().eq_ignore_ascii_case(unit) || ucum_of(title) == Some(unit))
+        .find(|(_, title)| {
+            php_trim(title).eq_ignore_ascii_case(unit) || ucum_of(title) == Some(unit)
+        })
         .map(|(id, _)| id.clone())
 }
 
@@ -285,12 +293,24 @@ async fn record(
     }
     let mut unknown = None;
     if let Some((system, code, unit)) = &parsed.unit {
-        let options: Vec<(String, String)> = sqlx::query_as(
+        let rows: Vec<(String, String)> = sqlx::query_as(
             "SELECT option_id, title FROM list_options \
-             WHERE list_id = 'drug_units' AND activity = 1 AND trim(title) <> '' ORDER BY seq",
+             WHERE list_id COLLATE openemr_ci = 'drug_units' AND activity = 1 \
+             ORDER BY seq, list_id COLLATE openemr_ci, option_id COLLATE openemr_ci",
         )
         .fetch_all(&mut *conn)
         .await?;
+        let mut options: Vec<(String, String)> = Vec::with_capacity(rows.len());
+        for (id, title) in rows {
+            if php_trim(&title).is_empty() {
+                continue;
+            }
+            if let Some((_, existing)) = options.iter_mut().find(|(seen, _)| *seen == id) {
+                *existing = title;
+            } else {
+                options.push((id, title));
+            }
+        }
         if let Some(id) = dose_option((system, code.as_deref(), unit.as_deref()), &options) {
             data.insert("amount_administered_unit".to_owned(), json!(id));
         } else {

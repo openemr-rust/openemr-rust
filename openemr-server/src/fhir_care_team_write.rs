@@ -293,7 +293,8 @@ async fn record(conn: &mut PgConnection, team: i64) -> Result<Value, openemr_db:
             "SELECT t.id::bigint, t.uuid::text, t.team_name, t.status, \
                to_char(t.date_updated, 'YYYY-MM-DD HH24:MI:SS'), t.pid::bigint, p.uuid::text, lo.title \
              FROM care_teams t JOIN patient_data p ON p.pid = t.pid \
-             LEFT JOIN list_options lo ON lo.option_id = t.status AND lo.list_id = 'Care_Team_Status' \
+             LEFT JOIN list_options lo ON lo.option_id COLLATE openemr_ci = t.status \
+               AND lo.list_id COLLATE openemr_ci = 'Care_Team_Status' \
              WHERE t.id = $1",
         )
         .bind(team)
@@ -305,8 +306,10 @@ async fn record(conn: &mut PgConnection, team: i64) -> Result<Value, openemr_db:
            m.status, m.note \
          FROM care_team_member m JOIN users u ON m.user_id = u.id \
          LEFT JOIN facility f ON m.facility_id = f.id \
-         LEFT JOIN list_options r ON r.option_id = m.role AND r.list_id = 'care_team_roles' \
-         LEFT JOIN list_options y ON y.option_id = u.physician_type AND y.list_id = 'physician_type' \
+         LEFT JOIN list_options r ON r.option_id COLLATE openemr_ci = m.role \
+           AND r.list_id COLLATE openemr_ci = 'care_team_roles' \
+         LEFT JOIN list_options y ON y.option_id COLLATE openemr_ci = u.physician_type \
+           AND y.list_id COLLATE openemr_ci = 'physician_type' \
          WHERE m.care_team_id = $1",
     )
     .bind(team)

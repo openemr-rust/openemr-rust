@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id::bigint AS \"id!\", parent::bigint AS \"parent!\" FROM categories\n           WHERE lower(replace(name, ' ', '')) = lower($1) ORDER BY id LIMIT 1",
+  "query": "SELECT id::bigint AS \"id!\", parent::bigint AS \"parent!\" FROM categories\n           WHERE replace(name, ' ', '') COLLATE openemr_ci = $1 ORDER BY id LIMIT 1",
   "describe": {
     "columns": [
       {
@@ -26,5 +26,5 @@
       null
     ]
   },
-  "hash": "8466d1999fc84f451d2d728a5e5b70a9b915bc0c8b03867272faf268e8ad321d"
+  "hash": "000ccaf73a210251983979b51c1b870c61c68230f3e41ce8d5aed173e4f5c661"
 }

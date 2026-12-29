@@ -22,19 +22,20 @@ const SALES: &str = "SELECT s.uuid::text AS uuid, p.uuid::text AS puuid, e.uuid:
   FROM drug_sales s \
   JOIN patient_data p ON p.pid = s.pid \
   LEFT JOIN drugs d ON d.drug_id = s.drug_id \
-  LEFT JOIN list_options f ON f.list_id = 'drug_form' AND f.option_id = d.form \
-  LEFT JOIN list_options t ON t.list_id = 'act_pharmacy_supply_type' \
-    AND t.option_id = s.pharmacy_supply_type \
+  LEFT JOIN list_options f ON f.list_id COLLATE openemr_ci = 'drug_form' \
+    AND f.option_id = d.form COLLATE openemr_ci \
+  LEFT JOIN list_options t ON t.list_id COLLATE openemr_ci = 'act_pharmacy_supply_type' \
+    AND t.option_id = s.pharmacy_supply_type COLLATE openemr_ci \
   LEFT JOIN form_encounter e ON e.encounter = s.encounter AND e.pid = s.pid \
   LEFT JOIN prescriptions r ON r.id = s.prescription_id AND r.patient_id = s.pid \
   LEFT JOIN users u ON u.username = s.\"user\" COLLATE openemr_ci \
     AND u.npi IS NOT NULL AND u.npi <> '' \
-  LEFT JOIN list_options rl ON rl.list_id = 'drug_route' \
+  LEFT JOIN list_options rl ON rl.list_id COLLATE openemr_ci = 'drug_route' \
     AND rl.option_id = r.route::text COLLATE openemr_ci \
-  LEFT JOIN list_options ul ON ul.list_id = 'drug_units' \
+  LEFT JOIN list_options ul ON ul.list_id COLLATE openemr_ci = 'drug_units' \
     AND ul.option_id = r.unit::text COLLATE openemr_ci \
-  LEFT JOIN list_options il ON il.list_id = 'drug_interval' \
-    AND il.option_id = r.\"interval\"::text \
+  LEFT JOIN list_options il ON il.list_id COLLATE openemr_ci = 'drug_interval' \
+    AND il.option_id = r.\"interval\"::text COLLATE openemr_ci \
   WHERE s.trans_type = 1";
 
 /// The sales whose uuid is in every set of `ids` and whose patient is in every

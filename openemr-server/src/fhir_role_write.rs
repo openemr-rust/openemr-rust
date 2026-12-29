@@ -109,7 +109,7 @@ async fn codes_refused(
     for (code, list, field, label) in checks {
         let Some(code) = code else { continue };
         let known: Option<String> = sqlx::query_scalar(
-            "SELECT option_id FROM list_options WHERE list_id = $1 \
+            "SELECT option_id FROM list_options WHERE list_id COLLATE openemr_ci = $1 \
              AND option_id = $2 COLLATE openemr_ci ORDER BY option_id <> $2 LIMIT 1",
         )
         .bind(list)
@@ -224,7 +224,7 @@ pub(crate) async fn create(
     }
     let existing: Option<i64> = sqlx::query_scalar(
         "SELECT id::bigint FROM facility_user_ids \
-         WHERE uid = $1 AND facility_id = $2 AND field_id = 'provider_id' LIMIT 1",
+         WHERE uid = $1 AND facility_id = $2 AND field_id COLLATE openemr_ci = 'provider_id' LIMIT 1",
     )
     .bind(user)
     .bind(facility)
@@ -276,7 +276,7 @@ pub(crate) async fn update(
     }
     let marker: Option<(Option<i64>, Option<i64>)> = sqlx::query_as(
         "SELECT uid::bigint, facility_id::bigint FROM facility_user_ids \
-         WHERE uuid = $1::uuid AND field_id = 'provider_id'",
+         WHERE uuid = $1::uuid AND field_id COLLATE openemr_ci = 'provider_id'",
     )
     .bind(id)
     .fetch_optional(&mut *conn)
@@ -295,7 +295,7 @@ pub(crate) async fn update(
         let Some(value) = value else { continue };
         let changed = sqlx::query(
             "UPDATE facility_user_ids SET field_value = $1 \
-             WHERE uid = $2 AND facility_id = $3 AND field_id = $4",
+             WHERE uid = $2 AND facility_id = $3 AND field_id COLLATE openemr_ci = $4",
         )
         .bind(value)
         .bind(uid)

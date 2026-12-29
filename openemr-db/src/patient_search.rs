@@ -59,8 +59,9 @@ pub async fn search(
 ) -> Result<Vec<Listed>, Error> {
     Ok(sqlx::query_as::<_, Listed>(
         "SELECT uuid, title, fname, mname, lname, email, dob::text AS dob, sex FROM patient_data \
-         WHERE ($1::text IS NULL OR fname ILIKE $1) AND ($2::text IS NULL OR mname ILIKE $2) \
-         AND ($3::text IS NULL OR lname ILIKE $3) ORDER BY id LIMIT $4",
+         WHERE ($1::text IS NULL OR fname COLLATE openemr_ci LIKE $1) \
+         AND ($2::text IS NULL OR mname COLLATE openemr_ci LIKE $2) \
+         AND ($3::text IS NULL OR lname COLLATE openemr_ci LIKE $3) ORDER BY id LIMIT $4",
     )
     .bind(fname.map(contains_pattern))
     .bind(mname.map(contains_pattern))

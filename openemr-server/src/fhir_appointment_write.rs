@@ -191,7 +191,7 @@ async fn category(
 ) -> Result<Option<i64>, openemr_db::Error> {
     Ok(sqlx::query_scalar(
         "SELECT pc_catid::bigint FROM openemr_postcalendar_categories \
-         WHERE pc_constant_id = $1 AND pc_active = 1 AND pc_catid > 0 ORDER BY pc_catid LIMIT 1",
+         WHERE pc_constant_id COLLATE openemr_ci = $1 AND pc_active = 1 AND pc_catid > 0 ORDER BY pc_catid LIMIT 1",
     )
     .bind(constant)
     .fetch_optional(&mut *conn)

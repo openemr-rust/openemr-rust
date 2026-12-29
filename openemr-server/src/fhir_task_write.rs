@@ -787,7 +787,7 @@ async fn found(
     if kind == "Practitioner" {
         return Ok(uuid_text(uuid)
             && sqlx::query_scalar::<_, bool>(
-                "SELECT EXISTS (SELECT 1 FROM users WHERE uuid = $1::uuid AND coalesce(abook_type, '') <> 'external_org')",
+                "SELECT EXISTS (SELECT 1 FROM users WHERE uuid = $1::uuid AND coalesce(abook_type, '') COLLATE openemr_ci <> 'external_org')",
             )
             .bind(uuid)
             .fetch_one(&mut *conn)

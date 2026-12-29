@@ -17,8 +17,9 @@ const SELECT: &str = "SELECT l.uuid::text AS uuid, p.uuid::text AS puuid, l.titl
     CASE WHEN u.npi <> '' THEN u.uuid::text END AS recorder_uuid \
   FROM lists l \
   JOIN patient_data p ON p.pid = l.pid \
-  LEFT JOIN list_options r ON r.list_id = 'reaction' AND r.option_id = l.reaction COLLATE openemr_ci \
-  LEFT JOIN list_options v ON v.list_id = 'allergyintolerance-verification' \
+  LEFT JOIN list_options r ON r.list_id COLLATE openemr_ci = 'reaction' \
+    AND r.option_id = l.reaction COLLATE openemr_ci \
+  LEFT JOIN list_options v ON v.list_id COLLATE openemr_ci = 'allergyintolerance-verification' \
     AND v.option_id = l.verification COLLATE openemr_ci \
   LEFT JOIN users u ON u.username = l.\"user\" COLLATE openemr_ci AND u.username <> '' \
   WHERE l.type = 'allergy'";

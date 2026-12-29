@@ -66,7 +66,7 @@ const ADDRESS_BOOK: &str = "SELECT t.uuid::text AS uuid, \
     t.street AS line1, t.streetb AS line2, t.city, t.state, t.zip AS postal_code, \
     to_char(t.last_updated, 'YYYY-MM-DD HH24:MI:SS') AS last_updated \
   FROM users t \
-  WHERE t.abook_type = 'external_org' AND coalesce(t.username, '') = '' \
+  WHERE t.abook_type COLLATE openemr_ci = 'external_org' AND coalesce(t.username, '') = '' \
     AND coalesce(nullif(trim(t.organization), ''), \
       nullif(trim(concat_ws(' ', t.fname, t.lname)), '')) IS NOT NULL";
 

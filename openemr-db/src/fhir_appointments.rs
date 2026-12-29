@@ -23,7 +23,8 @@ const APPOINTMENTS: &str = "SELECT x.uuid::text AS uuid, p.uuid::text AS puuid, 
   LEFT JOIN openemr_postcalendar_categories c ON c.pc_catid = x.pc_catid \
   LEFT JOIN users u ON u.id::text = x.pc_aid \
   LEFT JOIN facility f ON f.id = x.pc_facility \
-  LEFT JOIN uuid_mapping m ON m.target_uuid = f.uuid AND m.resource = 'Location' \
+  LEFT JOIN uuid_mapping m ON m.target_uuid = f.uuid \
+    AND m.resource COLLATE openemr_ci = 'Location' \
   WHERE x.uuid IS NOT NULL";
 
 /// The appointments whose uuid is in every set of `ids` and whose patient is in

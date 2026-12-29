@@ -1,5 +1,5 @@
 //! Code descriptions in a database, from each kind of code set
-//! (`custom/code_types.inc.php`, `lookup_code_descriptions`).
+//! (`AP6.65`, `custom/code_types.inc.php`, `lookup_code_descriptions`).
 
 use openemr_db::codes::{lookup_description, types_for};
 use sqlx::PgPool;
@@ -17,6 +17,7 @@ INSERT INTO codes (code_type, code, modifier, code_text, code_text_short) VALUES
   (9406, 'ZZ1', '', 'Synthetic long', 'Synthetic short'),
   (9406, 'ZZ2', '', '', 'Only short'),
   (9406, 'ZZ3', '25', 'With modifier', ''),
+  (9406, 'ZZ4', 'ÁB', 'Synthetic modifier', ''),
   (9404, 'ZZ1', '', 'Of a type switched off', '');
 INSERT INTO icd9_dx_code (formatted_dx_code, long_desc, active, revision) VALUES
   ('ZZ.9', 'Older ICD-9', 1, 1), ('ZZ.9', 'Newer ICD-9', 1, 2), ('ZZ.9', 'Inactive', 0, 3);
@@ -36,10 +37,10 @@ CREATE TABLE sct_concepts (conceptid bigint, fullyspecifiedname text);
 CREATE TABLE sct_descriptions (conceptid bigint, term text, descriptionstatus int,
   descriptiontype int);
 CREATE TABLE sct2_description (conceptid bigint, term text, active int);
-INSERT INTO sct_concepts VALUES (1, 'Zz (disorder)'), (2, 'Zz (procedure)');
+INSERT INTO sct_concepts VALUES (1, 'Zz (DISORDER)'), (2, 'Zz (Procédure)');
 INSERT INTO sct_descriptions VALUES (1, 'Old disorder', 0, 1), (1, 'Old synonym', 0, 3),
   (2, 'Old procedure', 0, 1);
-INSERT INTO sct2_description VALUES (3, 'New (disorder)', 1), (4, 'New (procedure)', 1),
+INSERT INTO sct2_description VALUES (3, 'New (Disórder)', 1), (4, 'New (PROCEDURE)', 1),
   (3, 'Retired (disorder)', 0);";
 
 #[tokio::test]
@@ -61,6 +62,10 @@ async fn a_code_is_described_from_its_types_own_set() {
     for (codes, text) in [
         ("ZZ-OWN:ZZ1", "Synthetic long"),
         ("ZZ-OWN:zz1", "Synthetic long"),
+        ("zz-own:ZZ1", ""),
+        ("ZZ-OWN:žz1", "Synthetic long"),
+        ("ZZ-OWN:zz4:ab", "Synthetic modifier"),
+        ("ZZ-OWN:zz4:ac", ""),
         ("ZZ-OWN:ZZ2", "Only short"),
         ("ZZ-OWN:ZZ3:25", "With modifier"),
         ("ZZ-OWN:ZZ3:26", ""),
@@ -77,10 +82,10 @@ async fn a_code_is_described_from_its_types_own_set() {
         ("ZZ-SCT-OLD:2", ""),
         ("ZZ-SCT-SYN:1", "Old synonym"),
         ("ZZ-SCT-PR:2", "Old procedure"),
-        ("SNOMED:3", "New (disorder)"),
+        ("SNOMED:3", "New (Disórder)"),
         ("SNOMED:4", ""),
-        ("SNOMED-CT:4", "New (procedure)"),
-        ("SNOMED-PR:4", "New (procedure)"),
+        ("SNOMED-CT:4", "New (PROCEDURE)"),
+        ("SNOMED-PR:4", "New (PROCEDURE)"),
         ("", ""),
         ("0", ""),
     ] {

@@ -975,8 +975,8 @@ From `SMARTLaunchToken`, `SMARTAuthorizationController`,
   by first, middle and last name over the patients, listing for each its
   `uuid`, `fname`, `mname`, `lname`, `email`, `DOB` and `sex`, the first 100
   and a note that there are more. Each name sent matches the patients whose
-  name contains it, ignoring case (`SearchModifier::CONTAINS` under MySQL's
-  collation). **Differs from OpenEMR**, whose page hides the search form
+  name contains it under `openemr_ci` (`SC2.23`, `SearchModifier::CONTAINS`
+  under MySQL's collation). **Differs from OpenEMR**, whose page hides the search form
   when no patient matched, so a search that finds no one cannot be changed;
   here the form is always shown. Amended 2026-12-07: the server rendered
   the page itself before (`W0.42`).
@@ -1048,7 +1048,8 @@ From `AuthorizationController::clientRegisteredDetails` and
   `predictive`. For `evidence` or `predictive`, its source attributes are
   the `list_options` rows of `dsi_evidence_source_attributes` or
   `dsi_predictive_source_attributes` in `seq` order, each with the
-  client's `dsi_source_attributes.source_value` (or empty), given as
+  client's `dsi_source_attributes.source_value` (or empty), comparing `list_id`
+  and `option_id` under `openemr_ci` (`SC2.23`), given as
   `{"name": option_id, "value": source_value}`. Editing them is
   administration (`UI8`).
 

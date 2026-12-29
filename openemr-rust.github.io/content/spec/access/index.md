@@ -603,9 +603,10 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 
 - Editing ACLs, the `*_seq` id tables, and the per-request superuser cache.
 - An administrator changing another user's password, creating users
-  after the first, for an expired
-  password, ACL checks on routes, MFA, OAuth 2,
-  SMART, LDAP, Google sign-in.
+  after the first, resetting an expired password after the grace period,
+  LDAP and Google sign-in.
+- Launching a SMART app from an EHR screen. The authorization server and
+  launch token handling are specified in [oauth2.md](oauth2.md).
 
 ## Evidence
 

@@ -35,9 +35,35 @@ Answers recorded from PHP OpenEMR 8.6.0, the oracle for this server.
   end in a valid, non-nil UUID. Within one response, equal labels must
   identify the same resource and different labels must remain distinct.
 
-To record again: `docker compose -p openemr-golden -f golden/compose.yaml up -d`,
-wait for the install, `golden/configure.sh`, then
-`OPENEMR_GOLDEN_URL=http://127.0.0.1:58086 cargo test -p openemr-server --test oauth -- --ignored golden_record`.
+## Recording from PHP
+
+Use a disposable Compose project. Recording reloads the synthetic fixtures
+and replaces the selected answers. Build the local MariaDB image and wait
+for PHP to finish installing before recording.
+
+```sh
+scripts/container-build.sh --target mariadb --block-docker-google
+podman compose -p openemr-golden -f golden/compose.yaml up -d
+podman compose -p openemr-golden -f golden/compose.yaml logs openemr
+```
+
+The pinned image rejects the full suite's `user/insurance.$reopen-charges`
+scope (`W-09`). To reproduce just the 11 mixed-case issue requests on
+this image, use the following command. It requests only the APIs and
+resources needed by those requests.
+
+```sh
+OPENEMR_GOLDEN_GROUP=issue-types OPENEMR_GOLDEN_URL=http://127.0.0.1:58086 \
+  cargo test -p openemr-server --test oauth -- --ignored --exact golden::golden_record
+```
+
+An unknown group fails before fixture loading. Omitting the group selects
+all cases and requires a compatible PHP build. The recorder runs
+`golden/configure.sh` itself. Review the diff before accepting any changes.
+
+## Replay
+
+Replay always checks both full suites, regardless of the recording group.
 The replay, `golden_oauth_matches_openemr`, runs with the live tests. It
 fails when a case has no recorded answer it can read; so does
 `every_golden_case_is_recorded`, which needs no database.

@@ -132,6 +132,10 @@ VALUES
   (9806, '2025-01-02 12:15:00', 98011, 'Vitals', 9804, 9801, 'Default', 1, 1, 'vitals');
 DELETE FROM issue_encounter WHERE pid BETWEEN 9801 AND 9809;
 DELETE FROM lists WHERE pid BETWEEN 9801 AND 9809;
+-- Synthetic rows with type spelling that differs only in case.
+INSERT INTO lists (id, pid, date, type, title, activity, modifydate) VALUES
+  (9799, 9801, '2025-01-01 10:00:00', 'MEDICAL_PROBLEM', 'Synthetic mixed problem', 1, '2025-01-01 10:00:00'),
+  (9810, 9801, '2025-01-01 10:00:00', 'ALLERGY', 'Synthetic mixed allergy', 1, '2025-01-01 10:00:00');
 INSERT INTO lists (id, date, type, title, begdate, enddate, diagnosis, activity, comments, pid, groupname, verification, modifydate, external_id)
 VALUES
   (9801, '2025-01-02 10:00:00', 'medical_problem', 'Dermatochalasis', '2010-10-13 00:00:00', NULL, 'ICD10:H02.839', 1, 'Upper lids', 9801, 'Default', 'confirmed', '2025-01-02 10:05:00', 'M1'),

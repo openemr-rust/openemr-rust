@@ -258,44 +258,23 @@ pub(crate) fn instant_sql(column: &str, how: Born, (a, b): (&str, &str)) -> Stri
     format!("({met} AND {a} <= {b})")
 }
 
-/// The SQL of [`Criterion::Missing`] on alias `t`.
-fn missing_sql(columns: &[&str], theirs: &[&str], missing: bool) -> String {
-    let empty = |column: String| format!("({column} IS NULL OR trim({column}::text) = '')");
-    let own: Vec<String> = columns
-        .iter()
-        .map(|c| empty(format!("t.\"{c}\"")))
-        .collect();
-    let listed: Vec<String> = theirs.iter().map(|c| empty(format!("a.\"{c}\""))).collect();
-    let address = |test: String| {
-        format!(
-            "EXISTS (SELECT 1 FROM contact c \
-               JOIN contact_address ca ON ca.contact_id = c.id AND ca.status = 'A' \
-               JOIN addresses a ON a.id = ca.address_id \
-               WHERE c.foreign_table_name = 'patient_data' AND c.foreign_id = t.pid \
-               AND {test})"
-        )
-    };
-    if missing {
-        let mut all = own;
-        if !listed.is_empty() {
-            let none = format!("NOT {}", address("TRUE".to_owned()));
-            all.push(format!(
-                "({none} OR {})",
-                address(format!("({})", listed.join(" AND ")))
-            ));
-        }
-        format!("({})", all.join(" AND "))
-    } else {
-        let mut some: Vec<String> = own.iter().map(|e| format!("NOT {e}")).collect();
-        if !listed.is_empty() {
-            let filled: Vec<String> = listed.iter().map(|e| format!("NOT {e}")).collect();
-            some.push(address(format!("({})", filled.join(" OR "))));
-        }
-        format!("({})", some.join(" OR "))
-    }
+/// The active additional addresses used for both selection and hydration
+/// (fhir:FH7.319). The patient columns are on t and the additional ones on a.
+const ADDRESSES: &str = "contact c \
+    JOIN contact_address ca ON ca.contact_id = c.id AND ca.status COLLATE openemr_ci = 'A' \
+    JOIN addresses a ON a.id = ca.address_id";
+const PATIENT_CONTACT: &str = "c.foreign_table_name COLLATE openemr_ci = 'patient_data'";
+
+fn search_columns<'a>(
+    own: &'a [&str],
+    additional: &'a [&str],
+) -> impl Iterator<Item = String> + 'a {
+    own.iter()
+        .map(|c| format!("t.\"{c}\""))
+        .chain(additional.iter().map(|c| format!("a.\"{c}\"")))
 }
 
-/// The SQL of `criterion` on alias `t`, its values added to `binds`.
+/// The SQL of `criterion` on one joined row, its values added to `binds`.
 fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
     let mut bind = |value: Bind| {
         binds.push(value);
@@ -303,51 +282,40 @@ fn criterion_sql(criterion: &Criterion, binds: &mut Vec<Bind>) -> String {
     };
     let mut any = Vec::new();
     match criterion {
-        Criterion::Text(columns, how, values) => {
+        Criterion::Text(columns, how, values) | Criterion::Address(columns, _, how, values) => {
+            let additional = match criterion {
+                Criterion::Address(_, theirs, _, _) => *theirs,
+                _ => &[][..],
+            };
             for value in values {
                 let n = bind(Bind::Text(match how {
                     Text::Starts => format!("{}%", literal(value)),
                     Text::Contains => format!("%{}%", literal(value)),
-                    Text::Whole => literal(value),
-                    Text::Exact => value.clone(),
+                    Text::Whole | Text::Exact => value.clone(),
                 }));
-                for column in *columns {
+                for column in search_columns(columns, additional) {
                     any.push(match how {
-                        Text::Exact => format!("t.\"{column}\"::text COLLATE \"C\" = ${n}"),
-                        _ => format!("t.\"{column}\"::text COLLATE openemr_ci LIKE ${n}"),
+                        Text::Exact => format!("{column}::text COLLATE \"C\" = ${n}"),
+                        Text::Whole => format!("{column}::text COLLATE openemr_ci = ${n}"),
+                        Text::Starts | Text::Contains => {
+                            format!("{column}::text COLLATE openemr_ci LIKE ${n}")
+                        }
                     });
                 }
             }
         }
-        Criterion::Address(columns, theirs, how, values) => {
-            for value in values {
-                let n = bind(Bind::Text(match how {
-                    Text::Starts => format!("{}%", literal(value)),
-                    Text::Contains => format!("%{}%", literal(value)),
-                    Text::Whole => literal(value),
-                    Text::Exact => value.clone(),
-                }));
-                let test = |column: String| match how {
-                    Text::Exact => format!("{column}::text COLLATE \"C\" = ${n}"),
-                    _ => format!("{column}::text COLLATE openemr_ci LIKE ${n}"),
-                };
-                for column in *columns {
-                    any.push(test(format!("t.\"{column}\"")));
-                }
-                let listed: Vec<String> =
-                    theirs.iter().map(|c| test(format!("a.\"{c}\""))).collect();
-                any.push(format!(
-                    "EXISTS (SELECT 1 FROM contact c \
-                       JOIN contact_address ca ON ca.contact_id = c.id AND ca.status = 'A' \
-                       JOIN addresses a ON a.id = ca.address_id \
-                       WHERE c.foreign_table_name = 'patient_data' AND c.foreign_id = t.pid \
-                       AND ({}))",
-                    listed.join(" OR ")
-                ));
-            }
-        }
         Criterion::Missing(columns, theirs, missing) => {
-            any.push(missing_sql(columns, theirs, *missing));
+            let empty: Vec<_> = search_columns(columns, theirs)
+                .map(|column| format!("({column} IS NULL OR trim({column}::text) = '')"))
+                .collect();
+            if !empty.is_empty() {
+                let all = empty.join(" AND ");
+                any.push(if *missing {
+                    all
+                } else {
+                    format!("NOT ({all})")
+                });
+            }
         }
         Criterion::Provider(uuids) => {
             for uuid in uuids {
@@ -402,8 +370,26 @@ pub async fn matching(
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
     let mut conditions = vec!["t.uuid IS NOT NULL".to_owned()];
+    let mut address_conditions = Vec::new();
     for criterion in criteria {
-        conditions.push(criterion_sql(criterion, &mut binds));
+        let condition = criterion_sql(criterion, &mut binds);
+        match criterion {
+            Criterion::Address(..) | Criterion::Missing(_, [_, ..], _) => {
+                address_conditions.push(condition);
+            }
+            _ => conditions.push(condition),
+        }
+    }
+    if !address_conditions.is_empty() {
+        // PatientService::search evaluates all address predicates on one
+        // joined row. The left join keeps a patient with no extra address,
+        // and EXISTS keeps multiple matching rows from consuming page slots.
+        conditions.push(format!(
+            "EXISTS (SELECT 1 FROM (VALUES (t.pid)) AS patient(pid) \
+             LEFT JOIN ({ADDRESSES}) ON {PATIENT_CONTACT} AND c.foreign_id = patient.pid \
+             WHERE {})",
+            address_conditions.join(" AND ")
+        ));
     }
     let mut sorted: Vec<String> = order
         .iter()
@@ -491,7 +477,8 @@ async fn patients(
         .await?;
         let addresses = objects(
             conn,
-            "SELECT a.id, c.id AS contact_id, ca.id AS contact_address_id, \
+            format!(
+                "SELECT a.id, c.id AS contact_id, ca.id AS contact_address_id, \
                     COALESCE(to_char(ca.period_start, 'YYYY-MM-DD HH24:MI:SS'), \
                              to_char(CURRENT_DATE, 'YYYY-MM-DD') || ' 00:00:00') AS period_start, \
                     to_char(ca.period_end, 'YYYY-MM-DD HH24:MI:SS') AS period_end, \
@@ -500,12 +487,10 @@ async fn patients(
                     COALESCE(a.city, '') AS city, COALESCE(a.district, '') AS district, \
                     COALESCE(a.state, '') AS state, COALESCE(a.zip, '') AS postal_code, \
                     COALESCE(a.country, '') AS country_code \
-               FROM contact c \
-               JOIN contact_address ca ON c.id = ca.contact_id \
-               JOIN addresses a ON ca.address_id = a.id \
-              WHERE ca.status = 'A' AND c.foreign_table_name = 'patient_data' AND c.foreign_id = $1 \
+               FROM {ADDRESSES} \
+              WHERE {PATIENT_CONTACT} AND c.foreign_id = $1 \
               ORDER BY ca.id"
-                .to_owned(),
+            ),
             vec![Bind::Int(pid)],
         )
         .await?;

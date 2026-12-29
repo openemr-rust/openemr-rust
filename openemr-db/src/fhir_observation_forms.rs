@@ -14,13 +14,13 @@ macro_rules! current {
     ($row:literal) => {
         concat!(
             $row,
-            ".activity = 1 AND NOT (EXISTS (SELECT 1 FROM forms g WHERE g.formdir = 'observation' \
+            ".activity = 1 AND NOT (EXISTS (SELECT 1 FROM forms g WHERE g.formdir COLLATE openemr_ci = 'observation' \
                AND g.form_id = ",
             $row,
             ".form_id AND g.pid = ",
             $row,
             ".pid AND g.deleted = 1) \
-             AND NOT EXISTS (SELECT 1 FROM forms g WHERE g.formdir = 'observation' \
+             AND NOT EXISTS (SELECT 1 FROM forms g WHERE g.formdir COLLATE openemr_ci = 'observation' \
                AND g.form_id = ",
             $row,
             ".form_id AND g.pid = ",
@@ -43,9 +43,11 @@ const ENTRIES: &str = concat!(
      FROM form_observation o \
      JOIN patient_data p ON p.pid = o.pid \
      LEFT JOIN form_encounter e ON e.encounter::text = o.encounter AND e.pid = o.pid \
-     LEFT JOIN list_options t ON t.list_id = 'Observation_Types' AND t.option_id = o.ob_type \
-     LEFT JOIN list_options y ON y.list_id = 'Observation_Types' AND y.option_id = o.category \
-     LEFT JOIN LATERAL (SELECT uuid FROM users WHERE users.username = o.\"user\" \
+     LEFT JOIN list_options t ON t.list_id COLLATE openemr_ci = 'Observation_Types' \
+       AND t.option_id COLLATE openemr_ci = o.ob_type \
+     LEFT JOIN list_options y ON y.list_id COLLATE openemr_ci = 'Observation_Types' \
+       AND y.option_id COLLATE openemr_ci = o.category \
+     LEFT JOIN LATERAL (SELECT uuid FROM users WHERE users.username COLLATE openemr_ci = o.\"user\" \
        AND users.username <> '' ORDER BY id LIMIT 1) a ON TRUE \
      LEFT JOIN form_observation h ON h.id = o.parent_observation_id AND h.pid = o.pid AND ",
     current!("h"),

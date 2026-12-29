@@ -16,7 +16,8 @@ const DRUGS: &str = "SELECT d.uuid::text AS uuid, d.name, d.drug_code, o.title A
     to_char(d.last_updated, 'YYYY-MM-DD HH24:MI:SS') AS last_update, \
     i.lot_number, to_char(i.expiration, 'YYYY-MM-DD') AS expiration \
   FROM drugs d \
-  LEFT JOIN list_options o ON o.list_id = 'drug_form' AND o.option_id = d.form \
+  LEFT JOIN list_options o ON o.list_id COLLATE openemr_ci = 'drug_form' \
+    AND o.option_id = d.form COLLATE openemr_ci \
   LEFT JOIN LATERAL (SELECT min(lot_number) AS lot_number, min(expiration) AS expiration \
     FROM drug_inventory v WHERE v.drug_id = d.drug_id AND v.destroy_date IS NULL \
     HAVING count(*) = 1) i ON TRUE \

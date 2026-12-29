@@ -2,28 +2,28 @@
 class OpenemrRust < Formula
   desc "Rewrite of OpenEMR in Rust (research work in progress, not for production)"
   homepage "https://openemr-rust.github.io"
-  version "0.5.1"
+  version "0.5.3"
   license "GPL-3.0-or-later"
 
   on_macos do
     on_arm do
-      url "https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.1/openemr-rust-v0.5.1-aarch64-apple-darwin.tar.gz"
-      sha256 "94934cc9fdebbd384449916bd3cc6408ee6a77d14e17097b8a4bacab5842642d"
+      url "https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.3/openemr-rust-v0.5.3-aarch64-apple-darwin.tar.gz"
+      sha256 "32cdb03158815f20f5bfc0f7be10668a7c1aa0c0112e3e830de7df5235cd3825"
     end
     on_intel do
-      url "https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.1/openemr-rust-v0.5.1-x86_64-apple-darwin.tar.gz"
-      sha256 "e7dc708ffa603037d19648e420b015dfa31f0e53a8f694da243f90d1a637d22c"
+      url "https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.3/openemr-rust-v0.5.3-x86_64-apple-darwin.tar.gz"
+      sha256 "51ce1b31f9af2a40dba42a0cb3aba0506675a10d2fbd29dba336b0a9b7d46aa6"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.1/openemr-rust-v0.5.1-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "6134664831cd7bb037921918c78cad479cb0e8fb33a1a92409535d542e72934e"
+      url "https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.3/openemr-rust-v0.5.3-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "40aa256620418ba13e7ee3a6c3cc4a5cb018dec0566078773cffe24f94269f32"
     end
     on_intel do
-      url "https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.1/openemr-rust-v0.5.1-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "baa3141ddfc17d5b19205ec19b3b257d57fca5fea0349eea63eb0586cac14849"
+      url "https://github.com/openemr-rust/openemr-rust/releases/download/v0.5.3/openemr-rust-v0.5.3-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "9bad05cba1c531d668862d859c1aebb99b366c6e7f4563a66fb32d604b6ad8c3"
     end
   end
 

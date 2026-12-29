@@ -44,9 +44,12 @@ OPENEMR_TEST_TLS_DIR=… OPENEMR_TEST_TLS_PORT=… OPENEMR_TEST_DATABASE_URL=…
 cargo deny check
 shellcheck --severity=warning examples/*.sh scripts/*.sh containers/*/*.sh golden/*.sh
 scripts/container-build.sh --target all --block-docker-google
+scripts/container-build.sh --target mariadb --block-docker-google
+scripts/container-test-mariadb.sh
 scripts/container-verify.sh --target full
 scripts/container-test-compose.sh
 python3 scripts/container-test-release.py
+python3 scripts/test-package-manifests.py
 OPENEMR_TEST_DATABASE_URL=… scripts/try-examples.sh   # after cargo build -p openemr-server
 (cd fuzz && for t in $(cargo fuzz list); do cargo fuzz run "$t" -- -max_total_time=30; done)
 (cd openemr-web && pnpm run check && pnpm run test && pnpm run build)
@@ -90,7 +93,8 @@ did not in five minutes without.
 Only at the maintainer's request. Every crate is released together, at one
 version ([`CHANGELOG.md`](CHANGELOG.md)):
 
-1. Set the new version in `[workspace.package]` and on the `openemr-*`
+1. On a local release branch from `main`, set the new version in
+   `[workspace.package]` and on the `openemr-*`
    entries of `[workspace.dependencies]` in the root `Cargo.toml`, and in
    `openemr/Cargo.toml`, which does not inherit it. Move the changelog's
    Unreleased entries under the new version. When
@@ -100,19 +104,24 @@ version ([`CHANGELOG.md`](CHANGELOG.md)):
    earlier ones from building.
 2. `SQLX_OFFLINE=true cargo publish --workspace --dry-run --allow-dirty`
    packages and builds each crate as crates.io will, in dependency order.
-3. Merge to `main` once CI passes, then
-   `SQLX_OFFLINE=true cargo publish --workspace` from `main`. crates.io
-   accepts only a few new crates at once; a crate refused with
-   `429 Too Many Requests` is published alone with `-p` once the time it
-   names has passed. The fuzz crate is never published.
-4. Tag `v<version>` on `main` and push the tag so
-   `.github/workflows/release.yml` builds and publishes the native release
-   archives and `SHA256SUMS.txt` (`OS1.13`).
-5. Run `scripts/update-package-manifests.sh --version <version>` to update
+3. Commit the release changes. Run the checks above, allowing only the
+   two version-specific manifest tests to wait for the archives. Tag
+   that commit `v<version>` and push the tag so
+   `.github/workflows/release.yml` builds the native archives and
+   `SHA256SUMS.txt` (`OS1.13`). The release job generates and tests
+   both manifests before uploading. Verify the published downloads
+   against the checksums.
+4. Run `scripts/update-package-manifests.sh --version <version>` to update
    `packaging/homebrew/Formula/openemr-rust.rb` (`OS1.14`) and
    `packaging/winget/manifests/o/openemr-rust/openemr-rust/<version>/`
-   (`OS1.15`), commit and push to `main`, then publish the Homebrew tap
-   with `scripts/publish-homebrew.sh`.
+   (`OS1.15`). Use `--release-date YYYY-MM-DD` if publication was on
+   a previous UTC day. Commit the manifests, run the full checks and
+   push the branch. Merge to `main` after tag and branch CI pass.
+5. Run `SQLX_OFFLINE=true cargo publish --workspace` from `main`.
+   If crates.io returns `429 Too Many Requests`, publish the refused
+   crate alone with `-p` after the time it names. The fuzz crate is
+   never published. Publish the Homebrew tap with
+   `scripts/publish-homebrew.sh`.
 6. Re-sync and publish the website: `cd openemr-rust.github.io && pnpm run
    sync`, merge the change, then `scripts/publish-site.sh`.
 

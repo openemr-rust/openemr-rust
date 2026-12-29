@@ -19,8 +19,10 @@ const OCCUPATIONS: &str = "SELECT x.uuid::text AS uuid, p.uuid::text AS puuid, \
     to_char(x.date, 'YYYY-MM-DD HH24:MI:SS') AS last_update, a.uuid::text AS user_uuid \
   FROM employer_data x \
   JOIN patient_data p ON p.pid = x.pid \
-  LEFT JOIN list_options o ON o.list_id = 'OccupationODH' AND o.option_id = x.occupation \
-  LEFT JOIN list_options i ON i.list_id = 'IndustryODH' AND i.option_id = x.industry \
+  LEFT JOIN list_options o ON o.list_id COLLATE openemr_ci = 'OccupationODH' \
+    AND o.option_id COLLATE openemr_ci = x.occupation \
+  LEFT JOIN list_options i ON i.list_id COLLATE openemr_ci = 'IndustryODH' \
+    AND i.option_id COLLATE openemr_ci = x.industry \
   LEFT JOIN users a ON a.id = x.created_by \
   WHERE x.uuid IS NOT NULL AND (coalesce(x.occupation, '') <> '' OR coalesce(x.industry, '') <> '')";
 
@@ -84,8 +86,10 @@ const PREGNANCIES: &str = "SELECT x.uuid::text AS uuid, p.uuid::text AS puuid, \
   FROM form_history_sdoh x \
   JOIN patient_data p ON p.pid = x.pid \
   LEFT JOIN form_encounter e ON e.encounter = x.encounter AND e.pid = x.pid \
-  LEFT JOIN list_options s ON s.list_id = 'pregnancy_status' AND s.option_id = x.pregnancy_status \
-  LEFT JOIN list_options i ON i.list_id = 'pregnancy_intent' AND i.option_id = x.pregnancy_intent \
+  LEFT JOIN list_options s ON s.list_id COLLATE openemr_ci = 'pregnancy_status' \
+    AND s.option_id COLLATE openemr_ci = x.pregnancy_status \
+  LEFT JOIN list_options i ON i.list_id COLLATE openemr_ci = 'pregnancy_intent' \
+    AND i.option_id COLLATE openemr_ci = x.pregnancy_intent \
   LEFT JOIN users a ON a.id = x.updated_by \
   WHERE x.uuid IS NOT NULL \
     AND (coalesce(x.pregnancy_status, '') <> '' OR coalesce(x.pregnancy_intent, '') <> '')";

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Updates the Homebrew formula (OS1.14) and Windows Package Manager (winget)
-# v1.10.0 multi-file manifests (OS1.15) from a release's SHA256SUMS.txt
+# v1.28.0 multi-file manifests (OS1.15) from a release's SHA256SUMS.txt
 # (OS1.13).
 #
 #   scripts/update-package-manifests.sh [--version <X.Y.Z>] \
@@ -63,6 +63,7 @@ if [ -z "$sha256sums_file" ]; then
 fi
 
 python3 - "$version" "$sha256sums_file" "$release_date" <<'PY'
+import datetime
 import pathlib
 import re
 import sys
@@ -71,7 +72,11 @@ version, sums_path, release_date = sys.argv[1], pathlib.Path(sys.argv[2]), sys.a
 
 if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version):
     sys.exit(f"update-package-manifests.sh: invalid version: {version!r}")
-if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", release_date):
+try:
+    day = datetime.date.fromisoformat(release_date)
+except ValueError:
+    sys.exit(f"update-package-manifests.sh: invalid release date: {release_date!r}")
+if day.isoformat() != release_date:
     sys.exit(f"update-package-manifests.sh: invalid release date: {release_date!r}")
 
 checksums = {}
@@ -85,6 +90,8 @@ for raw in sums_path.read_text(encoding="utf-8").splitlines():
     digest, filename = parts[0].lower(), parts[1].lstrip("*")
     if not re.fullmatch(r"[0-9a-f]{64}", digest) or digest == "0" * 64:
         sys.exit(f"update-package-manifests.sh: invalid SHA-256 for {filename}: {digest!r}")
+    if filename in checksums:
+        sys.exit(f"update-package-manifests.sh: duplicate checksum for {filename}")
     checksums[filename] = digest
 
 tag = f"v{version}"
@@ -101,6 +108,8 @@ expected = {
 missing = [name for name in expected.values() if name not in checksums]
 if missing:
     sys.exit(f"update-package-manifests.sh: missing checksums for: {', '.join(missing)}")
+if len({checksums[name] for name in expected.values()}) != len(expected):
+    sys.exit("update-package-manifests.sh: duplicate digest across native archives")
 
 formula_path = pathlib.Path("packaging/homebrew/Formula/openemr-rust.rb")
 formula_path.parent.mkdir(parents=True, exist_ok=True)
@@ -193,20 +202,20 @@ winget_dir.mkdir(parents=True, exist_ok=True)
 
 (winget_dir / "openemr-rust.openemr-rust.yaml").write_text(
     f"""# Created by scripts/update-package-manifests.sh (OS1.15)
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
 
 PackageIdentifier: openemr-rust.openemr-rust
 PackageVersion: {version}
 DefaultLocale: en-US
 ManifestType: version
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
     encoding="utf-8",
 )
 
 (winget_dir / "openemr-rust.openemr-rust.locale.en-US.yaml").write_text(
     f"""# Created by scripts/update-package-manifests.sh (OS1.15)
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: openemr-rust.openemr-rust
 PackageVersion: {version}
@@ -234,14 +243,14 @@ Tags:
   - rust
 ReleaseNotesUrl: https://github.com/openemr-rust/openemr-rust/releases/tag/{tag}
 ManifestType: defaultLocale
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
     encoding="utf-8",
 )
 
 (winget_dir / "openemr-rust.openemr-rust.installer.yaml").write_text(
     f"""# Created by scripts/update-package-manifests.sh (OS1.15)
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: openemr-rust.openemr-rust
 PackageVersion: {version}
@@ -262,7 +271,7 @@ Installers:
     InstallerUrl: {base_url}/{expected['win_x64']}
     InstallerSha256: {checksums[expected['win_x64']].upper()}
 ManifestType: installer
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
     encoding="utf-8",
 )

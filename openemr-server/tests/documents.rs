@@ -169,3 +169,52 @@ async fn an_upload_is_kept_encrypted_and_read_back_where_the_category_allows() {
     assert_eq!(upload(&mut tx, &site, "couch.png").await.0, 501);
     tx.rollback().await.expect("rollback");
 }
+
+/// `AP6.92`, `AP6.95` (`W-04`): category paths ignore case and accents,
+/// `files_white_list` matches `list_id` under `openemr_ci` while the media
+/// type check remains byte-exact (`in_array` in PHP `isWhiteFile`).
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn upload_uses_accent_insensitive_category_and_collated_white_list_with_exact_media_type() {
+    let url = std::env::var("OPENEMR_TEST_DATABASE_URL").expect("OPENEMR_TEST_DATABASE_URL");
+    let mut conn = PgConnection::connect(&url).await.expect("connect");
+    openemr_db::MIGRATOR.run(&mut conn).await.expect("migrate");
+    let mut tx = conn.begin().await.expect("begin");
+    sqlx::raw_sql(
+        "CREATE TEMP TABLE list_options (LIKE public.list_options INCLUDING ALL) ON COMMIT DROP; \
+         INSERT INTO patient_data (pid, fname, lname) VALUES (9972, 'Synthetic', 'Documents'); \
+         INSERT INTO categories (id, name, parent, lft, rght, aco_spec) \
+           VALUES (99720, 'Synthetic Lab Réport', 1, 99720, 99721, ''); \
+         INSERT INTO globals (gl_name, gl_index, gl_value) \
+           VALUES ('secure_upload', 0, '1') \
+           ON CONFLICT (gl_name, gl_index) DO UPDATE SET gl_value = '1'; \
+         INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES \
+           ('FÍLES_WHITE_LIST', 'IMAGE/PNG', 'Wrong case', 1, 1), \
+           ('FÍLES_WHITE_LIST', 'image/png', 'Inactive', 2, 0);",
+    )
+    .execute(&mut *tx)
+    .await
+    .expect("fixture");
+    let dir = tempfile::tempdir().expect("site");
+    let site = SiteKeys::new(dir.path());
+    let body = multipart("check.png", PICTURE);
+    let req = Upload {
+        query: Some("path=/synthetic_lab_report"),
+        content_type: Some("multipart/form-data; boundary=b"),
+        body: &body,
+        username: "synthetic-nobody",
+    };
+
+    // Wrong case in option_id and inactive option must both be refused.
+    let refused = create(&mut tx, &site, "9972", &req).await.expect("create");
+    assert_eq!(refused.status().as_u16(), 404);
+
+    // Activating the exact media type under the accented list_id admits it.
+    sqlx::query("UPDATE list_options SET activity = 1 WHERE option_id = 'image/png'")
+        .execute(&mut *tx)
+        .await
+        .expect("activate");
+    let admitted = create(&mut tx, &site, "9972", &req).await.expect("create");
+    assert_eq!(read(admitted).await, (200, b"true".to_vec()));
+    tx.rollback().await.expect("rollback");
+}

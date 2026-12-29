@@ -10,6 +10,42 @@ Triage: **P0** blocks everything. **P1** is the first useful release
 **P3** is the rest of parity. Size: S (hours), M (days), L (weeks), XL (a
 track).
 
+## Development handoff — 2026-12-29
+
+Work is local on `release-0.5.2`. The release handoff below remains open.
+No merge, push or publication was performed for this work.
+
+- [x] `7d7a9e7` closes `W-35` after `3e4df1b` closed `W-34`. Start with
+  the 29 December review and [audit](spec/audit.md) for preceding changes.
+  The five FHIR writers now use `fhir_generic_write::active_encounter`.
+  A deleted visit form for the same patient and encounter takes precedence
+  over a live one. Care plan replacements retain other line types.
+- [x] Local verification of `7d7a9e7` passed 563 Rust tests, 192 live
+  tests including the recorded OpenEMR comparison, 166 web tests, 40
+  Chromium tests and 16 site tests. Accessibility passed on 29 pages in
+  both themes. SQLx preparation and verification for all targets left the
+  cache unchanged. All 12 fuzz targets and the container, Compose and
+  MariaDB checks passed. The disposable test databases have been removed.
+- [x] Resumed and closed `W-04` (`W-36`): updated
+  `openemr-server/src/fhir_immunization_write.rs` (`FH7.231`),
+  `openemr-db/src/documents.rs` (`AP6.92`, `AP6.95`),
+  `openemr-db/src/fhir_devices.rs`, `openemr-server/src/fhir_device_write.rs`,
+  `openemr-db/src/insurance_policies.rs`, `openemr-db/src/fhir_organizations.rs`,
+  `openemr-db/src/fhir_referrals.rs`, `openemr-server/src/fhir_task_write.rs`,
+  `openemr-db/src/notes.rs`, `openemr-db/src/appointments.rs`,
+  `openemr-server/src/fhir_appointment_write.rs`,
+  `openemr-server/src/fhir_encounter_write.rs`,
+  `openemr-server/src/fhir_related_person_write.rs`,
+  `openemr-db/src/background.rs`, `openemr-db/src/patient_search.rs`, and
+  `openemr-db/src/oauth_clients.rs` against OpenEMR `72d558ee`, with five
+  synthetic regressions in `openemr-db/tests/clinical_lookups/remaining.rs`,
+  `openemr-server/tests/documents.rs`, and `openemr-server/tests/oauth/writes.rs`
+  that failed before the fix and passed after it. Refreshed `openemr-db/.sqlx/`
+  with `-- --all-targets`.
+- [x] Verified Rust MSRV N-2 (`rust-version = "1.99"` against Rust `1.101.0`):
+  `rustup run 1.99 cargo check --workspace --locked` passed; updated stale
+  comment in `Cargo.toml`.
+
 ## Release handoff — 2026-12-27
 
 - [x] Published all seven workspace crates at [0.5.2](https://crates.io/crates/openemr/0.5.2).
@@ -20,23 +56,27 @@ track).
   [the earlier replay failed](https://github.com/openemr-rust/openemr-rust/actions/runs/52094748743).
   All 1,915 recorded cases passed locally on PostgreSQL 19 with
   `en_US.utf8`. SQLx preparation and the cache check passed.
-- [ ] Finish the native release from the existing tag. GitHub could not
-  allocate a runner for the Intel build in [the original run](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559177).
-  Check [Intel recovery](https://github.com/openemr-rust/openemr-rust/actions/runs/52107071257)
-  on `release-052-intel`, which reuses the other four artifacts. Verify the
-  five published downloads against `SHA256SUMS.txt`, check the bundled
-  commands and web UI, and confirm the [tag CI retry](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559197)
-  passes. The original tag check timed out waiting for checksums.
-- [ ] On `release-0.5.2` run `scripts/update-package-manifests.sh --version 0.5.2`
-  once the assets are available. The branch includes the version, locale
-  fix and workflow updates. Its packaging tests need the new manifests.
-  Validate the formula and Winget schema, run the workspace tests, commit,
-  merge into `main` and push. Check CI and the Windows install workflow.
+- [x] [Intel recovery](https://github.com/openemr-rust/openemr-rust/actions/runs/52107071257)
+  published the [five native archives](https://github.com/openemr-rust/openemr-rust/releases/tag/v0.5.2).
+  On 28 December all five downloads matched `SHA256SUMS.txt`. Each had
+  the four commands, license, README, UI fallback and referenced scripts.
+  On arm64 macOS the schema translation, first-user and importer usage
+  checks, server readiness over verified database TLS, home page and
+  fallback passed with `BINDING=127.0.0.1`.
+- [x] [Tag CI retry](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559197) passed on 28 December.
+  The original job timed out waiting for publication. Future tags check
+  the generated manifests in the release job before uploading.
+- [x] Generated the 0.5.2 Homebrew formula and Winget manifests using the
+  published checksums and 27 December release date. Ruby syntax and all
+  three Winget 1.28.0 schema checks passed. Regeneration was byte-identical.
+- [ ] Merge the verified release changes into `main` and push. Check the
+  branch CI and the Windows install workflow.
 - [ ] Run `scripts/publish-homebrew.sh`, verify the tap install and tests,
   submit the verified Windows manifests to `microsoft/winget-pkgs` and
   confirm availability in the catalog after review.
-- [ ] Sync, test and build `openemr-rust.github.io`, including accessibility
-  checks. Commit and push the synced site, run `scripts/publish-site.sh`
+- [x] Synced and built the documentation site. Its 16 tests and automated
+  accessibility checks across 29 pages in both themes passed locally.
+- [ ] Push the synced site, run `scripts/publish-site.sh`
   and verify the live changelog and tasks. Delete both temporary release
   branches after publication and merge.
 - [ ] Retry the two blocked patch updates when upstream permits them.
@@ -52,6 +92,80 @@ track).
 
 GitHub Pages is the configured deployment target. The research application
 has no configured production deployment (`W0.13`).
+
+## 2026-12-29 review
+
+- [x] Matched screening status and intent against their own lists.
+  Kept care plan lines with the correct encounter and patient, including
+  on replacement. Shared the active encounter lookup across five FHIR
+  writers. Two PostgreSQL tests and four write tests reproduced the
+  previous behavior (`W-35`).
+
+- [x] Made Observation UUID lookups agree on the resource, source table,
+  category, code and calculation. Reuse one ID per code in a batch.
+  Both new PostgreSQL regressions failed before the fix. All 21 live
+  clinical lookup tests passed afterwards. See `W-34` for vitals writes.
+
+- [x] Reused imported Group UUIDs and matched ValueSet list ids across
+  catalog entries, options and change dates (`W-33`). Both synthetic
+  regressions failed before correction. All 19 clinical lookup tests
+  passed afterwards.
+
+- [x] Limited care team contacts to people with a current relationship
+  to the team's patient. Fixed mixed-case and accented directory,
+  employer and smoking status lookups (`W-32`). Four new PostgreSQL
+  regressions failed before the changes. All 17 clinical lookup tests
+  passed afterwards.
+
+- [x] Fixed mismatched form links and missing care plan lines (`W-31`).
+  Four live tests failed before the changes and passed afterwards.
+  They cover SOAP reads and updates, the two vitals filters, blood
+  pressure averages, care plan types and questionnaire visit selection.
+
+- [x] Reproduced a deleted Observation replacing a current one, a note
+  classified under the wrong category and a missing laboratory flag
+  (`W-30`). All nine PostgreSQL clinical lookup tests now pass. They
+  check the report and procedure title comparisons separately, and cover
+  grouped code filters, missing values and case and accent differences.
+
+- [x] Fixed missing medication entries, missing list titles and duplicate
+  Location mappings (`W-28`). The first three PostgreSQL regressions
+  in `openemr-db/tests/clinical_lookups.rs` failed before the change and
+  passed after it. The tests distinguish token and exact issue types,
+  check group membership and verify the patient and type on list writes.
+- [x] Reproduced missing vaccine and drug form titles on PostgreSQL.
+  All six clinical lookup tests now pass, including the dispense check
+  that keeps the dosage of another patient's prescription out.
+- [x] Restored the PHP oracle's fresh MariaDB install (`W-29`). Recorded
+  11 mixed-case problem and allergy cases twice, including a refused
+  FHIR update. Both recordings agreed. Local PostgreSQL 19 replay passed
+  all 1,900 API and 26 OAuth cases. It also verified the saved standard
+  API updates and rollback of the refused FHIR write (`FH7.223`).
+  See the golden README for the limited recording command. Re-recording
+  the full suite still needs `W-09`.
+
+- [x] Fixed FHIR Patient searches that combined fields from different
+  additional addresses (`W-26`). The live regression reproduced the false
+  match and passed after the query changed to use one joined row.
+- [x] Reject duplicate native digests and invalid release dates before
+  writing package files (`W-27`). The offline tests passed, and regenerating
+  from the published 0.5.2 checksums reproduced all four files unchanged.
+
+## 2026-12-28 review
+
+- [x] Fixed `OS1.12` in source. The 0.5.2 health command tried only IPv4
+  when the development server listened on `::1`. The health suite checked
+  liveness and an unavailable database on IPv6. The rebuilt binary reached
+  the default listener on macOS and served the published UI.
+- [x] Fixed inconsistent URL decoding in `AC4.153` and `AC4.163`.
+  `scope_and_consent_decode_the_same_category` reproduced the consent
+  parser interpreting `%+1` as a control character. PHP reports `% 1`.
+  Both paths now share a decoder that consumes at least one byte per step.
+- [ ] Recheck the [weekly quality run](https://github.com/openemr-rust/openemr-rust/actions/runs/52286495936)
+  after integration. Coverage stopped on the ValueSet ordering case on
+  `main`, and four mutations stalled in the old decoder loops. Keep the
+  timeout policy in place. A focused local run caught all 20 mutations
+  that compiled. Three failed to compile and none timed out.
 
 ## 2026-12-27 follow-up
 
@@ -527,7 +641,26 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       to user creation.
 - [~] **Case-insensitive search** (M). Audit `W-04`. 2026-12-06: the
       `openemr_ci` collation (`SC2.23`), used by the sign-in menu. Left:
-      name it per column in each search's spec.
+      finish naming it per column in each search's spec. The list lookup
+      (`AP6.28`) and the patient, insurer, employer and insurance policy
+      filters (`AP6.44`, `AP6.87`, `AP6.99`, `AP6.102`) now name the comparisons.
+      Directory, terminology and FHIR Patient lookups now name the
+      comparisons in `AP6.34`, `AP6.36`, `AP6.65`, `FH7.18`, `FH7.318` and
+      `FH7.319`. See `openemr-db/tests/{collation,codes,patient_search}.rs`
+      for the exact-match controls. Encounter, condition, allergy, medication,
+      prescription and location lookups are covered by `W-28`.
+      Drug, dispense and immunization options and mixed-case problem
+      and allergy writes now have live tests. See `W-30` for clinical
+      notes, procedures, laboratory reports and Observation forms.
+      Form directory checks and patient agreement are covered by `W-31`.
+      Practitioner roles, care teams, related persons, occupation,
+      industry and smoking status are covered by `W-32`. See `W-33` for
+      Group UUID mappings and ValueSet list lookups. See `W-34` for
+      Observation UUID lookups, resource paths and vitals writes.
+      Screening history lists, care plan replacements and FHIR visit
+      checks are covered by `W-35`. Next check the `drug_units` list
+      used on immunization writes and the document upload list
+      `files_white_list`, distinguishing list lookup from validation.
 - [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
       documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the
@@ -540,13 +673,15 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       the first user with `openemr-first-user` (`AC4.12`) done 2026-12-06,
       with the installer's TOTP option (`--totp`, `AC4.70`).
       `aclCheckForm`, `aclCheckIssue`, and the calendar
-      category ACO done 2026-12-06 (`AC4.71`–`AC4.73`). Left: OAuth 2, SMART.
+      category ACO done 2026-12-06 (`AC4.71`–`AC4.73`). The authorization server is specified in `spec/access/oauth2.md`.
+      Left: launching an app from an EHR screen (`AC4.170`).
 - [~] **`spec/api/`** (M). The standard routes, each with method, path,
       scope, request, response, and status codes. 2026-12-06: the shared
       surface and the route table (`AP6.1`–`AP6.9`): OpenEMR 8.6.0 has 100
       standard routes, not 95 (five `$`-operation routes use single-quoted
-      keys); the table is tested against the route file. Open: per-route
-      fields, resource scopes, and the error-body decision (audit `W-06`).
+      keys); the table is tested against the route file. The route sections now
+      specify fields and `AP6.25`–`AP6.26` cover resource scopes. The
+      error-body decision is still open (audit `W-06`).
 
 ### Build
 

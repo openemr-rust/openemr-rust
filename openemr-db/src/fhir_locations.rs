@@ -73,7 +73,7 @@ pub async fn map_all(conn: &mut PgConnection) -> Result<(), Error> {
                SELECT gen_random_uuid(), 'Location', '{table}', t.uuid, CURRENT_TIMESTAMP(0) \
                  FROM {table} t WHERE t.uuid IS NOT NULL AND NOT EXISTS ( \
                    SELECT 1 FROM uuid_mapping m \
-                    WHERE m.target_uuid = t.uuid AND m.resource = 'Location') \
+                    WHERE m.target_uuid = t.uuid AND m.resource COLLATE openemr_ci = 'Location') \
                RETURNING uuid) \
              INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, \
                document_drive, mapped, created) \
@@ -105,7 +105,8 @@ pub async fn search(
     let mut binds = Vec::new();
     let mut query = format!(
         "SELECT m.uuid::text AS uuid, {} FROM {} t \
-           JOIN uuid_mapping m ON m.target_uuid = t.uuid AND m.resource = 'Location' \
+           JOIN uuid_mapping m ON m.target_uuid = t.uuid \
+             AND m.resource COLLATE openemr_ci = 'Location' \
           WHERE TRUE",
         place.columns(),
         place.table()

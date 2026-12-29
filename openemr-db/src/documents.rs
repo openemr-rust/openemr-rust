@@ -25,7 +25,7 @@ pub struct Category {
 pub async fn category(conn: &mut PgConnection, name: &str) -> Result<Option<Category>, Error> {
     let row = sqlx::query!(
         r#"SELECT id::bigint AS "id!", parent::bigint AS "parent!" FROM categories
-           WHERE lower(replace(name, ' ', '')) = lower($1) ORDER BY id LIMIT 1"#,
+           WHERE replace(name, ' ', '') COLLATE openemr_ci = $1 ORDER BY id LIMIT 1"#,
         name
     )
     .fetch_optional(conn)
@@ -153,7 +153,8 @@ pub async fn sensitivity(conn: &mut PgConnection, id: i64) -> Result<Option<Stri
 /// [`Error::Sqlx`] when the query fails.
 pub async fn white_list(conn: &mut PgConnection) -> Result<Vec<String>, Error> {
     let types = sqlx::query_scalar!(
-        "SELECT option_id FROM list_options WHERE list_id = 'files_white_list' AND activity = 1"
+        "SELECT option_id FROM list_options \
+         WHERE list_id COLLATE openemr_ci = 'files_white_list' AND activity = 1"
     )
     .fetch_all(conn)
     .await?;

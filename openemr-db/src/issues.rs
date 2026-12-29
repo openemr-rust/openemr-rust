@@ -23,7 +23,7 @@ pub async fn rows(
     let select = columns(conn, Table::Lists).await?;
     let mut binds = vec![Bind::id(pid), Bind::Text(kind.to_owned())];
     let mut sql = format!(
-        "SELECT {} FROM lists t WHERE t.pid = $1 AND t.type = $2",
+        "SELECT {} FROM lists t WHERE t.pid = $1 AND t.type COLLATE openemr_ci = $2",
         select.join(", ")
     );
     if let Some(id) = id {
@@ -74,17 +74,6 @@ pub async fn update(
     (pid, kind, id): (f64, &str, f64),
     fields: [Option<String>; 4],
 ) -> Result<bool, Error> {
-    let found: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM lists WHERE id = $1 AND pid = $2 AND type = $3)",
-    )
-    .bind(id)
-    .bind(pid)
-    .bind(kind)
-    .fetch_one(&mut *conn)
-    .await?;
-    if !found {
-        return Ok(false);
-    }
     let mut sets = Vec::new();
     for (index, column) in ["title", "begdate", "enddate", "diagnosis"]
         .iter()
@@ -97,7 +86,7 @@ pub async fn update(
     }
     // Safe: the columns are constants; values are bound.
     let sql = format!(
-        "UPDATE lists SET {} WHERE id = $1 AND pid = $2 AND type = $3",
+        "UPDATE lists SET {} WHERE id = $1 AND pid = $2 AND type COLLATE openemr_ci = $3",
         sets.join(", ")
     );
     let mut query = sqlx::query(AssertSqlSafe(sql))
@@ -107,8 +96,7 @@ pub async fn update(
     for value in fields {
         query = query.bind(value);
     }
-    query.execute(&mut *conn).await?;
-    Ok(true)
+    Ok(query.execute(&mut *conn).await?.rows_affected() == 1)
 }
 
 /// `ListService::delete`: the row `id` of the patient `pid` and `kind`.
@@ -117,7 +105,7 @@ pub async fn update(
 ///
 /// [`Error::Sqlx`] when the query fails.
 pub async fn delete(conn: &mut PgConnection, pid: f64, kind: &str, id: f64) -> Result<(), Error> {
-    sqlx::query("DELETE FROM lists WHERE pid = $1 AND id = $2 AND type = $3")
+    sqlx::query("DELETE FROM lists WHERE pid = $1 AND id = $2 AND type COLLATE openemr_ci = $3")
         .bind(pid)
         .bind(id)
         .bind(kind)

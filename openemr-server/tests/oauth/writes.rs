@@ -498,6 +498,21 @@ async fn fhir_goals_are_written() {
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
     assert_eq!(id, format!("{VISIT}-SK-{}", made["form_id"]));
+    // FH7.238. An imported goal must still belong to the visit's patient.
+    sqlx::raw_sql("UPDATE form_encounter SET pid = 9471 WHERE encounter = 94701")
+        .execute(&pool)
+        .await
+        .expect("conflicting encounter");
+    let (status, _, refused) = write("PUT", format!("/Goal/{id}"), goal("Wrong visit")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["validationErrors"]["subject"].is_string(),
+        "{refused}"
+    );
+    sqlx::raw_sql("UPDATE form_encounter SET pid = 9470 WHERE encounter = 94701")
+        .execute(&pool)
+        .await
+        .expect("original encounter");
     let (status, _, changed) = write("PUT", format!("/Goal/{id}"), goal("Zz run")).await;
     assert_eq!(status, StatusCode::OK, "{changed}");
     let rows: Vec<(String, String, String)> = sqlx::query_as(
@@ -526,6 +541,23 @@ async fn fhir_goals_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+}
+
+/// FH7.238, FH7.243. Replace just the imported plan lines. The goal
+/// sharing the form number must survive.
+async fn import_plan_with_goal(pool: &sqlx::PgPool, form: i64) {
+    for sql in [
+        "UPDATE forms SET formdir = 'CARE_PLÁN' WHERE form_id = $1 AND formdir = 'care_plan'",
+        "UPDATE form_care_plan SET care_plan_type = 'PLÁN_OF_CARE' WHERE id = $1",
+        "INSERT INTO form_care_plan (id, pid, encounter, care_plan_type, description) \
+         VALUES ($1, 9470, '94701', 'GÓAL', 'Synthetic goal')",
+    ] {
+        sqlx::query(sql)
+            .bind(form)
+            .execute(pool)
+            .await
+            .expect("imported plan");
+    }
 }
 
 #[tokio::test]
@@ -578,12 +610,13 @@ async fn fhir_care_plans_are_written() {
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
     let form = made["form_id"].as_i64().expect("form id");
+    import_plan_with_goal(&pool, form).await;
     let (status, _, changed) = write("PUT", format!("/CarePlan/{id}"), plan("2025-08-15")).await;
     assert_eq!(status, StatusCode::OK, "{changed}");
     let rows: Vec<(String, String, Option<String>, String)> = sqlx::query_as(
         "SELECT codetext || description, plan_status, to_char(proposed_date, 'YYYY-MM-DD'), \
            to_char(date, 'YYYY-MM-DD') \
-         FROM form_care_plan WHERE id = $1 AND care_plan_type = 'plan_of_care' ORDER BY codetext DESC",
+         FROM form_care_plan WHERE id = $1 AND care_plan_type COLLATE openemr_ci = 'plan_of_care' ORDER BY codetext DESC",
     )
     .bind(form)
     .fetch_all(&pool)
@@ -606,9 +639,17 @@ async fn fhir_care_plans_are_written() {
             ),
         ]
     );
+    let goal: String = sqlx::query_scalar(
+        "SELECT description FROM form_care_plan WHERE id = $1 AND care_plan_type = 'GÓAL'",
+    )
+    .bind(form)
+    .fetch_one(&pool)
+    .await
+    .expect("goal");
+    assert_eq!(goal, "Synthetic goal");
     for sql in [
         "DELETE FROM form_care_plan WHERE id = $1",
-        "DELETE FROM forms WHERE form_id = $1 AND formdir = 'care_plan'",
+        "DELETE FROM forms WHERE form_id = $1 AND formdir = 'CARE_PLÁN'",
     ] {
         sqlx::query(sql)
             .bind(form)
@@ -666,11 +707,13 @@ async fn fhir_care_teams_are_written() {
     };
     let member = serde_json::json!([{
         "member": { "reference": format!("Practitioner/{me}") },
-        "role": [{ "coding": [{ "code": "nurse" }] }],
+        "role": [{ "coding": [{ "code": "NÚRSE" }] }],
     }]);
     let (status, _, made) = write("POST", "/CareTeam".to_owned(), team(member)).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
-    assert_eq!(made["providers"][0]["role"], "nurse");
+    assert_eq!(made["providers"][0]["role"], "NÚRSE");
+    // FH7.247. Preserve the input role and resolve its title independently.
+    assert_eq!(made["providers"][0]["role_title"], "Nurse");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
     let team_id = made["id"].as_i64().expect("id");
     let (status, _, changed) = write(
@@ -749,6 +792,15 @@ async fn fhir_practitioner_roles_are_written() {
     let (status, _, made) = write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
+    // FH7.252–FH7.253. An imported marker still prevents a duplicate,
+    // and PUT must reuse its sibling even when both field names vary.
+    sqlx::query(
+        "UPDATE facility_user_ids SET field_id = upper(field_id) \
+         WHERE uid = 9450 AND facility_id = 9470",
+    )
+    .execute(&pool)
+    .await
+    .expect("imported field names");
     let (status, _, again) =
         write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
@@ -767,8 +819,8 @@ async fn fhir_practitioner_roles_are_written() {
     assert_eq!(
         rows,
         vec![
-            ("provider_id".to_owned(), "9450".to_owned()),
-            ("role_code".to_owned(), "102L00000X".to_owned()),
+            ("PROVIDER_ID".to_owned(), "9450".to_owned()),
+            ("ROLE_CODE".to_owned(), "102L00000X".to_owned()),
         ]
     );
     sqlx::query("DELETE FROM facility_user_ids WHERE uid = 9450 AND facility_id = 9470")
@@ -1053,6 +1105,22 @@ async fn fhir_tasks_are_written() {
     .expect("cleaned");
 }
 
+/// FH7.237, FH7.282, FH7.299. One deleted visit form outweighs a live
+/// one. Rows from another patient or directory are unrelated.
+async fn deleted_visit(pool: &sqlx::PgPool) -> serde_json::Value {
+    sqlx::raw_sql(
+        "INSERT INTO forms (id, form_id, pid, encounter, formdir, deleted) VALUES \
+          (99510, 9470, 9470, 94701, 'newpatient', 0), \
+          (99511, 9470, 9470, 94701, 'NewPátient', 1), \
+          (99512, 9472, 9471, 94703, 'NewPátient', 1), \
+          (99513, 9472, 9470, 94703, 'vitals', 1)",
+    )
+    .execute(pool)
+    .await
+    .expect("synthetic visit forms");
+    serde_json::json!({"reference": "Encounter/9a0e0000-0000-4000-8000-0000000000c1"})
+}
+
 #[tokio::test]
 #[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
 async fn fhir_medication_requests_are_written() {
@@ -1094,6 +1162,14 @@ async fn fhir_medication_requests_are_written() {
             "dosageInstruction": [{ "text": "One daily" }],
         })
     };
+    let mut deleted = order("active");
+    deleted["encounter"] = deleted_visit(&pool).await;
+    let (status, _, refused) = write("POST", "/MedicationRequest".to_owned(), deleted).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["validationErrors"]["encounter"].is_string(),
+        "{refused}"
+    );
     let (status, _, made) = write("POST", "/MedicationRequest".to_owned(), order("active")).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
@@ -1113,6 +1189,23 @@ async fn fhir_medication_requests_are_written() {
         .execute(&pool)
         .await
         .expect("cleaned");
+}
+
+/// FH7.59, FH7.295–FH7.296. The imported link and reordered mapping
+/// must identify the same reading for POST, PUT and its GET response.
+async fn import_vital_mapping(pool: &sqlx::PgPool, id: &str) {
+    sqlx::query(
+        "UPDATE uuid_mapping SET resource_path = 'code=29463%2D7&category=vital-signs' \
+         WHERE uuid = $1::uuid",
+    )
+    .bind(id)
+    .execute(pool)
+    .await
+    .expect("imported path");
+    sqlx::raw_sql("UPDATE forms SET formdir = 'VÍTALS' WHERE formdir = 'vitals' AND id <> 99480")
+        .execute(pool)
+        .await
+        .expect("imported form directory");
 }
 
 #[tokio::test]
@@ -1159,14 +1252,32 @@ async fn fhir_vital_signs_are_written() {
             "valueQuantity": { "value": kilograms, "unit": "kg" },
         })
     };
+    // FH7.295. A mislinked form cannot make POST take another patient's row.
+    sqlx::raw_sql(
+        "INSERT INTO form_vitals (id, pid, uuid, date) \
+           VALUES (99480, 9471, gen_random_uuid(), '2026-04-01 09:00:00'); \
+         INSERT INTO forms (id, form_id, pid, encounter, formdir) \
+           VALUES (99480, 99480, 9470, 94701, 'vitals')",
+    )
+    .execute(&pool)
+    .await
+    .expect("conflicting link in the isolated database");
     let (status, _, made) = write("POST", "/Observation".to_owned(), weight(70.0)).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
+    let owner: i64 = sqlx::query_scalar("SELECT pid FROM form_vitals WHERE id = 99480")
+        .fetch_one(&pool)
+        .await
+        .expect("original owner");
+    assert_eq!(owner, 9471);
+    import_vital_mapping(&pool, &id).await;
     // A second reading of the same vital sign at the same time is refused.
     let (status, _, again) = write("POST", "/Observation".to_owned(), weight(71.0)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
+    assert!(again.to_string().contains(&id), "{again}");
     let (status, _, answered) = write("PUT", format!("/Observation/{id}"), weight(72.0)).await;
     assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["id"], id);
     let stored: String = sqlx::query_scalar(
         "SELECT weight::text FROM form_vitals WHERE pid = 9470 ORDER BY id DESC LIMIT 1",
     )
@@ -1175,9 +1286,23 @@ async fn fhir_vital_signs_are_written() {
     .expect("stored");
     // Stored in pounds, as OpenEMR stores weight.
     assert_eq!(stored, "158.732829");
+    // FH7.295. A deleted encounter stays deleted with an imported spelling.
     sqlx::raw_sql(
-        "DELETE FROM forms WHERE formdir = 'vitals' AND pid = 9470; \
-         DELETE FROM form_vitals WHERE pid = 9470;",
+        "INSERT INTO forms (id, form_id, pid, encounter, formdir, deleted) \
+           VALUES (99481, 9470, 9470, 94701, 'NewPátient', 1)",
+    )
+    .execute(&pool)
+    .await
+    .expect("deleted encounter");
+    let (status, _, refused) = write("PUT", format!("/Observation/{id}"), weight(73.0)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["validationErrors"]["encounter"].is_string(),
+        "{refused}"
+    );
+    sqlx::raw_sql(
+        "DELETE FROM forms WHERE id = 99481 OR (formdir COLLATE openemr_ci = 'vitals' AND pid = 9470); \
+         DELETE FROM form_vitals WHERE pid = 9470 OR id = 99480;",
     )
     .execute(&pool)
     .await
@@ -1293,7 +1418,18 @@ async fn fhir_service_requests_are_written() {
         })
     };
     let glucose = serde_json::json!([{ "system": "http://loinc.org", "code": "2345-7", "display": "Glucose" }]);
-    let (status, _, made) = write("POST", "/ServiceRequest".to_owned(), order(glucose)).await;
+    let mut deleted = order(glucose.clone());
+    deleted["encounter"] = deleted_visit(&pool).await;
+    let (status, _, refused) = write("POST", "/ServiceRequest".to_owned(), deleted).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(
+        refused["validationErrors"]["encounter"].is_string(),
+        "{refused}"
+    );
+    let mut active = order(glucose);
+    active["encounter"] =
+        serde_json::json!({"reference": "Encounter/9a0e0000-0000-4000-8000-0000000000c3"});
+    let (status, _, made) = write("POST", "/ServiceRequest".to_owned(), active).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
     let two = serde_json::json!([
@@ -1524,13 +1660,31 @@ async fn fhir_related_persons_are_written() {
     let (status, _, made) = write("POST", "/RelatedPerson".to_owned(), kin("555-0001")).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
-    let (status, _, answered) = write("PUT", format!("/RelatedPerson/{id}"), kin("555-0002")).await;
+    // FH7.268–FH7.270. Imported table names match on read and write,
+    // but submitted relationships are exact PHP array keys.
+    sqlx::raw_sql(
+        "UPDATE contact SET foreign_table_name = upper(foreign_table_name); \
+         UPDATE contact_relation SET target_table = upper(target_table)",
+    )
+    .execute(&pool)
+    .await
+    .expect("imported contacts in the isolated database");
+    let mut update = kin("555-0002");
+    update["relationship"][0]["coding"][0]["code"] = serde_json::json!("mth");
+    let path = format!("/RelatedPerson/{id}");
+    let (status, _, refused) = write("PUT", path.clone(), update.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    update["relationship"][0]["coding"][0]["code"] = serde_json::json!("FTH");
+    update["active"] = serde_json::json!(false);
+    let (status, _, answered) = write("PUT", path, update).await;
     assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["relationship"][0]["coding"][0]["code"], "FTH");
+    assert_eq!(answered["active"], false);
     // The change replaces the person's telephones and addresses.
     let points: (Vec<String>, i64) = sqlx::query_as(
         "SELECT array(SELECT t.value FROM contact_telecom t WHERE t.contact_id = c.id), \
            (SELECT count(*) FROM contact_address a WHERE a.contact_id = c.id) \
-         FROM contact c JOIN person p ON c.foreign_table_name = 'person' AND c.foreign_id = p.id \
+         FROM contact c JOIN person p ON c.foreign_table_name = 'PERSON' AND c.foreign_id = p.id \
          WHERE p.uuid = $1::uuid",
     )
     .bind(&id)
@@ -1539,7 +1693,7 @@ async fn fhir_related_persons_are_written() {
     .expect("stored");
     assert_eq!(points, (vec!["555-0002".to_owned()], 1));
     for sql in [
-        "DELETE FROM contact_relation WHERE target_table = 'person' \
+        "DELETE FROM contact_relation WHERE target_table = 'PERSON' \
          AND target_id = (SELECT id FROM person WHERE uuid = $1::uuid)",
         "DELETE FROM person WHERE uuid = $1::uuid",
     ] {
@@ -1549,4 +1703,193 @@ async fn fhir_related_persons_are_written() {
             .await
             .expect("cleaned");
     }
+}
+
+async fn assert_w04_immunization_dose_units(
+    app: &axum::Router,
+    pool: &sqlx::PgPool,
+    staff: &str,
+    patient: &str,
+) {
+    let imm = |dose: serde_json::Value| {
+        serde_json::json!({
+            "resourceType": "Immunization",
+            "status": "completed",
+            "vaccineCode": { "coding": [{ "system": "http://hl7.org/fhir/sid/cvx", "code": "208" }] },
+            "patient": { "reference": format!("Patient/{patient}") },
+            "occurrenceDateTime": "2026-01-02T10:00:00Z",
+            "doseQuantity": dose,
+        })
+    };
+    let post = |body: serde_json::Value| {
+        let request = Request::builder()
+            .method("POST")
+            .uri("/apis/default/fhir/Immunization")
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(app, request)
+    };
+    // Exact code mismatch (wrong case) and inactive unit must both be refused.
+    for dose in [
+        serde_json::json!({ "value": 1, "code": "syntheticunit" }),
+        serde_json::json!({ "value": 1, "unit": "InactiveUnit" }),
+    ] {
+        let (status, _, refused) = post(imm(dose)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    }
+    // Unit text without code matches ASCII case-insensitively under 'DRÚG_UNITS'.
+    let (status, _, made) = post(imm(
+        serde_json::json!({ "value": 1, "unit": "syntheticunit" }),
+    ))
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let imm_uuid = made["uuid"].as_str().expect("uuid");
+    let stored_unit: Option<String> = sqlx::query_scalar(
+        "SELECT amount_administered_unit FROM immunizations WHERE uuid = $1::uuid",
+    )
+    .bind(imm_uuid)
+    .fetch_one(pool)
+    .await
+    .expect("stored unit");
+    assert_eq!(stored_unit.as_deref(), Some("99630"));
+}
+
+async fn assert_w04_other_fhir_writes(
+    app: &axum::Router,
+    staff: &str,
+    patient: &str,
+    (dev_uuid, org_uuid, fac_uuid): (&str, &str, &str),
+) {
+    let write = |method: &'static str, path: String, body: serde_json::Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(app, request)
+    };
+    let (status, _, updated) = write(
+        "PUT",
+        format!("/Device/{dev_uuid}"),
+        serde_json::json!({
+            "resourceType": "Device",
+            "id": dev_uuid,
+            "patient": { "reference": format!("Patient/{patient}") },
+            "type": { "text": "Updated synthetic implant" },
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+
+    let (status, _, dup) = write(
+        "POST",
+        "/RelatedPerson".to_owned(),
+        serde_json::json!({
+            "resourceType": "RelatedPerson",
+            "patient": { "reference": format!("Patient/{patient}") },
+            "relationship": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode", "code": "MTH" }] }],
+            "name": [{ "family": "garcia99630", "given": ["jose"] }],
+            "birthDate": "1980-01-01",
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{dup}");
+    assert!(
+        dup["validationErrors"]["duplicate"]
+            .as_str()
+            .is_some_and(|s| s.contains("99630")),
+        "{dup}"
+    );
+
+    let (status, _, appt) = write(
+        "POST",
+        "/Appointment".to_owned(),
+        serde_json::json!({
+            "resourceType": "Appointment",
+            "status": "booked",
+            "appointmentType": { "coding": [{ "code": "syn_appt_99630", "display": "Synthetic Appt" }] },
+            "start": "2026-06-01T10:00:00Z",
+            "end": "2026-06-01T10:30:00Z",
+            "comment": "Synthetic visit",
+            "participant": [
+                { "actor": { "reference": format!("Patient/{patient}") } },
+                { "actor": { "reference": format!("Location/{fac_uuid}") } },
+            ],
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{appt}");
+    assert_eq!(appt["pc_catid"], 99630, "{appt}");
+
+    let (status, _, refused) = write(
+        "POST",
+        "/Task".to_owned(),
+        serde_json::json!({
+            "resourceType": "Task",
+            "status": "requested",
+            "intent": "order",
+            "for": { "reference": format!("Patient/{patient}") },
+            "owner": { "reference": format!("Practitioner/{org_uuid}") },
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+}
+
+/// `FH7.231`, `FH7.265`, `FH7.268`, `FH7.272`, `FH7.303` (`W-04`):
+/// immunization `drug_units` (`list_id` collated, `DoseUnit::optionFor`
+/// exact on `code` and ASCII case-insensitive on `unit`), device updates,
+/// related-person duplicate checks, appointment categories and Task
+/// Practitioner checks against `external_org`.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn w04_fhir_writes_match_collated_lists_and_exact_dose_codes() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const DEV_UUID: &str = "00000000-0000-4000-8000-000000099630";
+    const ORG_UUID: &str = "00000000-0000-4000-8000-000000099631";
+    const FAC_UUID: &str = "00000000-0000-4000-8000-000000099632";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [PROBLEMS_GONE, VISITS_GONE, VISITS, PROBLEMS] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    sqlx::raw_sql(
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450); \
+         INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES \
+           ('DRÚG_UNITS', '99630', 'SyntheticUnit', 1, 1), \
+           ('DRÚG_UNITS', '99631', 'InactiveUnit', 2, 0); \
+         INSERT INTO lists (id, pid, uuid, type, title, activity) VALUES \
+           (99630, (SELECT pid FROM patient_data WHERE uuid = '9a0e0000-0000-4000-8000-0000000000ba'::uuid), \
+            '00000000-0000-4000-8000-000000099630'::uuid, 'MÉDICAL_DEVICE', 'Synthetic implant', 1); \
+         INSERT INTO person (id, uuid, first_name, last_name, birth_date, active) VALUES \
+           (99630, '00000000-0000-4000-8000-000000099633'::uuid, 'José', 'García99630', '1980-01-01', 1); \
+         INSERT INTO openemr_postcalendar_categories (pc_catid, pc_constant_id, pc_catname, pc_cattype, pc_active, pc_seq) VALUES \
+           (99630, 'SYN_APPT_99630', 'Synthetic Appt', 0, 1, 1); \
+         INSERT INTO facility (id, uuid, name) VALUES \
+           (99630, '00000000-0000-4000-8000-000000099632'::uuid, 'Synthetic Clinic'); \
+         INSERT INTO users (id, uuid, username, organization, abook_type, active) VALUES \
+           (99631, '00000000-0000-4000-8000-000000099631'::uuid, '', 'External Org', 'ÉXTERNAL_ORG', 1);",
+    )
+    .execute(&pool)
+    .await
+    .expect("synthetic rows");
+
+    let (_, staff) = api_token(
+        &live,
+        "openid%20user%2FImmunization.crus%20user%2FDevice.crus%20user%2FRelatedPerson.crus%20user%2FAppointment.crus%20user%2FTask.crus",
+    )
+    .await;
+    assert_w04_immunization_dose_units(&app, &pool, &staff, VERA).await;
+    assert_w04_other_fhir_writes(&app, &staff, VERA, (DEV_UUID, ORG_UUID, FAC_UUID)).await;
 }

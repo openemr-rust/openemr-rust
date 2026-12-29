@@ -61,6 +61,34 @@ async fn readiness_passes_with_a_live_postgresql_19() {
 }
 
 #[tokio::test]
+async fn the_probe_reaches_an_ipv6_only_listener() {
+    // OS1.12. Axa can bind ::1 when its development default is localhost.
+    let listener = tokio::net::TcpListener::bind("[::1]:0")
+        .await
+        .expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    let server = tokio::spawn(async move {
+        let _ = axum::serve(listener, router_with_unreachable_database()).await;
+    });
+    for binding in [None, Some("localhost"), Some("::"), Some("::1")] {
+        let lookup = |key: &str| match key {
+            "BINDING" => binding.map(str::to_owned),
+            "INTERNAL_PORT" => Some(port.to_string()),
+            "PORT" => Some("1".to_owned()),
+            _ => None,
+        };
+        openemr_server::probe_health(false, None, &lookup)
+            .await
+            .expect("IPv6 liveness");
+        let error = openemr_server::probe_health(true, None, &lookup)
+            .await
+            .expect_err("database unavailable");
+        assert!(error.to_string().contains("503"), "{error}");
+    }
+    server.abort();
+}
+
+#[tokio::test]
 async fn the_binary_probes_liveness_and_readiness_without_curl() {
     // OS1.12
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")

@@ -13,8 +13,8 @@ use sqlx::{Connection as _, PgConnection};
 
 use crate::fhir_encounter::Asking;
 use crate::fhir_generic_write::{
-    attributed, checked, codings, db_date, fhir_address, first_code, member, openemr_code,
-    reference_uuid, safe_error, stored, string, uuid_text,
+    active_encounter, attributed, checked, codings, db_date, fhir_address, first_code, member,
+    openemr_code, reference_uuid, safe_error, stored, string, uuid_text,
 };
 use crate::fhir_patient_write::{invalid, items};
 use crate::fhir_service_request;
@@ -294,22 +294,6 @@ async fn patient(
     }))
 }
 
-/// `EncounterService::getActiveEncounterByUuid`: the encounter and its
-/// patient, unless its visit form is deleted.
-async fn encounter(
-    conn: &mut PgConnection,
-    euuid: &str,
-) -> Result<Option<(i64, i64)>, openemr_db::Error> {
-    Ok(sqlx::query_as(
-        "SELECT fe.encounter::bigint, fe.pid::bigint FROM form_encounter fe WHERE fe.uuid = $1::uuid \
-           AND NOT EXISTS (SELECT 1 FROM forms f WHERE f.encounter = fe.encounter \
-             AND f.pid = fe.pid AND f.formdir = 'newpatient' AND f.deleted <> 0) LIMIT 1",
-    )
-    .bind(euuid)
-    .fetch_optional(&mut *conn)
-    .await?)
-}
-
 /// Store the order's codes, numbered from one.
 async fn store_codes(
     conn: &mut PgConnection,
@@ -400,7 +384,7 @@ pub(crate) async fn create(
     };
     let mut visit = None;
     if let Some(euuid) = &parsed.euuid {
-        let Some((number, owner)) = encounter(conn, euuid).await? else {
+        let Some((number, owner)) = active_encounter(conn, euuid).await? else {
             let why = format!("Encounter reference could not be resolved: {euuid}");
             return Ok(invalid(&json!({ "encounter": why })));
         };

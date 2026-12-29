@@ -20,12 +20,13 @@ const SELECT: &str = "SELECT p.uuid::text AS puuid, e.uuid::text AS euuid, e.sen
     to_char(c.proposed_date, 'YYYY-MM-DD HH24:MI:SS') AS proposed_date \
   FROM forms f \
   JOIN form_care_plan c ON c.id = f.form_id AND c.pid = f.pid \
-  JOIN form_encounter e ON e.encounter::text = c.encounter::text AND e.pid = f.pid \
+    AND c.encounter = f.encounter::text \
+  JOIN form_encounter e ON e.encounter = f.encounter AND e.pid = f.pid \
   JOIN patient_data p ON p.pid = f.pid \
   LEFT JOIN users u ON u.username = c.\"user\" COLLATE openemr_ci AND u.username <> '' \
-  LEFT JOIN list_options m ON m.list_id = 'Plan_of_Care_Type' \
+  LEFT JOIN list_options m ON m.list_id COLLATE openemr_ci = 'Plan_of_Care_Type' \
     AND m.option_id = c.care_plan_type COLLATE openemr_ci \
-  WHERE f.formdir = 'care_plan' AND f.deleted = 0 AND e.uuid IS NOT NULL";
+  WHERE f.formdir COLLATE openemr_ci = 'care_plan' AND f.deleted = 0 AND e.uuid IS NOT NULL";
 
 /// A care plan form: its encounter's uuid and its number.
 pub type Form = (Uuid, String);
@@ -44,7 +45,7 @@ pub async fn lines(
     patients: &[Vec<Uuid>],
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = vec![Bind::Text(kind.to_owned())];
-    let mut query = format!("{SELECT} AND c.care_plan_type = $1");
+    let mut query = format!("{SELECT} AND c.care_plan_type COLLATE openemr_ci = $1");
     for set in forms {
         let mut any = vec!["FALSE".to_owned()];
         for (encounter, form) in set {

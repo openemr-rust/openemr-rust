@@ -275,6 +275,31 @@ pub(crate) fn uuid_text(text: &str) -> bool {
         })
 }
 
+/// `EncounterService::getActiveEncounterByUuid`: the number of an
+/// encounter whose visit form is not deleted, and its patient (`FH7.237`).
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn active_encounter(
+    conn: &mut PgConnection,
+    euuid: &str,
+) -> Result<Option<(i64, i64)>, openemr_db::Error> {
+    if !uuid_text(euuid) {
+        return Ok(None);
+    }
+    Ok(sqlx::query_as(
+        "SELECT fe.encounter::bigint, fe.pid::bigint FROM form_encounter fe \
+         WHERE fe.uuid = $1::uuid AND NOT EXISTS (SELECT 1 FROM forms f \
+           WHERE f.encounter = fe.encounter AND f.pid = fe.pid \
+             AND f.formdir COLLATE openemr_ci = 'newpatient' AND f.deleted <> 0) \
+         LIMIT 1",
+    )
+    .bind(euuid)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
 /// An address's scheme, host and port.
 pub(crate) type Place = (String, String, Option<u16>);
 

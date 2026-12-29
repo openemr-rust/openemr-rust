@@ -6,7 +6,89 @@ project is research work in progress (`W0.13`): a release marks a point in
 the history, not a supported version, and the libraries' interfaces change
 with the application.
 
-## Unreleased
+## 0.5.3 — 2026-12-29
+
+- Close `W-04` (`W-36`): match immunization `drug_units`, document
+  categories and `files_white_list`, medical devices, address book
+  organizations, referrals and transaction fields, insurance swap
+  targets, calendar categories, background services, SMART patient
+  searches, DSI attributes and duplicate related-person checks under
+  `openemr_ci` while preserving exact PHP/binary checks for dose unit
+  codes, media types and referral `status_reason`.
+- Confirm Rust MSRV N-2 (`1.99` against Rust `1.101`) and update the
+  workspace comment in `Cargo.toml`.
+
+- Reject deleted visits consistently across FHIR care plan, goal, order
+  and vital sign writes. Require the form, line and encounter to agree
+  on the patient and visit when reading or replacing a care plan.
+- Recognize imported pregnancy status, intent and care plan options
+  when list names or codes differ in case or accents.
+
+- Prevent a FHIR vital sign write from taking over another patient's
+  reading through a conflicting form link.
+- Preserve Observation UUIDs when imported mapping fields are reordered
+  or URL-encoded. Keep separate IDs for different pressure averages.
+
+- Reuse existing FHIR Group UUIDs and find ValueSet options and updates
+  when imported resource names or list IDs differ in case or accents.
+
+- Include a related person on a FHIR care team only while their
+  relationship with the team's patient is active.
+- Resolve imported practitioner roles, care team titles, contact details,
+  occupation, industry and smoking status when SQL identifiers or codes
+  differ in case or accents.
+
+- Require matching patient IDs across SOAP and vitals form links and
+  questionnaire assessment visits. Use the same eligible readings for
+  FHIR vital signs and blood pressure averages.
+- Recognize imported care plans and goals when their directory or type
+  differs in case or accents.
+
+- Keep deleted Observation entries out of FHIR responses when imported
+  form directory names differ in case or accents.
+- Match clinical note categories, authors, laboratory flags and report
+  codes across case and accent differences. Treat space-only category
+  codes as missing when choosing between reports and documents.
+
+- Restore fresh non-root MariaDB installs for the PHP recording suite.
+- Match imported immunization codes, medication forms and dispense
+  options across case and accent differences.
+- Allow problem and allergy updates and deletes when the stored type
+  differs in case. Exact reads still return no row for those types.
+- Reuse existing Location UUIDs and find medication entries and clinical
+  list titles when imported names differ in case or accents.
+- Match FHIR encounter diagnoses by token while keeping exact type
+  matching for unlinked problems, health concerns and allergies.
+
+- Keep FHIR Patient address filters together on one active address row.
+  A search can no longer combine a city and state from two different
+  additional addresses.
+- Ignore case and accents when matching directory list names and
+  SNOMED description suffixes, as OpenEMR does.
+- Reject invalid release dates and duplicate archive checksums before
+  generating Homebrew and Winget package files.
+
+- Support IPv6 loopback in `openemr-server health`, including the default
+  development listener on macOS. For 0.5.2, set `BINDING=127.0.0.1`
+  when starting the server locally if the health probe cannot reach it.
+- Decode category values the same way on consent cards and in SMART
+  scope constraints, including malformed percent escapes.
+
+## 0.5.2 — 2026-12-27
+
+- Order ValueSet lists with equal sequences consistently across PostgreSQL locales.
+- Preserve encounter drafts when a save response cannot be confirmed.
+  Keep providers with identical names separate and clear stale audit results.
+- Lock migration targets before validation, check source versions and character
+  sets consistently, and roll back if the final report timestamp fails.
+- Stream unencrypted document downloads and use the same file path rules
+  for migration verification, REST and FHIR.
+- Bootstrap the bundled PostgreSQL service with verified TLS. Check image
+  provenance, scan the archive before signing and verify the loaded image.
+- Isolate destructive test fixtures, check FHIR addresses and documented
+  exceptions more precisely, and reject inconclusive mutation results.
+- Update Axa to 0.31.1, async-trait to 0.1.95, Lettre to 0.11.27,
+  email_address to 0.3.1 and pnpm to 12.31.0. Refresh the Fedora 45 images.
 
 ## 0.5.1 — 2026-12-26
 

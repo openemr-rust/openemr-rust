@@ -52,23 +52,18 @@ jobs:
           - target: aarch64-apple-darwin
             os: macos-latest
             ext: tar.gz
-            cross: false
           - target: x86_64-apple-darwin
-            os: macos-latest
+            os: macos-26-intel
             ext: tar.gz
-            cross: true
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             ext: tar.gz
-            cross: false
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
             ext: tar.gz
-            cross: false
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             ext: zip
-            cross: false
     steps:
       - uses: actions/checkout@v7
         with:
@@ -109,9 +104,6 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          if [ "${{ matrix.target }}" = "x86_64-apple-darwin" ]; then
-            export CMAKE_OSX_ARCHITECTURES=x86_64
-          fi
           cargo build --release --locked --target ${{ matrix.target }} \
             -p openemr-server -p openemr-migrate -p openemr-schema
 
@@ -128,22 +120,19 @@ jobs:
         run: |
           set -euo pipefail
           BIN_DIR="target/${{ matrix.target }}/release"
-          if [ "${{ matrix.cross }}" = "false" ]; then
-            "$BIN_DIR/openemr-schema" openemr-schema/upstream/database.sql version \
-              | grep -q 'CREATE TABLE "version"'
-            out=$("$BIN_DIR/openemr-server" --help 2>&1 || true)
-            printf '%s\n' "$out" | grep -q 'usage: openemr-server'
-            out=$("$BIN_DIR/openemr-first-user" --help x 2>&1 || true)
-            printf '%s\n' "$out" | grep -q 'unknown option --help'
-            out=$("$BIN_DIR/openemr-migrate" --help 2>&1 || true)
-            printf '%s\n' "$out" | grep -q 'openemr-migrate:'
-          else
+          if [ "$RUNNER_OS" = macOS ]; then
             for bin in openemr-server openemr-first-user openemr-migrate openemr-schema; do
-              archs=$(lipo -archs "$BIN_DIR/$bin")
-              echo "$bin: $archs"
-              test "$archs" = "x86_64"
+              test "$(lipo -archs "$BIN_DIR/$bin")" = "$(uname -m)"
             done
           fi
+          "$BIN_DIR/openemr-schema" openemr-schema/upstream/database.sql version \
+            | grep -q 'CREATE TABLE "version"'
+          out=$("$BIN_DIR/openemr-server" --help 2>&1 || true)
+          printf '%s\n' "$out" | grep -q 'usage: openemr-server'
+          out=$("$BIN_DIR/openemr-first-user" --help x 2>&1 || true)
+          printf '%s\n' "$out" | grep -q 'unknown option --help'
+          out=$("$BIN_DIR/openemr-migrate" --help 2>&1 || true)
+          printf '%s\n' "$out" | grep -q 'openemr-migrate:'
           ARCHIVE_DIR="openemr-rust-${RELEASE_TAG}-${{ matrix.target }}"
           STAGE="dist/${ARCHIVE_DIR}"
           mkdir -p "$STAGE/bin" "$STAGE/share/web"
@@ -229,6 +218,11 @@ jobs:
           sha256sum openemr-rust-* | sort -k2 > SHA256SUMS.txt
           cat SHA256SUMS.txt
           test "$(wc -l < SHA256SUMS.txt)" -eq 5
+
+      - name: Validate manifests from the five staged archives
+        run: |
+          scripts/update-package-manifests.sh --sha256sums artifacts/SHA256SUMS.txt
+          cargo test --locked -p openemr-schema --test packaging
 
       - name: Create or update GitHub Release
         shell: bash

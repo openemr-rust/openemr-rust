@@ -158,7 +158,7 @@ pub async fn latest(
 ) -> Result<Option<(Option<Uuid>, Option<String>)>, Error> {
     Ok(sqlx::query_as(
         "SELECT uuid, to_char(date, 'YYYY-MM-DD') FROM insurance_data \
-         WHERE pid = $1 AND type = $2 ORDER BY date DESC NULLS LAST, id LIMIT 1",
+         WHERE pid = $1 AND type COLLATE openemr_ci = $2 ORDER BY date DESC NULLS LAST, id LIMIT 1",
     )
     .bind(pid)
     .bind(kind)

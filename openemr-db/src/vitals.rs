@@ -29,7 +29,7 @@ const SELECT: &str = "SELECT p.pid, p.uuid::text AS puuid, e.encounter AS eid, \
     d.interpretation_codes, d.interpretation_title, d.reason_code, d.reason_status, \
     d.reason_description, d.vitals_column \
   FROM form_vitals v \
-  JOIN forms fo ON v.id = fo.form_id AND fo.formdir = 'vitals' \
+  JOIN forms fo ON v.id = fo.form_id AND v.pid = fo.pid AND fo.formdir COLLATE openemr_ci = 'vitals' \
   LEFT JOIN form_encounter e ON e.pid = fo.pid AND e.encounter = fo.encounter \
   LEFT JOIN patient_data p ON fo.pid = p.pid \
   LEFT JOIN users u ON v.\"user\" = u.username COLLATE openemr_ci AND u.username <> '' \
@@ -55,8 +55,14 @@ pub async fn rows(conn: &mut PgConnection, by: By<'_>) -> Result<Vec<Map<String,
         By::Patient(uuid) => (" AND p.uuid = $1", vec![Bind::Uuid(uuid)]),
         By::All => ("", Vec::new()),
     };
+    // Only the standard API adds SearchModifier::EXACT on top of the
+    // ordinary directory join (AP6.59, FH7.59).
+    let directory = match by {
+        By::Encounter(..) | By::Form(_) => " AND fo.formdir = 'vitals'",
+        By::Uuid(_) | By::Patient(_) | By::All => "",
+    };
     let select = format!(
-        "{SELECT}{clause} ORDER BY e.date DESC NULLS LAST, v.date DESC NULLS LAST, v.id, d.id"
+        "{SELECT}{directory}{clause} ORDER BY e.date DESC NULLS LAST, v.date DESC NULLS LAST, v.id, d.id"
     );
     objects(conn, select, binds).await
 }

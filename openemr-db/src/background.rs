@@ -53,8 +53,8 @@ pub async fn services(
                   execute_interval,
                   to_char(next_run, 'YYYY-MM-DD HH24:MI:SS') AS "next_run!", function
            FROM background_services
-           WHERE $1::text IS NULL OR lower(name) = lower($1)
-           ORDER BY sort_order, name"#,
+           WHERE $1::text IS NULL OR name COLLATE openemr_ci = $1
+           ORDER BY sort_order, name COLLATE openemr_ci, name COLLATE "C""#,
         name
     )
     .fetch_all(conn)
@@ -77,7 +77,7 @@ pub async fn acquire(
          SET running = 1,
              lock_expires_at = LOCALTIMESTAMP + make_interval(mins => $2),
              next_run = CURRENT_TIMESTAMP + make_interval(mins => $3)
-         WHERE name = $1
+         WHERE name COLLATE openemr_ci = $1
            AND (lock_expires_at IS NULL OR lock_expires_at < LOCALTIMESTAMP)
            AND ($4 OR CURRENT_TIMESTAMP > next_run)",
         service.name,
@@ -92,7 +92,7 @@ pub async fn acquire(
     }
     let live = sqlx::query_scalar!(
         r#"SELECT 1 AS "live!" FROM background_services
-           WHERE name = $1 AND lock_expires_at > LOCALTIMESTAMP"#,
+           WHERE name COLLATE openemr_ci = $1 AND lock_expires_at > LOCALTIMESTAMP"#,
         service.name
     )
     .fetch_optional(conn)
@@ -111,7 +111,7 @@ pub async fn acquire(
 /// [`crate::Error`] when the database fails.
 pub async fn release(conn: &mut PgConnection, name: &str) -> Result<(), crate::Error> {
     sqlx::query!(
-        "UPDATE background_services SET running = 0, lock_expires_at = NULL WHERE name = $1",
+        "UPDATE background_services SET running = 0, lock_expires_at = NULL WHERE name COLLATE openemr_ci = $1",
         name
     )
     .execute(conn)

@@ -1,6 +1,6 @@
 //! Static checks for package distribution (`OS1.13`–`OS1.15`): the GitHub
 //! release workflow, packaging scripts, Homebrew tap formula, and Windows
-//! Package Manager (`winget`) v1.10.0 manifests.
+//! Package Manager (`winget`) v1.28.0 manifests.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -112,13 +112,16 @@ fn homebrew_formula_matches_workspace_and_os1_14() {
         );
     }
 
+    let (_, tests) = formula
+        .split_once("  test do\n")
+        .expect("Homebrew test block");
     for binary in BINARIES {
         assert!(
             formula.contains(&format!("bin/{binary}")),
             "formula must install bin/{binary}"
         );
         assert!(
-            formula.contains(binary),
+            tests.contains(binary),
             "formula test block must reference {binary}"
         );
     }
@@ -136,7 +139,7 @@ fn homebrew_formula_matches_workspace_and_os1_14() {
     );
 }
 
-/// `OS1.13`, `OS1.15`: the Winget v1.10.0 multi-file manifests match the
+/// `OS1.13`, `OS1.15`: the Winget v1.28.0 multi-file manifests match the
 /// workspace version, declare `GPL-3.0-or-later`, pin the Windows archive
 /// with an uppercase SHA-256, and expose all four portable command aliases.
 #[test]
@@ -168,8 +171,8 @@ fn winget_manifests_match_workspace_and_os1_15() {
             "{name} manifest missing ManifestType: {kind}"
         );
         assert!(
-            content.contains("ManifestVersion: 1.10.0"),
-            "{name} manifest must use ManifestVersion 1.10.0"
+            content.contains("ManifestVersion: 1.28.0"),
+            "{name} manifest must use ManifestVersion 1.28.0"
         );
     }
 
@@ -242,6 +245,18 @@ fn release_workflow_and_packaging_scripts_exist() {
     }
     assert!(workflow.contains("SHA256SUMS.txt"));
     assert!(workflow.contains("SQLX_OFFLINE: \"true\""));
+
+    // OS1.13–OS1.15. Tag CI cannot download checksums before publication.
+    // Check the generated packages with the real archives before uploading.
+    let (_, staged) = workflow.split_once("> SHA256SUMS.txt").expect("checksums");
+    let (_, generated) = staged
+        .split_once("scripts/update-package-manifests.sh --sha256sums artifacts/SHA256SUMS.txt")
+        .expect("generate from the staged checksums");
+    let (_, checked) = generated
+        .split_once("cargo test --locked -p openemr-schema --test packaging")
+        .expect("test the generated manifests");
+    assert!(checked.contains("gh release upload"));
+    assert!(!read(".github/workflows/ci.yml").contains("gh release download"));
 
     let update_script = read("scripts/update-package-manifests.sh");
     assert!(update_script.contains("packaging/homebrew/Formula/openemr-rust.rb"));

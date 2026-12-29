@@ -8,10 +8,10 @@ use axum::response::{IntoResponse as _, Response};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 
-use crate::care_plan_forms::{self as forms, Item, active_encounter, key_parts};
+use crate::care_plan_forms::{self as forms, Item, key_parts};
 use crate::fhir_generic_write::{
-    checked, codings, fhir_address, member, openemr_code, partial_date, patient_uuid,
-    reference_uuid, safe_error, string, uuid_text,
+    active_encounter, checked, codings, fhir_address, member, openemr_code, partial_date,
+    patient_uuid, reference_uuid, safe_error, string, uuid_text,
 };
 use crate::fhir_patient_write::{invalid, is_array, items, set};
 use crate::fhir_write::outcome;
@@ -263,7 +263,7 @@ pub(crate) async fn update(
         let text = "Invalid Goal id; expected encounter-uuid + \"-SK-\" + form-id";
         return Ok(invalid(&json!({ "uuid": text })));
     };
-    let Some((encounter, _)) = active_encounter(conn, euuid).await? else {
+    let Some(visit) = active_encounter(conn, euuid).await? else {
         return Ok(invalid(
             &json!({ "uuid": "Encounter not found for given Goal id" }),
         ));
@@ -273,7 +273,7 @@ pub(crate) async fn update(
         Err(refused) => return Ok(refused),
     };
     if let Err(refused) =
-        forms::replace(conn, ("goal", user), (pid, encounter, form), vec![item]).await?
+        forms::replace(conn, ("goal", user), visit, (pid, form), vec![item]).await?
     {
         return Ok(refused);
     }

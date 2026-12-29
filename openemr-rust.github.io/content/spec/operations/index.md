@@ -57,7 +57,10 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
   `503` while the database is unreachable.
 - **OS1.12** `openemr-server health [--ready] [--port <port>]` MUST probe
   `/_health/live` (or `/_health/ready` with `--ready`) on loopback over HTTP
-  (using `--port`, else `INTERNAL_PORT`, else `PORT`, else `1241`), exiting
+  using the binding's address family. With `localhost` or no binding it
+  MUST support both IPv4 and IPv6, trying another address only on a
+  connection failure. It MUST use `--port`, else `INTERNAL_PORT`, else
+  `PORT`, else `1241`, exiting
   `0` on `2xx` and non-zero otherwise, so a container image without `curl` or
   a shell can run liveness and readiness checks (`CP14.11`, `CP14.17`). Any
   unknown argument to `openemr-server` MUST stop with usage on standard error
@@ -103,7 +106,10 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
   containing `openemr-server.exe`, `openemr-first-user.exe`,
   `openemr-migrate.exe`, `openemr-schema.exe`, `share/web/`, `LICENSE`, and
   `README.md` at the archive root). Build runners MUST smoke-test native
-  executables before packaging. Differs from OpenEMR: PHP OpenEMR ships PHP
+  executables before packaging. Before writing either package format,
+  `scripts/update-package-manifests.sh` MUST check that each of these five
+  distinct native archives has one nonzero SHA-256 digest in the sums file
+  and that the five digests are distinct. Differs from OpenEMR: PHP OpenEMR ships PHP
   source archives rather than compiled native executables.
 - **OS1.14** The repository MUST keep a Homebrew formula at
   `packaging/homebrew/Formula/openemr-rust.rb`, published to the
@@ -119,7 +125,7 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
   and `openemr-schema` DDL translation) and checks `pkgshare/"web/200.html"`.
   Differs from OpenEMR: PHP OpenEMR does not ship a Homebrew formula.
 - **OS1.15** The repository MUST keep Windows Package Manager (`winget`)
-  v1.10.0 multi-file manifests (`openemr-rust.openemr-rust.yaml`,
+  v1.28.0 multi-file manifests (`openemr-rust.openemr-rust.yaml`,
   `openemr-rust.openemr-rust.locale.en-US.yaml`, and
   `openemr-rust.openemr-rust.installer.yaml`) under
   `packaging/winget/manifests/o/openemr-rust/openemr-rust/<version>/` for
@@ -129,7 +135,9 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
   `InstallerType: zip` with `NestedInstallerType: portable` pinned by
   `InstallerSha256` to the `x86_64-pc-windows-msvc.zip` release archive
   (`OS1.13`), and expose portable command aliases `openemr-server`,
-  `openemr-first-user`, `openemr-migrate`, and `openemr-schema`. Differs
+  `openemr-first-user`, `openemr-migrate`, and `openemr-schema`. The generator
+  MUST reject an invalid calendar date for `ReleaseDate` (`YYYY-MM-DD`)
+  before writing either package format. Differs
   from OpenEMR: PHP OpenEMR distributes XAMPP/PHP bundles rather than native
   Winget portable executables.
 
@@ -139,7 +147,7 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
 | --- | --- |
 | OS1.1 | `openemr-db` unit tests `postgresql_19_0_and_later_are_accepted`, `postgresql_18_is_refused_naming_the_version`; live `the_server_is_postgresql_19_or_later` |
 | OS1.2 | `openemr-server/tests/health.rs` |
-| OS1.12 | `openemr-server/tests/health.rs` `the_binary_probes_liveness_and_readiness_without_curl`; `openemr-server` unit tests for `parse_command` |
+| OS1.12 | `openemr-server/tests/health.rs` `the_binary_probes_liveness_and_readiness_without_curl`, `the_probe_reaches_an_ipv6_only_listener`; `openemr-server` unit tests for `parse_command` |
 | OS1.3 | `openemr-server/tests/settings.rs` `production_does_not_start_on_an_invalid_setting`: the service itself, run with no `DB_URL`, with `DATABASE_URL`, and with a bad `PORT` or `HTTP_HSTS`, stops and names the setting, never the password |
 | OS1.4 | `openemr-db` unit tests `production_accepts_only_one_verify_full`, `a_transport_refusal_never_quotes_the_password` |
 | OS1.10 | live `openemr-server/tests/tls.rs` `only_a_verified_server_is_reached`: the trusted name connects with `pg_stat_ssl.ssl` true; refused with "certificate not valid for name" for `127.0.0.1`, "UnknownIssuer" for the other CA, "server does not support TLS" for the plain server (2026-12-06); in CI after `scripts/tls-postgres.sh` |
@@ -148,6 +156,6 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
 | OS1.6 | `Cargo.lock` holds one `sqlx` |
 | OS1.8 | `openemr-server/tests/web.rs`; `openemr-server` unit tests for `web_dir_from` |
 | OS1.11 | `openemr-server/tests/web.rs` |
-| OS1.13 | `.github/workflows/release.yml`; `openemr-schema/tests/packaging.rs` |
+| OS1.13 | `.github/workflows/release.yml`; `openemr-schema/tests/packaging.rs`; `scripts/test-package-manifests.py` |
 | OS1.14 | `packaging/homebrew/Formula/openemr-rust.rb`; `openemr-schema/tests/packaging.rs`; `brew install` and `brew test` |
-| OS1.15 | `packaging/winget/manifests/o/openemr-rust/openemr-rust/`; `openemr-schema/tests/packaging.rs` |
+| OS1.15 | `packaging/winget/manifests/o/openemr-rust/openemr-rust/`; `openemr-schema/tests/packaging.rs`; `scripts/test-package-manifests.py` |

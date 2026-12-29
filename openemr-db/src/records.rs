@@ -266,6 +266,8 @@ pub struct Filter {
 pub(crate) enum Bind {
     /// Text.
     Text(String),
+    /// Text alternatives for a single search parameter.
+    Texts(Vec<String>),
     /// A uuid.
     Uuid(Uuid),
     /// A number.
@@ -345,6 +347,7 @@ pub(crate) async fn objects(
     for bind in binds {
         query = match bind {
             Bind::Text(text) => query.bind(text),
+            Bind::Texts(values) => query.bind(values),
             Bind::Uuid(uuid) => query.bind(uuid),
             Bind::Int(n) => query.bind(n),
             Bind::Float(n) => query.bind(n),
@@ -518,7 +521,7 @@ pub async fn users(
     let (conditions, binds) = conditions(filter);
     let sql = format!(
         "SELECT {} FROM users t \
-           LEFT JOIN list_options abook ON abook.list_id = 'abook_type' \
+           LEFT JOIN list_options abook ON abook.list_id COLLATE openemr_ci = 'abook_type' \
             AND abook.option_id = t.abook_type COLLATE openemr_ci{} \
           ORDER BY t.id",
         select.join(", "),

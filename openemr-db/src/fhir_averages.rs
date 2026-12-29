@@ -17,7 +17,8 @@ const READINGS: &str = "SELECT v.uuid::text AS form_uuid, p.uuid::text AS puuid,
     CASE WHEN v.date > LOCALTIMESTAMP - interval '3 days' AND v.date <= LOCALTIMESTAMP \
       THEN '1' END AS recent \
   FROM form_vitals v \
-  JOIN forms f ON f.formdir = 'vitals' AND f.form_id = v.id AND f.deleted = 0 \
+  JOIN forms f ON f.form_id = v.id AND f.pid = v.pid \
+    AND f.formdir COLLATE openemr_ci = 'vitals' AND f.deleted = 0 \
   JOIN patient_data p ON p.pid = f.pid \
   LEFT JOIN form_encounter e ON e.pid = f.pid AND e.encounter = f.encounter \
   WHERE v.uuid IS NOT NULL AND v.date IS NOT NULL \

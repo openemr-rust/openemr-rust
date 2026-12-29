@@ -36,13 +36,42 @@ impl Source {
         }
     }
 
-    const fn path(self) -> &'static str {
+    const fn category(self) -> &'static str {
         match self {
-            Self::Vitals | Self::PatientAverage | Self::EncounterAverage => {
-                "category=vital-signs&code="
-            }
-            Self::History | Self::Patient | Self::Screening => "category=social-history&code=",
+            Self::Vitals | Self::PatientAverage | Self::EncounterAverage => "vital-signs",
+            Self::History | Self::Patient | Self::Screening => "social-history",
         }
+    }
+
+    /// The observation code in a stored `uuid_mapping.resource_path`
+    /// (`FH7.59`). A pressure average's key includes its calculation.
+    #[must_use]
+    pub fn observation_code(self, path: &str) -> Option<String> {
+        let (mut category, mut code, mut calculation) = (None, None, None);
+        for (name, value) in form_urlencoded::parse(path.as_bytes()) {
+            match name.as_ref() {
+                "category" => category = Some(value),
+                "code" => code = Some(value),
+                "calculation" => calculation = Some(value),
+                // PHP array values cannot identify a single reading.
+                key if key.starts_with("category[")
+                    || key.starts_with("code[")
+                    || key.starts_with("calculation[") =>
+                {
+                    return None;
+                }
+                _ => {}
+            }
+        }
+        if category.as_deref() != Some(self.category()) {
+            return None;
+        }
+        let code = code.filter(|value| !value.is_empty())?;
+        if matches!(self, Self::PatientAverage | Self::EncounterAverage) {
+            let kind = calculation.filter(|value| !value.is_empty())?;
+            return (code == "96607-7").then(|| format!("{code}&calculation={kind}"));
+        }
+        Some(code.into_owned())
     }
 }
 
@@ -66,16 +95,22 @@ pub async fn observation_ids(
         .await?;
     let found: Vec<(String, Uuid)> = sqlx::query_as(
         "SELECT resource_path, uuid FROM uuid_mapping \
-          WHERE target_uuid = $1 AND resource = 'Observation' AND resource_path IS NOT NULL \
-          ORDER BY id",
+          WHERE target_uuid = $1 AND resource = 'Observation' AND \"table\" = $2 \
+            AND resource_path IS NOT NULL ORDER BY id",
     )
     .bind(form)
+    .bind(source.table())
     .fetch_all(&mut *tx)
     .await?;
-    let mut out = Vec::new();
-    for code in codes {
-        let path = format!("{}{code}", source.path());
-        if let Some((_, uuid)) = found.iter().find(|(p, _)| *p == path) {
+    let mut mapped = std::collections::HashMap::new();
+    for (path, uuid) in found {
+        if let Some(code) = source.observation_code(&path) {
+            mapped.entry(code).or_insert(uuid);
+        }
+    }
+    let mut out = Vec::with_capacity(codes.len());
+    for &code in codes {
+        if let Some(uuid) = mapped.get(code) {
             out.push(*uuid);
             continue;
         }
@@ -93,11 +128,12 @@ pub async fn observation_ids(
              VALUES ($1, 'Observation', $2, $3, $4, CURRENT_TIMESTAMP(0))",
         )
         .bind(uuid)
-        .bind(path)
+        .bind(format!("category={}&code={code}", source.category()))
         .bind(source.table())
         .bind(form)
         .execute(&mut *tx)
         .await?;
+        mapped.insert(code.to_owned(), uuid);
         out.push(uuid);
     }
     tx.commit().await?;
@@ -118,14 +154,13 @@ pub async fn observation(
     let found: Option<(Uuid, String)> = sqlx::query_as(
         "SELECT target_uuid, resource_path FROM uuid_mapping \
           WHERE uuid = $1 AND resource = 'Observation' AND \"table\" = $2 \
-            AND resource_path IS NOT NULL LIMIT 1",
+            AND resource_path IS NOT NULL ORDER BY id LIMIT 1",
     )
     .bind(uuid)
     .bind(source.table())
     .fetch_optional(conn)
     .await?;
-    Ok(found
-        .and_then(|(record, path)| Some((record, path.strip_prefix(source.path())?.to_owned()))))
+    Ok(found.and_then(|(record, path)| Some((record, source.observation_code(&path)?))))
 }
 
 /// The sensitivity of the encounter `uuid`.

@@ -3,6 +3,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
+use openemr_db::fhir_vitals::Source;
 use openemr_server::fhir_search::search;
 
 fuzz_target!(|text: &str| {
@@ -14,4 +15,8 @@ fuzz_target!(|text: &str| {
         })
         .collect();
     let _ = search(&pairs);
+    // FH7.59. A stored Observation path is also a query string.
+    for source in [Source::Vitals, Source::History, Source::PatientAverage] {
+        let _ = source.observation_code(text);
+    }
 });

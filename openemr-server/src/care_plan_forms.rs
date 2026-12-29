@@ -21,28 +21,6 @@ pub(crate) struct Item {
     pub(crate) proposed_date: Option<Day>,
 }
 
-/// `EncounterService::getActiveEncounterByUuid`: the number of an
-/// encounter whose visit form is not deleted, and its patient.
-///
-/// # Errors
-///
-/// [`openemr_db::Error`] when the database fails.
-pub(crate) async fn active_encounter(
-    conn: &mut PgConnection,
-    euuid: &str,
-) -> Result<Option<(i64, i64)>, openemr_db::Error> {
-    Ok(sqlx::query_as(
-        "SELECT fe.encounter::bigint, fe.pid::bigint FROM form_encounter fe \
-         WHERE fe.uuid = $1::uuid AND NOT EXISTS (SELECT 1 FROM forms f \
-           WHERE f.encounter = fe.encounter AND f.pid = fe.pid \
-             AND f.formdir = 'newpatient' AND f.deleted <> 0) \
-         LIMIT 1",
-    )
-    .bind(euuid)
-    .fetch_optional(&mut *conn)
-    .await?)
-}
-
 /// The encounter's uuid and the form's id a care plan's id names:
 /// `<uuid>-SK-<form>`, or the older `<uuid>_<form>`.
 pub(crate) fn key_parts(id: &str) -> Option<(&str, i64)> {
@@ -154,15 +132,17 @@ pub(crate) async fn create(
 pub(crate) async fn replace(
     conn: &mut PgConnection,
     (kind, user): (&str, &str),
-    (pid, encounter, form): (i64, i64, i64),
+    (encounter, visit_owner): (i64, i64),
+    (pid, form): (i64, i64),
     items: Vec<Item>,
 ) -> Result<Result<(), Response>, openemr_db::Error> {
     let existing: Option<i64> = sqlx::query_scalar(
         "SELECT f.pid::bigint FROM forms f \
          JOIN form_care_plan fcp ON fcp.id = f.form_id AND fcp.encounter = f.encounter::text \
            AND fcp.pid = f.pid \
-         WHERE f.encounter = $1 AND f.form_id = $2 AND f.formdir = 'care_plan' AND f.deleted = 0 \
-           AND fcp.care_plan_type = $3 LIMIT 1",
+         WHERE f.encounter = $1 AND f.form_id = $2 AND f.deleted = 0 \
+           AND f.formdir COLLATE openemr_ci = 'care_plan' \
+           AND fcp.care_plan_type COLLATE openemr_ci = $3 LIMIT 1",
     )
     .bind(encounter)
     .bind(form)
@@ -177,13 +157,13 @@ pub(crate) async fn replace(
     if items.is_empty() {
         return Ok(Err(no_items()));
     }
-    if owner != pid {
+    if owner != pid || visit_owner != pid {
         let text = "Care plan does not belong to the referenced patient";
         return Ok(Err(invalid(&json!({ "subject": text }))));
     }
     sqlx::query(
         "DELETE FROM form_care_plan WHERE id = $1 AND pid = $2 AND encounter = $3::text \
-           AND care_plan_type = $4",
+           AND care_plan_type COLLATE openemr_ci = $4",
     )
     .bind(form)
     .bind(pid)

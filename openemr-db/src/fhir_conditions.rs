@@ -56,7 +56,7 @@ fn select(kind: Kind) -> String {
              JOIN form_encounter fe ON fe.encounter = ie.encounter AND fe.pid = ie.pid \
              JOIN patient_data p ON p.pid = l.pid \
              LEFT JOIN users c ON c.id = ie.created_by \
-             WHERE l.type = 'medical_problem'"
+             WHERE l.type COLLATE openemr_ci = 'medical_problem'"
         ),
         Kind::Problem => format!(
             "SELECT l.uuid::text AS uuid, {COMMON} \
@@ -69,8 +69,8 @@ fn select(kind: Kind) -> String {
             "SELECT l.uuid::text AS uuid, {COMMON}, o.option_id AS subtype, \
                o.title AS subtype_title \
              FROM lists l JOIN patient_data p ON p.pid = l.pid \
-             LEFT JOIN list_options o ON o.list_id = 'Observation_Types' \
-               AND o.option_id = l.subtype \
+             LEFT JOIN list_options o ON o.list_id COLLATE openemr_ci = 'Observation_Types' \
+               AND o.option_id = l.subtype COLLATE openemr_ci \
              WHERE l.type = 'health_concern' AND l.activity = 1"
         ),
     }

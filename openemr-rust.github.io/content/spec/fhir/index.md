@@ -2,12 +2,10 @@
 
 OpenEMR 8.6.0's FHIR R4 API, from
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` and the
-controllers it names. Built so far: the checks every request passes,
-the writes OpenEMR does not implement, the read and search of patients
-and encounters (`FH7.12`, `FH7.17`, `FH7.30`) by staff and in a patient's
-own context (`FH7.26`),
-and the documents that say so (`FH7.23`, `FH7.24`);
-every other resource answers `501` (`FH7.11`).
+controllers it names. The resource sections describe the supported
+reads, searches and writes. See `FH7.24` and `FH7.25` for what the server
+advertises, `FH7.207` for the list of writes, and `FH7.11` for the response
+to a route still awaiting implementation.
 
 Requirement ids are `FH7.n` (`W0`).
 
@@ -189,13 +187,13 @@ and OpenEMR's answers.
   order; no `entry` member when none is found.
 - **FH7.18** Parameters all hold together; a parameter's comma-separated
   values are alternatives; a value that is empty is not a parameter. `name`
-  searches first, middle and last names and the title, `family` the last
-  name, `given` the first and middle: a value matches the start of one,
-  without regard to case or accents, `%` and `_` being themselves;
-  `:contains` matches anywhere, `:exact` the whole, with case; another
-  modifier is ignored. `_id` is the uuid; `identifier` the social security or
-  patient number, `gender` the sex, each the whole value without regard to
-  case, a system before `|` ignored.
+  searches `patient_data.fname`, `mname`, `lname` and `title`, `family` the
+  last name and `given` the first and middle. A value matches the start of
+  one, or anywhere for `:contains`, under `openemr_ci` (`SC2.23`). The
+  characters `%`, `_` and backslash are literal. `:exact` compares the whole
+  value byte for byte. Another name modifier is ignored. `_id` is the uuid.
+  `identifier` compares `ss` and `pubpid`, and `gender` compares `sex`, by
+  whole-value equality under `openemr_ci`, ignoring a system before `|`.
 - **FH7.19** `birthdate` is a year, month or day, with an optional prefix:
   `eq` (the default) and `ne` inside and outside that period, `gt` and `sa`
   after it, `lt` and `eb` before it, `ge` and `le` from its start and to its
@@ -219,14 +217,20 @@ and OpenEMR's answers.
   server's time, one naming none is in it. A patient never changed is not
   found. Text that is not a date-time is `400` as `FH7.19`, naming
   `_lastUpdated`; the `ap` prefix and modifiers are `501`.
-- **FH7.319** `email` is the e-mail or direct address, `phone` the home,
-  work or mobile number, `telecom` any of these, each the whole value
-  without regard to case, a system before `|` ignored. `address` searches the
-  street, its second line, the postal code, city and state, and the lines,
-  postal code, city, state and district of each active additional address;
-  `address-city`, `address-postalcode` and `address-state` the one part of
-  each; as `name` does, with `:contains` and `:exact` (`FH7.18`), from
-  `FhirPatientService` and `PatientService`. **Differs from OpenEMR:** an
+- **FH7.319** `email` searches `email` and `email_direct`, `phone` searches
+  `phone_home`, `phone_biz` and `phone_cell`, and `telecom` searches all five
+  as `identifier` does (`FH7.18`). `address` searches `patient_data.street`,
+  `street_line_2`, `postal_code`, `city` and `state`, and `addresses.line1`,
+  `line2`, `zip`, `city`, `state` and `district` as `name` does (`FH7.18`).
+  `address-city`, `address-postalcode` and `address-state` search only the
+  corresponding parts. As in `FhirPatientService` and `PatientService::search`,
+  all address conditions must hold on one row of the left join to active
+  additional addresses. Each condition can match a patient column or that
+  row's additional address. A patient with no active additional address
+  keeps the patient columns. Compare `contact.foreign_table_name` to
+  `patient_data` and `contact_address.status` to `A` under `openemr_ci`
+  (`SC2.23`) when searching and returning the addresses.
+  **Differs from OpenEMR:** an
   empty value is passed over, as for the other parameters.
 - **FH7.320** `active` is `true` or `false`, the stored 1 or 0, with `:exact`
   or no modifier; any other value or modifier finds no one, as
@@ -236,9 +240,10 @@ and OpenEMR's answers.
   stored uuid's bytes and so finds no one.
 - **FH7.321** `:missing` takes one value, `true` or `false`, as
   `SearchFieldStatementResolver` does: `true` finds the patients with every
-  column of the parameter empty (null, blank or spaces), additional addresses
-  included for the address parameters; `false` those with one that has a
-  value. Any other value, or more than one, finds no one, as do `birthdate`,
+  column of the parameter empty (null, blank or spaces), and `false` those
+  with one that has a value. For address parameters the test applies to
+  the same joined row as the other address conditions (`FH7.319`).
+  Any other value, or more than one, finds no one, as do `birthdate`,
   `_lastUpdated` and `generalPractitioner` either way, **as OpenEMR does**.
 - **FH7.22** **Not yet:** other modifiers of `_id`, `identifier`, `gender`,
   `email`, `phone`, `telecom`, `birthdate` and `_lastUpdated`, the `ap` prefix
@@ -487,7 +492,10 @@ as `FH7.200` says.
   problem (`{"uuid": "Condition not found"}`).
 - **FH7.223** `PUT` then sets what the record holds and answers `200` with
   the problem as a problem list item (`FH7.37`), its asserted and recorded
-  date when it was entered.
+  date when it was entered. If the owner lookup matches but the exact
+  read back finds no row (`AP6.67`), answer `404` with `[]`. **Differs from
+  OpenEMR:** roll back the failed write under `AP6.132`. PHP keeps the
+  update despite the error response.
 - **FH7.224** **Differs from OpenEMR:** a `PUT` that gives nothing to
   change is `500` `OperationOutcome` `exception` "The resource could not
   be updated: see server logs for details (incident …)", as OpenEMR's
@@ -565,9 +573,12 @@ refused as `FH7.200` says.
   `create_date`; and `primarySource`, true as `new_immunization_record` and
   false as `other_provider`.
 - **FH7.231** A dose unit (the code, else the unit's text) is the first active
-  `drug_units` entry whose title is the code or whose UCUM code (as `FH7.68`
-  knows them) is; a code of a system other than UCUM matches none; a unit
-  by name matches a title in any case. A unit that matches none is `400`
+  `drug_units` entry (`list_id` compared under `openemr_ci`, `SC2.23`, with a
+  non-empty PHP-trimmed title, ordered by `seq`, `list_id` and `option_id`)
+  whose title is the code (byte-exact) or whose UCUM code (as `FH7.68` knows
+  them) is; a code of a system other than UCUM matches none; a unit by name
+  matches the PHP-trimmed title ASCII case-insensitively (`strcasecmp`) or its
+  UCUM code exactly, as `DoseUnit::optionFor` does. A unit that matches none is `400`
   `{"validationErrors": {"doseQuantity": "Immunization.doseQuantity unit
   \"…\" names no unit in the Drug Units list; send one of its units as a
   UCUM code (mL, ug, g) or by name with no code"}}`, the system named after
@@ -628,7 +639,13 @@ read and refused as `FH7.200` says.
   another patient (`encounter`). Else it files a `Care Plan Form` in the
   encounter, its id the next of `sequences`, under the caller and their
   group, with the row, and answers `201` `{"pid": …, "encounter": …,
-  "form_id": …, "uuid": …}`.
+  "form_id": …, "uuid": …}`. As in
+  `EncounterService::getActiveEncounterByUuid`, any deleted form for the
+  same encounter and patient whose directory matches `newpatient` under
+  `openemr_ci` (`SC2.23`) rules out the encounter, even alongside a live
+  one. A missing visit form alone does not. This applies to both writes
+  here and in `FH7.242`–`FH7.243`, `FH7.295`–`FH7.296`, `FH7.299`–`FH7.300`
+  and to `POST` in `FH7.282`.
 - **FH7.238** `PUT` refuses, with `400`: an id that names no encounter and
   form (`{"uuid": "Invalid Goal id; expected encounter-uuid + \"-SK-\" +
   form-id"}`; the older `_` separator is read too); an encounter not found
@@ -636,7 +653,12 @@ read and refused as `FH7.200` says.
   patient; no goal form there (`{"uuid": "Care plan form not found for given
   encounter and form id"}`); and another patient's
   (`{"subject": "Care plan does not belong to the referenced patient"}`).
-  Else the form's rows are replaced by the one.
+  Else the form's rows are replaced by the one. As in
+  `CarePlanService::replace`, match the form directory and line type as
+  in `FH7.97`, including when deleting the old lines. **Differs from
+  OpenEMR** in checking the encounter's patient too. Refuse a conflicting
+  owner as another patient's form, so that a malformed link cannot
+  authorize an update. These rules apply to `FH7.243` as well.
 - **FH7.239** `PUT` answers `200` with the goal OpenEMR makes of the
   form's id alone: `lifecycleStatus` `active`, the category
   `physiological`, and a subject missing as `unknown`; `GET` reads the
@@ -756,9 +778,10 @@ read and refused as `FH7.200` says.
   `organization` name by uuid, and the first coding's code of the first
   `code` and of the first `specialty`.
 - **FH7.252** Each code given must be an option of `us-core-provider-role` or
-  `us-core-provider-specialty`, without regard to case, and is stored as the
-  list writes it (**differs from OpenEMR**, which stores it as sent and then
-  does not find it when read) (`{"code":
+  `us-core-provider-specialty`. Compare list and option ids and the field ids
+  for duplicate detection and updates as in `FH7.175`. Store the list's
+  spelling for consistent new records (**differs from OpenEMR**, which
+  stores the submitted spelling) (`{"code":
   "PractitionerRole.code is not an option of the us-core-provider-role
   list"}`). `POST` refuses, with `400` `{"validationErrors": …}`: no
   practitioner (`{"practitioner": "FHIR PractitionerRole requires a
@@ -869,9 +892,10 @@ From the routes `POST /fhir/Device` and `PUT /fhir/Device/:uuid` (ACL
 - **FH7.265** `PUT` refuses a uuid that names no row of `lists`
   (`{"uuid": {"invalid or nonexisting value": "value …"}}`); sets the
   diagnosis, title, UDI and its elements that the body gives (the elements
-  replaced together, the patient never changed); answers a row of another
-  type `404` `[]`; and else `200` with the device as `GET
-  /fhir/Device/:uuid` reads it (`FH7.115`).
+  replaced together, the patient never changed) where `type` equals
+  `medical_device` under `openemr_ci` (`SC2.23`, as `DeviceService::update`
+  does); answers a row of another type `404` `[]`; and else `200` with the
+  device as `GET /fhir/Device/:uuid` reads it (`FH7.115`).
 
 ## RelatedPerson writes
 
@@ -907,7 +931,11 @@ and refused as `FH7.200` says.
   it and for the patient where there is none, the relation (active unless
   `active` is false), the telecoms (active) and the addresses with a line
   or city (each a new `addresses` row, `both`), and answers `201`
-  `{"uuid": …, "person_id": …, "relation_id": …}`.
+  `{"uuid": …, "person_id": …, "relation_id": …}`. For both writes,
+  compare table names, `person.first_name` and `person.last_name` for
+  duplicate checks (`PersonService::checkForDuplicates`), and the list id as
+  in `FH7.109`. Validate submitted relationship codes exactly as PHP array
+  keys in `ContactRelationService::unknownRelationshipMessage`.
 - **FH7.269** `PUT` refuses, with `400`: no patient (`{"patient": "FHIR
   RelatedPerson PUT requires a patient reference identifying which patient
   owns this relationship"}`) or an unknown one; an id that is not a uuid
@@ -945,7 +973,8 @@ body is read and refused as `FH7.200` says. OpenEMR 8.6.0 has no
   `-`, `pending` `^`, `booked` `*`, `arrived` `@`, `fulfilled` `>`,
   `cancelled` `x`, `noshow` `?`, `checked-in` `<`, `waitlist` `CALL`,
   anything else or none `-`); the first coding of `appointmentType` gives
-  the category whose active `pc_constant_id` is its code, and the title
+  the category whose active `pc_constant_id` is its code (compared under
+  `openemr_ci`, `SC2.23`), and the title
   from its display, else "Office Visit". Each participant's actor
   reference, read as `FH7.219` reads a patient's, with a uuid: a
   `Patient` the patient (a second, different patient is the `400` of
@@ -1123,7 +1152,8 @@ From the routes `POST /fhir/Encounter` (ACL `encounters/auth_a` `write` or
 - **FH7.289** The author is the caller and the group theirs; the performer
   and referrer become `provider_id` and `referring_provider_id` as
   `FH7.227` resolves a recorder. `POST` takes the `office_visit` category
-  (else 5) and, with no performer, the caller as provider, then checks and
+  (`pc_constant_id` compared under `openemr_ci`, `SC2.23`, else 5) and, with no
+  performer, the caller as provider, then checks and
   stores the encounter as `AP6.53` and `AP6.54` do and answers `201` with it
   as that create reads it, without the standard API's envelope. A refusal
   is `400` `{"validationErrors": …}`.
@@ -1202,6 +1232,11 @@ The body is read and refused as `FH7.200` says.
   overwrite a stored reading -- update that Observation with PUT"}`); else it
   makes the row, active, by the caller, with its `Vitals` form. It answers
   `201` `{"uuid": …}`, the observation's id (`FH7.59`).
+  For both writes, compare `newpatient` and `vitals` under `openemr_ci`
+  (`SC2.23`) as in `EncounterService::getActiveEncounterByUuid` and
+  `VitalsService::getVitalsFormForEncounterDate`. **Differs from OpenEMR**
+  by requiring the vitals row and form to agree on the patient (`AP6.59`).
+  A conflicting link cannot transfer a reading to another patient.
 - **FH7.296** `PUT` refuses an id that is not a uuid (`{"uuid": "Invalid
   Observation id"}`), one that names no vital sign or a vitals row of another
   patient (`{"uuid": "Observation not found for that id"}`), another code,
@@ -1299,7 +1334,8 @@ as `FH7.200` says.
   of the same patient (and not the task itself, nor make a loop), and each
   reference to a ServiceRequest, RelatedPerson, QuestionnaireResponse,
   Observation, Procedure or DocumentReference must be found for the patient,
-  and to a Questionnaire, Organization, Practitioner (a user, not an address
+  and to a Questionnaire, Organization, Practitioner (a user whose
+  `abook_type` is not `external_org` under `openemr_ci`, `SC2.23`, not an address
   book organization) or PractitionerRole on the server, as their reads find
   them; else `400` `{"validationErrors": …}`.
 - **FH7.304** `POST` stores the task, version 1, by the caller, authored now
@@ -1366,7 +1402,12 @@ From `FhirConditionService`, its `Condition/` services and
   it to; a **problem list item**, an active `medical_problem` linked to none;
   or a **health concern**, an active `health_concern`. They are listed in that
   order, each by `lists` id. A diagnosis's id is its link's uuid, or, for a
-  link made before 2025-11-15, the problem's.
+  link made before 2025-11-15, the problem's. The encounter diagnosis
+  service compares `lists.type` as a token under `openemr_ci` (`SC2.23`).
+  The problem list item and health concern services use
+  `SearchModifier::EXACT` for `lists.type`. For a concern, compare
+  `list_options.list_id` with `Observation_Types` and `option_id` with
+  `lists.subtype` under `openemr_ci`.
 - **FH7.37** The resource: `id`; `meta` with `versionId` "1", `lastUpdated`
   (when the entry last changed) and the US Core profiles of its kind;
   `category` (and a health concern's subtype, from the list
@@ -1406,6 +1447,7 @@ From `FhirAllergyIntoleranceService`, `AllergyIntoleranceService::search` and
 OpenEMR's answers.
 
 - **FH7.44** An allergy is a `lists` entry of type `allergy`, active or not.
+  Use the type, user, reaction and verification comparisons of `AP6.69`.
   `GET /fhir/AllergyIntolerance/:uuid` answers it as `FH7.30`; `GET
   /fhir/AllergyIntolerance` takes `_id` and `patient`, in `lists` id order,
   paged by `_count` and `_offset`. In a patient's context, only that
@@ -1511,11 +1553,29 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
   under its two LOINC codes, each with both codings), temperature and its
   location, height, head circumference, weight, BMI, blood pressure, and the
   three pediatric percentiles. Each has its own uuid in `uuid_mapping`.
+  The following rules also apply to mapped observations in `FH7.69`,
+  `FH7.148`, `FH7.151` and `FH7.156`.
+  - Compare `Observation` and the source table exactly, as in the PHP
+    checks in `FhirObservationService::populateSurrogateSearchFieldsForUUID`
+    and `FhirObservationVitalsService` on update. Read `resource_path`
+    as form-encoded query fields, as in `FhirObservationTrait` and
+    `FhirObservationVitalsService::getCodeFromResourcePath`. Match the
+    decoded category and nonempty code exactly, regardless of order.
+    Use the last repeated scalar and ignore unrelated fields. Include
+    the calculation in the identity of a blood pressure average.
+  - **Differs from OpenEMR** in requiring the resource, table and category
+    to agree in both directions. Looking up a code by target alone can
+    reuse an id that a read or update cannot resolve. Skip array-valued
+    keys for these fields. Reuse the first matching mapping by row id
+    and allocate only once for a repeated code in one request.
+  As in `FhirObservationVitalsService` calling `VitalsService::search`,
+  a current form has `deleted = 0` and its directory matches `vitals`
+  under `openemr_ci` (`SC2.23`). Require the same patient as in `AP6.59`.
 - **FH7.60** Each has `id`, `meta` with `versionId` "1", `lastUpdated` and its
   US Core profiles, `status` `final`, category `vital-signs`, its LOINC code,
   `subject`, `encounter`, `effectiveDateTime` and the user with an NPI as
   `performer`. The value is a UCUM quantity, in the units the global
-  `units_of_measurement` selects (`AP6.67`), or data-absent `unknown` when not
+  `units_of_measurement` selects (`AP6.59`), or data-absent `unknown` when not
   recorded, with the recorded interpretation. Blood pressure and oxygen
   saturation have components; the panel names its members and carries the
   note.
@@ -1549,7 +1609,7 @@ From `FhirObservationService`, `FhirObservationVitalsService`,
 
 From `FhirObservationVitalsService` and `VitalsCalculatedService`.
 
-- **FH7.155** A reading is a vitals form, not deleted, with both pressures above
+- **FH7.155** A reading is a current vitals form (`FH7.59`) with both pressures above
   zero. Of each patient's readings there is a mean of the last five, of those
   of the last three days, and of each encounter's; none where there are no
   readings. They are `vital-signs` with code `96607-7`, follow the other vital
@@ -1574,8 +1634,11 @@ From `FhirObservationLaboratoryService`, `ProcedureService::search`,
 `FhirObservationTrait` and OpenEMR's answers.
 
 - **FH7.65** A laboratory observation is a result of a report of an active
-  order's code; results `DNR` and `TNP` (not reported, not performed) are left
-  out. `category=laboratory` finds them, alone or with `vital-signs`, vital
+  order's code. As in `ProcedureService::search`, exclude `DNR` and `TNP`
+  (not reported, not performed) byte for byte (`NOT_EQUALS_EXACT`).
+  Match the abnormal flag against `list_options.option_id` and the list id
+  against `proc_res_abnormal` under `openemr_ci` (`SC2.23`).
+  `category=laboratory` finds them, alone or with `vital-signs`, vital
   signs first; `code`, `patient`, `date` (the report's), `_id` and paging as
   `FH7.61`. A vital sign's `code` without `category` finds results with that
   code too. `FH7.62` applies, with `laboratory` for the category.
@@ -1604,7 +1667,13 @@ From `FhirObservationObservationFormService`, `ObservationService::search`,
 `FhirObservationTrait` and OpenEMR's answers.
 
 - **FH7.142** An entry is an active `form_observation` row with a code, whose
-  form is not deleted. Its category is its `ob_type`, else `survey`. Searches
+  form is not deleted. For the entry, its parent and its parts, compare
+  `forms.formdir` with `observation` under `openemr_ci` (`SC2.23`), as in
+  `ObservationService::observationFormEncounter`. Match the form number
+  and patient together. For the two `Observation_Types` joins compare the
+  list id and both option ids (`ob_type`, `category`) under the same
+  collation, as well as the nonempty performer's username.
+  Its category is its `ob_type`, else `survey`. Searches
   of `vital-signs` and `laboratory` include those of that category; `exam`,
   `imaging`, `procedure` and `therapy` are these alone; `FH7.30`, `FH7.32` and
   `FH7.33` apply, and scopes limited to categories (`FH7.43`). They follow the
@@ -1661,7 +1730,9 @@ From `FhirObservationEmployerService`, `FhirObservationPatientService`,
   `performer`, else data-absent; `effective` and `issued`; the answer, coded
   when the list has a code (occupation and industry codes in their CDC code
   systems), else its words; and for an occupation the industry as a
-  `component`.
+  `component`. Use the employer comparisons in `AP6.98`. Keep both
+  `sexual_orientation` and its option id exact as PHP array keys in
+  `FhirObservationPatientService::getListOption`.
 - **FH7.150** **Differs from OpenEMR:** an industry not in the list keeps its
   words (OpenEMR sends the component with no value); a missing date is
   `_effectiveDateTime` data-absent, where OpenEMR puts the extension where a
@@ -1678,7 +1749,9 @@ and OpenEMR's answers.
   (`82810-3`) or intent (`86645-9`) is an observation of each, its id kept in
   `uuid_mapping`. The resource is `FH7.149`'s, with the US Core pregnancy
   profile, the last user to change it as `performer`, and the encounter. A
-  sensitive encounter applies (`FH7.33`). `survey` is the observation form
+  sensitive encounter applies (`FH7.33`). Compare both list and option
+  ids for `pregnancy_status` and `pregnancy_intent` under `openemr_ci`
+  (`SC2.23`), as in `HistorySdohService::search`. `survey` is the observation form
   entries of that category: the screening history's social factors make no
   observation, as in OpenEMR, which maps no id for them.
 - **FH7.152** **Differs from OpenEMR:** the encounter is sent and its
@@ -1717,7 +1790,8 @@ From `FhirObservationSocialHistoryService`, `SocialHistoryService::search`,
   smoking status (LOINC `72166-2`) and, when a count is recorded, cigarette
   pack-years (SNOMED `401201003`), each with its own uuid in `uuid_mapping`.
   The `tobacco` column holds, between `|`, a note, the use, its date, the status
-  (the list `smoking_status`) and the count.
+  (the list `smoking_status`) and the count. Match the list and option ids
+  under `openemr_ci` (`SC2.23`) as in `ListService::getListOption`.
 - **FH7.70** Each has `id`, `meta` with the US Core smoking status profile,
   `status` `final`, category `social-history`, its code, `subject`,
   `effectiveDateTime` and `issued` (the entry's date), and the user who made it
@@ -1774,7 +1848,8 @@ From `FhirOrganizationService` and its `Organization/` services,
 - **FH7.78** An organization is, in this order: a facility with a name, NPI or
   CLIA number; an insurance company with a name or CMS id; a procedure
   provider (laboratory) with a name; or an address book entry of type
-  `external_org` without a username, named by its organization or person.
+  `external_org` (`abook_type` compared under `openemr_ci`, `SC2.23`) without a
+  username, named by its organization or person.
   `GET /fhir/Organization/:uuid` answers one as `FH7.30`; `GET
   /fhir/Organization` takes `_id`, `name` (a case-insensitive start) and those
   of `FH7.323`, paged by `_count` and `_offset`. A patient's token may read any (`FH7.3`).
@@ -1810,7 +1885,11 @@ OpenEMR's answers.
 
 - **FH7.82** A location is a patient's home, a facility, or a user's home, in
   that order, each with its own uuid in `uuid_mapping`, made where there is
-  none. `GET /fhir/Location/:uuid` answers one as `FH7.30`; `GET
+  none. As in `UuidMapping::createMissingResourceUuidsStep` and
+  `LocationService`, match `target_uuid` by UUID and `resource` against
+  `Location` under `openemr_ci` (`SC2.23`). Use that same comparison
+  when joining locations to encounters, appointments, immunizations and
+  practitioner roles. `GET /fhir/Location/:uuid` answers one as `FH7.30`; `GET
   /fhir/Location` takes `_id`, `name` and those of `FH7.324`, paged by
   `_count` and `_offset`.
 - **FH7.83** The resource: `id`; `meta`; `status` `active`; the facility's name,
@@ -1840,7 +1919,12 @@ From `FhirProcedureService`, its `Procedure/` services,
 
 - **FH7.87** A procedure is an active order with a code whose title is not
   `laboratory_test` (one with no title is not taken either), by its order's
-  uuid; or a `surgery` entry of `lists`. Orders come first. `GET
+  uuid; or a `surgery` entry of `lists`. As in
+  `FhirProcedureOEProcedureService`, the title exclusion is byte-exact
+  (`NOT_EQUALS_EXACT`). The procedure code join uses `FH7.93`'s comparison.
+  `SurgeryService::search` compares `lists.type` with `surgery` and
+  `lists.user` with the recorder's username under `openemr_ci` (`SC2.23`).
+  Orders come first. `GET
   /fhir/Procedure/:uuid` answers one as `FH7.30`; `GET /fhir/Procedure` takes
   `_id`, `patient` and `date`, paged by `_count` and `_offset`. `FH7.32` and
   `FH7.33` apply, a surgery by the encounter it is linked to.
@@ -1871,7 +1955,12 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
 `ProcedureService::search` and OpenEMR's answers.
 
 - **FH7.93** A laboratory report is a report of an active order's code whose
-  title is `laboratory_test`. `GET /fhir/DiagnosticReport/:uuid` answers one as
+  title is `laboratory_test`. Match the title token under `openemr_ci`
+  (`SC2.23`), as in `FhirDiagnosticReportLaboratoryService`. A title
+  differing only in case can therefore appear here and in `FH7.87`.
+  Use that collation for `procedure_order_code.procedure_code` against
+  `procedure_type.procedure_code`. Filter result links as in `FH7.65`.
+  `GET /fhir/DiagnosticReport/:uuid` answers one as
   `FH7.30`; `GET /fhir/DiagnosticReport` takes `_id`, `category`, `code` (`FH7.327`), `patient` and `date`;
   `category=LAB` is these, and a search naming none is the clinical note
   reports (`FH7.128`) and then these, paged by `_count` and `_offset`. `FH7.32` and `FH7.33`
@@ -1898,8 +1987,12 @@ From `FhirDiagnosticReportService`, `FhirDiagnosticReportLaboratoryService`,
   matches when its `code` is a value's code with `LOINC:` before it, typed by
   the value's system; a laboratory report when its panel's `standard_code` is
   the code (with the LOINC system or none) or the code typed by its system;
-  `unknown` is a panel with no standard code. Texts compare as MySQL's do,
-  in any case and without trailing spaces. An empty `code` finds nothing.
+  `unknown` selects panels with a null or space-only standard code, taking
+  precedence over other alternatives in that parameter. Compare the
+  `Clinical_Note_Type` list id under `openemr_ci` (`SC2.23`). Compare
+  its `notes` and the note and panel codes under the same collation after
+  removing trailing spaces. Each repeated parameter must match, with
+  alternatives within it. An empty `code` finds nothing.
 
 ## DiagnosticReport: clinical notes
 
@@ -1908,7 +2001,14 @@ and OpenEMR's answers.
 
 - **FH7.128** A clinical note report is a `form_clinical_notes` row, with its
   `clinical_notes` form, whose category is in the list
-  `Clinical_Note_Category` with a code. A search takes `category` as that code,
+  `Clinical_Note_Category` with a code. As in `ClinicalNotesService::search`,
+  use `openemr_ci` (`SC2.23`) for `forms.formdir`, the category list and
+  option ids, and the author's nonempty username. A null, empty or
+  space-only category code counts as missing (`SearchModifier::MISSING`).
+  As in `FhirDiagnosticReportClinicalNotesService::supportsCategory` and
+  its token filter, compare the requested category with `LOINC:` prepended
+  against the option's `notes` as in `FH7.327`.
+  A search takes `category` as that code,
   with or without the LOINC system, by note id. `FH7.30`, `FH7.32` and
   `FH7.33` apply.
 - **FH7.129** The resource: `id`; `meta` with the US Core profile and when the
@@ -2175,8 +2275,10 @@ OpenEMR's answers.
   first, middle and last names and title, `birthdate`, `gender`, `address`
   the street, postal code, city and state, `address-city`,
   `address-postalcode`, `address-state`, `email`, `family`, `given`,
-  `phone` and `telecom` the numbers, `_lastUpdated`), nulls first going up
-  and text without regard to case, before the page is taken; a parameter
+  `phone` the numbers, `telecom` the email then the numbers, `_lastUpdated`).
+  Sort the `patient_data` text columns of `FH7.18` and `FH7.319` under
+  `openemr_ci` (`SC2.23`), omitting `ss`, `street_line_2` and `email_direct`.
+  Nulls come first going up. Sort before taking the page. A parameter
   with none is passed over. Patients alike in all of them are in uuid order.
   **As OpenEMR does**, every other search ignores `_sort`. **Differs from
   OpenEMR:** a sort by `_id` is passed over, where OpenEMR answers an error.
@@ -2194,7 +2296,9 @@ From `FhirMedicationService`, `DrugService::search` and OpenEMR's answers.
 - **FH7.170** The resource: `id`; `meta` with when the entry changed; `status`
   `active` or `inactive`; `code`: the drug's code (RxNorm when it names no type)
   and always its name as `text`; the form's name as `form.text`; and as `batch`
-  the lot and expiry when exactly one lot is in stock.
+  the lot and expiry when exactly one lot is in stock. Match `drug_form`
+  and `drugs.form` against the list and option ids under `openemr_ci`
+  (`SC2.23`), as for the dispense in `FH7.173`.
 - **FH7.171** **Differs from OpenEMR:**
   - the name is always sent: OpenEMR sends nothing to identify a drug that has
     no code;
@@ -2226,6 +2330,10 @@ and OpenEMR's answers.
   primary business entity as `performer`s; `type` when the kind of fill was
   recorded; `quantity` in the drug's form when not zero; `whenHandedOver`, the
   day; the note; and `dosageInstruction` from the prescription as `FH7.56`.
+  Use `openemr_ci` (`SC2.23`) to match the dispenser's username and
+  both the list and option ids for drug form, route, unit and interval
+  (`DrugSalesService::search`). Apply the same comparisons to the
+  `act_pharmacy_supply_type` option for the recorded fill (`FH7.174`).
 - **FH7.174** **Differs from OpenEMR:**
   - a prescription or visit of **another patient** is not linked, nor its
     dosage shown;
@@ -2246,7 +2354,10 @@ OpenEMR's answers.
   /fhir/PractitionerRole/:uuid` answers one as `FH7.30`; `GET
   /fhir/PractitionerRole` takes `_id`, `practitioner` and `specialty`, paged by
   `_count` and `_offset`. As a directory entry it is the same for every caller
-  the route allows.
+  the route allows. Compare `field_id`, the list and option ids for role
+  and specialty, and the `specialty` token under `openemr_ci` (`SC2.23`).
+  Ignore an empty role code. As in `PractitionerRoleService::search`, read
+  the stored codes with the titles from the lists.
 - **FH7.176** The resource: `id`; `meta`; `active` `false` for a user no longer
   active; the practitioner and organization with their names; the role and
   specialty as provider taxonomy codes; the facility's `Location`; and the
@@ -2282,7 +2393,10 @@ From `FhirPatientProviderGroupService`,
 `GroupService::searchPatientProviderGroups` and OpenEMR's answers.
 
 - **FH7.181** A group is the patients of one user who has an NPI, under the uuid
-  `uuid_mapping` gives that user, made where there is none. `GET
+  `uuid_mapping` gives that user, made where there is none. Compare
+  `resource` with `Group` under `openemr_ci` (`SC2.23`) both when creating
+  missing mappings and when reading the group, as in `UuidMapping` and
+  `GroupService::searchPatientProviderGroups`. `GET
   /fhir/Group/:uuid` answers one as `FH7.30`; `GET /fhir/Group` takes `_id` and
   `patient` (the groups holding them), paged. Staff need `admin/users`; a
   patient's token is `403`.
@@ -2378,7 +2492,11 @@ From `FhirQuestionnaireResponseService`, `FhirQuestionnaireResponseFormService`,
   display, and the `encounter` set. The `source` is the practitioner who entered
   it; else a caregiver the stored JSON names; else, where no user entered it,
   the patient. The visit is the response's own, else the one its assessment
-  form is filed under, and in either case the patient's.
+  form is filed under, and in either case the patient's. For the fallback
+  compare `response_id` and the directory `questionnaire_assessments`
+  under `openemr_ci` (`SC2.23`) as in `QuestionnaireResponseService::search`.
+  Use only an undeleted form whose patient matches both the assessment
+  and the response, to avoid attributing a visit across patients.
 - **FH7.195** **Differs from OpenEMR:** `versionId` is text, and `lastUpdated` is
   when the row was last updated, not the time of asking; the `questionnaire` URL
   names the questionnaire by the id its own `Questionnaire` is read by (OpenEMR's
@@ -2395,9 +2513,17 @@ answers.
 
 - **FH7.196** A value set is a list: one named in `lists` that has options, with
   the list's id as its id; and `appointment-type`, the calendar's categories.
+  As in `ListService::searchLists` and `getOptionsByListName`, compare
+  `lists`, list ids, and the requested list id under `openemr_ci`
+  (`SC2.23`), including when finding the last option change (`FH7.315`).
+  Return the stored list id. The calendar id must match exactly as in
+  `TokenSearchField::hasCodeValue`.
   `GET /fhir/ValueSet/:id` answers one (`404` when none); `GET /fhir/ValueSet`
   takes `_id`, paged by `_count` and `_offset`: `appointment-type` first, then the
-  lists by sequence. Staff need `admin/super`; a patient's token is `403`.
+  lists by sequence. Differs from OpenEMR in specifying a bytewise list id
+  tie-breaker for equal sequences so that changing the PostgreSQL locale
+  cannot change page boundaries. Staff need `admin/super`. A patient's token
+  is `403`.
 - **FH7.197** The resource: `id`; `status` `active`; the list's title; and as
   `compose` the code of each option in order, with its title as display when it
   has one. Of the calendar, the categories that are active and of type 0.
@@ -2423,7 +2549,14 @@ From `FhirOperationDefinitionRestController` and OpenEMR's answers.
 From `FhirGoalService`, `CarePlanService::search` and OpenEMR's answers.
 
 - **FH7.97** A goal is the `goal` lines of one care plan form (`form_care_plan`)
-  of an encounter, not deleted. Its id is the encounter's uuid, `-SK-` (`_`
+  of an encounter, not deleted. Here and in `FH7.101`, compare the form
+  directory against `care_plan`, the line type against the requested
+  type and its option id, the list id against `Plan_of_Care_Type` and
+  the author's username under `openemr_ci` (`SC2.23`), as in
+  `CarePlanService::search`. **Differs from OpenEMR** in requiring the
+  form, line and encounter to agree on patient and encounter number, so
+  a line cannot appear under an unrelated visit. Its id is the
+  encounter's uuid, `-SK-` (`_`
   for a form of 2022-04-09 or before) and the form's number. `GET
   /fhir/Goal/:uuid` answers one; `GET /fhir/Goal` takes `_id` (ids joined by
   commas are any of them) and `patient`,
@@ -2491,12 +2624,18 @@ From `FhirCareTeamService`, `CareTeamService::search` and OpenEMR's answers.
   is a user, with a role from the user's physician type, else from the team
   role by OpenEMR's table, else a general one, the facility as `onBehalfOf`
   and the date they joined; each member who is a related person; and each
-  member's facility.
+  member's facility. For reads and the response in `FH7.247`, compare
+  the list and option ids of `care_team_roles`, `physician_type` and
+  `Care_Team_Status` under `openemr_ci` (`SC2.23`). Use it also for
+  member status and the table names in `FH7.109`.
 - **FH7.107** **Differs from OpenEMR:** a member marked `inactive` or
   `entered-in-error` is not a participant (OpenEMR lists them as members still);
   a role's `text` is the team role's name when the code says something else,
   where OpenEMR sends only the person's specialty; and `_count` and `_offset`
-  page.
+  page. Require a current relationship (`FH7.109`–`FH7.111`) with the
+  team's patient before including a related person. The active flag on
+  any relationship in `CareTeamService::search` can otherwise include
+  someone whose relationship has ended or concerns a different patient.
 - **FH7.108** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`.
 
 ## RelatedPerson
@@ -2510,7 +2649,9 @@ From `FhirRelatedPersonService`, `ContactRelationService::searchPatientRelations
   `_count` and `_offset`. In a patient's context, only those related to that
   patient (`FH7.32`). A person related to several patients is one resource:
   the relationship is the current one, else the oldest, among the patients
-  asked for.
+  asked for. Compare contact and target table names (`patient_data`,
+  `person`), telecom and address status, and the relationship list and
+  option ids under `openemr_ci` (`SC2.23`). Use the matched list code.
 - **FH7.110** The resource: `id`; `meta` with the US Core profile and when the
   relationship changed; `active`; `patient`; `relationship`, coded from the
   list `related_person_relationship`; the name; `telecom`; and `address`.
@@ -2534,7 +2675,8 @@ From `FhirRelatedPersonService`, `ContactRelationService::searchPatientRelations
 
 From `FhirDeviceService`, `DeviceService::search` and OpenEMR's answers.
 
-- **FH7.114** A device is a `lists` row of type `medical_device`.
+- **FH7.114** A device is a `lists` row of type `medical_device` (compared
+  under `openemr_ci`, `SC2.23`, as `DeviceService::search` does).
   `GET /fhir/Device/:uuid` answers one as `FH7.30`; `GET /fhir/Device` takes
   `_id` and `patient`, by `lists` id, paged by `_count` and `_offset`. In a
   patient's context, only that patient's (`FH7.32`). Staff need `admin/super`
@@ -2627,7 +2769,11 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
   `locationReference`, `supportingInfo` and `insurance`; creating and updating.
 - **FH7.126** A referral is a `transactions` row of the form `LBTref`, with its
   fields in `lbt_data` (`ReferralService::search`,
-  `FhirServiceRequestReferralService`). The resource: `id`; `meta` with the US
+  `FhirServiceRequestReferralService`). Compare `transactions.title`,
+  `lbt_data.field_id`, `users.abook_type`, and `task.focus_type`, `task.code`
+  and `task.status` under `openemr_ci` (`SC2.23`), keeping `task.status_reason`
+  byte-exact (`CAST(... AS BINARY)` in `ReferralService::countsForRecipientSql`).
+  The resource: `id`; `meta` with the US
   Core profile and the later of the referral's and its task's changes;
   `status`: `completed` with a reply date or a completed task, `revoked` or
   `entered-in-error` as the task says, else `active`; the task is the
@@ -2786,10 +2932,9 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 
 ## Not yet specified
 
-Search parameters; the content of each resource and its US Core 3.1.0
-profile; `uuid_registry` identifiers; errors; `CapabilityStatement` and the
-SMART configuration; `$docref` and Bulk Data export; the writes other than
-`Patient`'s, `Practitioner`'s, `Organization`'s, `Condition`'s, the `AllergyIntolerance` create, `Immunization`'s, `Goal`'s, `CarePlan`'s, `CareTeam`'s, `PractitionerRole`'s, `Person`'s, `Medication`'s, `Device`'s and `RelatedPerson`'s; the patient app write review; and the Task writes' `If-Match`.
+Full US Core 3.1.0 profile conformance, `$docref`, Bulk Data export and
+patient app write review. Each resource section lists outstanding searches
+and writes. The Task version check is specified in `FH7.305`.
 
 ## Evidence
 
@@ -2799,17 +2944,17 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
 | FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |
-| FH7.328 | golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |
-| FH7.327 | golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |
+| FH7.328 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |
+| FH7.327 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |
 | FH7.326 | golden cases `api-fhir-goal-search-target-*` and `api-fhir-goal-search-description-*` |
 | FH7.325 | golden cases `api-fhir-task-search-authored-*` and `api-fhir-questionnaire-response-search-authored-*`; `fhir_search::tests` |
 | FH7.324 | golden cases `api-fhir-location-search-address-*`; `fhir_location::tests` |
 | FH7.323 | golden cases `api-fhir-organization-search-email*`, `-phone*`, `-telecom*` and `-address-*`; `fhir_organization::tests` |
 | FH7.322 | golden cases `api-fhir-practitioner-post-telecom`, `api-fhir-practitioner-search-email*`, `-phone-*`, `-telecom-*`, `-address-*` and `api-fhir-person-search-email`, `-phone`, `-telecom`, `-address*`; `fhir_practitioner::tests` |
-| FH7.321 | golden cases `api-fhir-search-missing-*`; `fhir_search::tests` |
+| FH7.321 | `openemr-db` live `address_conditions_share_one_active_row`, golden cases `api-fhir-search-missing-*`; `fhir_search::tests` |
 | FH7.320 | golden cases `api-fhir-search-active-*` and `api-fhir-search-general-practitioner`; `fhir_capability::tests` |
-| FH7.319 | golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
-| FH7.318 | golden cases `api-fhir-sort-*`; `fhir_revinclude::tests` |
+| FH7.319 | `openemr-db` live `address_conditions_share_one_active_row`, golden cases `api-fhir-search-email*`, `api-fhir-search-phone*`, `api-fhir-search-telecom-*` and `api-fhir-search-address-*`; `fhir_capability::tests` |
+| FH7.318 | `openemr-db` live `address_conditions_share_one_active_row`, golden cases `api-fhir-sort-*`; `fhir_revinclude::tests` |
 | FH7.317 | golden cases `api-fhir-last-updated-observation-*` |
 | FH7.316 | golden cases `api-fhir-last-updated-group-*` |
 | FH7.315 | golden cases `api-fhir-last-updated-value-set-*`; `fhir_value_set::tests` |
@@ -2836,51 +2981,51 @@ SMART configuration; `$docref` and Bulk Data export; the writes other than
 | FH7.235–FH7.239 | golden cases `api-fhir-goal-post-*` and `api-fhir-goal-put-*`; `fhir_goal_write::tests`; live test `fhir_goals_are_written` |
 | FH7.229–FH7.234 | golden cases `api-fhir-immunization-post-*` and `api-fhir-immunization-put-*`; `fhir_immunization_write::tests`; live test `fhir_immunizations_are_written` |
 | FH7.225–FH7.228 | golden cases `api-fhir-allergy-post-*`; `fhir_allergy_write::tests`, `fhir_generic_write::tests`; live test `fhir_allergies_are_written` |
-| FH7.218–FH7.224 | golden cases `api-fhir-condition-post-*` and `api-fhir-condition-put-*`; `fhir_condition_write::tests`; live test `fhir_conditions_are_written` |
+| FH7.218–FH7.224 | golden cases `api-fhir-condition-post-*`, `api-fhir-condition-put-*` and `api-fhir-condition-mixed-type-put` with `check_issue_write`; `fhir_condition_write::tests`; live test `fhir_conditions_are_written` |
 | FH7.213–FH7.217 | golden cases `api-fhir-organization-post*` and `api-fhir-organization-put*`; `fhir_organization_write::tests` |
 | FH7.208–FH7.212 | golden cases `api-fhir-practitioner-post-*` and `api-fhir-practitioner-put-*`; `fhir_practitioner_write::tests`; live `tests/oauth.rs` `fhir_practitioners_are_written` |
 | FH7.200–FH7.207 | golden cases `api-fhir-patient-post-*` and `api-fhir-patient-put-*`; `fhir_patient_write::tests`, `fhir_write::tests`; live `tests/oauth.rs` `fhir_patients_are_written` |
 | FH7.30–FH7.35 | golden cases `api-fhir-encounter-*` (recorded from OpenEMR); `openemr-server` live `tests/oauth.rs` `fhir_encounters_are_limited`; `fhir_encounter::tests` |
-| FH7.36–FH7.43 | golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
-| FH7.44–FH7.49 | golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |
+| FH7.36–FH7.43 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-condition-*`; `openemr-server` live `tests/oauth.rs` `fhir_conditions_are_limited`; `fhir_condition::tests` |
+| FH7.44–FH7.49 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-allergy-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_allergy::tests` |
 | FH7.50–FH7.54 | golden cases `api-fhir-immunization-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited`; `fhir_immunization::tests` |
 | FH7.55–FH7.58 | golden cases `api-fhir-medication-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_allergies_and_immunizations_are_limited` (medications too); `fhir_medication_request::tests` |
-| FH7.59–FH7.64 | golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
-| FH7.65–FH7.68 | golden cases `api-fhir-lab-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (results too); `fhir_observation::lab::tests` |
-| FH7.69–FH7.72 | golden cases `api-fhir-smoking-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (smoking too); `fhir_observation::smoking::tests` |
+| FH7.59–FH7.64 | `openemr-db` live `tests/clinical_lookups/observations.rs`, `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-vital-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited`; `fhir_observation::tests` |
+| FH7.65–FH7.68 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-lab-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (results too); `fhir_observation::lab::tests` |
+| FH7.69–FH7.72 | `openemr-db` live `tests/clinical_lookups/observations.rs`, `openemr-db` live `tests/clinical_lookups/social.rs`, golden cases `api-fhir-smoking-*`; `openemr-server` live `tests/oauth.rs` `fhir_vital_signs_are_limited` (smoking too); `fhir_observation::smoking::tests` |
 | FH7.73–FH7.77 | golden cases `api-fhir-practitioner-*`; `openemr-server` live `tests/oauth.rs` `fhir_practitioners_show_patients_a_directory`; `fhir_practitioner::tests` |
 | FH7.78–FH7.81 | golden cases `api-fhir-organization-*`; `fhir_organization::tests` |
-| FH7.82–FH7.86 | golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
-| FH7.87–FH7.92 | golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
-| FH7.93–FH7.96 | golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
-| FH7.128–FH7.131 | golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
-| FH7.132–FH7.135 | golden cases `api-fhir-note-document-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_documents_are_limited`; `fhir_document::tests` |
+| FH7.82–FH7.86 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-location-*`; `openemr-server` live `tests/oauth.rs` `fhir_locations_keep_homes_private`; `fhir_location::tests` |
+| FH7.87–FH7.92 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-procedure-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited`; `fhir_procedure::tests` |
+| FH7.93–FH7.96 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_procedures_are_limited` (reports too); `fhir_report::tests` |
+| FH7.128–FH7.131 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-note-report-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_reports_are_limited`; `fhir_report::note::tests` |
+| FH7.132–FH7.135 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-note-document-*`; `openemr-server` live `tests/oauth.rs` `fhir_note_documents_are_limited`; `fhir_document::tests` |
 | FH7.136–FH7.139 | golden cases `api-fhir-filed-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited` |
 | FH7.140–FH7.141 | golden cases `api-fhir-directive-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_document::tests` |
-| FH7.142–FH7.144 | golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
+| FH7.142–FH7.144 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-form-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::form::tests` |
 | FH7.145–FH7.147 | golden cases `api-fhir-preference-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::preference::tests` |
-| FH7.148–FH7.150 | golden cases `api-fhir-social-occupation*` (sexual orientation matched OpenEMR by hand 2026-12-09, not recorded: the patient column it needs is in the older patient list recordings); `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::social::tests` |
-| FH7.151–FH7.152 | golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
+| FH7.148–FH7.150 | `openemr-db` live `tests/clinical_lookups/observations.rs`, `openemr-db` live `tests/clinical_lookups/social.rs`, golden cases `api-fhir-social-occupation*` (sexual orientation matched OpenEMR by hand 2026-12-09, not recorded: the patient column it needs is in the older patient list recordings); `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited`; `fhir_observation::social::tests` |
+| FH7.151–FH7.152 | `openemr-db` live `tests/clinical_lookups/observations.rs` and `tests/clinical_lookups/social.rs`, golden cases `api-fhir-screening-*`; `openemr-server` live `tests/oauth.rs` `fhir_observation_entries_are_limited` |
 | FH7.153–FH7.154 | golden cases `api-fhir-adi-observation-*`; `openemr-server` live `tests/oauth.rs` `fhir_filed_documents_are_limited`; `fhir_observation::directive::tests` |
-| FH7.155–FH7.157 | `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
+| FH7.155–FH7.157 | `openemr-db` live `tests/clinical_lookups/observations.rs`, `openemr-db` live `tests/clinical_lookups/forms.rs`, `openemr-server` live `tests/oauth.rs` `fhir_average_pressures_are_of_real_readings`; `fhir_observation::average::tests` |
 | FH7.158–FH7.161 | golden cases `api-fhir-coverage-*`; `openemr-server` live `tests/oauth.rs` `fhir_coverage_is_ones_own`; `fhir_coverage::tests` |
 | FH7.162–FH7.165 | golden cases `api-fhir-appointment-*`; `openemr-server` live `tests/oauth.rs` `fhir_appointments_are_ones_own`; `fhir_appointment::tests` |
 | FH7.166–FH7.168 | golden cases `api-fhir-provenance-*`; `openemr-server` live `tests/oauth.rs` `fhir_provenance_shows_no_more_than_its_target`; `fhir_provenance::tests` |
-| FH7.169–FH7.171 | golden cases `api-fhir-medication-drug-*`; `openemr-server` live `tests/oauth.rs` `fhir_medications_hold_nothing_of_patients`; `fhir_medication::tests` |
-| FH7.172–FH7.174 | golden cases `api-fhir-dispense-*`; `openemr-server` live `tests/oauth.rs` `fhir_dispenses_stay_with_their_patient`; `fhir_dispense::tests` |
-| FH7.175–FH7.177 | golden cases `api-fhir-role-*`; `fhir_role::tests` |
+| FH7.169–FH7.171 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-medication-drug-*`; `openemr-server` live `tests/oauth.rs` `fhir_medications_hold_nothing_of_patients`; `fhir_medication::tests` |
+| FH7.172–FH7.174 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-dispense-*`; `openemr-server` live `tests/oauth.rs` `fhir_dispenses_stay_with_their_patient`; `fhir_dispense::tests` |
+| FH7.175–FH7.177 | `openemr-db` live `tests/clinical_lookups/directory.rs`, golden cases `api-fhir-role-*`; `fhir_role::tests` |
 | FH7.178–FH7.180 | golden cases `api-fhir-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_person_without_the_directory_right` |
-| FH7.181–FH7.183 | golden cases `api-fhir-group-*`; `openemr-server` live `tests/oauth.rs` `fhir_groups_are_not_for_patients`; `fhir_group::tests` |
+| FH7.181–FH7.183 | `openemr-db` live `tests/clinical_lookups/mappings.rs`, golden cases `api-fhir-group-*`; `openemr-server` live `tests/oauth.rs` `fhir_groups_are_not_for_patients`; `fhir_group::tests` |
 | FH7.184–FH7.186 | golden cases `api-fhir-task-*`; `openemr-server` live `tests/oauth.rs` `fhir_tasks_stay_with_their_patient`; `fhir_task::tests` |
 | FH7.187–FH7.189 | golden cases `api-fhir-media-*`; `openemr-server` live `tests/oauth.rs` `fhir_media_stays_with_its_patient`; `fhir_media::tests` |
 | FH7.190–FH7.192 | golden cases `api-fhir-questionnaire-*`; `fhir_questionnaire::tests` |
-| FH7.193–FH7.195 | golden cases `api-fhir-qresponse-*`; `openemr-server` live `tests/oauth.rs` `fhir_responses_stay_with_their_patient`; `fhir_questionnaire_response::tests` |
-| FH7.196–FH7.198 | golden cases `api-fhir-valueset-*`; `openemr-server` live `tests/oauth.rs` `fhir_value_sets_are_for_administrators`; `fhir_value_set::tests` |
+| FH7.193–FH7.195 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-qresponse-*`; `openemr-server` live `tests/oauth.rs` `fhir_responses_stay_with_their_patient`; `fhir_questionnaire_response::tests` |
+| FH7.196–FH7.198 | `openemr-db` live `tests/clinical_lookups/mappings.rs`, golden cases `api-fhir-valueset-*`; `openemr-server` live `tests/oauth.rs` `fhir_value_sets_are_for_administrators`; `fhir_value_set::tests` |
 | FH7.199 | golden cases `api-fhir-operation-*` |
-| FH7.97–FH7.100 | golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
-| FH7.101–FH7.104 | golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
-| FH7.105–FH7.108 | golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
-| FH7.109–FH7.113 | golden cases `api-fhir-related-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_related_persons_are_ones_own`; `fhir_related_person::tests` |
+| FH7.97–FH7.100 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
+| FH7.101–FH7.104 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |
+| FH7.105–FH7.108 | `openemr-db` live `tests/clinical_lookups/directory.rs`, golden cases `api-fhir-care-team-*`; `openemr-server` live `tests/oauth.rs` `fhir_care_teams_list_who_is_on_them`; `fhir_care_team::tests` |
+| FH7.109–FH7.113 | `openemr-db` live `tests/clinical_lookups/directory.rs`, golden cases `api-fhir-related-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_related_persons_are_ones_own`; `fhir_related_person::tests` |
 | FH7.114–FH7.117 | golden cases `api-fhir-device-*`; `openemr-server` live `tests/oauth.rs` `fhir_devices_say_what_and_whether`; `fhir_device::tests` |
 | FH7.118–FH7.121 | golden cases `api-fhir-specimen-*`; `openemr-server` live `tests/oauth.rs` `fhir_specimens_are_ones_own`; `fhir_specimen::tests` |
 | FH7.122–FH7.127 | golden cases `api-fhir-service-request-*`; `openemr-server` live `tests/oauth.rs` `fhir_service_requests_are_limited` and `fhir_referrals_say_what_became_of_them`; `fhir_service_request::tests`, `fhir_service_request::referral::tests` |

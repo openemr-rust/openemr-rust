@@ -1,0 +1,26 @@
+name: Homebrew
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - name: Install from the published tap and test all four commands
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          brew tap openemr-rust/tap
+          test "$(git -C "$(brew --repository openemr-rust/tap)" rev-parse HEAD)" = "$GITHUB_SHA"
+          brew install openemr-rust/tap/openemr-rust
+          brew test openemr-rust/tap/openemr-rust
+          brew list --versions openemr-rust
