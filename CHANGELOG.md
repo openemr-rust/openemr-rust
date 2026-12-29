@@ -6,7 +6,7 @@ project is research work in progress (`W0.13`): a release marks a point in
 the history, not a supported version, and the libraries' interfaces change
 with the application.
 
-## Unreleased
+## 0.5.3 — 2026-12-29
 
 - Close `W-04` (`W-36`): match immunization `drug_units`, document
   categories and `files_white_list`, medical devices, address book
