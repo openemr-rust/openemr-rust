@@ -16,7 +16,7 @@ const SELECT: &str = "SELECT h.uuid::text AS uuid, p.uuid::text AS puuid, h.toba
   JOIN (SELECT max(id) AS id FROM history_data GROUP BY pid) latest ON latest.id = h.id \
   JOIN patient_data p ON p.pid = h.pid \
   LEFT JOIN users u ON u.id = h.created_by \
-  LEFT JOIN list_options s ON s.list_id = 'smoking_status' \
+  LEFT JOIN list_options s ON s.list_id COLLATE openemr_ci = 'smoking_status' \
     AND s.option_id = split_part(h.tobacco, '|', 4) COLLATE openemr_ci \
   WHERE h.uuid IS NOT NULL AND coalesce(h.tobacco, '') <> ''";
 

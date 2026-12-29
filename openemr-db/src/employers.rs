@@ -20,9 +20,9 @@ const SELECT: &str = "SELECT e.id, e.uuid::text AS uuid, e.name, e.street, e.str
      FROM employer_data e \
      JOIN patient_data p ON p.pid = e.pid \
      LEFT JOIN users u ON u.id = e.created_by \
-     LEFT JOIN list_options o ON o.list_id = 'OccupationODH' \
+     LEFT JOIN list_options o ON o.list_id COLLATE openemr_ci = 'OccupationODH' \
        AND o.option_id COLLATE openemr_ci = e.occupation \
-     LEFT JOIN list_options i ON i.list_id = 'IndustryODH' \
+     LEFT JOIN list_options i ON i.list_id COLLATE openemr_ci = 'IndustryODH' \
        AND i.option_id COLLATE openemr_ci = e.industry";
 
 /// One search parameter's values, any of which may match.

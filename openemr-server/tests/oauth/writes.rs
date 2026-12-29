@@ -666,11 +666,13 @@ async fn fhir_care_teams_are_written() {
     };
     let member = serde_json::json!([{
         "member": { "reference": format!("Practitioner/{me}") },
-        "role": [{ "coding": [{ "code": "nurse" }] }],
+        "role": [{ "coding": [{ "code": "NÚRSE" }] }],
     }]);
     let (status, _, made) = write("POST", "/CareTeam".to_owned(), team(member)).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
-    assert_eq!(made["providers"][0]["role"], "nurse");
+    assert_eq!(made["providers"][0]["role"], "NÚRSE");
+    // FH7.247. Preserve the input role and resolve its title independently.
+    assert_eq!(made["providers"][0]["role_title"], "Nurse");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
     let team_id = made["id"].as_i64().expect("id");
     let (status, _, changed) = write(
@@ -749,6 +751,15 @@ async fn fhir_practitioner_roles_are_written() {
     let (status, _, made) = write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
+    // FH7.252–FH7.253. An imported marker still prevents a duplicate,
+    // and PUT must reuse its sibling even when both field names vary.
+    sqlx::query(
+        "UPDATE facility_user_ids SET field_id = upper(field_id) \
+         WHERE uid = 9450 AND facility_id = 9470",
+    )
+    .execute(&pool)
+    .await
+    .expect("imported field names");
     let (status, _, again) =
         write("POST", "/PractitionerRole".to_owned(), role("225800000X")).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
@@ -767,8 +778,8 @@ async fn fhir_practitioner_roles_are_written() {
     assert_eq!(
         rows,
         vec![
-            ("provider_id".to_owned(), "9450".to_owned()),
-            ("role_code".to_owned(), "102L00000X".to_owned()),
+            ("PROVIDER_ID".to_owned(), "9450".to_owned()),
+            ("ROLE_CODE".to_owned(), "102L00000X".to_owned()),
         ]
     );
     sqlx::query("DELETE FROM facility_user_ids WHERE uid = 9450 AND facility_id = 9470")
@@ -1524,13 +1535,31 @@ async fn fhir_related_persons_are_written() {
     let (status, _, made) = write("POST", "/RelatedPerson".to_owned(), kin("555-0001")).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
     let id = made["uuid"].as_str().expect("uuid").to_owned();
-    let (status, _, answered) = write("PUT", format!("/RelatedPerson/{id}"), kin("555-0002")).await;
+    // FH7.268–FH7.270. Imported table names match on read and write,
+    // but submitted relationships are exact PHP array keys.
+    sqlx::raw_sql(
+        "UPDATE contact SET foreign_table_name = upper(foreign_table_name); \
+         UPDATE contact_relation SET target_table = upper(target_table)",
+    )
+    .execute(&pool)
+    .await
+    .expect("imported contacts in the isolated database");
+    let mut update = kin("555-0002");
+    update["relationship"][0]["coding"][0]["code"] = serde_json::json!("mth");
+    let path = format!("/RelatedPerson/{id}");
+    let (status, _, refused) = write("PUT", path.clone(), update.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    update["relationship"][0]["coding"][0]["code"] = serde_json::json!("FTH");
+    update["active"] = serde_json::json!(false);
+    let (status, _, answered) = write("PUT", path, update).await;
     assert_eq!(status, StatusCode::OK, "{answered}");
+    assert_eq!(answered["relationship"][0]["coding"][0]["code"], "FTH");
+    assert_eq!(answered["active"], false);
     // The change replaces the person's telephones and addresses.
     let points: (Vec<String>, i64) = sqlx::query_as(
         "SELECT array(SELECT t.value FROM contact_telecom t WHERE t.contact_id = c.id), \
            (SELECT count(*) FROM contact_address a WHERE a.contact_id = c.id) \
-         FROM contact c JOIN person p ON c.foreign_table_name = 'person' AND c.foreign_id = p.id \
+         FROM contact c JOIN person p ON c.foreign_table_name = 'PERSON' AND c.foreign_id = p.id \
          WHERE p.uuid = $1::uuid",
     )
     .bind(&id)
@@ -1539,7 +1568,7 @@ async fn fhir_related_persons_are_written() {
     .expect("stored");
     assert_eq!(points, (vec!["555-0002".to_owned()], 1));
     for sql in [
-        "DELETE FROM contact_relation WHERE target_table = 'person' \
+        "DELETE FROM contact_relation WHERE target_table = 'PERSON' \
          AND target_id = (SELECT id FROM person WHERE uuid = $1::uuid)",
         "DELETE FROM person WHERE uuid = $1::uuid",
     ] {

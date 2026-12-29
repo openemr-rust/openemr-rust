@@ -19,24 +19,26 @@ macro_rules! current {
 
 const RELATIONS: &str = concat!(
     "SELECT DISTINCT ON (s.id) s.id::text AS id, s.uuid::text AS uuid, s.title, s.first_name, \
-       s.middle_name, s.last_name, p.uuid::text AS puuid, r.relationship, o.title AS relation_title, \
+       s.middle_name, s.last_name, p.uuid::text AS puuid, \
+       coalesce(o.option_id, r.relationship) AS relationship, o.title AS relation_title, \
        CASE WHEN ",
     current!(),
     " THEN 'yes' END AS current, \
        to_char(r.updated_date, 'YYYY-MM-DD HH24:MI:SS') AS date_updated \
      FROM contact_relation r \
-     JOIN contact w ON w.id = r.contact_id AND w.foreign_table_name = 'patient_data' \
+     JOIN contact w ON w.id = r.contact_id AND w.foreign_table_name COLLATE openemr_ci = 'patient_data' \
      JOIN patient_data p ON p.pid = w.foreign_id \
-     JOIN person s ON r.target_table = 'person' AND s.id = r.target_id \
-     LEFT JOIN list_options o ON o.list_id = 'related_person_relationship' \
-       AND o.option_id = r.relationship \
+     JOIN person s ON r.target_table COLLATE openemr_ci = 'person' AND s.id = r.target_id \
+     LEFT JOIN list_options o ON o.list_id COLLATE openemr_ci = 'related_person_relationship' \
+       AND o.option_id COLLATE openemr_ci = r.relationship \
      WHERE s.uuid IS NOT NULL"
 );
 
 const TELECOMS: &str = "SELECT t.system, t.use, t.value \
   FROM contact c JOIN contact_telecom t ON t.contact_id = c.id \
-  WHERE c.foreign_table_name = 'person' AND c.foreign_id::text = $1 \
-    AND coalesce(t.status, '') <> 'I' AND (t.period_end IS NULL OR t.period_end > LOCALTIMESTAMP) \
+  WHERE c.foreign_table_name COLLATE openemr_ci = 'person' AND c.foreign_id::text = $1 \
+    AND coalesce(t.status, '') COLLATE openemr_ci <> 'I' \
+    AND (t.period_end IS NULL OR t.period_end > LOCALTIMESTAMP) \
   ORDER BY t.id";
 
 const ADDRESSES: &str = "SELECT x.type, x.use, a.line1, a.line2, a.city, a.state, \
@@ -45,8 +47,8 @@ const ADDRESSES: &str = "SELECT x.type, x.use, a.line1, a.line2, a.city, a.state
     to_char(x.period_end, 'YYYY-MM-DD HH24:MI:SS') AS period_end \
   FROM contact c JOIN contact_address x ON x.contact_id = c.id \
     JOIN addresses a ON a.id = x.address_id \
-  WHERE c.foreign_table_name = 'person' AND c.foreign_id::text = $1 \
-    AND coalesce(x.status, '') <> 'I' \
+  WHERE c.foreign_table_name COLLATE openemr_ci = 'person' AND c.foreign_id::text = $1 \
+    AND coalesce(x.status, '') COLLATE openemr_ci <> 'I' \
   ORDER BY x.id";
 
 /// One relationship of each person whose uuid is in every set of `ids` and

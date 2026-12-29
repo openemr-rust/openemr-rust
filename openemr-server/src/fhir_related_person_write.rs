@@ -179,7 +179,7 @@ async fn unknown_relationship(
     code: &str,
 ) -> Result<Option<Response>, openemr_db::Error> {
     let options: Vec<String> = sqlx::query_scalar(
-        "SELECT option_id FROM list_options WHERE list_id = 'related_person_relationship' \
+        "SELECT option_id FROM list_options WHERE list_id COLLATE openemr_ci = 'related_person_relationship' \
          ORDER BY seq, option_id",
     )
     .fetch_all(&mut *conn)
@@ -212,7 +212,8 @@ async fn contact_of(
     id: i64,
 ) -> Result<i64, openemr_db::Error> {
     let found: Option<i64> = sqlx::query_scalar(
-        "SELECT id::bigint FROM contact WHERE foreign_table_name = $1 AND foreign_id = $2 LIMIT 1",
+        "SELECT id::bigint FROM contact WHERE foreign_table_name COLLATE openemr_ci = $1 \
+         AND foreign_id = $2 ORDER BY foreign_table_name <> $1, id LIMIT 1",
     )
     .bind(table)
     .bind(id)
@@ -438,7 +439,8 @@ async fn change_relation(
     if let Some(relationship) = &parsed.relationship {
         sqlx::query(
             "UPDATE contact_relation SET relationship = $1 \
-             WHERE target_table = 'person' AND target_id = $2 AND contact_id = $3",
+             WHERE target_table COLLATE openemr_ci = 'person' \
+               AND target_id = $2 AND contact_id = $3",
         )
         .bind(relationship)
         .bind(person)
@@ -449,7 +451,8 @@ async fn change_relation(
     if let Some(active) = parsed.active {
         sqlx::query(
             "UPDATE contact_relation SET active = $1 \
-             WHERE target_table = 'person' AND target_id = $2 AND contact_id = $3",
+             WHERE target_table COLLATE openemr_ci = 'person' \
+               AND target_id = $2 AND contact_id = $3",
         )
         .bind(i16::from(active))
         .bind(person)
@@ -525,7 +528,7 @@ pub(crate) async fn update(
     };
     let owner = contact_of(conn, "patient_data", pid).await?;
     let related: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM contact_relation WHERE target_table = 'person' \
+        "SELECT EXISTS (SELECT 1 FROM contact_relation WHERE target_table COLLATE openemr_ci = 'person' \
            AND target_id = $1 AND contact_id = $2)",
     )
     .bind(person)

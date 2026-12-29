@@ -59,6 +59,12 @@ has no configured production deployment (`W0.13`).
 
 ## 2026-12-29 review
 
+- [x] Limited care team contacts to people with a current relationship
+  to the team's patient. Fixed mixed-case and accented directory,
+  employer and smoking status lookups (`W-32`). Four new PostgreSQL
+  regressions failed before the changes. All 17 clinical lookup tests
+  passed afterwards.
+
 - [x] Fixed mismatched form links and missing care plan lines (`W-31`).
   Four live tests failed before the changes and passed afterwards.
   They cover SOAP reads and updates, the two vitals filters, blood
@@ -595,8 +601,9 @@ OPENEMR_WEB_DIR=openemr-web/build cargo run -p openemr-server   # http://localho
       and allergy writes now have live tests. See `W-30` for clinical
       notes, procedures, laboratory reports and Observation forms.
       Form directory checks and patient agreement are covered by `W-31`.
-      Next check practitioner role, care team and related person lists,
-      and the employer and social history occupation and industry joins.
+      Practitioner roles, care teams, related persons, occupation,
+      industry and smoking status are covered by `W-32`. Next check
+      Group UUID mappings and ValueSet list lookups.
 - [x] **`spec/migration/`** (M). Importer and verifier requirements:
       zero dates, collations, serialized columns, encryption, sequences,
       documents. Fail closed. 2026-12-06: `MG3.1`–`MG3.17`, with the

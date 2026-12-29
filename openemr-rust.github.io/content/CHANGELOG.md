@@ -8,6 +8,12 @@ with the application.
 
 ## Unreleased
 
+- Include a related person on a FHIR care team only while their
+  relationship with the team's patient is active.
+- Resolve imported practitioner roles, care team titles, contact details,
+  occupation, industry and smoking status when SQL identifiers or codes
+  differ in case or accents.
+
 - Require matching patient IDs across SOAP and vitals form links and
   questionnaire assessment visits. Use the same eligible readings for
   FHIR vital signs and blood pressure averages.

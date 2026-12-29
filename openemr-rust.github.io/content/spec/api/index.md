@@ -1263,8 +1263,9 @@ The route reads `employer_data`; its ACL and UUID checks are `AP6.6` and
   `user_uuid` (the creating user's), `occupation`, `occupation_codes`,
   `industry_codes_display`, `industry`, `industry_codes`, and
   `occupation_codes_display`; the codes and displays are the `codes` and
-  `title` of the `OccupationODH` and `IndustryODH` list options. A UUID
-  that names no patient selects nothing.
+  `title` of the `OccupationODH` and `IndustryODH` list options. Compare
+  both list and option ids under `openemr_ci` (`SC2.23`), as in
+  `EmployerService`. A UUID that names no patient selects nothing.
 - **AP6.99** The query's parameters search, and every one must hold; a
   parameter given as an array holds when any of its values does. Under
   `openemr_ci` (`SC2.23`), `name` is contained in the name, with `%` and
@@ -1704,7 +1705,7 @@ interface see `AP6.124`–`AP6.129`. For API logging see `AU5.16`–`AU5.20`.
 | AP6.28 | `tests/oauth.rs` `golden_oauth_matches_openemr`, golden cases `api-list-*` (case and accents, query ignored, equal `seq`, `null` notes, unknown list, a name outside `AP6.24`'s characters) |
 | AP6.24–AP6.27 | `openemr-server` `api::tests` (`routes_resolve_in_table_order`, `the_scope_a_route_needs`, `patient_only_resources_are_patient_requests`) and `tests/oauth.rs` `api_scopes_and_acl` |
 | AP6.92–AP6.97 | `api_documents::tests`, `media_type::tests`; golden cases `api-document-*` (each path form; each download and refusal, with the four stated differences; each upload, and the lists they leave); `openemr-server` live `tests/documents.rs` (the encrypted file, its mode, the bytes read back, a category that refuses, CouchDB) and `a_large_document_is_taken` (the two body limits); `openemr-db` live `a_file_openemr_encrypted_reads_and_one_written_here_reads_back` (a file and keys from OpenEMR 8.6.0) |
-| AP6.98–AP6.101 | `api_employers::tests`; golden cases `api-employer*` (the rows, each search parameter and date prefix, each refusal, and the stated difference) |
+| AP6.98–AP6.101 | `openemr-db` live `tests/clinical_lookups/social.rs`, `api_employers::tests`; golden cases `api-employer*` (the rows, each search parameter and date prefix, each refusal, and the stated difference) |
 | AP6.102–AP6.108 | golden cases `api-insurance-policy-*` (the list, its order and each search; reads; each validation message; writes and what they leave; each swap outcome, with the stated differences) |
 | AP6.109–AP6.112 | `reopen::tests` (the policy in force); golden cases `api-reopen-*` (each level and each reason an encounter is not a candidate; each refusal; reopening and what it leaves); `openemr-db` live `reopening_unbills_the_charges_and_sets_the_levels_back` |
 | AP6.130, AP6.131 | `openemr-server` live `tests/appointments.rs` (`days`: one day with and without a patient, an empty date, five that are not days; `visit_categories_are_those_the_user_may_write`: inactive, group and `aco_spec` categories, and group therapy turned on) and `api::tests::the_route_table_is_the_specs` |

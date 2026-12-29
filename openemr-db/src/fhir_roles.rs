@@ -26,17 +26,21 @@ const ROLES: &str = "SELECT r.uuid::text AS uuid, u.uuid::text AS uuuid, \
   JOIN facility f ON f.id = r.facility_id \
   LEFT JOIN uuid_mapping m ON m.target_uuid = f.uuid \
     AND m.resource COLLATE openemr_ci = 'Location' \
-  LEFT JOIN LATERAL (SELECT o.option_id AS code, o.title, c.last_updated AS changed \
+  LEFT JOIN LATERAL (SELECT c.field_value AS code, o.title, c.last_updated AS changed \
     FROM facility_user_ids c JOIN list_options o \
-      ON o.list_id = 'us-core-provider-role' AND o.option_id = c.field_value \
-    WHERE c.uid = r.uid AND c.facility_id = r.facility_id AND c.field_id = 'role_code' \
+      ON o.list_id COLLATE openemr_ci = 'us-core-provider-role' \
+      AND o.option_id COLLATE openemr_ci = c.field_value \
+    WHERE c.uid = r.uid AND c.facility_id = r.facility_id \
+      AND c.field_id COLLATE openemr_ci = 'role_code' AND c.field_value <> '' \
     ORDER BY c.id DESC LIMIT 1) role ON TRUE \
-  LEFT JOIN LATERAL (SELECT o.option_id AS code, o.title, c.last_updated AS changed \
+  LEFT JOIN LATERAL (SELECT c.field_value AS code, o.title, c.last_updated AS changed \
     FROM facility_user_ids c JOIN list_options o \
-      ON o.list_id = 'us-core-provider-specialty' AND o.option_id = c.field_value \
-    WHERE c.uid = r.uid AND c.facility_id = r.facility_id AND c.field_id = 'specialty_code' \
+      ON o.list_id COLLATE openemr_ci = 'us-core-provider-specialty' \
+      AND o.option_id COLLATE openemr_ci = c.field_value \
+    WHERE c.uid = r.uid AND c.facility_id = r.facility_id \
+      AND c.field_id COLLATE openemr_ci = 'specialty_code' \
     ORDER BY c.id DESC LIMIT 1) spec ON TRUE \
-  WHERE r.field_id = 'provider_id' AND r.uuid IS NOT NULL";
+  WHERE r.field_id COLLATE openemr_ci = 'provider_id' AND r.uuid IS NOT NULL";
 
 /// The roles whose uuid is in every set of `ids`, whose user is in every set
 /// of `practitioners` and whose specialty is in every list of `specialties`.
@@ -62,7 +66,7 @@ pub async fn search(
         let mut any = vec!["FALSE".to_owned()];
         for code in codes {
             binds.push(Bind::Text(code.clone()));
-            any.push(format!("spec.code = ${}", binds.len()));
+            any.push(format!("spec.code COLLATE openemr_ci = ${}", binds.len()));
         }
         query.push_str(" AND (");
         query.push_str(&any.join(" OR "));

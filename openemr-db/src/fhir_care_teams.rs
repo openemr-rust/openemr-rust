@@ -17,7 +17,7 @@ const TEAMS: &str = "SELECT t.id::text AS id, t.uuid::text AS uuid, t.team_name,
 /// A member who has not been taken off the team.
 macro_rules! current {
     () => {
-        "coalesce(m.status, '') NOT IN ('inactive', 'entered-in-error')"
+        "coalesce(m.status, '') COLLATE openemr_ci NOT IN ('inactive', 'entered-in-error')"
     };
 }
 
@@ -28,8 +28,10 @@ const USERS: &str = concat!(
      FROM care_team_member m \
      JOIN users u ON u.id = m.user_id \
      LEFT JOIN facility f ON f.id = m.facility_id \
-     LEFT JOIN list_options r ON r.list_id = 'care_team_roles' AND r.option_id = m.role \
-     LEFT JOIN list_options y ON y.list_id = 'physician_type' AND y.option_id = u.physician_type \
+     LEFT JOIN list_options r ON r.list_id COLLATE openemr_ci = 'care_team_roles' \
+       AND r.option_id COLLATE openemr_ci = m.role \
+     LEFT JOIN list_options y ON y.list_id COLLATE openemr_ci = 'physician_type' \
+       AND y.option_id COLLATE openemr_ci = u.physician_type \
      WHERE m.care_team_id = $1::bigint AND ",
     current!(),
     " ORDER BY m.id"
@@ -38,11 +40,16 @@ const USERS: &str = concat!(
 const PEOPLE: &str = concat!(
     "SELECT s.uuid::text AS uuid, m.role, r.title AS role_title \
      FROM care_team_member m \
-     JOIN contact c ON c.id = m.contact_id AND c.foreign_table_name = 'person' \
+     JOIN care_teams team ON team.id = m.care_team_id \
+     JOIN contact c ON c.id = m.contact_id AND c.foreign_table_name COLLATE openemr_ci = 'person' \
      JOIN person s ON s.id = c.foreign_id \
-     LEFT JOIN list_options r ON r.list_id = 'care_team_roles' AND r.option_id = m.role \
+     LEFT JOIN list_options r ON r.list_id COLLATE openemr_ci = 'care_team_roles' \
+       AND r.option_id COLLATE openemr_ci = m.role \
      WHERE m.care_team_id = $1::bigint AND EXISTS (SELECT 1 FROM contact_relation x \
-       WHERE x.target_table = 'person' AND x.target_id = s.id AND x.active = 1) AND ",
+       JOIN contact owner ON owner.id = x.contact_id AND owner.foreign_id = team.pid \
+         AND owner.foreign_table_name COLLATE openemr_ci = 'patient_data' \
+       WHERE x.target_table COLLATE openemr_ci = 'person' AND x.target_id = s.id AND x.active = 1 \
+         AND (x.end_date IS NULL OR x.end_date > LOCALTIMESTAMP)) AND ",
     current!(),
     " ORDER BY m.id"
 );

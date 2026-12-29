@@ -424,3 +424,9 @@ mod reports;
 
 #[path = "clinical_lookups/forms.rs"]
 mod forms;
+
+#[path = "clinical_lookups/directory.rs"]
+mod directory;
+
+#[path = "clinical_lookups/social.rs"]
+mod social;

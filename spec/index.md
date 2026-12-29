@@ -478,3 +478,5 @@ Requirement prefix for this document: `W0`.
 | 2026-12-29 | Named the immunization, medication and dispense comparisons under `SC2.23` in `AP6.77`, `FH7.170` and `FH7.173`. |
 | 2026-12-29 | Distinguished exact result and procedure filters from collated note, lab, surgery and observation lookups in `FH7.65`, `FH7.87`, `FH7.93`, `FH7.128`, `FH7.142` and `FH7.327` (`W-04`). |
 | 2026-12-29 | Defined form matching and patient agreement for SOAP, vitals, care plans and assessment visits in `AP6.56`, `AP6.59`, `FH7.59`, `FH7.97`, `FH7.155` and `FH7.194`. Corrected the units reference in `FH7.60`. |
+| 2026-12-29 | Defined directory lookups and write comparisons in `FH7.106`, `FH7.109`, `FH7.175`, `FH7.252` and `FH7.268`. Limited related participants to current relationships with the team's patient in `FH7.107`. |
+| 2026-12-29 | Named the employer and social history SQL comparisons and exact PHP keys in `AP6.98`, `FH7.69` and `FH7.149`. |
