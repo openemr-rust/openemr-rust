@@ -8,6 +8,9 @@ with the application.
 
 ## Unreleased
 
+- Reuse existing FHIR Group UUIDs and find ValueSet options and updates
+  when imported resource names or list IDs differ in case or accents.
+
 - Include a related person on a FHIR care team only while their
   relationship with the team's patient is active.
 - Resolve imported practitioner roles, care team titles, contact details,

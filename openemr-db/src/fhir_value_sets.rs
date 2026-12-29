@@ -21,17 +21,22 @@ pub async fn lists(
     let mut binds = Vec::new();
     let mut query = "SELECT lo.option_id, lo.title, \
         to_char(lo.last_updated, 'YYYY-MM-DD HH24:MI:SS') AS last_updated, \
-        (SELECT to_char(max(s.last_updated), 'YYYY-MM-DD HH24:MI:SS') FROM list_options s \
-          WHERE s.list_id = lo.option_id) AS sublist_updated_date \
+        to_char(s.changed, 'YYYY-MM-DD HH24:MI:SS') AS sublist_updated_date \
         FROM list_options lo \
-        WHERE lo.list_id = 'lists' AND EXISTS (SELECT 1 FROM list_options s \
-          WHERE s.list_id = lo.option_id AND s.list_id <> 'lists')"
+        JOIN (SELECT list_id COLLATE openemr_ci AS id, max(last_updated) AS changed \
+              FROM list_options WHERE list_id COLLATE openemr_ci <> 'lists' \
+              GROUP BY list_id COLLATE openemr_ci) s \
+          ON s.id = lo.option_id COLLATE openemr_ci \
+        WHERE lo.list_id COLLATE openemr_ci = 'lists'"
         .to_owned();
     for any in ids {
         let mut options = vec!["FALSE".to_owned()];
         for id in any {
             binds.push(Bind::Text(id.clone()));
-            options.push(format!("lo.option_id = ${}", binds.len()));
+            options.push(format!(
+                "lo.option_id COLLATE openemr_ci = ${}",
+                binds.len()
+            ));
         }
         query.push_str(" AND (");
         query.push_str(&options.join(" OR "));
@@ -52,7 +57,7 @@ pub async fn options(
     list: &str,
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let query = "SELECT option_id, title FROM list_options \
-        WHERE list_id = $1 AND activity = 1 ORDER BY seq, option_id";
+        WHERE list_id COLLATE openemr_ci = $1 AND activity = 1 ORDER BY seq, option_id";
     objects(conn, query.to_owned(), vec![Bind::Text(list.to_owned())]).await
 }
 

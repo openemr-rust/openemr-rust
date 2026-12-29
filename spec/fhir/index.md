@@ -2351,7 +2351,10 @@ From `FhirPatientProviderGroupService`,
 `GroupService::searchPatientProviderGroups` and OpenEMR's answers.
 
 - **FH7.181** A group is the patients of one user who has an NPI, under the uuid
-  `uuid_mapping` gives that user, made where there is none. `GET
+  `uuid_mapping` gives that user, made where there is none. Compare
+  `resource` with `Group` under `openemr_ci` (`SC2.23`) both when creating
+  missing mappings and when reading the group, as in `UuidMapping` and
+  `GroupService::searchPatientProviderGroups`. `GET
   /fhir/Group/:uuid` answers one as `FH7.30`; `GET /fhir/Group` takes `_id` and
   `patient` (the groups holding them), paged. Staff need `admin/users`; a
   patient's token is `403`.
@@ -2468,6 +2471,11 @@ answers.
 
 - **FH7.196** A value set is a list: one named in `lists` that has options, with
   the list's id as its id; and `appointment-type`, the calendar's categories.
+  As in `ListService::searchLists` and `getOptionsByListName`, compare
+  `lists`, list ids, and the requested list id under `openemr_ci`
+  (`SC2.23`), including when finding the last option change (`FH7.315`).
+  Return the stored list id. The calendar id must match exactly as in
+  `TokenSearchField::hasCodeValue`.
   `GET /fhir/ValueSet/:id` answers one (`404` when none); `GET /fhir/ValueSet`
   takes `_id`, paged by `_count` and `_offset`: `appointment-type` first, then the
   lists by sequence. Differs from OpenEMR in specifying a bytewise list id
@@ -2957,12 +2965,12 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.172–FH7.174 | `openemr-db` live `tests/clinical_lookups.rs`, golden cases `api-fhir-dispense-*`; `openemr-server` live `tests/oauth.rs` `fhir_dispenses_stay_with_their_patient`; `fhir_dispense::tests` |
 | FH7.175–FH7.177 | `openemr-db` live `tests/clinical_lookups/directory.rs`, golden cases `api-fhir-role-*`; `fhir_role::tests` |
 | FH7.178–FH7.180 | golden cases `api-fhir-person-*`; `openemr-server` live `tests/oauth.rs` `fhir_person_without_the_directory_right` |
-| FH7.181–FH7.183 | golden cases `api-fhir-group-*`; `openemr-server` live `tests/oauth.rs` `fhir_groups_are_not_for_patients`; `fhir_group::tests` |
+| FH7.181–FH7.183 | `openemr-db` live `tests/clinical_lookups/mappings.rs`, golden cases `api-fhir-group-*`; `openemr-server` live `tests/oauth.rs` `fhir_groups_are_not_for_patients`; `fhir_group::tests` |
 | FH7.184–FH7.186 | golden cases `api-fhir-task-*`; `openemr-server` live `tests/oauth.rs` `fhir_tasks_stay_with_their_patient`; `fhir_task::tests` |
 | FH7.187–FH7.189 | golden cases `api-fhir-media-*`; `openemr-server` live `tests/oauth.rs` `fhir_media_stays_with_its_patient`; `fhir_media::tests` |
 | FH7.190–FH7.192 | golden cases `api-fhir-questionnaire-*`; `fhir_questionnaire::tests` |
 | FH7.193–FH7.195 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-qresponse-*`; `openemr-server` live `tests/oauth.rs` `fhir_responses_stay_with_their_patient`; `fhir_questionnaire_response::tests` |
-| FH7.196–FH7.198 | golden cases `api-fhir-valueset-*`; `openemr-server` live `tests/oauth.rs` `fhir_value_sets_are_for_administrators`; `fhir_value_set::tests` |
+| FH7.196–FH7.198 | `openemr-db` live `tests/clinical_lookups/mappings.rs`, golden cases `api-fhir-valueset-*`; `openemr-server` live `tests/oauth.rs` `fhir_value_sets_are_for_administrators`; `fhir_value_set::tests` |
 | FH7.199 | golden cases `api-fhir-operation-*` |
 | FH7.97–FH7.100 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-goal-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited`; `fhir_goal::tests` |
 | FH7.101–FH7.104 | `openemr-db` live `tests/clinical_lookups/forms.rs`, golden cases `api-fhir-care-plan-*`; `openemr-server` live `tests/oauth.rs` `fhir_goals_are_limited` (care plans too); `fhir_care_plan::tests` |

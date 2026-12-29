@@ -21,7 +21,7 @@ const MEMBERS: &str = "SELECT m.uuid::text AS uuid, \
   FROM uuid_mapping m \
   JOIN users u ON u.uuid = m.target_uuid \
   LEFT JOIN patient_data p ON p.providerid = u.id \
-  WHERE m.resource = 'Group' AND coalesce(u.npi, '') <> ''";
+  WHERE m.resource COLLATE openemr_ci = 'Group' AND coalesce(u.npi, '') <> ''";
 
 /// Give every user a group uuid who has none.
 ///
@@ -38,7 +38,7 @@ pub async fn map_all(conn: &mut PgConnection) -> Result<(), Error> {
            SELECT gen_random_uuid(), 'Group', 'users', t.uuid, CURRENT_TIMESTAMP(0) \
              FROM users t WHERE t.uuid IS NOT NULL AND NOT EXISTS ( \
                SELECT 1 FROM uuid_mapping m \
-                WHERE m.target_uuid = t.uuid AND m.resource = 'Group') \
+                WHERE m.target_uuid = t.uuid AND m.resource COLLATE openemr_ci = 'Group') \
            RETURNING uuid) \
          INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, \
            document_drive, mapped, created) \

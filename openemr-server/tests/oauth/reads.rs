@@ -2642,6 +2642,21 @@ async fn fhir_value_sets_are_for_administrators() {
     let (status, body) = fhir_get(&app, &staff, "/ValueSet/drug_form").await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
 
+    // FH7.196. A list id is an SQL token. The calendar id is a PHP string.
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let (status, body) = fhir_get(&app, &staff, "/ValueSet/DRUG_FORM").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["id"], "drug_form");
+    let (status, body) = fhir_get(&app, &staff, "/ValueSet?_id=APPOINTMENT-TYPE,DrUg_FoRm").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(bundled(&body), ["drug_form"]);
+    let (status, body) = fhir_get(&app, &staff, "/ValueSet/appointment-type").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["id"], "appointment-type");
+
     forget_staff(&pool, &id).await;
     forget_client(&pool, &client).await;
     for sql in [VISITS_GONE, LOGIN_CLEANUP] {

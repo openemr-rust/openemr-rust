@@ -430,3 +430,6 @@ mod directory;
 
 #[path = "clinical_lookups/social.rs"]
 mod social;
+
+#[path = "clinical_lookups/mappings.rs"]
+mod mappings;
