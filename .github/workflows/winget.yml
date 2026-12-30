@@ -24,10 +24,10 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $version = python -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])'
           $manifest = "packaging/winget/manifests/o/openemr-rust/openemr-rust/$version"
-          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-            Install-Module Microsoft.WinGet.Client -Scope CurrentUser -Force -Repository PSGallery
-            Repair-WinGetPackageManager -AllUsers
-          }
+          # The runner's winget can be older than the manifest schema, and it then
+          # reports every schema header as a validation warning, which fails.
+          Install-Module Microsoft.WinGet.Client -Scope CurrentUser -Force -Repository PSGallery
+          Repair-WinGetPackageManager -AllUsers -Latest -Force
           winget --version
           winget settings --enable LocalManifestFiles
           winget validate --manifest $manifest
