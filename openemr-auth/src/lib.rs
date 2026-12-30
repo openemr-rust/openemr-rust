@@ -153,10 +153,9 @@ pub fn verify(password: &str, hash: &str) -> bool {
         ShaCrypt::SHA512.verify_password(bytes, hash).is_ok()
     } else if hash.starts_with("$2y$") || hash.starts_with("$2a$") || hash.starts_with("$2b$") {
         bcrypt::verify(bytes, hash).unwrap_or(false)
-    } else if hash.starts_with("$argon2i$") || hash.starts_with("$argon2id$") {
-        Argon2::default().verify_password(bytes, hash).is_ok()
     } else {
-        false
+        (hash.starts_with("$argon2i$") || hash.starts_with("$argon2id$"))
+            && Argon2::default().verify_password(bytes, hash).is_ok()
     }
 }
 
