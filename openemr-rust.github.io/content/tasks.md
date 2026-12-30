@@ -10,83 +10,46 @@ Triage: **P0** blocks everything. **P1** is the first useful release
 **P3** is the rest of parity. Size: S (hours), M (days), L (weeks), XL (a
 track).
 
-## Development handoff — 2026-12-29
+## Release handoff — 2026-12-29 (0.5.3)
 
-Work is local on `release-0.5.2`. The release handoff below remains open.
-No merge, push or publication was performed for this work.
-
-- [x] `7d7a9e7` closes `W-35` after `3e4df1b` closed `W-34`. Start with
-  the 29 December review and [audit](spec/audit.md) for preceding changes.
-  The five FHIR writers now use `fhir_generic_write::active_encounter`.
-  A deleted visit form for the same patient and encounter takes precedence
-  over a live one. Care plan replacements retain other line types.
-- [x] Local verification of `7d7a9e7` passed 563 Rust tests, 192 live
-  tests including the recorded OpenEMR comparison, 166 web tests, 40
-  Chromium tests and 16 site tests. Accessibility passed on 29 pages in
-  both themes. SQLx preparation and verification for all targets left the
-  cache unchanged. All 12 fuzz targets and the container, Compose and
-  MariaDB checks passed. The disposable test databases have been removed.
-- [x] Resumed and closed `W-04` (`W-36`): updated
-  `openemr-server/src/fhir_immunization_write.rs` (`FH7.231`),
-  `openemr-db/src/documents.rs` (`AP6.92`, `AP6.95`),
-  `openemr-db/src/fhir_devices.rs`, `openemr-server/src/fhir_device_write.rs`,
-  `openemr-db/src/insurance_policies.rs`, `openemr-db/src/fhir_organizations.rs`,
-  `openemr-db/src/fhir_referrals.rs`, `openemr-server/src/fhir_task_write.rs`,
-  `openemr-db/src/notes.rs`, `openemr-db/src/appointments.rs`,
-  `openemr-server/src/fhir_appointment_write.rs`,
-  `openemr-server/src/fhir_encounter_write.rs`,
-  `openemr-server/src/fhir_related_person_write.rs`,
-  `openemr-db/src/background.rs`, `openemr-db/src/patient_search.rs`, and
-  `openemr-db/src/oauth_clients.rs` against OpenEMR `72d558ee`, with five
-  synthetic regressions in `openemr-db/tests/clinical_lookups/remaining.rs`,
-  `openemr-server/tests/documents.rs`, and `openemr-server/tests/oauth/writes.rs`
-  that failed before the fix and passed after it. Refreshed `openemr-db/.sqlx/`
-  with `-- --all-targets`.
+- [x] Closed `W-04` (`W-36`) in `c52de13` against OpenEMR `72d558ee` across
+  the remaining clinical, document, appointment, encounter, task, referral,
+  organization, insurance, patient search, background, and OAuth client
+  lookups, with five synthetic PostgreSQL regressions that failed before
+  the fixes and passed after them; refreshed `openemr-db/.sqlx/` with
+  `-- --all-targets`.
 - [x] Verified Rust MSRV N-2 (`rust-version = "1.99"` against Rust `1.101.0`):
-  `rustup run 1.99 cargo check --workspace --locked` passed; updated stale
-  comment in `Cargo.toml`.
-
-## Release handoff — 2026-12-27
-
-- [x] Published all seven workspace crates at [0.5.2](https://crates.io/crates/openemr/0.5.2).
-  Each download matched its registry checksum and reported the clean source
-  commit `f47845b` in `.cargo_vcs_info.json`. Semver checks against 0.5.1
-  found no breaking changes.
-- [x] Fixed ValueSet ordering across database locales (`FH7.196`) after
-  [the earlier replay failed](https://github.com/openemr-rust/openemr-rust/actions/runs/52094748743).
-  All 1,915 recorded cases passed locally on PostgreSQL 19 with
-  `en_US.utf8`. SQLx preparation and the cache check passed.
-- [x] [Intel recovery](https://github.com/openemr-rust/openemr-rust/actions/runs/52107071257)
-  published the [five native archives](https://github.com/openemr-rust/openemr-rust/releases/tag/v0.5.2).
-  On 28 December all five downloads matched `SHA256SUMS.txt`. Each had
-  the four commands, license, README, UI fallback and referenced scripts.
-  On arm64 macOS the schema translation, first-user and importer usage
-  checks, server readiness over verified database TLS, home page and
-  fallback passed with `BINDING=127.0.0.1`.
-- [x] [Tag CI retry](https://github.com/openemr-rust/openemr-rust/actions/runs/52096559197) passed on 28 December.
-  The original job timed out waiting for publication. Future tags check
-  the generated manifests in the release job before uploading.
-- [x] Generated the 0.5.2 Homebrew formula and Winget manifests using the
-  published checksums and 27 December release date. Ruby syntax and all
-  three Winget 1.28.0 schema checks passed. Regeneration was byte-identical.
-- [ ] Merge the verified release changes into `main` and push. Check the
-  branch CI and the Windows install workflow.
-- [ ] Run `scripts/publish-homebrew.sh`, verify the tap install and tests,
-  submit the verified Windows manifests to `microsoft/winget-pkgs` and
-  confirm availability in the catalog after review.
-- [x] Synced and built the documentation site. Its 16 tests and automated
-  accessibility checks across 29 pages in both themes passed locally.
-- [ ] Push the synced site, run `scripts/publish-site.sh`
-  and verify the live changelog and tasks. Delete both temporary release
-  branches after publication and merge.
+  `rustup run 1.99 cargo check --workspace --locked` passed and `msrv` CI
+  passed.
+- [x] Checked semver compatibility against `0.5.2` (`cargo semver-checks --baseline-version 0.5.2`:
+  no breaking changes across all seven crates), tagged `v0.5.3` (`66601aa`),
+  and published the [five native archives](https://github.com/openemr-rust/openemr-rust/releases/tag/v0.5.3)
+  via [release run 52605744906](https://github.com/openemr-rust/openemr-rust/actions/runs/52605744906).
+  Verified all five downloaded archives locally against `SHA256SUMS.txt`.
+- [x] Updated and validated the `0.5.3` Homebrew formula and Winget manifests
+  (`2e5e3c0`): `scripts/test-package-manifests.py`, `cargo test -p openemr-schema --test packaging`,
+  and `ruby -c packaging/homebrew/Formula/openemr-rust.rb` all passed.
+- [x] Branch CI ([run 52620050633](https://github.com/openemr-rust/openemr-rust/actions/runs/52620050633),
+  all 10 jobs) and container CI ([run 52620050588](https://github.com/openemr-rust/openemr-rust/actions/runs/52620050588))
+  passed on `release-0.5.3` (`2e5e3c0`). Merged `release-0.5.3` into `main`
+  (`cc5d811`) and pushed `main` to GitHub, GitLab, and Codefloe.
+- [x] Published all seven workspace crates at [0.5.3](https://crates.io/crates/openemr/0.5.3)
+  (`openemr`, `openemr-auth`, `openemr-core`, `openemr-schema`, `openemr-db`,
+  `openemr-migrate`, `openemr-server`) from `main`.
+- [x] Published the `0.5.3` Homebrew formula to `openemr-rust/homebrew-tap`
+  (`b2d0249`) via `scripts/publish-homebrew.sh`.
+- [ ] Submit the verified `0.5.3` Winget manifests
+  (`packaging/winget/manifests/o/openemr-rust/openemr-rust/0.5.3/`) to
+  `microsoft/winget-pkgs` and confirm availability in the catalog after review.
+- [ ] Verify the live `openemr-rust.github.io` deployment after `scripts/publish-site.sh`
+  and delete temporary release branches (`release-0.5.2`, `release-052-intel`,
+  `release-0.5.3`) once `main` CI is green.
 - [ ] Retry the two blocked patch updates when upstream permits them.
   Axum 0.8.9 requires exactly `matchit` 0.8.4 and `crypto-common` 0.1.7
   requires exactly `generic-array` 0.14.7. Cargo rejected 0.8.6 and 0.14.9
   respectively.
 - [ ] Recheck Dependabot alerts if the owner enables them. GitHub returned
-  403 because alerts are disabled. There were no open issues or pull
-  requests. Cargo audit, Cargo deny and both pnpm audits found no
-  vulnerabilities.
+  403 because alerts are disabled.
 - [ ] Record the long-term naming decision in `TRADEMARKS.md`.
   This release kept the existing package names.
 
