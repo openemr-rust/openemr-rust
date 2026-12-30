@@ -314,13 +314,10 @@ async fn login(
         Some(a) => mfa::methods(&mut tx, a.id).await.map_err(Error::wrap)?,
         None => Vec::new(),
     };
-    let password_expired = if outcome.failure.is_none() {
-        openemr_db::password::expiry_warning(&mut tx, &credentials.username, &settings)
+    let password_expired = outcome.failure.is_none()
+        && openemr_db::password::expiry_warning(&mut tx, &credentials.username, &settings)
             .await
-            .map_err(Error::wrap)?
-    } else {
-        false
-    };
+            .map_err(Error::wrap)?;
     let tracker = if account.is_some() && methods.is_empty() {
         Some(
             openemr_db::session_tracker::start(&mut tx)

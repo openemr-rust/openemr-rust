@@ -108,10 +108,10 @@ fn narrative(title: &str) -> Value {
 fn resource(record: &Map<String, Value>, code: &Value, offset: &str) -> Value {
     let terminology = "http://terminology.hl7.org/CodeSystem/allergyintolerance";
     let (status, display) = clinical(record);
-    let verification = given(record, "verification").map_or_else(
-        || ("unconfirmed", Some("Unconfirmed")),
-        |code| (code, given(record, "verification_title")),
-    );
+    let verification = given(record, "verification")
+        .map_or(("unconfirmed", Some("Unconfirmed")), |code| {
+            (code, given(record, "verification_title"))
+        });
     let mut out = json!({
         "resourceType": "AllergyIntolerance",
         "id": given(record, "uuid"),
