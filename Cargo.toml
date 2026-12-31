@@ -84,3 +84,14 @@ opt-level = 3
 
 [profile.dev.package.sha-crypt]
 opt-level = 3
+
+# Making an RSA key, as every OAuth test does (AC4.142 onward), takes up to
+# half a minute unoptimised.
+[profile.dev.package.rsa]
+opt-level = 3
+
+[profile.dev.package.crypto-bigint]
+opt-level = 3
+
+[profile.dev.package.crypto-primes]
+opt-level = 3
