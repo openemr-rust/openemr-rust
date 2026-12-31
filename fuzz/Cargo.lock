@@ -250,9 +250,9 @@ dependencies = [
 
 [[package]]
 name = "axa"
-version = "0.31.1"
+version = "0.32.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "437784aa6ec4fc11de1fdc94431904f8f5401c21986cb1fdfff51a3dd777675d"
+checksum = "954736673177ea6fd5caff61a65e2fb43af6b6131a60da25532b9ac1ccd3cc11"
 dependencies = [
  "async-trait",
  "axa-environment",
@@ -1922,7 +1922,7 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "openemr-auth"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "aes 0.9.4",
  "argon2",
@@ -1945,11 +1945,11 @@ dependencies = [
 
 [[package]]
 name = "openemr-core"
-version = "0.5.2"
+version = "0.5.3"
 
 [[package]]
 name = "openemr-db"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "base64 0.23.1",
  "form_urlencoded",
@@ -1981,7 +1981,7 @@ dependencies = [
 
 [[package]]
 name = "openemr-migrate"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "futures-util",
  "openemr-db",
@@ -1997,11 +1997,11 @@ dependencies = [
 
 [[package]]
 name = "openemr-schema"
-version = "0.5.2"
+version = "0.5.3"
 
 [[package]]
 name = "openemr-server"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "axa",
  "axa-web-session",
