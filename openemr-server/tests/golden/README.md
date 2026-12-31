@@ -58,8 +58,7 @@ OPENEMR_GOLDEN_GROUP=issue-types OPENEMR_GOLDEN_URL=http://127.0.0.1:58086 \
 ```
 
 The group `reference-types` records the searches whose parameter names a
-type (`patient:Patient=…`, `FH7.348`) in the same way, and `service-requests` those of orders and
-referrals (`FH7.350`).
+type (`patient:Patient=…`, `FH7.348`) in the same way.
 
 An unknown group fails before fixture loading. Omitting the group selects
 all cases and requires a compatible PHP build. The recorder runs

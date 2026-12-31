@@ -25,7 +25,7 @@ fn status(record: &Map<String, Value>) -> &'static str {
 }
 
 /// A stored referral date, when it is one.
-pub(super) fn date(stored: &str) -> Option<&str> {
+fn date(stored: &str) -> Option<&str> {
     let day = stored.get(..10)?;
     let shaped = day.bytes().enumerate().all(|(at, byte)| match at {
         4 | 7 => byte == b'-',

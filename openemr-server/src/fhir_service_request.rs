@@ -15,10 +15,7 @@ use uuid::Uuid;
 
 use crate::fhir_allergy::{a_coding, parsed};
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
-use crate::fhir_search::{
-    ByPatient, Refused, bundle, by_patient_changed, date_time, full_uuid, not_a_uuid, refused,
-};
-use crate::fhir_token::{Token, coded, is_one, tokens};
+use crate::fhir_search::{ByPatient, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest";
 const SNOMED: &str = "http://snomed.info/sct";
@@ -205,9 +202,10 @@ fn details(order: &Map<String, Value>, parts: &Parts, offset: &str, out: &mut Va
 async fn resource(
     conn: &mut PgConnection,
     order: &Map<String, Value>,
-    parts: &Parts,
     offset: &str,
 ) -> Result<Value, openemr_db::Error> {
+    let number = given(order, "id").unwrap_or_default();
+    let parts = fhir_orders::parts(conn, number).await?;
     let mut out = json!({
         "resourceType": "ServiceRequest",
         "id": given(order, "uuid"),
@@ -222,119 +220,19 @@ async fn resource(
     if let Some(performer) = performer_type(order) {
         out["performerType"] = performer;
     }
-    tests(conn, parts, &mut out).await?;
-    let reasons = reasons(conn, order, parts).await?;
+    tests(conn, &parts, &mut out).await?;
+    let reasons = reasons(conn, order, &parts).await?;
     if !reasons.is_empty() {
         out["reasonCode"] = Value::Array(reasons);
     }
-    details(order, parts, offset, &mut out);
+    details(order, &parts, offset, &mut out);
     Ok(out)
-}
-
-/// What a request must be, as it is sent (`FH7.350`): each must hold.
-#[derive(Debug, Default, PartialEq, Eq)]
-struct Narrowed {
-    /// The parameter, and the values it must have one of.
-    coded: Vec<(&'static str, Vec<Token>)>,
-    /// The periods it was asked for in.
-    authored: ByPatient,
-}
-
-/// The parameters of `pairs` that narrow a search, and the rest.
-fn narrowed(pairs: Vec<(String, String)>) -> Result<(Narrowed, Vec<(String, String)>), Refused> {
-    let (mut out, mut rest) = (Narrowed::default(), Vec::new());
-    for (key, value) in pairs {
-        let (name, modifier) = key
-            .split_once(':')
-            .map_or((key.as_str(), None), |(name, modifier)| {
-                (name, Some(modifier))
-            });
-        let known = ["category", "code", "status", "intent", "authored"];
-        let Some(name) = known.into_iter().find(|known| *known == name) else {
-            rest.push((key, value));
-            continue;
-        };
-        let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
-        if values.is_empty() {
-            continue;
-        }
-        if modifier.is_some() {
-            return Err(Refused::NotBuilt);
-        }
-        if name == "authored" {
-            out.authored.changed.extend(date_time(name, &value)?);
-        } else {
-            out.coded.push((name, tokens(&values)));
-        }
-    }
-    Ok((out, rest))
-}
-
-impl Narrowed {
-    /// Whether `resource` has a value of each parameter; `tests` are the
-    /// codes of an order's tests as stored, some of no known system.
-    fn holds(&self, resource: &Value, tests: &[String]) -> bool {
-        let any = |list: &Value, asked: &[Token]| {
-            let mut all = list.as_array().into_iter().flatten();
-            all.any(|one| coded(one, asked))
-        };
-        let plain = |name: &str, asked: &[Token]| {
-            let system = format!("http://hl7.org/fhir/request-{name}");
-            let value = resource[name].as_str();
-            value.is_some_and(|value| is_one(Some(&system), value, asked))
-        };
-        self.coded.iter().all(|(name, asked)| match *name {
-            "category" => any(&resource["category"], asked),
-            "code" => {
-                coded(&resource["code"], asked)
-                    || any(&resource["orderDetail"], asked)
-                    || tests.iter().any(|code| is_one(None, code, asked))
-            }
-            name => plain(name, asked),
-        })
-    }
-}
-
-/// The resources of `rows`, orders and referrals, that are as `narrowed`
-/// asks, one page of them.
-async fn narrow(
-    conn: &mut PgConnection,
-    (search, narrowed): (&ByPatient, &Narrowed),
-    rows: Vec<(bool, Map<String, Value>)>,
-    offset: &str,
-) -> Result<Vec<Value>, openemr_db::Error> {
-    let every = narrowed.coded.is_empty();
-    let rows = if every { search.page(rows) } else { rows };
-    let mut resources = Vec::new();
-    for (referred, row) in rows {
-        let (built, tests) = if referred {
-            (referral::resource(conn, &row, offset).await?, Vec::new())
-        } else {
-            let number = given(&row, "id").unwrap_or_default();
-            let parts = fhir_orders::parts(conn, number).await?;
-            let tests = parts
-                .tests
-                .iter()
-                .filter_map(|test| given(test, "procedure_code"))
-                .map(str::to_owned)
-                .collect();
-            (resource(conn, &row, &parts, offset).await?, tests)
-        };
-        if every || narrowed.holds(&built, &tests) {
-            resources.push(built);
-        }
-    }
-    Ok(if every {
-        resources
-    } else {
-        search.page(resources)
-    })
 }
 
 /// The resources of `search` that `asking` may see, one page of them.
 async fn found(
     conn: &mut PgConnection,
-    (mut search, narrowed): (ByPatient, Narrowed),
+    mut search: ByPatient,
     asking: Asking<'_>,
     entry: Option<Uuid>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
@@ -375,17 +273,15 @@ async fn found(
         rows.push((true, record));
     }
     let (offset, _) = patients::offset(conn).await?;
-    let rows = narrowed
-        .authored
-        .changed_by(conn, rows, |(referred, row)| {
-            if *referred {
-                given(row, "refer_date").and_then(referral::date)
-            } else {
-                given(row, "date_ordered")
-            }
-        })
-        .await?;
-    narrow(conn, (&search, &narrowed), rows, &offset).await
+    let mut resources = Vec::new();
+    for (referred, row) in search.page(rows) {
+        resources.push(if referred {
+            referral::resource(conn, &row, &offset).await?
+        } else {
+            resource(conn, &row, &offset).await?
+        });
+    }
+    Ok(resources)
 }
 
 /// `GET /fhir/ServiceRequest/:uuid` (`FH7.122`).
@@ -402,13 +298,7 @@ pub(crate) async fn one(
     let Some(uuid) = full_uuid(id) else {
         return Ok(not_a_uuid());
     };
-    let mut resources = found(
-        conn,
-        (ByPatient::one(uuid), Narrowed::default()),
-        asking,
-        entry,
-    )
-    .await?;
+    let mut resources = found(conn, ByPatient::one(uuid), asking, entry).await?;
     Ok(resources.pop().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -430,13 +320,18 @@ pub(crate) async fn list(
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
         .collect();
-    let asked = narrowed(pairs)
-        .and_then(|(narrowed, rest)| by_patient_changed(&rest).map(|search| (search, narrowed)));
-    let asked = match asked {
-        Ok(asked) => asked,
+    // Not yet built (`FH7.125`).
+    let unbuilt = ["category", "code", "authored", "status", "intent"];
+    if pairs.iter().any(|(key, _)| {
+        unbuilt.contains(&key.split_once(':').map_or(key.as_str(), |(name, _)| name))
+    }) {
+        return Ok(refused(&crate::fhir_search::Refused::NotBuilt));
+    }
+    let search = match by_patient_changed(&pairs) {
+        Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
-    let resources = found(conn, asked, asking, entry).await?;
+    let resources = found(conn, search, asking, entry).await?;
     bundle(conn, site, "ServiceRequest", resources).await
 }
 

@@ -979,7 +979,18 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       stored order columns, so `status=active` finds no order where
       `status=pending` and `status=1` do (`FH7.125`). Decide (maintainer):
       answer these as FHIR means them, as documented differences, or leave
-      them at `501`. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
+      them at `501`. Options: (a) as FHIR means them, matched with the
+      resource as it is sent; (b) as OpenEMR answers, stored words compared;
+      (c) keep `501`. Recommended: (a). It was built for `Condition`
+      (`2b7d4b5`) and `ServiceRequest` (`b112ad5`) on 2026-12-31 before this
+      was decided, and reverted the same day; to take (a), revert the revert.
+      Probed 2026-12-31: `Condition` with `clinical-status` and
+      `category=problem-list-item` is a `500`, and with `encounter` finds
+      diagnoses only under `category=encounter-diagnosis`; `ServiceRequest`
+      `category`, `intent`, `authored` and a `code` without its system work,
+      a `code` with its system finds nothing; `Goal` `lifecycle-status=active`
+      finds one of two goals sent as `active`; `Coverage` `status` is a
+      `500` (`FH7.161`); `CarePlan` `status=active` works. A token's patient context (`FH7.26`–`FH7.29`), 2026-12-07:
       unit and live tests. `Encounter` read and search (`FH7.30`–`FH7.35`),
       2026-12-07: unit, live, and 18 golden cases. Decided
       2026-12-08: a sensitive encounter is hidden from a user without its
