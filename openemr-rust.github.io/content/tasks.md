@@ -1166,7 +1166,7 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       token gained `user/Task.crus`, `api-fhir-no-scope-write` now posts a
       `QuestionnaireResponse`, and the fixtures clear the tasks of the fixture
       patients. Updating a referral's own task (`FH7.342`–`FH7.343`),
-      2026-12-31, from OpenEMR's source, not recorded. Clients
+      2026-12-31, probed by hand, not recorded. Clients
       limited to an address book entry (`FH7.344`–`FH7.345`), the same day.
       Saving a referral makes its task (`AP6.139`–`AP6.142`), the same
       day. Not yet: patient-context writes, and completing the task

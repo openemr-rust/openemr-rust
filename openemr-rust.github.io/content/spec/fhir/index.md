@@ -1358,7 +1358,7 @@ as `FH7.200` says.
 ## A referral's task
 
 From `ReferralTaskService` and `ReferralTaskNotice` (`src/Services`), read at
-8.6.0; not recorded.
+8.6.0.
 
 - **FH7.342** A referral's own task is one whose `code` is `fulfill`, whose
   `focus` is a `ServiceRequest`, and which is part of no other
@@ -1377,8 +1377,8 @@ From `ReferralTaskService` and `ReferralTaskNotice` (`src/Services`), read at
 ## A client limited to an address book entry
 
 From `BearerTokenAuthorizationStrategy`, `FhirTaskRestController`,
-`FhirTaskService` and `FhirServiceRequestReferralService`, read at 8.6.0; not
-recorded. The entry is the client's `address_book_uuid`; its routes are
+`FhirTaskService` and `FhirServiceRequestReferralService`, read at 8.6.0. The
+entry is the client's `address_book_uuid`; its routes are
 `AP6.15`'s, and the scopes and ACL are the user's as for any client.
 
 - **FH7.344** Such a client's reads and searches find only the tasks whose
@@ -3042,8 +3042,8 @@ and writes. The Task version check is specified in `FH7.305`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
-| FH7.344, FH7.345 | `openemr-server` `an_address_book_client_has_five_routes`; live `an_address_book_client_has_its_own_tasks_and_referrals` |
-| FH7.342, FH7.343 | `openemr-server` `referral_task::tests`; live `a_referrals_task_is_answered_and_its_referrer_told` |
+| FH7.344, FH7.345 | `openemr-server` `an_address_book_client_has_five_routes`; live `an_address_book_client_has_its_own_tasks_and_referrals`; OpenEMR's answers to the same requests probed by hand 2026-12-31, not recorded as golden cases |
+| FH7.342, FH7.343 | `openemr-server` `referral_task::tests`; live `a_referrals_task_is_answered_and_its_referrer_told`; OpenEMR's refusals of `focus` and `owner` and its completed notice probed by hand 2026-12-31, not recorded as golden cases |
 | FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
