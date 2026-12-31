@@ -20,7 +20,7 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 82 |
+| Implemented | 83 |
 | Specified | 1 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
@@ -150,6 +150,7 @@ From [`fhir/index.md`](fhir/index.md).
 | MedicationRequest writes | `FH7.297`–`FH7.300` | 4 of 4 | 4 of 4 | Parity-tested |
 | Task writes | `FH7.301`–`FH7.306` | 6 of 6 | 6 of 6 | Parity-tested |
 | A referral's task | `FH7.342`–`FH7.343` | 2 of 2 | 0 of 2 | Implemented |
+| A client limited to an address book entry | `FH7.344`–`FH7.345` | 2 of 2 | 0 of 2 | Implemented |
 | Encounter | `FH7.30`–`FH7.35` | 6 of 6 | 6 of 6 | Parity-tested |
 | Condition | `FH7.36`–`FH7.43` | 8 of 8 | 8 of 8 | Parity-tested |
 | AllergyIntolerance | `FH7.44`–`FH7.49` | 6 of 6 | 6 of 6 | Parity-tested |

@@ -25,6 +25,12 @@ impl Stored {
         .flatten()
     }
 
+    /// Whether `fields` name the owner the task has, with its type.
+    pub(crate) fn keeps_owner(&self, fields: &Map<String, Value>) -> bool {
+        let named = text(fields, "owner_uuid").and_then(|u| Uuid::try_parse(u).ok());
+        named == self.owner.1 && text(fields, "owner_type") == self.owner.0.as_deref()
+    }
+
     /// `lockedChanges`: what `fields` may not change.
     fn locked(&self, fields: &Map<String, Value>) -> Map<String, Value> {
         let same = |column: &str, before: Option<&str>| {
@@ -74,7 +80,7 @@ async fn referral(
     conn: &mut PgConnection,
     uuid: Uuid,
 ) -> Result<Option<Map<String, Value>>, openemr_db::Error> {
-    let found = openemr_db::fhir_referrals::search(conn, &[vec![uuid]], &[]).await?;
+    let found = openemr_db::fhir_referrals::search(conn, &[vec![uuid]], &[], None).await?;
     Ok(found.into_iter().next())
 }
 

@@ -11,6 +11,7 @@ use openemr_db::records::{self, Table};
 use openemr_db::{codes, fhir_referrals, patients};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::fhir_allergy::{a_coding, parsed};
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
@@ -233,6 +234,7 @@ async fn found(
     conn: &mut PgConnection,
     mut search: ByPatient,
     asking: Asking<'_>,
+    entry: Option<Uuid>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [
         Table::ProcedureOrders,
@@ -250,7 +252,12 @@ async fn found(
     }
     // Each with whether it is a referral; orders come first (`FH7.122`).
     let mut rows = Vec::new();
-    let orders = fhir_orders::search(conn, &search.ids, &search.patients).await?;
+    // A client limited to an address book entry has referrals alone
+    // (`FH7.344`).
+    let orders = match entry {
+        Some(_) => Vec::new(),
+        None => fhir_orders::search(conn, &search.ids, &search.patients).await?,
+    };
     // Each part on its own column, as OpenEMR's services name them.
     for order in search.changed(conn, orders, "date_ordered").await? {
         let shown = match asking {
@@ -261,7 +268,7 @@ async fn found(
             rows.push((false, order));
         }
     }
-    let referrals = fhir_referrals::search(conn, &search.ids, &search.patients).await?;
+    let referrals = fhir_referrals::search(conn, &search.ids, &search.patients, entry).await?;
     for record in search.changed(conn, referrals, "last_update").await? {
         rows.push((true, record));
     }
@@ -286,11 +293,12 @@ pub(crate) async fn one(
     conn: &mut PgConnection,
     id: &str,
     asking: Asking<'_>,
+    entry: Option<Uuid>,
 ) -> Result<Response, openemr_db::Error> {
     let Some(uuid) = full_uuid(id) else {
         return Ok(not_a_uuid());
     };
-    let mut resources = found(conn, ByPatient::one(uuid), asking).await?;
+    let mut resources = found(conn, ByPatient::one(uuid), asking, entry).await?;
     Ok(resources.pop().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -307,6 +315,7 @@ pub(crate) async fn list(
     site: &str,
     query: Option<&str>,
     asking: Asking<'_>,
+    entry: Option<Uuid>,
 ) -> Result<Response, openemr_db::Error> {
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
@@ -322,7 +331,7 @@ pub(crate) async fn list(
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
-    let resources = found(conn, search, asking).await?;
+    let resources = found(conn, search, asking, entry).await?;
     bundle(conn, site, "ServiceRequest", resources).await
 }
 

@@ -141,7 +141,10 @@ the request.". The checks run in the order written.
   is not a non-empty string; the client is not registered, or not enabled.
 - **AP6.15** A client acting for an address book entry (its
   `address_book_uuid` set) may call no route here: `403` "This client is
-  limited to its own Tasks and referrals.", code `0`.
+  limited to its own Tasks and referrals.", code `0`. Of the FHIR API it may
+  `GET` `/fhir/Task` and `/fhir/ServiceRequest`, or one of either, and `PUT`
+  `/fhir/Task/:uuid` (`FH7.344`, `FH7.345`); any other is the same `403`
+  (`BearerTokenAuthorizationStrategy::addressBookClientMayCall`).
 - **AP6.16** Without a trusted-user record for the client and user
   (`AC4.112`), `400` "Refresh Token revoked or logged out", code `0`.
 - **AP6.17** The `api_token` row for the token's id, client, and user

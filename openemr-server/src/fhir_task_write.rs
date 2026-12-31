@@ -805,7 +805,7 @@ async fn found(
     let patient = Uuid::try_parse(puuid).map_or(Asking::Staff(user), Asking::Patient);
     let staff = Asking::Staff(user);
     let answer = match kind {
-        "ServiceRequest" => fhir_service_request::one(conn, uuid, patient).await?,
+        "ServiceRequest" => fhir_service_request::one(conn, uuid, patient, None).await?,
         "RelatedPerson" => fhir_related_person::one(conn, uuid, patient).await?,
         "QuestionnaireResponse" => fhir_questionnaire_response::one(conn, uuid, patient).await?,
         "Observation" => fhir_observation::one(conn, uuid, patient, None).await?,
@@ -941,7 +941,7 @@ async fn answered(
     uuid: &str,
     status: StatusCode,
 ) -> Result<Response, openemr_db::Error> {
-    let read = fhir_task::one(conn, uuid, Asking::Staff(user)).await?;
+    let read = fhir_task::one(conn, uuid, Asking::Staff(user), None).await?;
     if read.status() != StatusCode::OK {
         return Ok(read);
     }
@@ -1152,14 +1152,16 @@ async fn update_problems(
     Ok(errors)
 }
 
-/// `PUT /fhir/Task/:uuid` (`FH7.305`, `FH7.306`), by the user `user`.
+/// `PUT /fhir/Task/:uuid` (`FH7.305`, `FH7.306`), by the user `user`; a
+/// client limited to the address book entry `entry` has its own tasks alone
+/// (`FH7.345`).
 ///
 /// # Errors
 ///
 /// [`openemr_db::Error`] when the database fails.
 pub(crate) async fn update(
     conn: &mut PgConnection,
-    user: &str,
+    (user, entry): (&str, Option<Uuid>),
     id: &str,
     headers: &HeaderMap,
     body: &Map<String, Value>,
@@ -1184,10 +1186,18 @@ pub(crate) async fn update(
         Ok(task) => task,
         Err(refused) => return Ok(refused),
     };
-    let Some(stored) = stored_task(conn, id).await? else {
+    let stored = stored_task(conn, id).await?;
+    // Another's task is as one that is not there.
+    let Some(stored) = stored.filter(|t| entry.is_none() || t.own.owner.1 == entry) else {
         return Ok((StatusCode::NOT_FOUND, axum::Json(json!([]))).into_response());
     };
-    let errors = update_problems(conn, user, (id, &stored), &task).await?;
+    let mut errors = update_problems(conn, user, (id, &stored), &task).await?;
+    if entry.is_some() && !stored.own.keeps_owner(&task.fields) {
+        errors.insert(
+            "owner".into(),
+            json!("Task.owner can't change: this client is limited to its own tasks"),
+        );
+    }
     if !errors.is_empty() {
         return Ok(invalid(&Value::Object(errors)));
     }

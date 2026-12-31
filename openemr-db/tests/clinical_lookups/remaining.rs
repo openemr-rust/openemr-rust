@@ -101,7 +101,7 @@ async fn devices_organizations_referrals_and_transactions_compare_under_openemr_
     assert_eq!(orgs.len(), 1);
     assert_eq!(orgs[0]["name"], "Synthetic External Org");
 
-    let referrals = fhir_referrals::search(&mut tx, &[vec![referral]], &[vec![patient]])
+    let referrals = fhir_referrals::search(&mut tx, &[vec![referral]], &[vec![patient]], None)
         .await
         .unwrap();
     assert_eq!(referrals.len(), 1);
@@ -120,7 +120,7 @@ async fn devices_organizations_referrals_and_transactions_compare_under_openemr_
     .execute(&mut *tx)
     .await
     .unwrap();
-    let referrals = fhir_referrals::search(&mut tx, &[vec![referral]], &[vec![patient]])
+    let referrals = fhir_referrals::search(&mut tx, &[vec![referral]], &[vec![patient]], None)
         .await
         .unwrap();
     assert_eq!(referrals[0]["task_status"], "CANCELLED");

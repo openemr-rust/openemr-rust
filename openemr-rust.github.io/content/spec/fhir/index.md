@@ -68,8 +68,7 @@ standard API's error bodies (`AP6.5`), not `OperationOutcome`s, and carry
 - **FH7.11** **Interim:** a route not yet built answers `501` "Not
   implemented" after these checks, in a patient's context as well. Each FHIR
   request is audited as `AU5.16`–`AU5.19` audit the standard API's.
-  **Not yet:** a client limited to an address book entry (`AP6.15`) may call
-  nothing here, where OpenEMR lets it read its Tasks and referrals.
+  A client limited to an address book entry has the routes of `AP6.15`.
 
 ## A request in a patient's context
 
@@ -1354,7 +1353,7 @@ as `FH7.200` says.
   outputs.
 - **FH7.306** `PUT` answers `200` with the task as `GET /fhir/Task/:uuid`
   reads it and its new version as an `ETag`. **Not yet:** a write in a
-  patient's context or by a client limited to its own tasks.
+  patient's context: `501`.
 
 ## A referral's task
 
@@ -1374,6 +1373,23 @@ From `ReferralTaskService` and `ReferralTaskNotice` (`src/Services`), read at
   the caller, in the words of `ReferralTaskNotice`, in English, with the
   reason given for one rejected, failed or cancelled. A referrer who is not
   an active user is sent none. The update stands when the message fails.
+
+## A client limited to an address book entry
+
+From `BearerTokenAuthorizationStrategy`, `FhirTaskRestController`,
+`FhirTaskService` and `FhirServiceRequestReferralService`, read at 8.6.0; not
+recorded. The entry is the client's `address_book_uuid`; its routes are
+`AP6.15`'s, and the scopes and ACL are the user's as for any client.
+
+- **FH7.344** Such a client's reads and searches find only the tasks whose
+  owner is the entry and, of service requests, only the referrals sent to it
+  for which it has its own task (`FH7.342`) that OpenEMR did not set aside:
+  no order, no other referral, and `404` for one read by id. What a search
+  includes (`FH7.307`) is of those alone.
+- **FH7.345** It may `PUT` a task it owns; another's is `404` as one that is
+  not there. The task's `owner` MUST stay the entry, with the type it had,
+  else `400` "Task.owner can't change: this client is limited to its own
+  tasks".
 
 ## Encounter
 
@@ -2427,8 +2443,7 @@ From `FhirPatientProviderGroupService`,
 ## Task
 
 From `FhirTaskService`, `TaskService::search` and OpenEMR's answers. A client
-acting for an address book entry is refused (`AP6.15`); it is not yet limited to
-the tasks it owns.
+acting for an address book entry has only the tasks it owns (`FH7.344`).
 
 - **FH7.184** A task is a `task` row. `GET /fhir/Task/:uuid` answers one as
   `FH7.30`; `GET /fhir/Task` takes `_id`, `patient` and `subject`, `status`, `code`
@@ -3027,6 +3042,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.344, FH7.345 | `openemr-server` `an_address_book_client_has_five_routes`; live `an_address_book_client_has_its_own_tasks_and_referrals` |
 | FH7.342, FH7.343 | `openemr-server` `referral_task::tests`; live `a_referrals_task_is_answered_and_its_referrer_told` |
 | FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |

@@ -8,6 +8,7 @@ use openemr_db::fhir_tasks::{self, Search};
 use openemr_db::records::{self, Table};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, coding, given, instant};
 use crate::fhir_search::{
@@ -195,12 +196,16 @@ async fn found(
     conn: &mut PgConnection,
     (mut wanted, by): (Search, crate::fhir_search::ByPatient),
     asking: Asking<'_>,
+    entry: Option<Uuid>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [Table::Task, Table::PatientData] {
         records::fill_missing_uuids(conn, table).await?;
     }
     if let Asking::Patient(patient) = asking {
         wanted.patients.push(vec![patient]);
+    }
+    if let Some(entry) = entry {
+        wanted.references.push(("owner", vec![(None, entry)]));
     }
     let rows = fhir_tasks::search(conn, &wanted).await?;
     let rows = by.changed(conn, rows, "last_modified").await?;
@@ -213,7 +218,8 @@ async fn found(
         .collect())
 }
 
-/// `GET /fhir/Task/:uuid` (`FH7.184`).
+/// `GET /fhir/Task/:uuid` (`FH7.184`); `entry` is the address book entry the
+/// client is limited to (`FH7.344`).
 ///
 /// # Errors
 ///
@@ -222,6 +228,7 @@ pub(crate) async fn one(
     conn: &mut PgConnection,
     id: &str,
     asking: Asking<'_>,
+    entry: Option<Uuid>,
 ) -> Result<Response, openemr_db::Error> {
     let Some(uuid) = full_uuid(id) else {
         return Ok(not_a_uuid());
@@ -231,7 +238,7 @@ pub(crate) async fn one(
         ..Search::default()
     };
     let by = crate::fhir_search::ByPatient::one(uuid);
-    let mut resources = found(conn, (wanted, by), asking).await?;
+    let mut resources = found(conn, (wanted, by), asking, entry).await?;
     Ok(resources.pop().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -248,6 +255,7 @@ pub(crate) async fn list(
     site: &str,
     query: Option<&str>,
     asking: Asking<'_>,
+    entry: Option<Uuid>,
 ) -> Result<Response, openemr_db::Error> {
     let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .into_owned()
@@ -256,7 +264,7 @@ pub(crate) async fn list(
         Ok(wanted) => wanted,
         Err(why) => return Ok(refused(&why)),
     };
-    let resources = found(conn, wanted, asking).await?;
+    let resources = found(conn, wanted, asking, entry).await?;
     bundle(conn, site, "Task", resources).await
 }
 

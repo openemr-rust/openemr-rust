@@ -10,8 +10,9 @@ use crate::Error;
 pub struct BearerClient {
     /// `is_enabled` is `1`.
     pub enabled: bool,
-    /// `address_book_uuid` is set.
-    pub for_address_book: bool,
+    /// `address_book_uuid`: the address book entry it acts for, whose Tasks
+    /// and referrals are all it may have.
+    pub address_book: Option<Uuid>,
 }
 
 /// The client `client_id`, if registered.
@@ -23,15 +24,15 @@ pub async fn client(
     conn: &mut PgConnection,
     client_id: &str,
 ) -> Result<Option<BearerClient>, Error> {
-    let row: Option<(i16, bool)> = sqlx::query_as(
-        "SELECT is_enabled, address_book_uuid IS NOT NULL FROM oauth_clients WHERE client_id = $1",
+    let row: Option<(i16, Option<Uuid>)> = sqlx::query_as(
+        "SELECT is_enabled, address_book_uuid FROM oauth_clients WHERE client_id = $1",
     )
     .bind(client_id)
     .fetch_optional(&mut *conn)
     .await?;
-    Ok(row.map(|(enabled, for_address_book)| BearerClient {
+    Ok(row.map(|(enabled, address_book)| BearerClient {
         enabled: enabled == 1,
-        for_address_book,
+        address_book,
     }))
 }
 

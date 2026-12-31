@@ -525,7 +525,7 @@ pub(crate) async fn update(
             "ServiceRequest codes cannot be replaced once results have been reported for the order";
         return Ok(invalid(&json!({ "code": why })));
     }
-    fhir_service_request::one(conn, id, Asking::Staff(user)).await
+    fhir_service_request::one(conn, id, Asking::Staff(user), None).await
 }
 
 #[cfg(test)]

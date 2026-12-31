@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::Error;
 use crate::fhir_conditions::within;
-use crate::records::objects;
+use crate::records::{Bind, objects};
 
 /// One field of the referral.
 macro_rules! field {
@@ -81,7 +81,9 @@ const PEOPLE: &str = concat!(
 );
 
 /// The referrals whose uuid is in every set of `ids` and whose patient is in
-/// every set of `patients`, by transaction id.
+/// every set of `patients`, by transaction id; with `recipient`, only those
+/// sent to that user, with a task of theirs that was not set aside
+/// (`$recipientOnly`).
 ///
 /// # Errors
 ///
@@ -90,6 +92,7 @@ pub async fn search(
     conn: &mut PgConnection,
     ids: &[Vec<Uuid>],
     patients: &[Vec<Uuid>],
+    recipient: Option<Uuid>,
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
     let mut source = format!(
@@ -105,6 +108,15 @@ pub async fn search(
     for set in patients {
         within(&mut source, &mut binds, &["p.uuid"], set);
     }
+    let only = if let Some(recipient) = recipient {
+        binds.push(Bind::Text(recipient.to_string()));
+        format!(
+            "WHERE f.uuid::text = ${} AND r.task_status IS NOT NULL",
+            binds.len()
+        )
+    } else {
+        String::new()
+    };
     let query = format!(
         "SELECT r.uuid::text AS uuid, r.pid, r.puuid::text AS puuid, r.refer_date, r.refer_from, r.body, \
            r.refer_diag, r.refer_related_code, r.reply_date, r.task_status, \
@@ -115,7 +127,7 @@ pub async fn search(
          FROM ({source}) r \
          LEFT JOIN users a ON a.id::text = r.refer_from \
          LEFT JOIN users f ON f.id::text = r.refer_to \
-         ORDER BY r.id"
+         {only} ORDER BY r.id"
     );
     objects(conn, query, binds).await
 }

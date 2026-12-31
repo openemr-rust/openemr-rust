@@ -402,7 +402,7 @@ async fn dispatch(
             &ctx,
             &keys,
             &parts.headers,
-            &format!("/{site}{path}"),
+            (parts.method.as_str(), &format!("/{site}{path}")),
             &remote,
             session,
         )
@@ -491,7 +491,7 @@ async fn accept(
     ctx: &AppContext,
     keys: &Keys,
     headers: &axum::http::HeaderMap,
-    path: &str,
+    asked: (&str, &str),
     ip: &str,
     session: Option<Caller>,
 ) -> Result<Caller, Response> {
@@ -504,7 +504,7 @@ async fn accept(
     if let Some(caller) = session {
         return Ok(caller);
     }
-    bearer(ctx, keys, headers, path, ip).await
+    bearer(ctx, keys, headers, asked, ip).await
 }
 
 /// Methods that change nothing, which need no form token (`AP6.126`).
@@ -572,6 +572,7 @@ pub(crate) async fn session_caller(
         token_id: String::new(),
         subject: uuid.map_or_default(|u| u.to_string()),
         scopes: scopes.to_vec(),
+        entry: None,
     }))
 }
 
@@ -580,12 +581,13 @@ pub(crate) async fn bearer(
     ctx: &AppContext,
     keys: &Keys,
     headers: &axum::http::HeaderMap,
-    path: &str,
+    (method, path): (&str, &str),
     ip: &str,
 ) -> Result<Caller, Response> {
     let signing = keys.get(ctx).await.map_err(failed)?;
     let mut conn = ctx.db.acquire().await.map_err(failed)?;
     let request = Bearer {
+        method,
         header: headers
             .get(header::AUTHORIZATION)
             .map(|v| v.to_str().unwrap_or("")),
@@ -1360,6 +1362,8 @@ pub(crate) struct Caller {
     pub(crate) subject: String,
     /// The token's scopes.
     pub(crate) scopes: Vec<String>,
+    /// The address book entry the client is limited to (`AP6.15`).
+    pub(crate) entry: Option<Uuid>,
 }
 
 impl Caller {
@@ -1382,6 +1386,8 @@ impl Caller {
 
 /// A request as the bearer check reads it.
 struct Bearer<'a> {
+    /// The method.
+    method: &'a str,
     /// The `Authorization` header, if sent.
     header: Option<&'a str>,
     /// The path after `/apis`, the site first.
@@ -1486,6 +1492,19 @@ fn unix_now() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// `addressBookClientMayCall` (`AP6.15`): whether a client limited to an
+/// address book entry may ask for `path`, the site first.
+fn entry_may_call(method: &str, path: &str) -> bool {
+    let mut parts = path.split('/').skip(2);
+    let asked = (parts.next(), parts.next(), parts.next(), parts.next());
+    match (method, asked) {
+        ("GET", (Some("fhir"), Some("Task" | "ServiceRequest"), None, None)) => true,
+        ("GET", (Some("fhir"), Some("Task" | "ServiceRequest"), Some(id), None))
+        | ("PUT", (Some("fhir"), Some("Task"), Some(id), None)) => !id.is_empty(),
+        _ => false,
+    }
+}
+
 /// The bearer check (`AP6.12`–`AP6.20`): `Ok` when the request may go on
 /// to its route, else the refusal.
 async fn authorize(
@@ -1510,7 +1529,7 @@ async fn authorize(
         .map_err(db)?
         .filter(|c| c.enabled)
         .ok_or_else(|| denied(9))?;
-    if client.for_address_book {
+    if client.address_book.is_some() && !entry_may_call(request.method, request.path) {
         return Err(failure(StatusCode::FORBIDDEN, ADDRESS_BOOK, 0));
     }
     if !openemr_db::oauth_tokens::trusted(conn, &client_id, &user)
@@ -1564,6 +1583,7 @@ async fn authorize(
         token_id,
         subject: user,
         scopes: scopes.iter().map(|s| (*s).to_owned()).collect(),
+        entry: client.address_book,
     })
 }
 
@@ -1864,6 +1884,33 @@ mod properties {
             let token = signed(&header, &json!({"jti": "j", "sub": "u", "exp": NOW + 3600}));
             prop_assert!(bearer_claims(&KEYS, &token, now()).is_none());
             prop_assert!(verified(&KEYS, &token, NOW).is_none());
+        }
+    }
+
+    /// `AP6.15`: of every route, a client limited to an address book entry
+    /// may read Tasks and referrals and update a Task.
+    #[test]
+    fn an_address_book_client_has_five_routes() {
+        let may = |method: &str, path: &str| super::entry_may_call(method, path);
+        for method in ["GET", "PUT", "POST", "DELETE", "HEAD", "PATCH"] {
+            for kind in ["Task", "ServiceRequest", "Patient", "$export", "Binary"] {
+                let own = ["Task", "ServiceRequest"].contains(&kind);
+                let all = format!("/default/fhir/{kind}");
+                assert_eq!(may(method, &all), method == "GET" && own, "{method} {all}");
+                let one = format!("{all}/x");
+                let allowed = method == "GET" && own || method == "PUT" && kind == "Task";
+                assert_eq!(may(method, &one), allowed, "{method} {one}");
+                assert!(!may(method, &format!("{one}/$export")), "{method} {one}");
+            }
+        }
+        for path in [
+            "/default/api/Task",
+            "/default/fhir/Task/",
+            "/default/fhir",
+            "/fhir/Task",
+            "",
+        ] {
+            assert!(!may("GET", path), "{path}");
         }
     }
 }

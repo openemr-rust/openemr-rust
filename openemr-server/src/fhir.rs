@@ -15,6 +15,7 @@ use openemr_core::scope::{ConstraintValue, Groups, Scope};
 use openemr_db::login::{global, php_bool};
 use serde_json::json;
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::api::{self, Caller, failure, server_error};
 use crate::api_log::{self, Asked, Who};
@@ -470,6 +471,7 @@ async fn answer(
         only: only.as_deref(),
         keys,
         grant: (&caller.scopes, context),
+        entry: caller.entry,
     };
     let mut answered = if context == "patient" {
         for_patient(&mut conn, caller, wanted).await
@@ -539,6 +541,7 @@ pub(crate) async fn search_for_export(
                 only: None,
                 keys,
                 grant: (scopes, "system"),
+                entry: None,
             };
             built(conn, wanted, asking).await?
         }
@@ -698,7 +701,15 @@ async fn built_write(
             ("/fhir/Organization/:uuid", [uuid]) => {
                 fhir_organization_write::update(conn, uuid, &members).await
             }
-            _ => later_write(conn, user, (pattern, params), (headers, &members)).await,
+            _ => {
+                later_write(
+                    conn,
+                    (user, caller.entry),
+                    (pattern, params),
+                    (headers, &members),
+                )
+                .await
+            }
         }
     });
     let answered = match written.await {
@@ -712,14 +723,14 @@ async fn built_write(
 /// The writes built since the dispatch in [`built_write`] grew long.
 async fn later_write(
     conn: &mut PgConnection,
-    user: &str,
+    (user, entry): (&str, Option<Uuid>),
     (pattern, params): (&str, &[&str]),
     (headers, members): (&HeaderMap, &serde_json::Map<String, serde_json::Value>),
 ) -> Result<Response, openemr_db::Error> {
     match (pattern, params) {
         ("/fhir/Task", []) => fhir_task_write::create(conn, user, members).await,
         ("/fhir/Task/:uuid", [uuid]) => {
-            fhir_task_write::update(conn, user, uuid, headers, members).await
+            fhir_task_write::update(conn, (user, entry), uuid, headers, members).await
         }
         ("/fhir/MedicationRequest", []) => {
             fhir_medication_request_write::create(conn, user, members).await
@@ -770,6 +781,8 @@ pub(crate) struct Wanted<'a> {
     keys: &'a SiteKeys,
     /// The caller's scopes and their context.
     grant: (&'a [String], &'a str),
+    /// The address book entry the client is limited to (`FH7.344`).
+    entry: Option<Uuid>,
 }
 
 /// The read or search of a resource that is built, `Patient` apart, as
@@ -825,7 +838,7 @@ async fn built(
         "PractitionerRole" => serve!(fhir_role),
         "Person" => serve!(fhir_person),
         "Group" => serve!(fhir_group),
-        "Task" => serve!(fhir_task),
+        "Task" => serve!(fhir_task, wanted.entry),
         "Media" => serve!(fhir_media),
         "Questionnaire" => serve!(fhir_questionnaire),
         "ValueSet" => serve!(fhir_value_set),
@@ -841,7 +854,7 @@ async fn built(
         },
         "Practitioner" => serve!(fhir_practitioner),
         "Procedure" => serve!(fhir_procedure),
-        "ServiceRequest" => serve!(fhir_service_request),
+        "ServiceRequest" => serve!(fhir_service_request, wanted.entry),
         "Specimen" => serve!(fhir_specimen),
         _ => return None,
     })
@@ -1066,7 +1079,16 @@ async fn dispatch(
         let scopes = session_scopes();
         let caller = match api::session_caller(&ctx, &mut parts, &scopes).await? {
             Some(caller) => caller,
-            None => api::bearer(&ctx, &keys, &parts.headers, &full, &remote).await?,
+            None => {
+                api::bearer(
+                    &ctx,
+                    &keys,
+                    &parts.headers,
+                    (parts.method.as_str(), &full),
+                    &remote,
+                )
+                .await?
+            }
         };
         Ok(Some((keys, caller)))
     };

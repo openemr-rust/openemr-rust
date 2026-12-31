@@ -3126,7 +3126,8 @@ async fn fhir_requests_pass_the_same_gate() {
         let message = body["message"].as_str().expect("message");
         assert!(message.contains("api site error"), "FH7.6: {message}");
     }
-    // A client limited to an address book entry is let nowhere (FH7.11).
+    // A client limited to an address book entry has its routes alone, and on
+    // those the same checks: this token holds no scope for a Task (FH7.11).
     exec(
         &pool,
         "UPDATE oauth_clients SET address_book_uuid = \
@@ -3134,9 +3135,13 @@ async fn fhir_requests_pass_the_same_gate() {
         &id,
     )
     .await;
-    for path in ["/Patient", "/Task"] {
+    for (path, wanted) in [
+        ("/Patient", StatusCode::FORBIDDEN),
+        ("/Encounter", StatusCode::FORBIDDEN),
+        ("/Task", StatusCode::UNAUTHORIZED),
+    ] {
         let (status, _) = call(Some(&token), "GET", path).await;
-        assert_eq!(status, StatusCode::FORBIDDEN, "FH7.11: {path}");
+        assert_eq!(status, wanted, "FH7.11: {path}");
     }
     exec(
         &pool,

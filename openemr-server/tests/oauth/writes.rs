@@ -2011,3 +2011,136 @@ async fn a_referrals_task_is_answered_and_its_referrer_told() {
     assert_eq!(put(task("completed", "")).await.0, StatusCode::OK);
     assert_eq!(notes().await.len(), 2);
 }
+
+/// Another's task and referral, and one sent to the entry with no task.
+const OTHERS: &str = "
+INSERT INTO transactions (id, uuid, title, pid, date) VALUES
+  (9487, '9a0e0000-0000-4000-8000-0000000000da', 'LBTref', 9470, '2026-01-03 00:00:00'),
+  (9488, '9a0e0000-0000-4000-8000-0000000000db', 'LBTref', 9470, '2026-01-04 00:00:00');
+INSERT INTO lbt_data (form_id, field_id, field_value) VALUES
+  (9487, 'refer_to', '9486'), (9488, 'refer_to', '9450');
+INSERT INTO task (id, uuid, status, intent, code, patient_id, focus_type, focus_uuid, owner_type, owner_uuid, version)
+  SELECT 9488, '9a0e0000-0000-4000-8000-0000000000d9', 'requested', 'order', 'fulfill', 9470,
+   'ServiceRequest', '9a0e0000-0000-4000-8000-0000000000db', 'Practitioner', uuid, 1 FROM users WHERE id = 9450;
+INSERT INTO procedure_order (procedure_order_id, uuid, patient_id, date_ordered) VALUES
+  (9486, '9a0e0000-0000-4000-8000-0000000000dc', 9470, '2026-01-05');";
+const OWN: &str = "9a0e0000-0000-4000-8000-0000000000d8";
+const OTHER: &str = "9a0e0000-0000-4000-8000-0000000000d9";
+const REFERRED: &str = "9a0e0000-0000-4000-8000-0000000000d7";
+
+/// `AP6.15`, `FH7.344`, `FH7.345`: a client limited to an address book
+/// entry reads that entry's tasks and the referrals sent to it, and answers
+/// its tasks, and is given nothing else.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn an_address_book_client_has_its_own_tasks_and_referrals() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [
+        PROBLEMS_GONE,
+        VISITS_GONE,
+        VISITS,
+        PROBLEMS,
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450",
+        REFERRAL,
+        OTHERS,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let (_, staff) = api_token(
+        &live,
+        "openid%20user%2FTask.crus%20user%2FServiceRequest.crus%20user%2FPatient.rs",
+    )
+    .await;
+    let (_, all) = fhir_get(&app, &staff, "/Task").await;
+    assert_eq!(bundled(&all), [OWN, OTHER], "{all}");
+    let (_, all) = fhir_get(&app, &staff, "/ServiceRequest").await;
+    assert_eq!(
+        bundled(&all).len(),
+        4,
+        "an order and three referrals: {all}"
+    );
+
+    sqlx::raw_sql(
+        "UPDATE oauth_clients SET address_book_uuid = '9a0e0000-0000-4000-8000-0000000000d6'",
+    )
+    .execute(&pool)
+    .await
+    .expect("limited");
+    for (path, found) in [
+        ("/Task".to_owned(), vec![OWN]),
+        (format!("/Task?_id={OTHER}"), vec![]),
+        (format!("/Task?patient={VERA}"), vec![OWN]),
+        ("/ServiceRequest".to_owned(), vec![REFERRED]),
+    ] {
+        let (status, body) = fhir_get(&app, &staff, &path).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {body}");
+        assert_eq!(bundled(&body), found, "{path}");
+    }
+    for (path, wanted) in [
+        (format!("/Task/{OWN}"), StatusCode::OK),
+        (format!("/Task/{OTHER}"), StatusCode::NOT_FOUND),
+        (format!("/ServiceRequest/{REFERRED}"), StatusCode::OK),
+        (
+            "/ServiceRequest/9a0e0000-0000-4000-8000-0000000000da".to_owned(),
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            "/ServiceRequest/9a0e0000-0000-4000-8000-0000000000dc".to_owned(),
+            StatusCode::NOT_FOUND,
+        ),
+        ("/Patient".to_owned(), StatusCode::FORBIDDEN),
+        (format!("/Patient/{VERA}"), StatusCode::FORBIDDEN),
+    ] {
+        let (status, body) = fhir_get(&app, &staff, &path).await;
+        assert_eq!(status, wanted, "{path}: {body}");
+    }
+
+    writes_are_limited_to_the_entry(&app, &staff, VERA).await;
+}
+
+/// `FH7.345`: the client may answer the entry's task, and that alone.
+async fn writes_are_limited_to_the_entry(app: &axum::Router, staff: &str, patient: &str) {
+    let write = |method: &'static str, path: String, owner: &str| {
+        let body = serde_json::json!({
+            "resourceType": "Task", "status": "accepted", "intent": "order",
+            "code": { "coding": [{ "system": "http://hl7.org/fhir/CodeSystem/task-code", "code": "fulfill" }] },
+            "for": { "reference": format!("Patient/{patient}") },
+            "focus": { "reference": format!("ServiceRequest/{REFERRED}") },
+            "owner": { "reference": owner },
+        });
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json");
+        send(
+            app,
+            request.body(Body::from(body.to_string())).expect("request"),
+        )
+    };
+    let entry = "Practitioner/9a0e0000-0000-4000-8000-0000000000d6";
+    let (status, _, body) = write("PUT", format!("/Task/{OTHER}"), entry).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    let (status, _, body) = write("POST", "/Task".to_owned(), entry).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    let given = format!("Patient/{patient}");
+    let (status, _, body) = write("PUT", format!("/Task/{OWN}"), &given).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(
+        body["validationErrors"]["owner"],
+        "Task.owner can't change: this client is limited to its own tasks"
+    );
+    let (status, _, body) = write("PUT", format!("/Task/{OWN}"), entry).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["status"], "accepted");
+}
