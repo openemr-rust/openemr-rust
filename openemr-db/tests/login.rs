@@ -227,3 +227,91 @@ async fn logins_count_lock_rehash_and_expire_as_in_openemr() {
     assert_one_block_notice(&mut tx).await;
     tx.rollback().await.expect("rollback");
 }
+
+/// Nora, in the default `clin` group, with her password to be set.
+const NORA: &str = "INSERT INTO users (id, username, active) VALUES (9311, 'nora', 1);
+INSERT INTO groups (name, \"user\") VALUES ('Default', 'nora');
+INSERT INTO gacl_aro (id, section_value, value, name) VALUES (9311, 'users', 'nora', 'Nora');
+INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9311);
+INSERT INTO users_secure (id, username, password, last_update_password) VALUES (9311, 'nora', NULL, LOCALTIMESTAMP(0));";
+
+/// An address that guesses is refused whatever it sends next, others are
+/// not, and the administrator is told once (`AC4.31`–`AC4.33`, `AC4.50`).
+#[tokio::test]
+#[ignore = "needs a PostgreSQL 19 server"]
+async fn an_address_that_guesses_is_blocked_and_reported_once() {
+    let url = std::env::var("OPENEMR_TEST_DATABASE_URL")
+        .expect("OPENEMR_TEST_DATABASE_URL names a disposable PostgreSQL 19 database");
+    let pool = PgPool::connect(&url).await.expect("connect");
+    openemr_db::MIGRATOR.run(&pool).await.expect("migrate");
+    let mut tx = pool.begin().await.expect("begin");
+    sqlx::raw_sql(NORA).execute(&mut *tx).await.expect("nora");
+    sqlx::query("UPDATE users_secure SET password = $1 WHERE id = 9311")
+        .bind(hash(&old_policy(), "s3cret!").expect("hash"))
+        .execute(&mut *tx)
+        .await
+        .expect("password");
+    let mut s = settings(&mut tx).await.expect("settings");
+    s.limits.ip_max_failed = 2;
+    s.limits.ip_reset_seconds = 3600;
+    s.notice_sender = "emr@example.org".to_owned();
+    s.notice_recipient = "block-notices@example.org".to_owned();
+
+    // The header is the client's to write, so it never picks the counter.
+    let from = |forwarded: &str| Client {
+        remote_addr: "198.51.100.40".to_owned(),
+        forwarded_for: Some(forwarded.to_owned()),
+    };
+    let elsewhere = client("198.51.100.41");
+    let nora = async |tx: &mut sqlx::PgConnection, from: &Client, s: &_| {
+        attempt(tx, Mode::Login, "nora", "s3cret!", from, s)
+            .await
+            .expect("login")
+            .failure
+    };
+    for (name, forwarded) in [("nobody", "10.0.0.1"), ("no one", "10.0.0.2")] {
+        let guess = attempt(&mut tx, Mode::Login, name, "x", &from(forwarded), &s)
+            .await
+            .expect("login");
+        assert_eq!(guess.failure, Some(Failure::NoUser));
+    }
+    // The right password is refused too, and the notice is sent once.
+    for _ in 0..2 {
+        let refused = nora(&mut tx, &from("<b>10.0.0.3"), &s).await;
+        assert_eq!(refused, Some(Failure::IpLocked));
+    }
+    let notices: Vec<(String, String)> = sqlx::query_as(
+        "SELECT subject, body FROM email_queue WHERE recipient = 'block-notices@example.org'",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .expect("queue");
+    assert_eq!(
+        notices,
+        [(
+            "IP Address Block Notification For OpenEMR Admin".to_owned(),
+            "IP address '198.51.100.40 (&lt;b&gt;10.0.0.3)' has been temporarily blocked."
+                .to_owned()
+        )]
+    );
+    assert_eq!(nora(&mut tx, &elsewhere, &s).await, None);
+
+    // Once the window has passed, the address may try again.
+    sqlx::query("UPDATE ip_tracking SET ip_last_login_fail = LOCALTIMESTAMP(0) - interval '3602 seconds' WHERE ip_string = '198.51.100.40'")
+        .execute(&mut *tx)
+        .await
+        .expect("an hour later");
+    assert_eq!(nora(&mut tx, &from(""), &s).await, None);
+
+    // Blocked by hand, it is refused with no failure counted, but only
+    // while the limit is on.
+    sqlx::query("UPDATE ip_tracking SET ip_force_block = 1 WHERE ip_string = '198.51.100.40'")
+        .execute(&mut *tx)
+        .await
+        .expect("blocked by hand");
+    let by_hand = nora(&mut tx, &from(""), &s).await;
+    assert_eq!(by_hand, Some(Failure::IpForceBlocked));
+    s.limits.ip_max_failed = 0;
+    assert_eq!(nora(&mut tx, &from(""), &s).await, None);
+    tx.rollback().await.expect("rollback");
+}
