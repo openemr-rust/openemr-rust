@@ -1494,9 +1494,21 @@ From `FhirConditionService`, its `Condition/` services and
   is limited, only conditions of those categories are found, by id too; a
   limit by anything but `category`, or on a resource that cannot be limited
   here, gives nothing (`401` on `Patient` and `Encounter`).
-- **FH7.42** `_lastUpdated` as `FH7.313`. **Not yet:** `code`,
-  `clinical-status`, `verification-status`, `onset-date`, `encounter`,
-  modifiers: `501`.
+- **FH7.42** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`.
+- **FH7.349** A search also takes `code`, `clinical-status` and
+  `verification-status`, FHIR tokens (`code`, `system|code`, `system|` or
+  `|code`, the code without regard to case) matched with the codings of the
+  condition as it is sent (`FH7.37`, `FH7.40`); `onset-date`, read as
+  `FH7.312`, on when it began (`lists.begdate`), one with none not found; and
+  `encounter`, a uuid or `Encounter/uuid`, which finds diagnoses alone. Each
+  given must hold, and `FH7.39` and `FH7.43` apply first. **Differs from
+  OpenEMR:** its services define these parameters, but its answers follow
+  neither FHIR nor its own resources: `clinical-status` and
+  `verification-status` name no column of its query, `code` is compared with
+  all of `lists.diagnosis`, type prefix included, and one kind's failure or
+  lack of the parameter leaves the search without the others' conditions, so
+  a patient's active problems are answered as none. FHIR and US Core are
+  followed (`W0.10`).
 
 ## AllergyIntolerance
 
@@ -2341,7 +2353,7 @@ OpenEMR's answers.
   OpenEMR:** a sort by `_id` is passed over, where OpenEMR answers an error.
   A modifier of `_sort` is `501` on the patient search.
 - **FH7.348** A search parameter that names another resource (`patient`,
-  `subject`, `practitioner`, `generalPractitioner`, `focus`, `owner`,
+  `subject`, `encounter`, `practitioner`, `generalPractitioner`, `focus`, `owner`,
   `requester` and `part-of`) takes a resource type as its modifier, as FHIR
   defines it: `patient:Patient=<uuid>` is `patient=Patient/<uuid>`, whatever
   the "Not yet" notes on modifiers say. A value that names its type keeps it.
@@ -3080,6 +3092,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
+| FH7.349 | `openemr-server` live `fhir_conditions_are_found_by_code_status_onset_and_encounter`; golden case `api-fhir-condition-search-typed-encounter` (the one form OpenEMR answers); `fhir_token::tests`; OpenEMR's other answers probed by hand 2026-12-31, not recorded |
 | FH7.348 | golden cases `api-fhir-*-search-typed-*`; `fhir_search::tests` |
 | FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |
 | FH7.328 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |

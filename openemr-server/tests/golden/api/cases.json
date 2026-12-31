@@ -3011,6 +3011,16 @@
     ]
   },
   {
+    "name": "api-fhir-condition-search-typed-encounter",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?category=encounter-diagnosis&encounter:Encounter=00000000-0000-4000-a000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-condition-search-id",
     "method": "GET",
     "path": "/apis/default/fhir/Condition?_id=00000000-0000-4000-c000-000000009804",

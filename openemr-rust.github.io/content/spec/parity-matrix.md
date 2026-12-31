@@ -154,7 +154,7 @@ From [`fhir/index.md`](fhir/index.md).
 | A referral's task | `FH7.342`–`FH7.343` | 2 of 2 | 0 of 2 | Implemented |
 | A client limited to an address book entry | `FH7.344`–`FH7.345` | 2 of 2 | 0 of 2 | Implemented |
 | Encounter | `FH7.30`–`FH7.35` | 6 of 6 | 6 of 6 | Parity-tested |
-| Condition | `FH7.36`–`FH7.43` | 8 of 8 | 8 of 8 | Parity-tested |
+| Condition | `FH7.36`–`FH7.43`, `FH7.349` | 9 of 9 | 9 of 9 | Parity-tested |
 | AllergyIntolerance | `FH7.44`–`FH7.49` | 6 of 6 | 6 of 6 | Parity-tested |
 | Immunization | `FH7.50`–`FH7.54` | 5 of 5 | 5 of 5 | Parity-tested |
 | MedicationRequest | `FH7.55`–`FH7.58` | 4 of 4 | 4 of 4 | Parity-tested |

@@ -3172,3 +3172,78 @@ async fn fhir_requests_pass_the_same_gate() {
         .await
         .expect("cleanup");
 }
+
+/// `FH7.349`: conditions are found by what they are sent as, and by the
+/// encounter of a diagnosis, but not by one the user may not see.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_conditions_are_found_by_code_status_onset_and_encounter() {
+    const MORE: &str = "
+UPDATE lists SET diagnosis = 'ICD10:E11.9;SNOMED-CT:44054006', begdate = '2024-03-05', verification = 'confirmed'
+ WHERE id = 9470;
+INSERT INTO lists (id, uuid, pid, type, title, activity, diagnosis, begdate, enddate) VALUES
+  (9473, '9a0e0000-0000-4000-8000-0000000000d4', 9470, 'medical_problem', 'Synthetic ended', 1, 'ICD10:I10',
+   '2020-01-01', '2021-01-01'),
+  (9474, '9a0e0000-0000-4000-8000-0000000000d5', 9470, 'medical_problem', 'Synthetic visit', 1, 'ICD10:J45.909',
+   '2025-01-02', NULL);
+INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES (9471, 9470, 9474, 94701, 0);";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [
+        PROBLEMS_GONE,
+        VISITS_GONE,
+        VISITS,
+        PROBLEMS,
+        MORE,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (12, 9450)",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let (_, staff) = api_token(&live, "openid%20user%2FCondition.rs").await;
+    let vera = "?patient=9a0e0000-0000-4000-8000-0000000000ba";
+    let (open, ended, visit) = ("Synthetic open", "Synthetic ended", "Synthetic visit");
+    for (query, wanted) in [
+        ("&code=E11.9", vec![open]),
+        ("&code=http://snomed.info/sct|44054006", vec![open]),
+        ("&code=http://snomed.info/sct|E11.9", vec![]),
+        ("&code=I10,J45.909", vec![visit, ended]),
+        ("&clinical-status=active", vec![visit, open]),
+        ("&clinical-status=inactive", vec![ended]),
+        ("&verification-status=confirmed", vec![visit, open]),
+        ("&verification-status=unconfirmed", vec![ended]),
+        (
+            "&onset-date=ge2024&clinical-status=active",
+            vec![visit, open],
+        ),
+        ("&onset-date=2024-03-05", vec![open]),
+        ("&onset-date=ge2020&onset-date=lt2021", vec![ended]),
+        (
+            "&encounter=9a0e0000-0000-4000-8000-0000000000c1",
+            vec![visit],
+        ),
+        (
+            "&encounter:Encounter=9a0e0000-0000-4000-8000-0000000000c1",
+            vec![visit],
+        ),
+        // The visit is one this user may not see.
+        (
+            "&encounter=Encounter/9a0e0000-0000-4000-8000-0000000000c2",
+            vec![],
+        ),
+        ("&clinical-status=active&_count=1&_offset=1", vec![open]),
+        ("&code=", vec![visit, open, ended]),
+    ] {
+        let found = problems(&app, &staff, &format!("{vera}{query}")).await;
+        assert_eq!(found, wanted, "{query}");
+    }
+    let (status, _) = fhir_get(&app, &staff, "/Condition?onset-date=nope").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, _) = fhir_get(&app, &staff, "/Condition?code:not=x").await;
+    assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+}
