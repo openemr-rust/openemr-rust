@@ -13,6 +13,7 @@ use crate::api::{failure, server_error};
 use crate::api_records::{collection_links, processing, query_parameters, with_site};
 use crate::api_soap::nothing;
 use crate::api_validate::{Chain, Rule, body_fields, mysql_number, php_string, validate};
+use crate::referral_save::after_save;
 
 type Fields = Map<String, Value>;
 type Answer = Result<Response, Response>;
@@ -253,6 +254,7 @@ pub async fn add_transaction(
         user: username,
     };
     let id = notes::create(conn, &new, &values).await.map_err(db)?;
+    after_save(conn, id, username).await.map_err(db)?;
     Ok(processing(
         StatusCode::CREATED,
         json!([]),
@@ -266,7 +268,11 @@ pub async fn add_transaction(
 /// # Errors
 ///
 /// The answer to a database failure.
-pub async fn change_transaction(conn: &mut PgConnection, tid: &str, body: &[u8]) -> Answer {
+pub async fn change_transaction(
+    conn: &mut PgConnection,
+    (tid, username): (&str, &str),
+    body: &[u8],
+) -> Answer {
     let fields = body_fields(body);
     let rows = match id_of(tid) {
         Some(id) => {
@@ -278,6 +284,7 @@ pub async fn change_transaction(conn: &mut PgConnection, tid: &str, body: &[u8])
                 })
                 .collect();
             notes::change(conn, id, &changed).await.map_err(db)?;
+            after_save(conn, id, username).await.map_err(db)?;
             notes::transactions(conn, Of::Form(id)).await.map_err(db)?
         }
         None => Vec::new(),

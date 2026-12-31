@@ -11,6 +11,9 @@ with the application.
 - Add FHIR Bulk Data export: `$export` for the system, all patients and a
   group, `$bulkdata-status`, and the files through `Binary`. It needs
   `rest_system_scopes_api` on and a backend service's token.
+- Make a referral's FHIR `Task` when the referral is saved, cancel it when
+  the referral goes elsewhere, and email the recipient that they have one
+  (`fhir_referral_tasks`, `fhir_referral_notify_recipient`).
 - Let an API client limited to an address book entry read that entry's
   tasks and referrals and update its tasks. It was refused everything.
 - Accept a FHIR update of a referral's own `Task`, keeping its code, focus

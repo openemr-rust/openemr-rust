@@ -2144,3 +2144,113 @@ async fn writes_are_limited_to_the_entry(app: &axum::Router, staff: &str, patien
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["status"], "accepted");
 }
+
+/// `AP6.139`–`AP6.142`: a referral saved by the standard API gives its
+/// recipient a task, moves it with the referral, and tells them.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_saved_referral_makes_its_recipients_task() {
+    // Two recipients, one with an email address; the referrer has an NPI.
+    const PEOPLE: &str = "
+UPDATE users SET npi = '9999999950', uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450;
+INSERT INTO users (id, username, password, fname, lname, npi, abook_type, email, active) VALUES
+  (9487, '', '', 'Synthetic', 'First', '9999999987', 'spe', 'first@recipient.example', 1),
+  (9488, '', '', 'Synthetic', 'Second', '9999999988', 'spe', '', 1);";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+        ("fhir_referral_tasks", "1"),
+        ("fhir_referral_notify_recipient", "1"),
+        ("patient_reminder_sender_email", "practice@emr.example"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [
+        PROBLEMS_GONE,
+        VISITS_GONE,
+        VISITS,
+        PROBLEMS,
+        PEOPLE,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let (_, staff) = api_token(&live, "openid%20api%3Aoemr%20user%2Ftransaction.crus").await;
+    let save = |method: &'static str, path: String, to: &str| {
+        let body = serde_json::json!({
+            "type": "LBTref", "groupname": "Default", "referralDate": "2026-01-02",
+            "body": "Synthetic reason", "referByNpi": "9999999950", "referToNpi": to,
+        });
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/api{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json");
+        send(
+            &app,
+            request.body(Body::from(body.to_string())).expect("request"),
+        )
+    };
+    // Each task's owner, status, reason and version, oldest first.
+    let tasks = || async {
+        sqlx::query_as::<_, (i64, String, Option<String>, i32)>(
+            "SELECT u.id::bigint, k.status, k.status_reason, k.version FROM task k \
+               JOIN users u ON u.uuid = k.owner_uuid WHERE k.patient_id = 9470 ORDER BY k.id",
+        )
+        .fetch_all(&pool)
+        .await
+        .expect("tasks")
+    };
+    let requested = |owner: i64| (owner, "requested".to_owned(), None, 1);
+    let moved = |owner: i64| {
+        let why = "The referral was sent to another recipient.".to_owned();
+        (owner, "cancelled".to_owned(), Some(why), 2)
+    };
+
+    let (status, _, body) = save("POST", "/patient/9470/transaction".into(), "9999999987").await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let id = body["data"][0]["id"].as_i64().expect("id");
+    assert_eq!(tasks().await, [requested(9487)]);
+    // Saved again, it keeps the task it has.
+    let path = format!("/transaction/{id}");
+    let (status, _, body) = save("PUT", path.clone(), "9999999987").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(tasks().await, [requested(9487)]);
+    save("PUT", path.clone(), "9999999988").await;
+    assert_eq!(tasks().await, [moved(9487), requested(9488)]);
+    let told: Vec<(String, Option<String>)> = sqlx::query_as(
+        "SELECT outcome, address FROM referral_notice WHERE transaction_id = $1 ORDER BY id",
+    )
+    .bind(id)
+    .fetch_all(&pool)
+    .await
+    .expect("notices");
+    let first = "first@recipient.example".to_owned();
+    assert_eq!(
+        told,
+        [
+            ("email_queued".to_owned(), Some(first.clone())),
+            ("no_address".to_owned(), None)
+        ]
+    );
+    let queued: Vec<String> =
+        sqlx::query_scalar("DELETE FROM email_queue WHERE recipient = $1 RETURNING body")
+            .bind(&first)
+            .fetch_all(&pool)
+            .await
+            .expect("queue");
+    assert_eq!(queued.len(), 1, "{queued:?}");
+
+    // Off, a save makes none, and still cancels one sent elsewhere.
+    sqlx::raw_sql("UPDATE globals SET gl_value = '0' WHERE gl_name = 'fhir_referral_tasks'")
+        .execute(&pool)
+        .await
+        .expect("off");
+    save("PUT", path, "9999999987").await;
+    assert_eq!(tasks().await, [moved(9487), moved(9488)]);
+    save("POST", "/patient/9470/transaction".into(), "9999999987").await;
+    assert_eq!(tasks().await.len(), 2);
+}

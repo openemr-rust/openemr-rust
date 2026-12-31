@@ -1097,7 +1097,7 @@ async fn note_answer(
         };
     }
     if call.method == Method::PUT {
-        return notes::change_transaction(conn, params[0], call.body).await;
+        return notes::change_transaction(conn, (params[0], call.username), call.body).await;
     }
     let db = failed;
     let site_address = global(conn, "site_addr_oath", "").await.map_err(db)?;

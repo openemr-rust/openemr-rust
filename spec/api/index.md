@@ -1446,9 +1446,40 @@ transaction with no fields.
   body; OpenEMR stores it under no patient. A transaction that fails its
   checks, or has no `groupname`, MUST NOT be stored (`400`); OpenEMR
   stores the failed one while answering `400`, and answers a missing
-  `groupname` with the SQL statement and file names (`W0.30`). **Not
-  yet:** the FHIR Task a referral raises when `fhir_referral_tasks` is on,
-  which belongs to the FHIR API.
+  `groupname` with the SQL statement and file names (`W0.30`). The FHIR Task a
+  referral makes is `AP6.139`'s.
+
+## A saved referral's task
+
+From `PatientTransactionService`, `ReferralTaskService::afterSave`,
+`ReferralNoticeService` and `ReferralNoticeRepository`, read at 8.6.0; not
+recorded. An **own task** is the referral's as in `FH7.342`; it is **open**
+unless completed, cancelled, entered in error, failed or rejected.
+
+- **AP6.139** After `AP6.116` or `AP6.117` stores a `LBTref`, each open own
+  task of another owner than its recipient MUST become `cancelled`, reason
+  "The referral was sent to another recipient.", or "The referral no longer
+  names a recipient." when none is named, by the caller and with the next
+  version. This is done whether or not `fhir_referral_tasks` is on.
+- **AP6.140** When `fhir_referral_tasks` is on, the referral has no reply
+  date, its recipient is a practitioner or organization as `FH7.122` reads
+  them, and that recipient has no own task that OpenEMR did not set aside, one
+  is made: `requested`, `order`, `fulfill`, the referral its focus, the
+  recipient its owner, the referrer its requester, authored now. The
+  referral, patients and users without a uuid get one first.
+- **AP6.141** With `fhir_referral_notify_recipient` also on, a new task's
+  recipient is told and a `referral_notice` records how: `direct_unavailable`
+  when they have a Direct address, which is not built here; else
+  `email_queued` for an email in `email_queue` from
+  `patient_reminder_sender_email`, naming the practice and its phone and
+  nothing of the patient; `email_failed` with the reason when an address is
+  missing or not valid; `no_address` when they have neither.
+- **AP6.142** The referral stays saved when its task or notice fails, and the
+  failure is logged. **Differs from OpenEMR:** two saves of one referral take
+  turns however long the first takes; OpenEMR gives up after 5 seconds and
+  makes no task. **Not yet:** completing the task of a referral that has a
+  reply date (`recordReply`), which files the reply as a document; these
+  routes cannot set that date.
 
 ## Background services
 
@@ -1722,6 +1753,7 @@ interface see `AP6.124`–`AP6.129`. For API logging see `AU5.16`–`AU5.20`.
 | AP6.124–AP6.129 | `openemr-server` live `tests/auth.rs` `sign_in_session_and_sign_out` (`assert_session_api`: read with the cookie, none without, a change needs the form token, the route runs with it, the ACL still refuses a facility write, an `Authorization` header keeps the cookie out) |
 | AP6.119–AP6.123 | golden cases `api-service-*` (each status, forcing, leases, the run of all that are due); `openemr-db` live `tests/background.rs` (what a run leaves on the row) |
 | AP6.113–AP6.118 | golden cases `api-message-*` and `api-transaction-*` (each validation message, each write and refusal, what the writes leave in a list, with the stated differences); `openemr-db` live `tests/notes.rs` (what a message write stores) |
+| AP6.139–AP6.142 | `openemr-server` live `a_saved_referral_makes_its_recipients_task`; `referral_save::tests` |
 | AP6.41 | `openemr-server` live `a_practitioner_write_cannot_take_a_username` |
 | AP6.132, AP6.133, AP6.136 | `openemr-server` live `a_failed_write_leaves_the_database_as_it_was`; `work::tests` |
 | AP6.137 | `openemr-server` live `an_upload_that_is_not_kept_leaves_no_file`, `an_upload_refused_at_the_commit_leaves_no_file`; `api_documents::tests`, `work::tests` |

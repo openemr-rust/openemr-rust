@@ -20,7 +20,7 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 83 |
+| Implemented | 84 |
 | Specified | 1 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
@@ -110,6 +110,7 @@ From [`api/index.md`](api/index.md).
 | Reopening charges | `AP6.109`–`AP6.112` | 4 of 4 | 4 of 4 | Parity-tested |
 | Patient messages | `AP6.113`–`AP6.114` | 2 of 2 | 2 of 2 | Parity-tested |
 | Patient transactions | `AP6.115`–`AP6.118` | 4 of 4 | 4 of 4 | Parity-tested |
+| A saved referral's task | `AP6.139`–`AP6.142` | 4 of 4 | 0 of 4 | Implemented |
 | Background services | `AP6.119`–`AP6.123` | 5 of 5 | 5 of 5 | Parity-tested |
 | Session callers | `AP6.124`–`AP6.129` | 6 of 6 | 0 of 6 | Implemented |
 | Additions for the user interface | `AP6.130`–`AP6.131` | 2 of 2 | 0 of 2 | Implemented |
