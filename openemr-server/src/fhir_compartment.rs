@@ -7,6 +7,7 @@ use axum::response::Response;
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
+use crate::fhir_generic_write::reference_uuid;
 use crate::fhir_write::outcome;
 
 /// The resource of a route's pattern.
@@ -49,19 +50,36 @@ pub(crate) fn refused() -> Response {
     outcome(StatusCode::FORBIDDEN, "error", "forbidden", text)
 }
 
-/// The patient a reference names.
-fn named(element: Option<&Value>) -> Option<&str> {
+/// The patient a reference names, read as the writes read it (`FH7.219`):
+/// its id, or `""` for a patient the writes would not find by it, such as
+/// another server's. `fhir` is this server's FHIR address.
+fn named(element: Option<&Value>, fhir: &str) -> Option<String> {
     let reference = element?.get("reference")?.as_str()?;
-    let (before, id) = reference.rsplit_once('/')?;
-    let plain = !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    (plain && (before == "Patient" || before.ends_with("/Patient"))).then_some(id)
+    if !reference
+        .split(['/', '#', '?'])
+        .any(|part| part == "Patient")
+    {
+        return None;
+    }
+    Some(reference_uuid(reference, "Patient", fhir).unwrap_or_default())
 }
 
-/// The patients the body is about.
-fn patients(body: &Map<String, Value>) -> Vec<&str> {
-    let mut found: Vec<&str> = ["subject", "patient", "beneficiary", "for"]
-        .iter()
-        .filter_map(|member| named(body.get(*member)))
+/// The member a write of the resource reads its patient from.
+fn own_member(pattern: &str) -> &'static str {
+    match kind(pattern) {
+        "AllergyIntolerance" | "Device" | "Immunization" | "RelatedPerson" => "patient",
+        "Appointment" => "participant",
+        "Coverage" => "beneficiary",
+        "Task" => "for",
+        _ => "subject",
+    }
+}
+
+/// The patients the body names, each with the member that names it.
+fn patients(body: &Map<String, Value>, fhir: &str) -> Vec<(&'static str, String)> {
+    let mut found: Vec<(&str, String)> = ["subject", "patient", "beneficiary", "for"]
+        .into_iter()
+        .filter_map(|member| Some((member, named(body.get(member), fhir)?)))
         .collect();
     let participants: Vec<&Value> = match body.get("participant") {
         Some(Value::Array(items)) => items.iter().collect(),
@@ -72,66 +90,126 @@ fn patients(body: &Map<String, Value>) -> Vec<&str> {
         found.extend(
             ["actor", "member", "individual"]
                 .iter()
-                .filter_map(|member| named(participant.get(*member))),
+                .filter_map(|member| named(participant.get(*member), fhir))
+                .map(|id| ("participant", id)),
         );
     }
     found
 }
 
 /// The refusal of a `body` that is not about the patient `bound` alone
-/// (`FH7.347`).
-pub(crate) fn problem(body: &Map<String, Value>, bound: Uuid) -> Option<Response> {
+/// (`FH7.347`), as a write of `pattern` reads it.
+pub(crate) fn problem(
+    pattern: &str,
+    body: &Map<String, Value>,
+    (bound, fhir): (Uuid, &str),
+) -> Option<Response> {
     let bound = bound.to_string();
-    let patients = patients(body);
-    let text = if patients.is_empty() {
-        "Request body must name the token-bound patient for this resource"
-    } else if patients.iter().all(|p| p.eq_ignore_ascii_case(&bound)) {
+    let patients = patients(body, fhir);
+    let own = own_member(pattern);
+    let text = if !patients
+        .iter()
+        .all(|(_, id)| id.eq_ignore_ascii_case(&bound))
+    {
+        "Patient reference in request body does not match the token-bound patient"
+    } else if patients.iter().any(|(member, _)| *member == own) {
         return None;
     } else {
-        "Patient reference in request body does not match the token-bound patient"
+        "Request body must name the token-bound patient for this resource"
     };
     Some(outcome(StatusCode::FORBIDDEN, "error", "forbidden", text))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::problem;
+    use super::{is_patients, own_member, problem};
     use serde_json::{Value, json};
     use uuid::Uuid;
 
-    /// `FH7.347`: the bound patient, in any place a body names one, and no
-    /// other.
+    const BOUND: Uuid = Uuid::from_u128(0xab);
+    const FHIR: &str = "https://emr.example/apis/default/fhir";
+
+    fn may(pattern: &str, body: &Value) -> bool {
+        problem(pattern, body.as_object().expect("body"), (BOUND, FHIR)).is_none()
+    }
+
+    fn patient(id: Uuid) -> Value {
+        json!({ "reference": format!("Patient/{id}") })
+    }
+
+    /// `FH7.347`: the bound patient, where the resource names its own.
     #[test]
-    fn a_body_is_about_the_bound_patient_alone() {
-        let bound = Uuid::from_u128(0xab);
-        let own = json!({ "reference": format!("Patient/{bound}").to_uppercase().replace("PATIENT", "Patient") });
-        let far = json!({ "reference": format!("https://emr.example/fhir/Patient/{bound}") });
-        let other = json!({ "reference": format!("Patient/{}", Uuid::from_u128(0xcd)) });
-        let may = |body: &Value| problem(body.as_object().expect("body"), bound).is_none();
-        for member in ["subject", "patient", "beneficiary", "for"] {
-            assert!(may(&json!({ member: own })), "{member}");
-            assert!(may(&json!({ member: far })), "{member}");
-            assert!(!may(&json!({ member: other })), "{member}");
-        }
-        for member in ["actor", "member", "individual"] {
-            assert!(
-                may(&json!({ "participant": [{ member: own }] })),
-                "{member}"
-            );
-            assert!(!may(
-                &json!({ "participant": [{ member: own }, { member: other }] })
-            ));
-            assert!(!may(&json!({ "participant": { "0": { member: other } } })));
-        }
-        assert!(!may(&json!({ "for": own, "subject": other })));
-        for unnamed in [
-            json!({}),
-            json!({ "subject": "Patient" }),
-            json!({ "subject": { "reference": bound.to_string() } }),
-            json!({ "subject": { "reference": format!("NotPatient/{bound}") } }),
-            json!({ "subject": { "reference": "Patient/" } }),
+    fn a_body_names_the_bound_patient_in_its_own_member() {
+        let own = patient(BOUND);
+        let upper = json!({ "reference": format!("Patient/{}", BOUND.to_string().to_uppercase()) });
+        let far = json!({ "reference": format!("{FHIR}/Patient/{BOUND}") });
+        let other = patient(Uuid::from_u128(0xcd));
+        for (kind, member) in [
+            ("AllergyIntolerance", "patient"),
+            ("CarePlan", "subject"),
+            ("CareTeam", "subject"),
+            ("Condition", "subject"),
+            ("Coverage", "beneficiary"),
+            ("Device", "patient"),
+            ("Encounter", "subject"),
+            ("Goal", "subject"),
+            ("Immunization", "patient"),
+            ("MedicationRequest", "subject"),
+            ("Observation", "subject"),
+            ("RelatedPerson", "patient"),
+            ("ServiceRequest", "subject"),
+            ("Task", "for"),
         ] {
-            assert!(!may(&unnamed), "{unnamed}");
+            let pattern = format!("/fhir/{kind}/:uuid");
+            assert!(is_patients(&pattern), "{kind}");
+            assert_eq!(own_member(&pattern), member, "{kind}");
+            for named in [&own, &upper, &far] {
+                assert!(may(&pattern, &json!({ member: named })), "{kind}");
+            }
+            assert!(!may(&pattern, &json!({ member: other })), "{kind}");
+            assert!(!may(&pattern, &json!({})), "{kind}");
+            // Named only elsewhere, the write would read no patient.
+            let elsewhere = json!({ "participant": [{ "actor": own }] });
+            assert!(!may(&pattern, &elsewhere), "{kind}");
         }
+        for actor in ["actor", "member", "individual"] {
+            let with = |list: Value| may("/fhir/Appointment", &json!({ "participant": list }));
+            assert!(with(json!([{ actor: own }])), "{actor}");
+            assert!(!with(json!([{ actor: own }, { actor: other }])), "{actor}");
+            assert!(!with(json!({ "0": { actor: other } })), "{actor}");
+        }
+    }
+
+    /// `FH7.347`: another patient is found however the reference is written,
+    /// beside the bound one too.
+    #[test]
+    fn another_patient_is_not_hidden_by_how_it_is_written() {
+        let other = Uuid::from_u128(0xcd);
+        for hidden in [
+            format!("Patient/{other}#x"),
+            format!("Patient/{other}?x"),
+            format!("Patient/{other}/"),
+            format!("/Patient/{other}/#"),
+            format!("Patient/{other}/_history/1"),
+            format!("https://emr.example/apis/default/fhir/Patient/{other}?a=b"),
+            // The writes find no patient of theirs by another server's address.
+            format!("https://elsewhere.example/fhir/Patient/{BOUND}"),
+            format!("Patient/{BOUND}/_history/1"),
+            "Patient/".to_owned(),
+            "Patient".to_owned(),
+        ] {
+            let hidden = json!({ "reference": hidden });
+            let own = patient(BOUND);
+            let team = json!({ "subject": hidden, "participant": [{ "actor": own }] });
+            assert!(!may("/fhir/CareTeam", &team), "{hidden}");
+            let visit = json!({ "participant": [{ "actor": own }, { "actor": hidden }] });
+            assert!(!may("/fhir/Appointment", &visit), "{hidden}");
+        }
+        // Who is no patient is not the check's to refuse.
+        let with = json!({
+            "subject": patient(BOUND),
+            "participant": [{ "member": { "reference": "Practitioner/x" } }],
+        });
+        assert!(may("/fhir/CareTeam", &with));
     }
 }

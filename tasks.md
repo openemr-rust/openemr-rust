@@ -892,7 +892,8 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       stays: OpenEMR refuses several ids without a patient
       (`PrescriptionService::getAll`).
 - [ ] **Raise test coverage to 99%** (L): Rust is at 95.19% (`main`,
-      2026-12-30), the web app's unit tests at 25.66% (audit A-16). Measured
+      2026-12-30), the web app's unit tests at 25.66% (audit A-16), which
+      leaves out the pages, tested in a browser (`openemr-web/e2e`). Measured
       without MySQL and PHP the importer reads far lower than it is.
 - [x] **Mutation tests and coverage in CI; Dependabot** (S, audit A-17).
       Written 2026-12-23 (`.github/workflows/quality.yml`, weekly, and

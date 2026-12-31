@@ -21,6 +21,7 @@ use crate::api::{self, Caller, failure, server_error};
 use crate::api_log::{self, Asked, Who};
 use crate::auth::{Peer, client_of};
 use crate::fhir_encounter::{self, Asking};
+use crate::fhir_generic_write::fhir_address;
 use crate::oauth::{Keys, SITE, Settings};
 use crate::work::{failed, settle, unpanicked};
 use crate::{
@@ -648,9 +649,12 @@ async fn built_write(
         Ok(members) => members,
         Err(refused) => return (refused, read),
     };
-    if let Some(refused) = bound.and_then(|b| fhir_compartment::problem(&members, b)) {
+    if let Some((bound, fhir)) = &bound
+        && let Some(refused) = fhir_compartment::problem(pattern, &members, (*bound, fhir))
+    {
         return (refused, read);
     }
+    let bound = bound.map(|(bound, _)| bound);
     let mut tx = match ctx.db.begin().await {
         Ok(tx) => tx,
         Err(error) => return (failed(error), read),
@@ -734,15 +738,20 @@ async fn may_write(
     caller: &Caller,
     pattern: &str,
     acl: &str,
-) -> Result<Option<Uuid>, Response> {
+) -> Result<Option<(Uuid, String)>, Response> {
     let mut conn = ctx.db.acquire().await.map_err(failed)?;
     api::allowed(&mut conn, &caller.username, acl).await?;
     if !fhir_compartment::is_patients(pattern) {
         return Ok(None);
     }
-    fhir_context::patient(&mut conn, caller)
+    let Some(bound) = fhir_context::patient(&mut conn, caller)
         .await
-        .map_err(failed)
+        .map_err(failed)?
+    else {
+        return Ok(None);
+    };
+    let fhir = fhir_address(&mut conn).await.map_err(failed)?;
+    Ok(Some((bound, fhir)))
 }
 
 /// The writes built since the dispatch in [`built_write`] grew long.

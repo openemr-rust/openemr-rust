@@ -2388,3 +2388,104 @@ async fn a_token_bound_to_a_patient_writes_for_no_other() {
             .expect("tasks");
     assert_eq!(made, 2);
 }
+
+/// `FH7.347`: a body names the bound patient where the resource's own patient
+/// is read, and hides no other: a care team is not another patient's.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_bound_token_leaves_anothers_care_team() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const WALT: &str = "9a0e0000-0000-4000-8000-0000000000bb";
+    const TEAM: &str = "9a0e0000-0000-4000-8000-0000000007c1";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [
+        VISITS_GONE,
+        VISITS,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)",
+        "INSERT INTO care_teams (uuid, pid, team_name, status) VALUES \
+           ('9a0e0000-0000-4000-8000-0000000007c1', 9471, 'Zz theirs', 'active')",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let me: String = sqlx::query_scalar(
+        "UPDATE users SET uuid = coalesce(uuid, gen_random_uuid()) WHERE id = 9450 \
+         RETURNING uuid::text",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("own uuid");
+    let (id, staff) = api_token(&live, "openid%20launch%2Fpatient%20user%2FCareTeam.crus").await;
+    sqlx::query("UPDATE api_token SET context = $1 WHERE client_id = $2")
+        .bind(serde_json::json!({ "patient": VERA }).to_string())
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("bound");
+    let write = |method: &'static str, path: String, subject: Option<String>| {
+        let mut body = serde_json::json!({
+            "resourceType": "CareTeam", "name": "Zz taken",
+            "participant": [{
+                "member": { "reference": format!("Practitioner/{me}") },
+                "actor": { "reference": format!("Patient/{VERA}") },
+            }],
+        });
+        if let Some(subject) = subject {
+            body["subject"] = serde_json::json!({ "reference": subject });
+        }
+        let request = Request::builder()
+            .method(method)
+            .uri(format!("/apis/default/fhir{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        send(&app, request)
+    };
+    let mut answers = Vec::new();
+    for (method, path, subject) in [
+        ("PUT", format!("/CareTeam/{TEAM}"), None),
+        (
+            "PUT",
+            format!("/CareTeam/{TEAM}"),
+            Some(format!("Patient/{WALT}#x")),
+        ),
+        (
+            "POST",
+            "/CareTeam".to_owned(),
+            Some(format!("Patient/{WALT}#x")),
+        ),
+        (
+            "POST",
+            "/CareTeam".to_owned(),
+            Some(format!("Patient/{WALT}?x")),
+        ),
+        // Another server's address names no patient here.
+        (
+            "PUT",
+            format!("/CareTeam/{TEAM}"),
+            Some(format!("https://elsewhere.example/fhir/Patient/{VERA}")),
+        ),
+    ] {
+        let (status, _, _) = write(method, path, subject).await;
+        answers.push(status);
+    }
+    let theirs: Vec<String> =
+        sqlx::query_scalar("SELECT team_name FROM care_teams WHERE pid = 9471 ORDER BY id")
+            .fetch_all(&pool)
+            .await
+            .expect("teams");
+    assert_eq!(
+        (answers, theirs),
+        (vec![StatusCode::FORBIDDEN; 5], vec!["Zz theirs".to_owned()])
+    );
+    let own = Some(format!("Patient/{VERA}"));
+    let (status, _, body) = write("POST", "/CareTeam".to_owned(), own).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+}
