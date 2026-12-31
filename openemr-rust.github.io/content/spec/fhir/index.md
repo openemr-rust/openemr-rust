@@ -393,6 +393,13 @@ From `FhirGenericRestController` (`patientWrite`,
   patient changes no record of another's: each update compares the record's
   patient with the body's, and a device's (`FH7.265`), whose update does not,
   is `404` `[]` when it is another's.
+- **FH7.351** **Differs from OpenEMR:** when the launch context of such a token
+  names a patient that `FH7.26` does not accept, because the record is gone or
+  the user may no longer see patients, a write of a resource `FH7.347` limits
+  is `403` "The token's patient can't be reached". OpenEMR then sets no
+  limit (`BearerTokenAuthorizationStrategy::populateTokenContextForRequest`,
+  `enforcePatientCompartment`), so the application could write for any patient.
+  A token whose context names no patient has the user's own rights, as there.
 
 ## Practitioner writes
 
@@ -3081,6 +3088,7 @@ and writes. The Task version check is specified in `FH7.305`.
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
 | FH7.346, FH7.347 | `openemr-server` `fhir_compartment::tests`; live `a_token_bound_to_a_patient_writes_for_no_other`, `a_bound_token_leaves_anothers_device`, `a_bound_token_leaves_anothers_care_team`; OpenEMR's two refusals of `FH7.347` probed by hand 2026-12-31, not recorded as golden cases |
+| FH7.351 | `openemr-server` `fhir_context::tests::a_context_names_a_patient_or_none`; live `a_token_bound_to_a_patient_writes_for_no_other` |
 | FH7.344, FH7.345 | `openemr-server` `an_address_book_client_has_five_routes`; live `an_address_book_client_has_its_own_tasks_and_referrals`; OpenEMR's answers to the same requests probed by hand 2026-12-31, not recorded as golden cases |
 | FH7.342, FH7.343 | `openemr-server` `referral_task::tests`; live `a_referrals_task_is_answered_and_its_referrer_told`; OpenEMR's refusals of `focus` and `owner` and its completed notice probed by hand 2026-12-31, not recorded as golden cases |
 | FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |

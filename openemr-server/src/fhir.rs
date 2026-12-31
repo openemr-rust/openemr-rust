@@ -748,7 +748,15 @@ async fn may_write(
         .await
         .map_err(failed)?
     else {
-        return Ok(None);
+        // A limit that cannot be applied is no leave to write for anyone.
+        return if fhir_context::lost(&mut conn, caller)
+            .await
+            .map_err(failed)?
+        {
+            Err(fhir_compartment::lost())
+        } else {
+            Ok(None)
+        };
     };
     let fhir = fhir_address(&mut conn).await.map_err(failed)?;
     Ok(Some((bound, fhir)))

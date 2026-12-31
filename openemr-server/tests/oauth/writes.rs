@@ -2380,6 +2380,16 @@ async fn a_token_bound_to_a_patient_writes_for_no_other() {
     );
     let (status, _, body) = write(&staff, "for", VERA).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
+    // FH7.351: a patient who is gone leaves the token no other.
+    sqlx::query("UPDATE api_token SET context = $1 WHERE client_id = $2")
+        .bind(r#"{"patient":"9a0e0000-0000-4000-8000-00000000dead"}"#)
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("bound to no one");
+    let (status, _, body) = write(&staff, "for", WALT).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    assert_eq!(text(&body), "The token's patient can't be reached");
 
     let made: i64 =
         sqlx::query_scalar("SELECT count(*) FROM task WHERE patient_id IN (9470, 9471)")

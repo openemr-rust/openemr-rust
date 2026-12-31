@@ -129,7 +129,7 @@ From [`fhir/index.md`](fhir/index.md).
 | Patient | `FH7.12`–`FH7.16` | 5 of 5 | 5 of 5 | Parity-tested |
 | Patient search | `FH7.17`–`FH7.22`, `FH7.312`, `FH7.319`–`FH7.321` | 10 of 10 | 10 of 10 | Parity-tested |
 | Patient writes | `FH7.200`–`FH7.207` | 8 of 8 | 8 of 8 | Parity-tested |
-| Whose patient a write may touch | `FH7.346`–`FH7.347` | 2 of 2 | 0 of 2 | Implemented |
+| Whose patient a write may touch | `FH7.346`–`FH7.347`, `FH7.351` | 3 of 3 | 0 of 3 | Implemented |
 | Practitioner writes | `FH7.208`–`FH7.212` | 5 of 5 | 5 of 5 | Parity-tested |
 | Organization writes | `FH7.213`–`FH7.217` | 5 of 5 | 5 of 5 | Parity-tested |
 | Condition writes | `FH7.218`–`FH7.224` | 7 of 7 | 7 of 7 | Parity-tested |

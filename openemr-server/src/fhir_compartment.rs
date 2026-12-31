@@ -50,6 +50,12 @@ pub(crate) fn refused() -> Response {
     outcome(StatusCode::FORBIDDEN, "error", "forbidden", text)
 }
 
+/// The refusal of a write whose token's patient cannot be reached (`FH7.351`).
+pub(crate) fn lost() -> Response {
+    let text = "The token's patient can't be reached";
+    outcome(StatusCode::FORBIDDEN, "error", "forbidden", text)
+}
+
 /// The patient a reference names, read as the writes read it (`FH7.219`):
 /// its id, or `""` for a patient the writes would not find by it, such as
 /// another server's. `fhir` is this server's FHIR address.

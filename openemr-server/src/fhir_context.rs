@@ -20,6 +20,41 @@ fn named(context: &str) -> Option<Uuid> {
     written(context.get("patient")?.as_str()?)
 }
 
+/// Whether a stored launch context names a patient, readable or not.
+fn names_one(context: &str) -> bool {
+    match serde_json::from_str::<Value>(context) {
+        Ok(context) => {
+            !matches!(context.get("patient"), None | Some(Value::Null)) && context["patient"] != ""
+        }
+        Err(_) => !context.trim().is_empty(),
+    }
+}
+
+/// Whether the caller's token was launched for a patient.
+fn launched(caller: &Caller) -> bool {
+    caller
+        .scopes
+        .iter()
+        .any(|s| s == "launch/patient" || s == "launch")
+}
+
+/// Whether a token for which [`patient`] finds none is meant for one all the
+/// same (`FH7.351`): one who is gone, or whom the user may no longer see.
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn lost(
+    conn: &mut PgConnection,
+    caller: &Caller,
+) -> Result<bool, openemr_db::Error> {
+    if caller.role != "users" || !launched(caller) {
+        return Ok(caller.role == "patient");
+    }
+    let context = api_access::token_context(conn, &caller.token_id).await?;
+    Ok(context.as_deref().is_some_and(names_one))
+}
+
 /// The token's patient, if it has one.
 ///
 /// # Errors
@@ -32,11 +67,7 @@ pub(crate) async fn patient(
     if caller.role == "patient" {
         return Ok(written(&caller.subject));
     }
-    let launched = caller
-        .scopes
-        .iter()
-        .any(|s| s == "launch/patient" || s == "launch");
-    if caller.role != "users" || !launched {
+    if caller.role != "users" || !launched(caller) {
         return Ok(None);
     }
     let context = api_access::token_context(conn, &caller.token_id).await?;
@@ -55,7 +86,7 @@ pub(crate) async fn patient(
 
 #[cfg(test)]
 mod tests {
-    use super::named;
+    use super::{named, names_one};
 
     #[test]
     fn only_a_written_uuid_binds_a_patient() {
@@ -70,6 +101,18 @@ mod tests {
             r#"{"patient":"00000000000040008000000000009801"}"#,
         ] {
             assert!(named(context).is_none(), "{context}");
+        }
+    }
+
+    /// `FH7.351`: a context that names a patient, even one that cannot be
+    /// read, is a limit; one that names none is not.
+    #[test]
+    fn a_context_names_a_patient_or_none() {
+        for none in ["", "{}", "null", r#"{"patient":null}"#, r#"{"patient":""}"#] {
+            assert!(!names_one(none), "{none}");
+        }
+        for one in [r#"{"patient":"x"}"#, r#"{"patient":7}"#, r#"{"patient":"#] {
+            assert!(names_one(one), "{one}");
         }
     }
 }
