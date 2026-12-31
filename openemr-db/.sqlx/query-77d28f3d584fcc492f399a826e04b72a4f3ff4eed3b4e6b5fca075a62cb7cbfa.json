@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO uuid_registry (uuid, table_name, table_id, table_vertical, couchdb, document_drive, mapped, created) VALUES ($1, 'export_job', '', '', '', 0, 0, CURRENT_TIMESTAMP(0))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "77d28f3d584fcc492f399a826e04b72a4f3ff4eed3b4e6b5fca075a62cb7cbfa"
+}

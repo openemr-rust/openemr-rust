@@ -410,9 +410,48 @@ fn served(kind: &str, search: &[(&str, &str)]) -> Value {
     })
 }
 
-/// `GET /fhir/metadata` (`FH7.24`) for the FHIR base `base`, dated `date`.
+/// The Bulk Data specification's canonical address.
+const BULK: &str = "http://hl7.org/fhir/uv/bulkdata";
+
+/// The export operation `definition` of the Bulk Data specification.
+fn export_operation(definition: &str) -> Value {
+    json!([{
+        "name": "export",
+        "definition": format!("{BULK}/OperationDefinition/{definition}"),
+    }])
+}
+
+/// The operations defined here (`FH7.199`), which exist while bulk data is
+/// on: that of a job's status.
 #[must_use]
-pub fn capability_statement(base: &str, date: &str) -> Value {
+pub fn operation_definitions(bulk: bool) -> Vec<Value> {
+    if !bulk {
+        return Vec::new();
+    }
+    vec![json!({
+        "resourceType": "OperationDefinition",
+        "id": "bulkdata-status",
+        "name": "BulkdataStatus",
+        "status": "active",
+        "kind": "operation",
+        "code": "bulkdata-status",
+        "system": true,
+        "type": false,
+        "instance": false,
+        "parameter": [{
+            "name": "job",
+            "use": "in",
+            "min": 1,
+            "max": "1",
+            "type": "string",
+        }],
+    })]
+}
+
+/// `GET /fhir/metadata` (`FH7.24`) for the FHIR base `base`, dated `date`;
+/// `bulk` says whether bulk data is on (`FH7.332`).
+#[must_use]
+pub fn capability_statement(base: &str, date: &str, bulk: bool) -> Value {
     let capabilities: Vec<Value> = CAPABILITIES
         .iter()
         .map(|code| {
@@ -428,10 +467,17 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
         format!("{PROFILE}|3.1.1"),
         format!("{PROFILE}|8.0.0")
     ]);
-    let resources: Vec<Value> = std::iter::once(patient)
+    let mut resources: Vec<Value> = std::iter::once(patient)
         .chain(SEARCHES.iter().map(|(kind, search)| served(kind, search)))
         .collect();
-    json!({
+    if bulk {
+        for (kind, definition) in [("Patient", "patient-export"), ("Group", "group-export")] {
+            if let Some(resource) = resources.iter_mut().find(|r| r["type"] == kind) {
+                resource["operation"] = export_operation(definition);
+            }
+        }
+    }
+    let mut statement = json!({
         "resourceType": "CapabilityStatement",
         "status": "draft",
         "experimental": true,
@@ -456,7 +502,12 @@ pub fn capability_statement(base: &str, date: &str) -> Value {
             },
             "resource": resources,
         }],
-    })
+    });
+    if bulk {
+        statement["instantiates"] = json!([format!("{BULK}/CapabilityStatement/bulk-data")]);
+        statement["rest"][0]["operation"] = export_operation("export");
+    }
+    statement
 }
 
 #[cfg(test)]
@@ -499,8 +550,16 @@ mod tests {
         for not_yet in ["launch-ehr", "context-ehr"] {
             assert!(!claimed.contains(not_yet), "{not_yet}");
         }
-        let statement = capability_statement("https://emr.example/apis/default/fhir", "2026-12-07");
+        let statement =
+            capability_statement("https://emr.example/apis/default/fhir", "2026-12-07", false);
         assert!(statement.get("instantiates").is_none());
+        assert!(!statement.to_string().contains("export"), "FH7.332");
+        assert_eq!(operation_definitions(false), Vec::<Value>::new());
+        let with_bulk = capability_statement("https://emr.example", "2026-12-07", true);
+        assert_eq!(with_bulk["rest"][0]["operation"][0]["name"], "export");
+        let exporting = with_bulk["rest"][0]["resource"].as_array().expect("some");
+        let exporting = exporting.iter().filter(|r| r.get("operation").is_some());
+        assert_eq!(exporting.count(), 2, "Patient and Group");
         let resources = statement["rest"][0]["resource"]
             .as_array()
             .expect("resources");

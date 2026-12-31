@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE documents SET foreign_reference_id = $2, foreign_reference_table = $3, path_depth = 2, date_expires = (SELECT start_time + interval '1 hour' FROM export_job WHERE id = $2) WHERE id::bigint = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e46cfd9b5d2ef9cd021a4dde0aeea593340fca500b2d6f9f251428a4ba21dcea"
+}

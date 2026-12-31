@@ -182,11 +182,13 @@ async fn may(
     openemr_db::access::check(conn, username, section, value, Wanted::Any).await
 }
 
-/// The locations of `search` that `asking` may see, one page of them.
+/// The locations of `search` that `asking` may see, one page of them; with
+/// `homes`, of homes only those of these patients (`FH7.336`).
 async fn found(
     conn: &mut PgConnection,
     search: Search,
     asking: Asking<'_>,
+    homes: Option<&[String]>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
     for table in [Table::PatientData, Table::Facility, Table::Users] {
         records::fill_missing_uuids(conn, table).await?;
@@ -211,10 +213,16 @@ async fn found(
     };
     let mut rows = Vec::new();
     for place in PLACES {
-        if patient.is_some() && place == Place::UserHome {
+        if (patient.is_some() || homes.is_some()) && place == Place::UserHome {
             continue;
         }
         for row in fhir_locations::search(conn, place, &search.by.ids, patient).await? {
+            if place == Place::PatientHome
+                && let Some(homes) = homes
+                && !given(&row, "owner").is_some_and(|owner| homes.iter().any(|h| h == owner))
+            {
+                continue;
+            }
             let name = match place {
                 Place::Facility => given(&row, "name").map(str::to_lowercase),
                 Place::PatientHome | Place::UserHome => Some("home address".to_owned()),
@@ -275,7 +283,7 @@ pub(crate) async fn one(
         by: ByPatient::one(uuid),
         ..Search::default()
     };
-    let mut resources = found(conn, by_id, asking).await?;
+    let mut resources = found(conn, by_id, asking, None).await?;
     Ok(resources.pop().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -293,14 +301,40 @@ pub(crate) async fn list(
     query: Option<&str>,
     asking: Asking<'_>,
 ) -> Result<Response, openemr_db::Error> {
-    let pairs: Vec<(String, String)> = form_urlencoded::parse(query.unwrap_or_default().as_bytes())
+    searched(conn, site, query.unwrap_or_default(), asking, None).await
+}
+
+/// The search `query`, of homes only those of the patients `homes`
+/// (`FH7.336`).
+///
+/// # Errors
+///
+/// [`openemr_db::Error`] when the database fails.
+pub(crate) async fn of_patients(
+    conn: &mut PgConnection,
+    site: &str,
+    query: &str,
+    asking: Asking<'_>,
+    homes: &[String],
+) -> Result<Response, openemr_db::Error> {
+    searched(conn, site, query, asking, Some(homes)).await
+}
+
+async fn searched(
+    conn: &mut PgConnection,
+    site: &str,
+    query: &str,
+    asking: Asking<'_>,
+    homes: Option<&[String]>,
+) -> Result<Response, openemr_db::Error> {
+    let pairs: Vec<(String, String)> = form_urlencoded::parse(query.as_bytes())
         .into_owned()
         .collect();
     let search = match search(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
-    let resources = found(conn, search, asking).await?;
+    let resources = found(conn, search, asking, homes).await?;
     bundle(conn, site, "Location", resources).await
 }
 

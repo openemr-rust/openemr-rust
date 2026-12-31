@@ -70,6 +70,7 @@ mod fhir_dispense;
 mod fhir_document;
 mod fhir_encounter;
 mod fhir_encounter_write;
+mod fhir_export;
 mod fhir_generic_write;
 mod fhir_goal;
 mod fhir_goal_write;

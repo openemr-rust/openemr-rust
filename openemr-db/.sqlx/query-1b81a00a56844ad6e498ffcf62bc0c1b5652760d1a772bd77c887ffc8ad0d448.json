@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id::bigint AS \"id!\" FROM documents\n           WHERE uuid = $1 AND foreign_reference_table = $2 AND deleted = 0\n             AND date_expires > LOCALTIMESTAMP",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1b81a00a56844ad6e498ffcf62bc0c1b5652760d1a772bd77c887ffc8ad0d448"
+}

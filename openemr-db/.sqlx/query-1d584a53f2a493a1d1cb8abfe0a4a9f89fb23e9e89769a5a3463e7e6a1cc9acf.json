@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id::bigint AS \"id!\" FROM categories\n           WHERE name COLLATE openemr_ci = 'FHIR Export Document' ORDER BY id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1d584a53f2a493a1d1cb8abfe0a4a9f89fb23e9e89769a5a3463e7e6a1cc9acf"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE export_job SET output = $2, errors = $3, status = 'completed' WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "da3c60202ee053c51349b15f9a6030bb7ce0d5f61d5cf832dbe1ac8c42eda0e2"
+}

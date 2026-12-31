@@ -35,7 +35,8 @@ impl Place {
     const fn columns(self) -> &'static str {
         match self {
             Self::PatientHome => {
-                "t.street, t.city, t.state, t.postal_code, t.country_code AS country, \
+                "t.uuid::text AS owner, \
+                 t.street, t.city, t.state, t.postal_code, t.country_code AS country, \
                  t.phone_cell AS phone, t.email, \
                  to_char(t.date, 'YYYY-MM-DD HH24:MI:SS') AS last_updated"
             }

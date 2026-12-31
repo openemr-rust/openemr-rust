@@ -1,0 +1,92 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, uuid AS \"uuid!\", request_uri AS request, output, errors,\n             status = 'completed' AS \"complete!\",\n             to_char(start_time AT TIME ZONE current_setting('TimeZone'),\n               'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM') AS started\n           FROM export_job WHERE uuid = $1 AND client_id = $2 AND user_id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "export_job",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "uuid!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "export_job",
+            "name": "uuid"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "request",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "export_job",
+            "name": "request_uri"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "output",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "export_job",
+            "name": "output"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "errors",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "export_job",
+            "name": "errors"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "complete!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "started",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "46c111045721a812c50c279736650b7f64fcfa16f7a001c4b8270f63d0e593ff"
+}

@@ -1363,6 +1363,11 @@ pub(crate) struct Caller {
 }
 
 impl Caller {
+    /// The token's client.
+    pub(crate) fn client(&self) -> &str {
+        &self.client_id
+    }
+
     /// The caller as the audit event of a request for `resource` names them.
     pub(crate) fn who(&self, resource: String) -> Who {
         Who {

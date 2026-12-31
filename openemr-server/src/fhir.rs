@@ -371,7 +371,7 @@ fn needed(pattern: &str, context: &str, method: &str) -> (String, Option<Scope>)
 /// The categories every scope holding `needed` limits it to (`FH7.43`);
 /// `None` when one holds it without a limit. A scope limited by anything
 /// else gives no category.
-fn limited_to(scopes: &[String], needed: &Scope) -> Option<Vec<String>> {
+pub(crate) fn limited_to(scopes: &[String], needed: &Scope) -> Option<Vec<String>> {
     let mut categories = Vec::new();
     for held in scopes.iter().filter_map(|s| Scope::parse(s).ok()) {
         if held.lookup_key() != needed.lookup_key() || !held.contains(needed) {
@@ -440,6 +440,11 @@ async fn answer(
             built_write(ctx, caller, (pattern, acl, &params), (headers, body)).await;
         return (resource, answered, read);
     }
+    if crate::fhir_export::is_route(pattern) {
+        let asked = (method, path, query);
+        let answered = export(ctx, (caller, keys), acl, asked, (context, &params), headers).await;
+        return (resource, answered, Bytes::new());
+    }
     let kind = pattern.split('/').nth(2).unwrap_or_default();
     let revinclude = revinclude_of(caller, context, (method, kind, &params), query);
     let query = revinclude
@@ -477,6 +482,74 @@ async fn answer(
             .unwrap_or_else(failed);
     }
     (resource, answered, Bytes::new())
+}
+
+/// A bulk data export's routes (`FH7.332`): the ACL, then the export. A token
+/// in a patient's context is refused.
+async fn export(
+    ctx: &AppContext,
+    (caller, keys): (&Caller, &SiteKeys),
+    acl: &str,
+    asked: (&str, &str, Option<&str>),
+    (context, params): (&str, &[&str]),
+    headers: &HeaderMap,
+) -> Response {
+    if context == "patient" {
+        return failure(StatusCode::UNAUTHORIZED, "Unauthorized", 0);
+    }
+    let checked = async {
+        let mut conn = ctx.db.acquire().await.map_err(failed)?;
+        api::allowed(&mut conn, &caller.username, acl).await
+    };
+    if let Err(refused) = checked.await {
+        return refused;
+    }
+    Box::pin(crate::fhir_export::answer(
+        ctx,
+        (caller, keys),
+        asked,
+        params,
+        headers,
+    ))
+    .await
+}
+
+/// The search `query` of `kind` by the staff or system user `username`, for
+/// an export (`FH7.336`); `homes` are the patients whose homes a search of
+/// locations is limited to. `None` when it failed.
+pub(crate) async fn search_for_export(
+    conn: &mut PgConnection,
+    keys: &SiteKeys,
+    (username, scopes): (&str, &[String]),
+    (kind, query): (&str, &str),
+    homes: Option<&[String]>,
+) -> Option<Response> {
+    let asking = Asking::Staff(username);
+    let answered = match (kind, homes) {
+        ("Patient", _) => fhir_search::list(conn, SITE, Some(query), None).await,
+        ("Location", Some(patients)) => {
+            fhir_location::of_patients(conn, SITE, query, asking, patients).await
+        }
+        _ => {
+            let pattern = format!("/fhir/{kind}");
+            let wanted = Wanted {
+                route: ("GET", &pattern),
+                params: &[],
+                query: Some(query),
+                only: None,
+                keys,
+                grant: (scopes, "system"),
+            };
+            built(conn, wanted, asking).await?
+        }
+    };
+    match answered {
+        Ok(answer) => Some(answer),
+        Err(error) => {
+            failed::<openemr_db::Error>(error);
+            None
+        }
+    }
 }
 
 /// Whether the writes of `pattern` are built.
@@ -898,25 +971,35 @@ async fn enabled(ctx: &AppContext) -> Result<(), Response> {
 }
 
 /// `GET /fhir/OperationDefinition` and `/:operation` (`FH7.199`): the
-/// operations this installation defines. None is built, so the list is empty
-/// and no operation is found.
+/// operations this installation defines, none while bulk data is off
+/// (`FH7.332`).
 async fn operations(ctx: &AppContext, rest: &str) -> Response {
     if !rest.is_empty() && (!rest.starts_with('/') || rest[1..].contains('/')) {
         return failure(StatusCode::NOT_FOUND, "Route not found", 0);
     }
-    if !rest.is_empty() {
-        return (StatusCode::NOT_FOUND, Json(json!([]))).into_response();
-    }
     let Ok(mut conn) = ctx.db.acquire().await else {
         return server_error();
     };
-    fhir_search::bundle(&mut conn, SITE, "OperationDefinition", Vec::new())
+    let Ok(settings) = Settings::read(&mut conn).await else {
+        return server_error();
+    };
+    let defined = fhir_capability::operation_definitions(settings.system_scopes);
+    if let Some(name) = rest.strip_prefix('/') {
+        // Its id, or as OpenEMR names it, with a `$`.
+        let name = name.strip_prefix('$').unwrap_or(name);
+        let found = defined.into_iter().find(|d| d["id"] == name);
+        return found.map_or_else(
+            || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
+            |definition| Json(definition).into_response(),
+        );
+    }
+    fhir_search::bundle(&mut conn, SITE, "OperationDefinition", defined)
         .await
         .unwrap_or_else(failed)
 }
 
 /// The answer of a public path (`FH7.7`): what the server says it can do
-/// (`FH7.23`, `FH7.24`). `OperationDefinition` is not built.
+/// (`FH7.23`, `FH7.24`, `FH7.199`).
 async fn described(ctx: &AppContext, method: &str, path: &str) -> Response {
     if method == "GET"
         && let Some(rest) = path.strip_prefix("/fhir/OperationDefinition")
@@ -938,7 +1021,7 @@ async fn described(ctx: &AppContext, method: &str, path: &str) -> Response {
     let document = if path == "/fhir/metadata" {
         let base = format!("{}/apis/{SITE}/fhir", settings.site_address);
         let date = now.split(' ').next().unwrap_or_default();
-        fhir_capability::capability_statement(&base, date)
+        fhir_capability::capability_statement(&base, date, settings.system_scopes)
     } else {
         fhir_capability::smart_configuration(&settings)
     };

@@ -26,8 +26,8 @@ Requirement ids are `FH7.n` (`W0`).
   medications); **directory view**, the practitioner list as OpenEMR shows it
   to patients; **refused**; **ACL applies**, the staff check of `FH7.2`; and
   **no restriction**, as for everyone. **Differs from OpenEMR:** where the
-  ACL applies, such a token is refused here: the list of every drug is not
-  a patient's to have, and the exports are not built.
+  ACL applies, such a token is refused here: neither the list of every drug
+  nor an export of every patient is a patient's to have.
 - **FH7.4** A write OpenEMR does not implement answers `405` with an
   `OperationOutcome` of severity `error` and code `not-supported`, its
   `details.text` the route file's reason.
@@ -131,7 +131,8 @@ OpenEMR's.
   of `FH7.93`; `Goal`, with those of `FH7.97`; `CarePlan`, with those of `FH7.101`; and
   `CareTeam`, with those of `FH7.105`; `RelatedPerson`, with those of `FH7.109`; `Device`, with those of `FH7.114`; `Specimen`, with those of `FH7.118`; `ServiceRequest`, with those of `FH7.122`; `DocumentReference`, with those of `FH7.132`; `Coverage`, with those of `FH7.158`; `Appointment`, with those of `FH7.162`; `Provenance`, with those of `FH7.166`; `Medication`, with those of `FH7.169`; `MedicationDispense`, with those of `FH7.172`; `PractitionerRole`, with those of `FH7.175`; `Person`, with those of `FH7.178`; `Group`, with those of `FH7.181`; `Task`, with those of `FH7.184`; `Media`, with those of `FH7.187`; `Questionnaire`, with those of `FH7.190`; `QuestionnaireResponse`, with those of `FH7.193`; `ValueSet`, with those of `FH7.196`; and each with every search parameter its section has built since, `_lastUpdated` among them where `FH7.312`–`FH7.317` take it, and with `create` and `update` where those are built. **Differs from OpenEMR**, whose
   statement claims 35 resources, the US Core server and Bulk Data statements
-  it `instantiates`, and `status` `active`.
+  it `instantiates`, and `status` `active`. The Bulk Data statement and the
+  export operations are named here only while `FH7.332` has them on.
 - **FH7.25** A resource, interaction or search parameter MUST NOT be named
   there before it is built.
 
@@ -2099,8 +2100,8 @@ OpenEMR's answers.
     name with other than ASCII letters is still named;
   - a document of another patient is `404`, not `401`;
   - a sensitive encounter hides its file from staff without that sensitivity.
-  **Not yet:** files of no patient, such as exports; and
-  documents kept in CouchDB (`501`).
+  The files of an export are `FH7.341`'s. **Not yet:** documents kept in
+  CouchDB (`501`).
 - **FH7.140** An advance directive is a filed document in a category coded
   `LOINC:42348-3`, `64298-3` (power of attorney), `84095-9` (do not
   resuscitate), `86533-7` (living will) or `104144-1` (mental health). It is a
@@ -2404,7 +2405,7 @@ From `FhirPatientProviderGroupService`,
   changed; `type` `person`; `actual` `true`; the practitioner's name and
   "Patients" as `name`; and each patient as a `member`.
 - **FH7.183** **Differs from OpenEMR:** `type` and `actual`, which FHIR requires,
-  are sent. `_lastUpdated` as `FH7.316`. **Not yet:** `$export`.
+  are sent. `_lastUpdated` as `FH7.316`; `$export` as `FH7.332`.
 
 ## Task
 
@@ -2540,9 +2541,77 @@ From `FhirOperationDefinitionRestController` and OpenEMR's answers.
   operations this installation defines, and `GET /fhir/OperationDefinition/:name`
   one (`404` with `[]` when it defines none of that name), both without a
   token (`FH7.7`). A path with more below it is `404` "Route not found".
-  **Differs from OpenEMR**, which defines `$bulkdata-status` without an `id`:
-  bulk data (`$export`) is not built here, so no operation is defined and the
-  list is empty. The definition is added with the operation.
+  While bulk data is on (`FH7.332`), `$bulkdata-status` is defined, read by that
+  name or its `id`. **Differs from OpenEMR**, which defines it whether or not
+  it is on, and without the `id`, `code`, `system`, `type` and `instance` that
+  FHIR requires; while it is off here, the list is empty.
+
+## Bulk data export
+
+From `FhirOperationExportRestController`, `FhirExportJobService`, `ExportJob`,
+`FhirBulkExportDomainResourceTrait`, `FhirLocationService::export`,
+`FhirProvenanceService::export`, `FhirDocumentRestController` and
+`Document::createDocument`, read at 8.6.0. OpenEMR's answers were not recorded.
+
+- **FH7.332** `GET /fhir/$export`, `/fhir/Patient/$export` and
+  `/fhir/Group/:id/$export` export resources to files, and
+  `/fhir/$bulkdata-status` answers for the job. All need `FH7.1`'s ACL and the
+  scope of the operation. Unless `rest_system_scopes_api` is `1` each is `501`
+  with no body. A token in a patient's context is `401`.
+- **FH7.333** A request to export MUST send `Accept: application/fhir+json` and
+  `Prefer: respond-async`, each exactly, else `400` with an
+  `OperationOutcome` naming the header.
+- **FH7.334** `_outputFormat` is `application/fhir+ndjson`,
+  `application/ndjson` or `ndjson`, else `400`; `_since` is a FHIR date or
+  instant, else `400`; `_type` lists the resources wanted. **Differs from
+  OpenEMR**, which reads only `type` and so answers the specification's
+  `_type` with every resource; `type` is taken here too, and a resource named
+  twice is exported once.
+- **FH7.335** A resource is exported to a token holding `system/<R>.read` for
+  it, not limited to a category. One asked for without that refuses the
+  request (`401`); with none asked for, all that the token may read of the 28
+  whose service exports: `AllergyIntolerance`, `Appointment`, `CarePlan`,
+  `CareTeam`, `Condition`, `Coverage`, `Device`, `DiagnosticReport`,
+  `DocumentReference`, `Encounter`, `Goal`, `Group`, `Immunization`, `Location`,
+  `Media`, `MedicationDispense`, `MedicationRequest`, `Observation`,
+  `Organization`, `Patient`, `Person`, `Practitioner`, `Procedure`,
+  `Provenance`, `RelatedPerson`, `ServiceRequest`, `Specimen` and `ValueSet`;
+  `401` when that is none. Any other resource is an error of the job.
+- **FH7.336** Each resource is searched as the token's user would search it,
+  and written a resource a line. A group's export holds only its members
+  (`FH7.181`): the patients themselves, what a `patient` search finds, and of
+  locations the facilities and those patients' homes; what is of no patient
+  is whole. A group with no patients, or that does not exist, MUST export
+  nothing of any patient. With `_since`, only what changed at or after it
+  (`FH7.312`–`FH7.317`), specimens apart. **Differs from OpenEMR**, which
+  without `_since` still asks for changes since 1970, and so leaves out every
+  record with no time of change.
+- **FH7.337** `Provenance` is that of the other resources exported (`FH7.308`),
+  appointments apart; asked for alone it exports nothing, as in OpenEMR.
+- **FH7.338** The export runs within the request, which is answered `202` with
+  no body and the job's status address in `Content-Location`. After two
+  minutes no other resource is begun, and each left is an error. A file is a
+  document of no patient in the category "FHIR Export Document", encrypted as
+  any document is, and expires an hour after the job began. **Differs from
+  OpenEMR:** a resource of which nothing was found has no file (the Bulk Data
+  specification); an error is always a file, where OpenEMR puts some in the
+  list itself; and the next export takes expired files off the disk, where
+  OpenEMR leaves them.
+- **FH7.339** `GET /fhir/$bulkdata-status?job=` answers the client and user who
+  asked: `202` while the job runs, then `200` with `transactionTime`,
+  `request`, `requiresAccessToken` `true`, `output` and `error`. No `job` is
+  `400`, and an unknown one or another's `404`, each with an
+  `OperationOutcome`. The stored `request` is cut to its column's 128
+  characters. **Differs from OpenEMR:** `transactionTime` is an instant, not
+  PHP's date object, and `request` is the whole address.
+- **FH7.340** `DELETE /fhir/$bulkdata-status?job=` deletes the job and its
+  documents: `202`, and `404` from then on. **Differs from OpenEMR**, which
+  leaves the files on the disk.
+- **FH7.341** `GET /fhir/Binary/:uuid` answers an export's file until it is
+  deleted or expires (then `404`) to staff or a system token with the access
+  of its category, `admin`/`super`; `401` without. A patient's token finds
+  none. **Differs from OpenEMR**, whose addresses hold the document's number,
+  which can be guessed; here it is the uuid.
 
 ## Goal
 
@@ -2932,8 +3001,8 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
 
 ## Not yet specified
 
-Full US Core 3.1.0 profile conformance, `$docref`, Bulk Data export and
-patient app write review. Each resource section lists outstanding searches
+Full US Core 3.1.0 profile conformance, `$docref` and patient app write
+review. Each resource section lists outstanding searches
 and writes. The Task version check is specified in `FH7.305`.
 
 ## Evidence
@@ -2941,6 +3010,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
 | FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |

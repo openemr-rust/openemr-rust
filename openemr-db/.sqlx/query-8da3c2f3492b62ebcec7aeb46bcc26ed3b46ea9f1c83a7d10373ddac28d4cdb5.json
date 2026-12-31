@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users (username, password, lname, authorized, active) VALUES\n           ('phimail-service', 'NoLogin', 'phiMail Gateway', 0, 0),\n           ('portal-user', 'NoLogin', 'Patient Portal User', 0, 0),\n           ('oe-system', 'NoLogin', 'System Operation User', 0, 0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "8da3c2f3492b62ebcec7aeb46bcc26ed3b46ea9f1c83a7d10373ddac28d4cdb5"
+}

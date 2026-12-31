@@ -91,7 +91,8 @@ async fn the_first_user_is_made_as_the_installer_makes_it() {
     let aro = create(&mut tx, &ADMIN).await.expect("created");
     assert_eq!(aro, seq + 1);
     let row: UsersRow = sqlx::query_as(
-        "SELECT id, username, password, authorized, lname, facility_id, calendar FROM users",
+        "SELECT id, username, password, authorized, lname, facility_id, calendar FROM users \
+         WHERE id = 1",
     )
     .fetch_one(&mut *tx)
     .await
@@ -140,6 +141,24 @@ async fn the_first_user_is_made_as_the_installer_makes_it() {
             .await
             .expect("spec")
     );
+
+    // The service users, none of whom can sign in; the system user, whom a
+    // backend service's token acts as, is a superuser (AC4.192).
+    let service: Vec<(String, String, Option<i16>, Option<i16>)> = sqlx::query_as(
+        "SELECT username, password, authorized, active FROM users WHERE id <> 1 ORDER BY id",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .expect("service users");
+    let locked = |name: &str| (name.to_owned(), "NoLogin".to_owned(), Some(0), Some(0));
+    assert_eq!(
+        service,
+        ["phimail-service", "portal-user", "oe-system"].map(locked)
+    );
+    for (name, superuser) in [("oe-system", true), ("portal-user", false)] {
+        let holds = check(&mut tx, name, "admin", "super", Wanted::Any).await;
+        assert_eq!(holds.expect("check"), superuser, "{name}");
+    }
 
     let registrations: i64 =
         sqlx::query_scalar("SELECT count(*) FROM login_mfa_registrations WHERE user_id = 1")

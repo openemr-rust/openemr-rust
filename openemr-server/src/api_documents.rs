@@ -14,7 +14,7 @@ use axum::response::{IntoResponse, Response};
 use openemr_db::login::{global, php_bool};
 use openemr_db::records::{Table, fill_missing_uuids};
 use openemr_db::site_keys::SiteKeys;
-use openemr_db::{access, documents, encounters};
+use openemr_db::{access, documents, encounters, export_jobs};
 use serde_json::json;
 use sha3::{Digest as _, Sha3_512};
 use sqlx::PgConnection;
@@ -400,7 +400,7 @@ impl NewFile {
         self.0.kept.store(true, Ordering::Release);
     }
 
-    /// The file's own name, a uuid; its directory names the patient.
+    /// The file's own name, a uuid; its directory may name the patient.
     pub(crate) fn name(&self) -> String {
         let name = self.0.path.file_name().unwrap_or_default();
         name.to_string_lossy().into_owned()
@@ -448,6 +448,75 @@ struct Accepted<'a> {
     category: Option<i64>,
 }
 
+/// An export's file, to store as a document of no patient (`fhir:FH7.338`).
+pub(crate) struct ExportFile<'a> {
+    /// The job's number.
+    pub(crate) job: i64,
+    /// The category exports are filed in.
+    pub(crate) category: i64,
+    /// The name it is downloaded by.
+    pub(crate) name: &'a str,
+    /// The username of the owner.
+    pub(crate) owner: &'a str,
+    /// The resources, a line each.
+    pub(crate) content: &'a [u8],
+}
+
+/// Write an export's file and its row, encrypted as any document is; the
+/// document's uuid, and the file, to keep once `conn`'s transaction is
+/// committed.
+///
+/// # Errors
+///
+/// A [`Failure`] when the database, a key, or the disk fails.
+pub(crate) async fn store_export(
+    conn: &mut PgConnection,
+    site: &SiteKeys,
+    file: &ExportFile<'_>,
+) -> Result<(uuid::Uuid, NewFile), Failure> {
+    let encrypted = php_bool(&global(conn, "drive_encryption", "1").await?);
+    let written = site
+        .encrypt_for_filesystem(conn, file.content, encrypted)
+        .await?;
+    let drive_uuid = documents::new_uuid(conn, true).await?;
+    let uuid = documents::new_uuid(conn, false).await?;
+    let disk_name = drive_uuid.to_string();
+    let dir = std::path::absolute(site.site_dir())?
+        .join("documents")
+        .join("system-fhir-export")
+        .join(file.job.to_string());
+    let on_disk = write_private(&dir, &disk_name, &written)?;
+    let url = format!("file://{}", dir.join(&disk_name).display());
+    let new = documents::New {
+        id: encounters::next_number(conn).await?,
+        uuid,
+        drive_uuid,
+        pid: 0,
+        name: file.name,
+        mimetype: "application/fhir+ndjson",
+        url: &url,
+        size: i64::try_from(file.content.len()).unwrap_or(i64::MAX),
+        hash: &digest(file.content),
+        owner: file.owner,
+        encounter: 0,
+        encrypted,
+        category: Some(file.category),
+    };
+    documents::insert(conn, &new).await?;
+    export_jobs::attach(conn, new.id, file.job).await?;
+    Ok((uuid, on_disk))
+}
+
+/// A content's SHA3-512 digest, in hexadecimal.
+fn digest(content: &[u8]) -> String {
+    Sha3_512::digest(content)
+        .iter()
+        .fold(String::new(), |mut hex, byte| {
+            let _ = write!(hex, "{byte:02x}");
+            hex
+        })
+}
+
 /// Write the file and its row (`AP6.95`, `AP6.96`); the file is removed
 /// unless what this answers is kept (`AP6.137`).
 #[allow(
@@ -472,12 +541,7 @@ async fn store(
     let disk_name = drive_uuid.to_string();
     let on_disk = write_private(&dir, &disk_name, &written)?;
     let url = format!("file://{}", dir.join(&disk_name).display());
-    let hash = Sha3_512::digest(file.content)
-        .iter()
-        .fold(String::new(), |mut hex, byte| {
-            let _ = write!(hex, "{byte:02x}");
-            hex
-        });
+    let hash = digest(file.content);
     let encounter = mysql_number(&parameter(upload.query, "eid"));
     let new = documents::New {
         id: encounters::next_number(conn).await?,

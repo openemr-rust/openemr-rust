@@ -111,8 +111,15 @@ The source is OpenEMR 8.6.0 at `72d558ee` (`W0.9`):
   mounted secret file; setting both, or an unreadable or empty file, stops
   naming the variable, never its value or path; `CP14.15`), never on the
   command line; defaults are
-  `admin`, `Administrator`, and `Default`. Not yet: the installer's
-  optional TOTP secret for the first user.
+  `admin`, `Administrator`, and `Default`. The installer's
+  optional TOTP secret is `AC4.70`'s, and its service users `AC4.192`'s.
+- **AC4.192** With the first user come the installer's service users
+  (`sql/official_additional_users.sql`): `phimail-service`, `portal-user` and
+  `oe-system`, each with password `NoLogin`, `authorized` 0 and `active` 0, so
+  that none can sign in. `oe-system` also has an ARO, "System Operation
+  User", a member of `admin`: a backend service's token acts as that user
+  (`AC4.130`), and without it no such token is issued. An installation whose
+  first user was made before this requirement has none; nothing adds them.
 
 ## Passwords
 
@@ -672,5 +679,6 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.187 | `openemr-server` live `each_authorization_request_has_its_own_sign_in` |
 | AC4.189 | `openemr-db` `a_password_is_hashed_on_another_thread` |
 | AC4.190 | `openemr-server` live `consent_ends_when_the_account_changes` |
+| AC4.192 | `openemr-db` live `first_user::the_first_user_is_made_as_the_installer_makes_it`; `openemr-server` live `export::a_backend_service_exports_every_patient` (a token issued on a new installation) |
 | AC4.191 | `openemr-server` `turns::tests`; live `sign_in_session_and_sign_out` (eight requests at once, five times, then one more); the browser tests of `openemr-web` |
 | AC4.9, AC4.10 | `openemr-schema` `anything_else_stops_generation`, `the_install_user_is_skipped_with_a_note` |

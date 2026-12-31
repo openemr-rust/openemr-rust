@@ -1081,9 +1081,8 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       `Questionnaire` read and search (`FH7.190`–`FH7.192`), 2026-12-09.
       `QuestionnaireResponse` read and search (`FH7.193`–`FH7.195`), 2026-12-09.
       `ValueSet` read and search (`FH7.196`–`FH7.198`), 2026-12-09.
-      `OperationDefinition` (`FH7.199`): none defined until bulk data exists.
-      Every FHIR resource of the route table is now answered, writes and
-      `$export` aside.
+      `OperationDefinition` (`FH7.199`).
+      Every FHIR resource of the route table is now answered, writes aside.
       `Patient` create and update (`FH7.200`–`FH7.207`), 2026-12-17: the body
       read as PHP reads it, OpenEMR's checks and its failures, 28 golden
       cases, unit, property and live tests. The staff golden token gained
@@ -1208,8 +1207,16 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,
       scopes, `.well-known/smart-configuration`.
-- [ ] **Bulk Data export** (L). `$export` for system, group, and patient,
-      on the Axa job queue.
+- [x] **Bulk Data export** (L). `$export` for system, group, and patient
+      (`FH7.332`–`FH7.341`), 2026-12-31: within the request, as OpenEMR runs
+      it, not on a job queue. Four live tests in
+      `openemr-server/tests/oauth/export.rs` cover all 28 resources, a
+      group's limits, the refusals and the removal of files.
+      Left: record OpenEMR's own answers (the golden harness has no system
+      token), and an export longer than two minutes, which needs a queue.
+- [ ] **Service users on installations made before `AC4.192`** (S).
+      `openemr-first-user` adds them only on a new one; an earlier one has no
+      `oe-system`, so no backend service gets a token there.
 - [ ] **Inferno g(10) run** (M). Record the result as evidence, pass or fail.
 - [ ] **`spec/ui/`** (M). Screen inventory mapped from `interface/`, each
       screen naming the API calls it uses and the Lily components it is

@@ -1,7 +1,7 @@
 # Parity matrix
 
 How far each area is, by the ladder of `W0.12` in [`index.md`](index.md). As of
-2026-12-24, against OpenEMR 8.6.0 (`W0.9`). It claims nothing beyond the
+2026-12-31, against OpenEMR 8.6.0 (`W0.9`). It claims nothing beyond the
 evidence each specification names (`W0.13`).
 
 An area has the highest level that **every** one of its requirements reaches:
@@ -20,7 +20,7 @@ An area has the highest level that **every** one of its requirements reaches:
 | --- | --- |
 | Certified-tested | 0 |
 | Parity-tested | 91 |
-| Implemented | 80 |
+| Implemented | 81 |
 | Specified | 1 |
 
 A golden case covers what it asks and no more. "Golden" is counted for the two
@@ -36,7 +36,7 @@ From [`access/index.md`](access/index.md).
 | --- | --- | --- | --- | --- |
 | Model | `AC4.1` | 1 of 1 | 0 of 1 | Implemented |
 | Decision | `AC4.2`–`AC4.7` | 6 of 6 | 0 of 6 | Implemented |
-| Defaults | `AC4.8`–`AC4.12` | 5 of 5 | 0 of 5 | Implemented |
+| Defaults | `AC4.8`–`AC4.12`, `AC4.192` | 6 of 6 | 0 of 6 | Implemented |
 | Passwords | `AC4.20`–`AC4.24` | 5 of 5 | 0 of 5 | Implemented |
 | Login | `AC4.30`–`AC4.36` | 7 of 7 | 0 of 7 | Implemented |
 | Login in the database | `AC4.37`–`AC4.40`, `AC4.189` | 5 of 5 | 0 of 5 | Implemented |
@@ -185,6 +185,7 @@ From [`fhir/index.md`](fhir/index.md).
 | QuestionnaireResponse | `FH7.193`–`FH7.195` | 3 of 3 | 3 of 3 | Parity-tested |
 | ValueSet | `FH7.196`–`FH7.198` | 3 of 3 | 3 of 3 | Parity-tested |
 | OperationDefinition | `FH7.199` | 1 of 1 | 1 of 1 | Parity-tested |
+| Bulk data export | `FH7.332`–`FH7.341` | 10 of 10 | 0 of 10 | Implemented |
 | Goal | `FH7.97`–`FH7.100`, `FH7.326` | 5 of 5 | 5 of 5 | Parity-tested |
 | CarePlan | `FH7.101`–`FH7.104` | 4 of 4 | 4 of 4 | Parity-tested |
 | CareTeam | `FH7.105`–`FH7.108` | 4 of 4 | 4 of 4 | Parity-tested |
@@ -290,7 +291,6 @@ These parts of OpenEMR have no requirements here yet, so no level.
 | C-CDA, QRDA, HL7 v2 laboratory orders and results, Direct messages | `IO10` |
 | Decision rules, quality measures, automated measure calculation | `CQ11` |
 | Patient portal | `PT12` |
-| Bulk data export (`$export`) | `FH7` |
 | Electronic prescribing, telehealth, fax and SMS, other modules | none yet |
 | Reports, except the audit report | none yet |
 | Layout-based forms, and the encounter forms besides SOAP notes and vitals | none yet |

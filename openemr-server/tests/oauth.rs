@@ -4550,6 +4550,8 @@ async fn api_refusals_of_the_session(live: &Live, id: &str, token: &str) {
 
 // ---- The golden-response harness (tests/golden/README.md) ----
 
+#[path = "oauth/export.rs"]
+mod export;
 #[path = "oauth/golden.rs"]
 mod golden;
 #[path = "oauth/reads.rs"]

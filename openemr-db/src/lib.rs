@@ -27,6 +27,7 @@ pub mod drugs;
 pub mod email_queue;
 pub mod employers;
 pub mod encounters;
+pub mod export_jobs;
 pub mod fhir_allergies;
 pub mod fhir_appointments;
 pub mod fhir_averages;

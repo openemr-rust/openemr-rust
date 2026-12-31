@@ -92,8 +92,8 @@ pub fn validate(user: &FirstUser<'_>) -> Result<(), FirstUserError> {
 /// it), `users_secure` (id 1) with the password hashed as
 /// `password_hash(PASSWORD_DEFAULT)` (bcrypt, cost 12 on PHP 8.4 onward), the ARO from
 /// `gacl_aro_seq` (phpGACL's `GenID`, starting at 10), and its membership
-/// of `admin`; with a TOTP secret, its registration (`AC4.70`). Answers
-/// the ARO id.
+/// of `admin`; with a TOTP secret, its registration (`AC4.70`); then the
+/// service users (`AC4.192`). Answers the first user's ARO id.
 ///
 /// # Errors
 ///
@@ -182,7 +182,38 @@ pub async fn create(conn: &mut PgConnection, user: &FirstUser<'_>) -> Result<i32
     )
     .execute(&mut *conn)
     .await?;
+    service_users(conn, admin).await?;
     Ok(aro)
+}
+
+/// The installer's service users (`sql/official_additional_users.sql`,
+/// `AC4.192`): none can sign in, and `oe-system`, whom a backend service's
+/// token acts as (`AC4.130`), is a member of `admin`.
+async fn service_users(conn: &mut PgConnection, admin: i32) -> Result<(), FirstUserError> {
+    sqlx::query!(
+        "INSERT INTO users (username, password, lname, authorized, active) VALUES
+           ('phimail-service', 'NoLogin', 'phiMail Gateway', 0, 0),
+           ('portal-user', 'NoLogin', 'Patient Portal User', 0, 0),
+           ('oe-system', 'NoLogin', 'System Operation User', 0, 0)"
+    )
+    .execute(&mut *conn)
+    .await?;
+    let aro = next_aro_id(conn).await?;
+    sqlx::query!(
+        "INSERT INTO gacl_aro (id, section_value, value, order_value, name, hidden)
+         VALUES ($1, 'users', 'oe-system', 10, 'System Operation User', 0)",
+        aro
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES ($1, $2)",
+        admin,
+        aro
+    )
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// `ADOdb`'s `GenID('gacl_aro_seq', 10)`: the stored id plus one, or 10 when

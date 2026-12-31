@@ -5,7 +5,7 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse as _, Response};
 use openemr_db::records::{self, Table};
 use openemr_db::site_keys::SiteKeys;
-use openemr_db::{access, documents, fhir_files};
+use openemr_db::{access, documents, export_jobs, fhir_files};
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
 
@@ -56,6 +56,11 @@ pub(crate) async fn one(
         Asking::Patient(patient) => vec![vec![patient]],
         Asking::Staff(_) => Vec::new(),
     };
+    if let Asking::Staff(username) = asking
+        && let Some(number) = export_jobs::file(conn, uuid).await?
+    {
+        return exported(conn, keys, username, number).await;
+    }
     let found = fhir_files::search(conn, &[vec![uuid]], &patients).await?;
     let Some(record) = found.first() else {
         return Ok(nothing(StatusCode::NOT_FOUND));
@@ -68,6 +73,29 @@ pub(crate) async fn one(
     {
         return Ok(nothing(StatusCode::UNAUTHORIZED));
     }
+    served(conn, keys, number).await
+}
+
+/// A bulk data export's file (`FH7.341`), to one with the access of the
+/// category exports are filed in.
+async fn exported(
+    conn: &mut PgConnection,
+    keys: &SiteKeys,
+    username: &str,
+    number: i64,
+) -> Result<Response, openemr_db::Error> {
+    if !allowed(conn, username, &Map::new(), number).await? {
+        return Ok(nothing(StatusCode::UNAUTHORIZED));
+    }
+    served(conn, keys, number).await
+}
+
+/// The file of the document numbered `number`, which the caller may have.
+async fn served(
+    conn: &mut PgConnection,
+    keys: &SiteKeys,
+    number: i64,
+) -> Result<Response, openemr_db::Error> {
     let Some(stored) = documents::stored(conn, number).await? else {
         return Ok(nothing(StatusCode::NOT_FOUND));
     };
