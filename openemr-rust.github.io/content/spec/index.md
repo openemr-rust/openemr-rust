@@ -489,3 +489,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-31 | `FH7.344`–`FH7.345` written: a client limited to an address book entry has its own tasks and referrals. `AP6.15`, `FH7.11` and `FH7.306` amended. |
 | 2026-12-31 | `AP6.139`–`AP6.142` written: saving a referral makes, moves and announces its FHIR Task. `AP6.118` amended. |
 | 2026-12-31 | `FH7.346`–`FH7.347` written: a token bound to a patient writes for no other. `FH7.224` and `FH7.306` amended. |
+| 2026-12-31 | `AC4.191` amended: one session's requests are answered beside each other, no longer in turn. |

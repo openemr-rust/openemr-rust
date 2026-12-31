@@ -124,8 +124,9 @@ has no configured production deployment (`W0.13`).
   `scope_and_consent_decode_the_same_category` reproduced the consent
   parser interpreting `%+1` as a control character. PHP reports `% 1`.
   Both paths now share a decoder that consumes at least one byte per step.
-- [ ] Recheck the [weekly quality run](https://github.com/openemr-rust/openemr-rust/actions/runs/52286495936)
-  after integration. Coverage stopped on the ValueSet ordering case on
+- [x] Recheck the [weekly quality run](https://github.com/openemr-rust/openemr-rust/actions/runs/52286495936)
+  after integration. Done 2026-12-30: coverage and all four mutation parts
+  [passed on `main`](https://github.com/openemr-rust/openemr-rust/actions/runs/52707074784). Coverage stopped on the ValueSet ordering case on
   `main`, and four mutations stalled in the old decoder loops. Keep the
   timeout policy in place. A focused local run caught all 20 mutations
   that compiled. Three failed to compile and none timed out.
@@ -1203,11 +1204,12 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       once, where a replica could go on with its copy. Done 2026-12-24, at
       0.28.1, released as 0.4.0 (`AC4.45`); live test
       `sign_in_session_and_sign_out`, over two servers.
-- [ ] **One session's requests beside each other** (S). Remove
-      `openemr-server/src/turns.rs` and amend `AC4.191` once an
-      `axa-web-session` with Axa's T-166 mended is out. With 0.4.1 and the
-      turns bypassed, `sign_in_session_and_sign_out` passed four times of
-      four (2026-12-25).
+- [x] **One session's requests beside each other** (S). Done 2026-12-31:
+      `axa-web-session` 0.4.2 leaves a new sign-in's cookies alone when an
+      older request ends after it (Axa's T-166), so the queue that answered
+      one session's requests in turn is gone and `AC4.191` amended.
+      `sign_in_session_and_sign_out` now makes that case, which failed on
+      0.4.1 without the queue. Axa is 0.33.0, in `fuzz/Cargo.lock` too.
 - [ ] **FHIR R4 resources** (XL). Evaluate `fhir-rust` first: license,
       validation, US Core support.
 - [ ] **SMART App Launch v1 and v2** (L). EHR launch, standalone launch,

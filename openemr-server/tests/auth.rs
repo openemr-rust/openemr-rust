@@ -275,6 +275,68 @@ async fn assert_requests_at_once(app: &axum::Router, jar: &str) {
     );
 }
 
+/// `AC4.191`: a request still running when the same browser signs in again,
+/// here or on another replica, leaves the new session's cookies alone.
+async fn assert_a_late_answer_keeps_the_new_session(
+    app: &axum::Router,
+    elsewhere: &axum::Router,
+    pool: &sqlx::PgPool,
+) {
+    sqlx::raw_sql(
+        "INSERT INTO globals (gl_name, gl_index, gl_value) VALUES ('rest_api', 0, '1')
+         ON CONFLICT (gl_name, gl_index) DO UPDATE SET gl_value = '1'",
+    )
+    .execute(pool)
+    .await
+    .expect("rest_api on");
+    let (old, _) = tess_signs_in(app, pool).await;
+    // The patient list waits for this lock; signing in does not.
+    let mut lock = pool.begin().await.expect("begin");
+    sqlx::raw_sql("LOCK TABLE patient_data IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .expect("lock");
+    let late = tokio::spawn({
+        let (app, request) = (app.clone(), get_with("/apis/default/api/patient", &old));
+        async move { send(&app, request).await }
+    });
+    let waits = async || {
+        sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted AND relation = 'patient_data'::regclass
+               AND database = (SELECT oid FROM pg_database WHERE datname = current_database()))",
+        )
+        .fetch_one(pool)
+        .await
+        .expect("locks")
+    };
+    while !waits().await {
+        assert!(!late.is_finished(), "the list did not wait");
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    let again = post_json(
+        "/auth/login",
+        r#"{"username":"ac4_tess","password":"Correct-horse-9"}"#,
+        &old,
+    );
+    let signed = send(elsewhere, again).await;
+    assert_eq!(signed.status(), StatusCode::OK);
+    let new = cookies(&signed);
+    lock.rollback().await.expect("rollback");
+    let late = late.await.expect("task");
+    let cleared: Vec<_> = late
+        .headers()
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .filter(|v| v.contains("Max-Age=0"))
+        .collect();
+    assert!(cleared.is_empty(), "{cleared:?}");
+    assert_eq!(
+        send(app, get_with("/auth/session", &new)).await.status(),
+        StatusCode::OK
+    );
+}
+
 async fn listed(app: &axum::Router, jar: &str) -> Vec<RegistrationView> {
     let response = send(app, get_with("/auth/mfa/registrations", jar)).await;
     serde_json::from_value::<Registrations>(body(response).await)
@@ -773,6 +835,8 @@ async fn sign_in_session_and_sign_out() {
     assert_mfa_sign_in(&app, &pool).await;
     assert_totp_enrolment(&app, &pool, &jar, &signed.csrf_token).await;
     assert_session_api(&app, &pool, &jar, &signed.csrf_token).await;
+    assert_a_late_answer_keeps_the_new_session(&app, &app, &pool).await;
+    assert_a_late_answer_keeps_the_new_session(&app, &other, &pool).await;
 
     // Another replica knows the session, and its end (AC4.45).
     let elsewhere = async || send(&other, get_with("/auth/session", &jar)).await.status();

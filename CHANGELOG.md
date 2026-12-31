@@ -25,6 +25,9 @@ with the application.
 - Create the installer's service users with the first user. Without
   `oe-system` a new installation could issue no token to a backend
   service. A migration adds them to installations made earlier.
+- Answer the requests of one session beside each other, no longer in turn.
+  Update `axa` to 0.33.0 and `axa-web-session` to 0.4.2, which keeps a new
+  sign-in when an older request of the same browser ends after it.
 
 ## 0.5.3 — 2026-12-29
 

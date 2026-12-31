@@ -275,11 +275,10 @@ order.
   idle, default 7200), read at start, and in any case seven days after
   sign-in (`axa-web-session`'s limit). **Differs from OpenEMR:** OpenEMR
   has no fixed limit after sign-in.
-- **AC4.191** Requests that come together with one session never end it. A
-  server answers the requests of one session in turn, in the order they
-  came, and those of different sessions, or of none, beside each other.
-  **Differs from OpenEMR:** most of its pages close the session once read,
-  so they do not wait.
+- **AC4.191** Requests that come together with one session never end it, and
+  are answered beside each other. One still running when the same browser
+  signs in again, on any server over the database, leaves the new session's
+  cookies alone.
 
 ## Checking access on routes
 
@@ -680,5 +679,5 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.189 | `openemr-db` `a_password_is_hashed_on_another_thread` |
 | AC4.190 | `openemr-server` live `consent_ends_when_the_account_changes` |
 | AC4.192 | `openemr-db` live `first_user::the_first_user_is_made_as_the_installer_makes_it`; `openemr-server` live `export::a_backend_service_exports_every_patient` (a token issued on a new installation) |
-| AC4.191 | `openemr-server` `turns::tests`; live `sign_in_session_and_sign_out` (eight requests at once, five times, then one more); the browser tests of `openemr-web` |
+| AC4.191 | `openemr-server` live `sign_in_session_and_sign_out` (eight requests at once, five times, then one more; a request that ends after the browser signed in again, on one server and over two); the browser tests of `openemr-web` |
 | AC4.9, AC4.10 | `openemr-schema` `anything_else_stops_generation`, `the_install_user_is_skipped_with_a_note` |

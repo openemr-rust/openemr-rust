@@ -244,9 +244,9 @@ dependencies = [
 
 [[package]]
 name = "axa"
-version = "0.31.1"
+version = "0.33.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "437784aa6ec4fc11de1fdc94431904f8f5401c21986cb1fdfff51a3dd777675d"
+checksum = "25f2f4b023b3ae37f28d4315ff69ffa64487c499518c7cb08d68b383709a0db2"
 dependencies = [
  "async-trait",
  "axa-environment",
@@ -275,17 +275,18 @@ dependencies = [
 
 [[package]]
 name = "axa-environment"
-version = "0.2.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d8a5bfb9f390b7e3f02c68eb1526403294a6e852994cd66fe01d3ceae2eedb7"
+checksum = "e73732df28ee3fc4cb9c77a33e6c646bf0bdeba7a5e87bc410eb2d16e11c50c6"
 
 [[package]]
 name = "axa-postgres-sqlx"
-version = "0.2.5"
+version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3f3ab3bfb086ff09856225e2743f2568a7b4f73bcd3aa0c8c04936e86dbe490"
+checksum = "b8a6614d14a10b89d6ec8f31f8411a2281acdb473d4377b044349daaa41e99ae"
 dependencies = [
  "sqlx",
+ "tokio",
 ]
 
 [[package]]
@@ -301,9 +302,9 @@ dependencies = [
 
 [[package]]
 name = "axa-web-session"
-version = "0.4.1"
+version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d2760a049d2a2a11576bdd9b30a7b2d51ce97b693837b32262ef02b145d9a0e"
+checksum = "89434e259aa504d509e9561615f4ae7af5407d1fe93b351f6b90192010f42ef1"
 dependencies = [
  "axum_session",
  "axum_session_sqlx",
