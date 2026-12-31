@@ -40,14 +40,18 @@ pub(crate) fn tokens(values: &[&str]) -> Vec<Token> {
         .collect()
 }
 
+/// Whether `code` of `system`, or of none, is one of `tokens`.
+pub(crate) fn is_one(system: Option<&str>, code: &str, tokens: &[Token]) -> bool {
+    tokens.iter().any(|token| token.holds(system, code))
+}
+
 /// Whether a coding of `concept`, a `CodeableConcept`, is one of `tokens`.
 pub(crate) fn coded(concept: &Value, tokens: &[Token]) -> bool {
     let codings = concept["coding"].as_array().into_iter().flatten();
     codings.into_iter().any(|coding| {
-        coding["code"].as_str().is_some_and(|code| {
-            let system = coding["system"].as_str();
-            tokens.iter().any(|token| token.holds(system, code))
-        })
+        coding["code"]
+            .as_str()
+            .is_some_and(|code| is_one(coding["system"].as_str(), code, tokens))
     })
 }
 

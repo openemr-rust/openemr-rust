@@ -3247,3 +3247,74 @@ INSERT INTO issue_encounter (id, pid, list_id, encounter, resolved) VALUES (9471
     let (status, _) = fhir_get(&app, &staff, "/Condition?code:not=x").await;
     assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
 }
+
+/// `FH7.350`: orders and referrals are found by what they are sent as, and
+/// paged after that.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn fhir_service_requests_are_found_by_status_code_and_date() {
+    const MORE: &str = "
+UPDATE procedure_order SET order_status = 'complete', date_ordered = '2025-01-02 09:00:00',
+       procedure_order_type = 'laboratory_test' WHERE procedure_order_id = 9470;
+UPDATE procedure_order_code SET procedure_code = 'LOINC:24323-8'
+ WHERE procedure_order_id = 9470 AND procedure_order_seq = 2;
+INSERT INTO procedure_order (procedure_order_id, uuid, patient_id, encounter_id, activity, order_status) VALUES
+  (9473, '9a0e0000-0000-4000-8000-000000000094', 9470, 0, 1, 'pending');
+INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq, procedure_name, procedure_code) VALUES
+  (9473, 1, 'Synthetic local', 'LOCAL7');
+UPDATE lbt_data SET field_value = '2025-02-03' WHERE form_id = 9470 AND field_id = 'refer_date';";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [
+        VISITS_GONE,
+        VISITS,
+        ORDERED,
+        REFERRED,
+        MORE,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let (_, staff) = api_token(&live, "openid%20user%2FServiceRequest.rs").await;
+    // Orders 91 (complete) and 94 (pending); referrals e1 (rejected), e2
+    // (its task cancelled) and e3 (completed).
+    for (query, wanted) in [
+        ("&status=completed", vec!["91", "e3"]),
+        ("&status=revoked", vec!["e1"]),
+        (
+            "&status=http://hl7.org/fhir/request-status|completed&_count=1&_offset=1",
+            vec!["e3"],
+        ),
+        ("&status=http://snomed.info/sct|completed", vec![]),
+        ("&code=24323-8", vec!["91"]),
+        ("&code=http://loinc.org|24323-8", vec!["91"]),
+        ("&code=local7", vec!["94"]),
+        ("&code=|local7", vec!["94"]),
+        ("&category=3457005&status=completed", vec!["e3"]),
+        ("&category=108252007", vec!["91", "94"]),
+        ("&authored=ge2025", vec!["91", "e1"]),
+        ("&authored=2025-02-03", vec!["e1"]),
+        ("&authored=ge2025&intent=order&_count=1", vec!["91"]),
+        ("&intent=plan", vec![]),
+    ] {
+        let path = format!("/ServiceRequest?patient=9a0e0000-0000-4000-8000-0000000000ba{query}");
+        let (status, body) = fhir_get(&app, &staff, &path).await;
+        assert_eq!(status, StatusCode::OK, "{query}: {body}");
+        let ids = bundled(&body);
+        let found: Vec<&str> = ids.iter().map(|id| &id[34..]).collect();
+        assert_eq!(found, wanted, "{query}");
+    }
+    for (query, wanted) in [
+        ("authored=nope", StatusCode::BAD_REQUEST),
+        ("status:not=active", StatusCode::NOT_IMPLEMENTED),
+    ] {
+        let (status, _) = fhir_get(&app, &staff, &format!("/ServiceRequest?{query}")).await;
+        assert_eq!(status, wanted, "{query}");
+    }
+}

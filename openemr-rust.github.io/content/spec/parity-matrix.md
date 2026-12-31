@@ -196,7 +196,7 @@ From [`fhir/index.md`](fhir/index.md).
 | RelatedPerson | `FH7.109`–`FH7.113` | 5 of 5 | 5 of 5 | Parity-tested |
 | Device | `FH7.114`–`FH7.117` | 4 of 4 | 4 of 4 | Parity-tested |
 | Specimen | `FH7.118`–`FH7.121`, `FH7.330` | 5 of 5 | 5 of 5 | Parity-tested |
-| ServiceRequest | `FH7.122`–`FH7.127` | 6 of 6 | 6 of 6 | Parity-tested |
+| ServiceRequest | `FH7.122`–`FH7.127`, `FH7.350` | 7 of 7 | 7 of 7 | Parity-tested |
 
 ## User interface
 

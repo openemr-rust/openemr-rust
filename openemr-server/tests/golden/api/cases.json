@@ -10398,6 +10398,106 @@
     ]
   },
   {
+    "name": "api-fhir-service-request-search-code",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801&code=24323-8",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-code-second-test",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801&code=57021-8",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-category",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801&category=http://snomed.info/sct|108252007",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-category-referral",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009803&category=3457005",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-category-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801&category=x",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-intent",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801&intent=order",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-intent-other",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801&intent=plan",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-authored-day",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009801&authored=2025-06-10",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-authored-since",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009803&authored=ge2000",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-service-request-search-status-referral",
+    "method": "GET",
+    "path": "/apis/default/fhir/ServiceRequest?patient=00000000-0000-4000-8000-000000009803&status=completed",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-note-report-radiology",
     "method": "GET",
     "path": "/apis/default/fhir/DiagnosticReport/00000000-0000-4002-e000-000000009801",

@@ -236,6 +236,11 @@ const SEARCHES: [(&str, &[(&str, &str)]); 32] = [
         &[
             ("_id", "token"),
             ("patient", "reference"),
+            ("category", "token"),
+            ("code", "token"),
+            ("authored", "date"),
+            ("status", "token"),
+            ("intent", "token"),
             ("_lastUpdated", "date"),
         ],
     ),

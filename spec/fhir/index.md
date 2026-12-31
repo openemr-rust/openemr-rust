@@ -2909,9 +2909,20 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
     director to have an NPI);
   - the order's specimens are referred to;
   - a sensitive encounter hides the order.
-- **FH7.125** `_lastUpdated` as `FH7.313`. **Not yet:** the `category`,
-  `code`, `authored`, `status` and `intent` parameters, modifiers: `501`;
-  `locationReference`, `supportingInfo` and `insurance`; creating and updating.
+- **FH7.125** `_lastUpdated` as `FH7.313`. **Not yet:** modifiers: `501`;
+  `locationReference`, `supportingInfo` and `insurance`. Creating and
+  updating an order: `FH7.280`–`FH7.285`.
+- **FH7.350** A search also takes `category`, `code`, `status` and
+  `intent`, FHIR tokens as `FH7.349` reads them, matched with the request as
+  it is sent, a `status` or `intent` having the system
+  `http://hl7.org/fhir/request-status` or `…/request-intent`; and `authored`,
+  read as `FH7.312`, on when an order was ordered or a referral made, one with
+  no such date not found. `code` finds an order by any of its tests, also by a
+  test's code as stored, as OpenEMR does, when it is of no known system. A
+  page is taken of what is found. **Differs from OpenEMR:** its order service
+  compares `status` with `procedure_order.order_status`, so `completed` and
+  `active` find no order whose status is `complete` or `pending`, though it
+  sends them so; a `code` with its system finds nothing there.
 - **FH7.126** A referral is a `transactions` row of the form `LBTref`, with its
   fields in `lbt_data` (`ReferralService::search`,
   `FhirServiceRequestReferralService`). Compare `transactions.title`,
@@ -3092,6 +3103,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
+| FH7.350 | golden cases `api-fhir-service-request-search-*`; `openemr-server` live `fhir_service_requests_are_found_by_status_code_and_date`; OpenEMR's `status` and `code` with a system probed by hand 2026-12-31, not recorded |
 | FH7.349 | `openemr-server` live `fhir_conditions_are_found_by_code_status_onset_and_encounter`; golden case `api-fhir-condition-search-typed-encounter` (the one form OpenEMR answers); `fhir_token::tests`; OpenEMR's other answers probed by hand 2026-12-31, not recorded |
 | FH7.348 | golden cases `api-fhir-*-search-typed-*`; `fhir_search::tests` |
 | FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |

@@ -25,6 +25,8 @@ with the application.
 - Create the installer's service users with the first user. Without
   `oe-system` a new installation could issue no token to a backend
   service. A migration adds them to installations made earlier.
+- Search FHIR orders and referrals (`ServiceRequest`) by `category`,
+  `code`, `status`, `intent` and `authored`. They were refused.
 - Search FHIR conditions by `code`, `clinical-status`,
   `verification-status`, `onset-date` and `encounter`. They were refused.
 - Take a resource type as the modifier of a FHIR reference search

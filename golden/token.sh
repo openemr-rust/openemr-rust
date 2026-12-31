@@ -13,6 +13,9 @@ case ${OPENEMR_GOLDEN_GROUP-} in
   issue-types)
     scope='openid api:oemr api:fhir user/medical_problem.read user/medical_problem.write user/allergy.read user/allergy.write user/Condition.crus'
     ;;
+  service-requests)
+    scope='openid api:fhir user/ServiceRequest.rs'
+    ;;
   reference-types)
     scope='openid api:fhir user/Patient.rs user/Encounter.rs user/Condition.rs user/AllergyIntolerance.rs user/Task.rs'
     ;;
