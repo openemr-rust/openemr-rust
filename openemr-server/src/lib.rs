@@ -125,6 +125,7 @@ pub mod oauth_login;
 pub mod oauth_logout;
 pub mod oauth_patient;
 pub mod oauth_token;
+mod referral_task;
 pub mod registration;
 mod search_values;
 pub mod smart_style;

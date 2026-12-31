@@ -1893,3 +1893,121 @@ async fn w04_fhir_writes_match_collated_lists_and_exact_dose_codes() {
     assert_w04_immunization_dose_units(&app, &pool, &staff, VERA).await;
     assert_w04_other_fhir_writes(&app, &staff, VERA, (DEV_UUID, ORG_UUID, FAC_UUID)).await;
 }
+
+/// A referral of Vera's by the staff user to another practitioner, and its
+/// own task.
+const REFERRAL: &str = "
+INSERT INTO users (id, uuid, username, password, fname, lname, npi, active) VALUES
+  (9486, '9a0e0000-0000-4000-8000-0000000000d6', 'fh7_recipient', '', 'Synthetic', 'Recipient', '9999999986', 1);
+INSERT INTO transactions (id, uuid, title, pid, date) VALUES
+  (9486, '9a0e0000-0000-4000-8000-0000000000d7', 'LBTref', 9470, '2026-01-02 00:00:00');
+INSERT INTO lbt_data (form_id, field_id, field_value) VALUES
+  (9486, 'refer_from', '9450'), (9486, 'refer_to', '9486'), (9486, 'refer_date', '2026-01-02');
+INSERT INTO task (id, uuid, status, intent, code, code_system, patient_id, focus_type, focus_uuid, owner_type, owner_uuid, version) VALUES
+  (9486, '9a0e0000-0000-4000-8000-0000000000d8', 'requested', 'order', 'fulfill', 'http://hl7.org/fhir/CodeSystem/task-code', 9470,
+   'ServiceRequest', '9a0e0000-0000-4000-8000-0000000000d7', 'Practitioner', '9a0e0000-0000-4000-8000-0000000000d6', 1);";
+
+/// `FH7.342`, `FH7.343`: a referral's own task keeps what ties it to the
+/// referral, and its referrer is told what became of it.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_referrals_task_is_answered_and_its_referrer_told() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+        ("fhir_referral_tasks", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [
+        PROBLEMS_GONE,
+        VISITS_GONE,
+        VISITS,
+        PROBLEMS,
+        REFERRAL,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let (_, staff) = api_token(&live, "openid%20user%2FTask.crus").await;
+    let put = |body: serde_json::Value| {
+        let request = Request::builder()
+            .method("PUT")
+            .uri("/apis/default/fhir/Task/9a0e0000-0000-4000-8000-0000000000d8")
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json");
+        send(
+            &app,
+            request.body(Body::from(body.to_string())).expect("request"),
+        )
+    };
+    let task = |status: &str, reason: &str| {
+        serde_json::json!({
+            "resourceType": "Task", "status": status, "intent": "order",
+            "statusReason": { "text": reason },
+            "code": { "coding": [{ "system": "http://hl7.org/fhir/CodeSystem/task-code", "code": "fulfill" }] },
+            "for": { "reference": format!("Patient/{VERA}") },
+            "focus": { "reference": "ServiceRequest/9a0e0000-0000-4000-8000-0000000000d7" },
+            "owner": { "reference": "Practitioner/9a0e0000-0000-4000-8000-0000000000d6" },
+        })
+    };
+    let notes = async || -> Vec<(String, String, String, i16, i16)> {
+        sqlx::query_as(
+            "SELECT regexp_replace(body, '^[-0-9]+ [0-9:]+ ', ''), assigned_to, title, authorized, activity \
+             FROM pnotes WHERE pid = 9470 AND title = 'Referral' ORDER BY id",
+        )
+        .fetch_all(&pool)
+        .await
+        .expect("notes")
+    };
+
+    let mut moved = task("accepted", "");
+    moved["owner"] =
+        serde_json::json!({ "reference": "Practitioner/9a0e0000-0000-4000-8000-0000000000a9" });
+    moved["code"] = serde_json::Value::Null;
+    let (status, _, refused) = put(moved).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let errors = &refused["validationErrors"];
+    assert_eq!(
+        errors["code"], "Task.code can't change on a referral's Task",
+        "{refused}"
+    );
+    assert!(errors["owner"].is_string(), "{refused}");
+    assert_eq!(notes().await, [], "nothing changed, so no one is told");
+
+    let (status, _, accepted) = put(task("accepted", "")).await;
+    assert_eq!(status, StatusCode::OK, "{accepted}");
+    // Neither the same status again nor one with no notice says anything.
+    for status in ["accepted", "in-progress"] {
+        assert_eq!(put(task(status, "")).await.0, StatusCode::OK);
+    }
+    let (status, _, rejected) = put(task("rejected", "No  room\nthis month")).await;
+    assert_eq!(status, StatusCode::OK, "{rejected}");
+    let (from, to): (String, String) =
+        sqlx::query_as("SELECT username, username FROM users WHERE id = 9450")
+            .fetch_one(&pool)
+            .await
+            .expect("staff");
+    let said = |what: &str| {
+        let body = format!(
+            "({from} to {to}) The Task for the referral to Synthetic Recipient made on 2026-01-02 was marked {what}"
+        );
+        (body, to.clone(), "Referral".to_owned(), 0, 1)
+    };
+    assert_eq!(
+        notes().await,
+        [said("accepted."), said("rejected: No room this month")]
+    );
+
+    // With the setting off the task still changes, and no one is told.
+    sqlx::raw_sql("UPDATE globals SET gl_value = '0' WHERE gl_name = 'fhir_referral_tasks'; UPDATE task SET status = 'requested' WHERE id = 9486")
+        .execute(&pool)
+        .await
+        .expect("off");
+    assert_eq!(put(task("completed", "")).await.0, StatusCode::OK);
+    assert_eq!(notes().await.len(), 2);
+}

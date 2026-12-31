@@ -69,6 +69,37 @@ pub async fn add(conn: &mut PgConnection, pid: i64, message: &Message) -> Result
         .await?)
 }
 
+/// Store a notice to the user `to` about the patient `pid`, from `user`
+/// (`addPnote`, `library/pnotes.inc.php`): unauthorized, active and new.
+///
+/// # Errors
+///
+/// [`Error::Sqlx`] when a query fails.
+pub async fn notice(
+    conn: &mut PgConnection,
+    pid: i64,
+    (user, to): (&str, &str),
+    (title, text): (&str, &str),
+) -> Result<(), Error> {
+    let group = crate::encounters::group_of(conn, user).await?;
+    sqlx::query(
+        "INSERT INTO pnotes (date, body, pid, \"user\", groupname, authorized, activity, title, \
+           assigned_to, message_status, update_by, update_date) \
+         VALUES (LOCALTIMESTAMP(0), to_char(LOCALTIMESTAMP, 'YYYY-MM-DD HH24:MI') \
+           || ' (' || $1::text || ' to ' || $2::text || ') ' || $3::text, $4, $1, $5, 0, 1, $6, $2, 'New', \
+           (SELECT id FROM users WHERE username = $1 ORDER BY id LIMIT 1), LOCALTIMESTAMP(0))",
+    )
+    .bind(user)
+    .bind(to)
+    .bind(text)
+    .bind(pid)
+    .bind(group)
+    .bind(title)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Add to the message `id` of the patient `pid` and replace its other
 /// parts; nothing when the patient has none such.
 ///

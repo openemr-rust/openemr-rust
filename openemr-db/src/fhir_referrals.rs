@@ -93,7 +93,7 @@ pub async fn search(
 ) -> Result<Vec<Map<String, Value>>, Error> {
     let mut binds = Vec::new();
     let mut source = format!(
-        "SELECT t.id, t.uuid, p.uuid AS puuid, t.date, {FIELDS}, {TASK}, \
+        "SELECT t.id, t.uuid, t.pid, p.uuid AS puuid, t.date, {FIELDS}, {TASK}, \
          (SELECT max(k.last_modified) FROM task k WHERE k.focus_type COLLATE openemr_ci = 'ServiceRequest' \
            AND k.focus_uuid = t.uuid AND k.code COLLATE openemr_ci = 'fulfill' AND k.part_of_uuid IS NULL) AS tasked \
          FROM transactions t JOIN patient_data p ON p.pid = t.pid \
@@ -106,7 +106,7 @@ pub async fn search(
         within(&mut source, &mut binds, &["p.uuid"], set);
     }
     let query = format!(
-        "SELECT r.uuid::text AS uuid, r.puuid::text AS puuid, r.refer_date, r.body, \
+        "SELECT r.uuid::text AS uuid, r.pid, r.puuid::text AS puuid, r.refer_date, r.refer_from, r.body, \
            r.refer_diag, r.refer_related_code, r.reply_date, r.task_status, \
            to_char(greatest(r.date, r.tasked), 'YYYY-MM-DD HH24:MI:SS') AS last_update, \
            {PEOPLE}, CASE WHEN f.abook_type COLLATE openemr_ci = 'external_org' AND coalesce(f.username, '') = '' \

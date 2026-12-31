@@ -1165,8 +1165,10 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       cases, unit and live tests; versions with `If-Match` and an `ETag`; the
       token gained `user/Task.crus`, `api-fhir-no-scope-write` now posts a
       `QuestionnaireResponse`, and the fixtures clear the tasks of the fixture
-      patients. Not yet: patient-context and owner-limited writes, and updating
-      a referral's own task.
+      patients. Updating a referral's own task (`FH7.342`–`FH7.343`),
+      2026-12-31, from OpenEMR's source, not recorded. Not yet:
+      patient-context and owner-limited writes, and making a referral's task
+      when the referral is saved (`AP6.118`).
       The other writes remain: `Questionnaire` and `QuestionnaireResponse`.
       Decide (maintainer): both store the whole resource as OpenEMR's PHP FHIR
       classes re-serialize it (`json_decode(json_encode($resource))`, then

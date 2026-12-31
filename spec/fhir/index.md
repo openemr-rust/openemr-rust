@@ -1354,9 +1354,26 @@ as `FH7.200` says.
   outputs.
 - **FH7.306** `PUT` answers `200` with the task as `GET /fhir/Task/:uuid`
   reads it and its new version as an `ETag`. **Not yet:** a write in a
-  patient's context or by a client limited to its own tasks, and the
-  update of a referral's own task (its focus a `ServiceRequest`), with the
-  checks and notices `ReferralTaskService` adds: `501`.
+  patient's context or by a client limited to its own tasks.
+
+## A referral's task
+
+From `ReferralTaskService` and `ReferralTaskNotice` (`src/Services`), read at
+8.6.0; not recorded.
+
+- **FH7.342** A referral's own task is one whose `code` is `fulfill`, whose
+  `focus` is a `ServiceRequest`, and which is part of no other
+  (`ReferralTaskService::isReferralTask`). While the referral is there,
+  `PUT` refuses, naming the element, to change its `code` or `focus`, or its
+  `owner` once it has one, or to give it a `partOf`; ids are compared
+  without regard to case.
+- **FH7.343** When `PUT` changes the status of a referral's own task to
+  accepted, rejected, completed, failed or cancelled, `fhir_referral_tasks`
+  is on, and the task's owner is the referral's recipient, the user who made
+  the referral is sent a message about the patient titled "Referral", from
+  the caller, in the words of `ReferralTaskNotice`, in English, with the
+  reason given for one rejected, failed or cancelled. A referrer who is not
+  an active user is sent none. The update stands when the message fails.
 
 ## Encounter
 
@@ -3010,6 +3027,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.342, FH7.343 | `openemr-server` `referral_task::tests`; live `a_referrals_task_is_answered_and_its_referrer_told` |
 | FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |

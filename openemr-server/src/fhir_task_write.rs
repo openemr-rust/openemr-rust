@@ -20,6 +20,7 @@ use crate::fhir_write::outcome;
 use crate::{
     fhir_document, fhir_observation, fhir_organization, fhir_procedure, fhir_questionnaire,
     fhir_questionnaire_response, fhir_related_person, fhir_role, fhir_service_request, fhir_task,
+    referral_task,
 };
 
 /// The members `FHIRTask` has, with those of `FHIRDomainResource` and
@@ -686,15 +687,14 @@ async fn read_body(
     })
 }
 
-/// `TaskService::getForWrite`: a task's id, patient, status, parent,
-/// version, and focus.
+/// `TaskService::getForWrite`: a task's id, patient, status, version, and
+/// what makes it a referral's own.
 struct Stored {
     id: i64,
     patient: Option<i64>,
     status: String,
-    parent: Option<Uuid>,
     version: i32,
-    focus: (Option<String>, Option<Uuid>),
+    own: referral_task::Stored,
 }
 
 /// A `task` row as [`stored_task`] selects it.
@@ -704,6 +704,9 @@ type StoredRow = (
     Option<String>,
     Option<Uuid>,
     Option<i32>,
+    Option<String>,
+    Option<String>,
+    Option<Uuid>,
     Option<String>,
     Option<Uuid>,
 );
@@ -716,19 +719,25 @@ async fn stored_task(
         return Ok(None);
     }
     let row: Option<StoredRow> = sqlx::query_as(
-        "SELECT id, patient_id, status, part_of_uuid, version, focus_type, focus_uuid FROM task WHERE uuid = $1::uuid",
+        "SELECT id, patient_id, status, part_of_uuid, version, code, focus_type, focus_uuid, owner_type, owner_uuid FROM task WHERE uuid = $1::uuid",
     )
     .bind(uuid)
     .fetch_optional(&mut *conn)
     .await?;
     Ok(row.map(
-        |(id, patient, status, parent, version, focus_type, focus_uuid)| Stored {
-            id,
-            patient,
-            status: status.unwrap_or_default(),
-            parent,
-            version: version.unwrap_or(1),
-            focus: (focus_type.filter(|t| !t.is_empty()), focus_uuid),
+        |(id, patient, status, part_of, version, code, focus_type, focus, owner_type, owner)| {
+            Stored {
+                id,
+                patient,
+                status: status.unwrap_or_default(),
+                version: version.unwrap_or(1),
+                own: referral_task::Stored {
+                    code: code.filter(|c| !c.is_empty()),
+                    part_of,
+                    focus: (focus_type.filter(|t| !t.is_empty()), focus),
+                    owner: (owner_type.filter(|t| !t.is_empty()), owner),
+                },
+            }
         },
     ))
 }
@@ -758,7 +767,7 @@ async fn parent_problem(
         return Ok(None);
     };
     let mut seen = vec![parent.to_lowercase()];
-    let mut next = found.parent;
+    let mut next = found.own.part_of;
     for _ in 0..100 {
         let Some(uuid) = next else { break };
         let text = uuid.to_string();
@@ -771,7 +780,7 @@ async fn parent_problem(
             break;
         }
         seen.push(text.clone());
-        next = stored_task(conn, &text).await?.and_then(|t| t.parent);
+        next = stored_task(conn, &text).await?.and_then(|t| t.own.part_of);
     }
     Ok(None)
 }
@@ -1138,6 +1147,8 @@ async fn update_problems(
             errors.insert("partOf".into(), json!(problem));
         }
     }
+    let locked = referral_task::problems(conn, &stored.own, &task.fields).await?;
+    add(&mut errors, locked);
     Ok(errors)
 }
 
@@ -1176,13 +1187,6 @@ pub(crate) async fn update(
     let Some(stored) = stored_task(conn, id).await? else {
         return Ok((StatusCode::NOT_FOUND, axum::Json(json!([]))).into_response());
     };
-    if stored.focus.0.as_deref() == Some("ServiceRequest") && stored.focus.1.is_some() {
-        return Ok(crate::api::failure(
-            StatusCode::NOT_IMPLEMENTED,
-            "Not implemented",
-            0,
-        ));
-    }
     let errors = update_problems(conn, user, (id, &stored), &task).await?;
     if !errors.is_empty() {
         return Ok(invalid(&Value::Object(errors)));
@@ -1226,6 +1230,7 @@ pub(crate) async fn update(
     }
     store_rows(&mut tx, stored.id, &task).await?;
     tx.commit().await?;
+    referral_task::changed(conn, user, &stored.status, &task.fields).await?;
     answered(conn, user, id, StatusCode::OK).await
 }
 

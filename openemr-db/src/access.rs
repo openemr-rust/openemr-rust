@@ -150,7 +150,8 @@ pub async fn check_form(
 
 /// Symfony's `getBoolean` on a global (`FILTER_VALIDATE_BOOL`): `1`,
 /// `true`, `on`, and `yes`, in any case, are true; anything else false.
-pub(crate) fn global_is_true(value: &str) -> bool {
+#[must_use]
+pub fn global_is_true(value: &str) -> bool {
     matches!(
         value.trim().to_ascii_lowercase().as_str(),
         "1" | "true" | "on" | "yes"

@@ -11,6 +11,9 @@ with the application.
 - Add FHIR Bulk Data export: `$export` for the system, all patients and a
   group, `$bulkdata-status`, and the files through `Binary`. It needs
   `rest_system_scopes_api` on and a backend service's token.
+- Accept a FHIR update of a referral's own `Task`, keeping its code, focus
+  and owner, and tell the referrer when it is accepted, rejected,
+  completed, failed or cancelled (`fhir_referral_tasks`).
 - Create the installer's service users with the first user. Without
   `oe-system` a new installation could issue no token to a backend
   service. A migration adds them to installations made earlier.
