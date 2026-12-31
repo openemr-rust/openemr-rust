@@ -13,7 +13,7 @@ with the application.
   `rest_system_scopes_api` on and a backend service's token.
 - Create the installer's service users with the first user. Without
   `oe-system` a new installation could issue no token to a backend
-  service. Installations made earlier are not changed.
+  service. A migration adds them to installations made earlier.
 
 ## 0.5.3 — 2026-12-29
 

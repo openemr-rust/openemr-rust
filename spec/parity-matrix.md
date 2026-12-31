@@ -253,7 +253,7 @@ From [`schema/index.md`](schema/index.md).
 | Types | `SC2.6`–`SC2.7`, `SC2.17` | 3 of 3 | 0 of 3 | Implemented |
 | Nullability, defaults, identity | `SC2.8`–`SC2.12` | 5 of 5 | 0 of 5 | Implemented |
 | Keys and comments | `SC2.13`–`SC2.16` | 4 of 4 | 0 of 4 | Implemented |
-| Seed rows | `SC2.18`–`SC2.24` | 7 of 7 | 0 of 7 | Implemented |
+| Seed rows | `SC2.18`–`SC2.25` | 8 of 8 | 0 of 8 | Implemented |
 
 ## Operations
 

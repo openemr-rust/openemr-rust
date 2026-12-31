@@ -136,6 +136,12 @@ after `CREATE`), which is why a line-based count finds 295.
   adds indexes `database.sql` lacks: `form_care_plan` by `id` (its form)
   and by `pid` and `encounter`; `log_comment_encrypt` and `api_log` by
   `log_id`; and `log` by `date`. They change no answer.
+- **SC2.25** Migration `20261231000100_service_users.sql`, written by hand,
+  gives an installation whose first user was made before `AC4.192` the
+  service users it lacks, and `oe-system` its ARO in `admin`, as OpenEMR's
+  own upgrade does (`sql/6_0_0-to-6_1_0_upgrade.sql`). With no user yet it
+  MUST change nothing, so that an import finds the seeded rows (`MG3.1`).
+  An ARO of `oe-system` that is there keeps its groups.
 - **SC2.23** OpenEMR's installer creates its database with
   `utf8mb4_general_ci`, so MySQL compares and orders text without regard
   to case or accents. Migration `20261206002300_openemr_ci_collation.sql`
@@ -178,6 +184,7 @@ Which columns each search compares under `openemr_ci` (audit `W-04`), and the up
 | `20261206002000_remaining_tables_rows.sql` | their `database.sql` rows (24 tables, among them `code_types`, `registry`, `background_services`, `layout_group_properties`, `ccda_*`) |
 | `20261206002100_version_info.sql` | the `version` row (`SC2.22`) |
 | `20261206002200_erx_ttl_touch.sql` | `erx_ttl_touch` (no rows): every one of the 297 tables now has a migration, checked by `every_table_in_database_sql_is_migrated` |
+| `20261231000100_service_users.sql` | rows of an older installation (`SC2.25`) |
 | `20261205000800_sessions.sql` | not from `database.sql`: the session table (`AC4.42`), checked against `axa-web-session` |
 
 ## Evidence
@@ -185,6 +192,7 @@ Which columns each search compares under `openemr_ci` (audit `W-04`), and the up
 | Id | Test |
 | --- | --- |
 | SC2.1 | `openemr-schema` `every_migration_is_the_generators_output`, `no_table_is_migrated_twice` |
+| SC2.25 | live `openemr-db` `first_user::an_older_installation_gains_the_service_users` (no user yet, run again, and an older installation) |
 | SC2.24 | live `openemr-db` `the_lookup_indexes_are_there` |
 | SC2.23 | live `openemr-db` `tests/collation.rs` `openemr_ci_ignores_case_and_accents` (equality and `LIKE` without case or accents, near misses still differ, the default collation unchanged, the three documented differences, ordering); `TR13.9`'s menu ordered under it |
 | SC2.22 | live `openemr-db` `every_table_of_database_sql_exists_and_the_version_row_names_schema_589` (one row: 8, 6, 0, `-dev`, 589, 15) |

@@ -119,7 +119,7 @@ The source is OpenEMR 8.6.0 at `72d558ee` (`W0.9`):
   that none can sign in. `oe-system` also has an ARO, "System Operation
   User", a member of `admin`: a backend service's token acts as that user
   (`AC4.130`), and without it no such token is issued. An installation whose
-  first user was made before this requirement has none; nothing adds them.
+  first user was made before this requirement gains them by `SC2.25`.
 
 ## Passwords
 

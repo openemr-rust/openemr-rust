@@ -44,7 +44,7 @@ Requirement prefix for this document: `W0`.
 | --- | --- | --- | --- |
 | `W0` | repository | this file | written |
 | `OS1` | operations: PostgreSQL 19, TLS, multi-site, configuration, backup, packaging | [`operations/index.md`](operations/index.md) | written: `OS1.1`–`OS1.8`, `OS1.10`–`OS1.15` |
-| `SC2` | schema: MySQL to PostgreSQL generation rules | [`schema/index.md`](schema/index.md) | written: `SC2.1`–`SC2.24` |
+| `SC2` | schema: MySQL to PostgreSQL generation rules | [`schema/index.md`](schema/index.md) | written: `SC2.1`–`SC2.25` |
 | `MG3` | migration: MySQL import and verifier | [`migration/index.md`](migration/index.md) | written: `MG3.1`–`MG3.18` |
 | `AC4` | access: authentication, MFA, ACL, OAuth 2, SMART | [`access/index.md`](access/index.md) | ACL and passwords written: `AC4.1`–`AC4.12`, `AC4.20`–`AC4.24`, `AC4.30`–`AC4.192` |
 | `AU5` | audit: logs, hash chain, ATNA | [`audit-log/index.md`](audit-log/index.md) | events, API rows, tamper report, SQL statements, requests, report page, API request events written: `AU5.1`–`AU5.23` |
@@ -484,4 +484,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-29 | Defined bidirectional Observation UUID matching and decoded path fields in `FH7.59`. Required patient agreement and specified form directory comparisons for vital sign writes in `FH7.295`–`FH7.296`. |
 | 2026-12-29 | Specified the screening history option comparisons in `FH7.151`, form and line ownership in `FH7.97` and `FH7.238`, and shared visit deletion checks for FHIR writes in `FH7.237`. |
 | 2026-12-29 | Named the remaining `SC2.23` SQL comparisons and exact PHP/binary checks in `FH7.78`, `FH7.114`, `FH7.126`, `FH7.231`, `FH7.265`, `FH7.268`, `FH7.272`, `FH7.289`, `FH7.303`, `AP6.92`, `AP6.95`, `AP6.107`, `AP6.115`, `AP6.117`, `AP6.119`, `AP6.131`, `AC4.171` and `AC4.179` (`W-04`). |
-| 2026-12-31 | `FH7.332`–`FH7.341` written: bulk data export. `FH7.3`, `FH7.24`, `FH7.139`, `FH7.183` and `FH7.199` amended to match. `AC4.192` written: the installer's service users, without whom no backend service had a token on a new installation; `AC4.12` amended. |
+| 2026-12-31 | `FH7.332`–`FH7.341` written: bulk data export. `FH7.3`, `FH7.24`, `FH7.139`, `FH7.183` and `FH7.199` amended to match. `AC4.192` written: the installer's service users, without whom no backend service had a token on a new installation; `AC4.12` amended. `SC2.25` written: a migration adds them to an installation made earlier. |

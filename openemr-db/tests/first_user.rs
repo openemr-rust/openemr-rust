@@ -269,3 +269,65 @@ async fn each_return_value_of_an_aco_spec_is_checked_on_its_own() {
     );
     tx.rollback().await.expect("rollback");
 }
+
+/// Every service user, whether each is a superuser, and the last ARO id.
+async fn service_users(conn: &mut sqlx::PgConnection) -> (Vec<String>, bool, i32) {
+    let names = sqlx::query_scalar(
+        "SELECT username FROM users WHERE password = 'NoLogin' AND active = 0 ORDER BY id",
+    )
+    .fetch_all(&mut *conn)
+    .await
+    .expect("users");
+    let system = check(&mut *conn, "oe-system", "admin", "super", Wanted::Any)
+        .await
+        .expect("check");
+    let seq = sqlx::query_scalar("SELECT id FROM gacl_aro_seq")
+        .fetch_one(&mut *conn)
+        .await
+        .expect("seq");
+    (names, system, seq)
+}
+
+/// `SC2.25`: an installation made before `AC4.192` gains the service users,
+/// once; one with no user yet is left as it was, for the first user or an
+/// import.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn an_older_installation_gains_the_service_users() {
+    const MIGRATION: &str = include_str!("../migrations/20261231000100_service_users.sql");
+    let pool = pool().await;
+    let mut tx = pool.begin().await.expect("begin");
+    let empty = service_users(&mut tx).await;
+    assert_eq!((empty.0.len(), empty.1), (0, false));
+    sqlx::raw_sql(MIGRATION)
+        .execute(&mut *tx)
+        .await
+        .expect("run");
+    assert_eq!(service_users(&mut tx).await, empty, "no user yet");
+
+    create(&mut tx, &ADMIN).await.expect("created");
+    let made = service_users(&mut tx).await;
+    assert_eq!((made.0.len(), made.1), (3, true));
+    sqlx::raw_sql(MIGRATION)
+        .execute(&mut *tx)
+        .await
+        .expect("run");
+    assert_eq!(service_users(&mut tx).await, made, "they are there already");
+
+    // As before AC4.192.
+    sqlx::raw_sql(
+        "DELETE FROM gacl_groups_aro_map WHERE aro_id IN (SELECT id FROM gacl_aro WHERE value = 'oe-system');
+         DELETE FROM gacl_aro WHERE value = 'oe-system';
+         DELETE FROM users WHERE password = 'NoLogin';",
+    )
+    .execute(&mut *tx)
+    .await
+    .expect("older");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&mut *tx)
+        .await
+        .expect("run");
+    let upgraded = service_users(&mut tx).await;
+    assert_eq!(upgraded, (made.0, true, made.2 + 1));
+    tx.rollback().await.expect("rollback");
+}

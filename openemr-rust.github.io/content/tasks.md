@@ -1214,9 +1214,8 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       group's limits, the refusals and the removal of files.
       Left: record OpenEMR's own answers (the golden harness has no system
       token), and an export longer than two minutes, which needs a queue.
-- [ ] **Service users on installations made before `AC4.192`** (S).
-      `openemr-first-user` adds them only on a new one; an earlier one has no
-      `oe-system`, so no backend service gets a token there.
+- [x] **Service users on installations made before `AC4.192`** (S),
+      2026-12-31: a migration (`SC2.25`), as OpenEMR's upgrade does.
 - [ ] **Inferno g(10) run** (M). Record the result as evidence, pass or fail.
 - [ ] **`spec/ui/`** (M). Screen inventory mapped from `interface/`, each
       screen naming the API calls it uses and the Lily components it is
