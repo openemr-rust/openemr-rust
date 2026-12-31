@@ -2499,3 +2499,78 @@ async fn a_bound_token_leaves_anothers_care_team() {
     let (status, _, body) = write("POST", "/CareTeam".to_owned(), own).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
 }
+
+/// Oli may write what is medical, and no more: not see who the patients are.
+const MEDICAL_ONLY: &str = "
+DELETE FROM gacl_groups_aro_map WHERE aro_id = 9450;
+INSERT INTO gacl_acl (id, section_value, allow, enabled, return_value) VALUES (9450, 'user', 1, 1, 'write');
+INSERT INTO gacl_aco_map (acl_id, section_value, value) VALUES (9450, 'patients', 'med');
+INSERT INTO gacl_aro_map (acl_id, section_value, value) VALUES (9450, 'users', 'ac4_oli');";
+
+const MEDICAL_ONLY_GONE: &str = "
+DELETE FROM gacl_aro_map WHERE acl_id = 9450;
+DELETE FROM gacl_aco_map WHERE acl_id = 9450;
+DELETE FROM gacl_acl WHERE id = 9450;";
+
+/// `FH7.351`: a user who may no longer see patients keeps the limit of a
+/// token launched for one: it is not lifted with the right.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_bound_token_stays_bound_when_its_user_loses_patients() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const WALT: &str = "9a0e0000-0000-4000-8000-0000000000bb";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [VISITS_GONE, VISITS, MEDICAL_ONLY_GONE] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let (id, staff) = api_token(&live, "openid%20launch%2Fpatient%20user%2FTask.crus").await;
+    let write = |patient: &str| {
+        let body = serde_json::json!({
+            "resourceType": "Task", "status": "requested", "intent": "order",
+            "code": { "coding": [{ "system": "http://hl7.org/fhir/CodeSystem/task-code", "code": "fulfill" }] },
+            "for": { "reference": format!("Patient/{patient}") },
+        });
+        let request = Request::post("/apis/default/fhir/Task")
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json");
+        send(
+            &app,
+            request.body(Body::from(body.to_string())).expect("request"),
+        )
+    };
+    sqlx::raw_sql(MEDICAL_ONLY)
+        .execute(&pool)
+        .await
+        .expect("rights");
+    // The right to write is enough for a token bound to no one.
+    let (unbound, _, first) = write(WALT).await;
+    sqlx::query("UPDATE api_token SET context = $1 WHERE client_id = $2")
+        .bind(serde_json::json!({ "patient": VERA }).to_string())
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("bound");
+    let (other, _, body) = write(WALT).await;
+    let (own, _, _) = write(VERA).await;
+    sqlx::raw_sql(MEDICAL_ONLY_GONE)
+        .execute(&pool)
+        .await
+        .expect("rights gone");
+    assert_eq!(unbound, StatusCode::CREATED, "{first}");
+    assert_eq!(
+        (other, own),
+        (StatusCode::FORBIDDEN, StatusCode::FORBIDDEN),
+        "{body}"
+    );
+    assert_eq!(
+        body["issue"][0]["details"]["text"],
+        "The token's patient can't be reached"
+    );
+}
