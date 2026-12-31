@@ -152,7 +152,7 @@ layout is still open (`tasks.md`) and will be `OS1.9` onward.
 | OS1.4 | `openemr-db` unit tests `production_accepts_only_one_verify_full`, `a_transport_refusal_never_quotes_the_password` |
 | OS1.10 | live `openemr-server/tests/tls.rs` `only_a_verified_server_is_reached`: the trusted name connects with `pg_stat_ssl.ssl` true; refused with "certificate not valid for name" for `127.0.0.1`, "UnknownIssuer" for the other CA, "server does not support TLS" for the plain server (2026-12-06); in CI after `scripts/tls-postgres.sh` |
 | OS1.7 | `cargo deny check bans` refuses a build with `ring`; live `openemr-server/tests/tls.rs`: the server from `scripts/tls-postgres.sh` takes only `X25519MLKEM768` |
-| OS1.5 | live `migrations_apply_and_apply_again` |
+| OS1.5 | live `migrations_apply_and_apply_again`; `openemr-server` live `an_empty_database_is_migrated_only_when_allowed` (the service itself: refused with `DB_AUTO_MIGRATE=false` and nothing made, ready once migrated, a clean stop on SIGTERM) |
 | OS1.6 | `Cargo.lock` holds one `sqlx` |
 | OS1.8 | `openemr-server/tests/web.rs`; `openemr-server` unit tests for `web_dir_from` |
 | OS1.11 | `openemr-server/tests/web.rs` |
