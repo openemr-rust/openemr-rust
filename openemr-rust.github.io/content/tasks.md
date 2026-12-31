@@ -1340,12 +1340,12 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       `fuzz` job runs each for 30 seconds, from the well-formed inputs in
       `fuzz/seeds/`; five minutes each (2026-12-14, 17 million runs) found
       nothing. Values the FHIR writes do not expect followed (2026-12-31):
-      ten kinds, each put in turn for every value of 10 resources' bodies,
-      sent through the routes to the database. Only a NUL was a `500`, in
-      searches, the standard API and the OAuth 2 server too, now refused
-      (`AP6.143`, `AC4.193`). Not tried so: `AllergyIntolerance`,
-      `Appointment`, `CarePlan`, `Coverage`, `Goal`, `Observation`,
-      `Organization`, `Person`, `Practitioner`, `PractitionerRole` and
-      `RelatedPerson`, whose bodies in the trial were refused or not sent.
+      ten to nineteen kinds, each put in turn for the values in a body of each
+      of the 21 resources that can be created, sent through the routes to
+      the database. A NUL was a `500`, in searches, the standard API and
+      the OAuth 2 server too, now refused (`AP6.143`, `AC4.193`). No
+      other value was, but text where `Practitioner` and `Organization`
+      take a list or an object, which is OpenEMR's `500` (`FH7.205`).
+      Tried by hand, not kept as a test; not tried on `PUT`.
       Still to come: targets for the
       parsers not yet written (X12, HL7 v2, C-CDA, CSV imports).
