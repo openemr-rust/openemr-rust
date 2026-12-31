@@ -16,6 +16,7 @@ use sqlx::PgPool;
 use crate::api::server_error;
 use crate::api_log_redact;
 use crate::auth::client_of;
+use crate::oauth::oauth_error;
 
 /// Who asked, and the resource the request reached.
 #[derive(Debug, Clone, Default)]
@@ -136,6 +137,11 @@ pub async fn oauth(State(ctx): State<AppContext>, request: Request, next: Next) 
         let refused = StatusCode::PAYLOAD_TOO_LARGE.into_response();
         return record(&ctx.db, &Who::default(), &asked, &[], refused).await;
     };
+    if crate::nul::is_in(parts.uri.query(), &body) {
+        let text = "The request holds a NUL character";
+        let refused = oauth_error(StatusCode::BAD_REQUEST, "invalid_request", text, None);
+        return record(&ctx.db, &Who::default(), &asked, &body, refused).await;
+    }
     let request = Request::from_parts(parts, Body::from(body.clone()));
     // A task of its own, as for the API (`AU5.19`).
     let work = tokio::spawn(async move {

@@ -772,6 +772,11 @@ async fn refusals_all_read_the_same_and_form_posts_are_refused(
         problem,
         "an unknown user reads the same"
     );
+    // So does a name no user can have (AC4.193).
+    let nul = serde_json::json!({ "username": "ac4_tess\0", "password": "nope" }).to_string();
+    let nul = send(&app, post_json("/auth/login", &nul, "")).await;
+    assert_eq!(nul.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(body(nul).await, problem, "a name with a NUL reads the same");
 
     // A form post from another site cannot sign in (AC4.44).
     let mut form = Request::post("/auth/login")

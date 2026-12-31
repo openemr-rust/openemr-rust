@@ -19,6 +19,11 @@ pub(crate) trait Cause {
     fn too_long(&self) -> Option<String> {
         None
     }
+
+    /// Whether a text held a NUL, which PostgreSQL's cannot.
+    fn holds_nul(&self) -> bool {
+        false
+    }
 }
 
 impl Cause for sqlx::Error {
@@ -45,6 +50,13 @@ impl Cause for sqlx::Error {
             digits.chars().filter(char::is_ascii_digit).collect()
         })
     }
+
+    fn holds_nul(&self) -> bool {
+        // character_not_in_repertoire: text from Rust is UTF-8, so only a
+        // NUL is not in it.
+        self.as_database_error()
+            .is_some_and(|error| error.code().as_deref() == Some("22021"))
+    }
 }
 
 impl Cause for openemr_db::Error {
@@ -60,6 +72,10 @@ impl Cause for openemr_db::Error {
             Self::Sqlx(error) => error.too_long(),
             _ => None,
         }
+    }
+
+    fn holds_nul(&self) -> bool {
+        matches!(self, Self::Sqlx(error) if error.holds_nul())
     }
 }
 
@@ -90,6 +106,14 @@ impl Cause for crate::api_documents::Failure {
             _ => None,
         }
     }
+
+    fn holds_nul(&self) -> bool {
+        match self {
+            Self::Db(error) => error.holds_nul(),
+            Self::Sqlx(error) => error.holds_nul(),
+            _ => false,
+        }
+    }
 }
 
 impl Cause for axum::Error {
@@ -117,7 +141,8 @@ impl Cause for tokio::task::JoinError {
 }
 
 /// OpenEMR's "Server Error", the cause logged (`AP6.133`); a text longer
-/// than its column is the request's own fault, and is told (`AP6.136`).
+/// than its column, or one that holds a NUL, is the request's own fault, and
+/// is told (`AP6.136`, `AP6.143`).
 #[allow(
     clippy::needless_pass_by_value,
     reason = "it is given to `map_err`, which passes the error itself"
@@ -127,6 +152,11 @@ pub(crate) fn failed<E: Cause>(error: E) -> Response {
         tracing::warn!(cause = %error.cause(), "a text was too long");
         let message = format!("A text is too long: the field it is for takes {most} characters");
         return failure(StatusCode::BAD_REQUEST, &message, 0);
+    }
+    if error.holds_nul() {
+        tracing::warn!("a text held a NUL");
+        let message = "A text holds a NUL character, which can't be stored or searched for";
+        return failure(StatusCode::BAD_REQUEST, message, 0);
     }
     tracing::error!(cause = %error.cause(), "request failed");
     server_error()

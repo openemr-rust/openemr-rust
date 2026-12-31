@@ -279,6 +279,12 @@ order.
   are answered beside each other. One still running when the same browser
   signs in again, on any server over the database, leaves the new session's
   cookies alone.
+- **AC4.193** A user name that holds a NUL (U+0000), which PostgreSQL's text
+  cannot, is refused at sign-in as a wrong password is (`AC4.43`), with no row in
+  the audit log, which could not hold the name. A request
+  under `/oauth2/default/` with one in its query, form or JSON is `400`
+  `invalid_request`, recorded as any other (`AU5.21`). **Differs from
+  OpenEMR**, whose MySQL text can hold one.
 
 ## Checking access on routes
 
@@ -680,4 +686,5 @@ From `MfaUtils`, `Totp` (`RobThree\TwoFactorAuth`), and
 | AC4.190 | `openemr-server` live `consent_ends_when_the_account_changes` |
 | AC4.192 | `openemr-db` live `first_user::the_first_user_is_made_as_the_installer_makes_it`; `openemr-server` live `export::a_backend_service_exports_every_patient` (a token issued on a new installation) |
 | AC4.191 | `openemr-server` live `sign_in_session_and_sign_out` (eight requests at once, five times, then one more; a request that ends after the browser signed in again, on one server and over two); the browser tests of `openemr-web` |
+| AC4.193 | `openemr-server` `nul::tests`; live `a_nul_is_refused_and_not_a_failure`, `sign_in_session_and_sign_out` (`refusals_all_read_the_same_and_form_posts_are_refused`) |
 | AC4.9, AC4.10 | `openemr-schema` `anything_else_stops_generation`, `the_install_user_is_skipped_with_a_note` |

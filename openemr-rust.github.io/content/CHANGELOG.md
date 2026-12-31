@@ -28,6 +28,8 @@ with the application.
 - Take a resource type as the modifier of a FHIR reference search
   parameter, as in `patient:Patient=<uuid>`. Most such searches were
   refused, and those of `Task` found nothing.
+- Answer `400` to a request that holds a NUL character, which PostgreSQL's
+  text cannot. It was a `500`, at sign-in and in both APIs.
 - Answer the requests of one session beside each other, no longer in turn.
   Update `axa` to 0.33.0 and `axa-web-session` to 0.4.2, which keeps a new
   sign-in when an older request of the same browser ends after it.

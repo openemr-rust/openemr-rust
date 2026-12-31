@@ -2574,3 +2574,97 @@ async fn a_bound_token_stays_bound_when_its_user_loses_patients() {
         "The token's patient can't be reached"
     );
 }
+
+/// `AP6.143`, `AC4.193`: a NUL, which the database cannot hold, is the
+/// request's fault and not the server's, wherever it is sent; nothing is kept.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_nul_is_refused_and_not_a_failure() {
+    const JSON: &str = "application/json";
+    const FORM: &str = "application/x-www-form-urlencoded";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let scope = "openid%20api:oemr%20api:fhir%20user%2Fpatient.crus%20user%2FPatient.crus";
+    let (_, staff) = api_token(&live, scope).await;
+    let patient = serde_json::json!({
+        "resourceType": "Patient", "gender": "female", "birthDate": "1980-01-01",
+        "name": [{ "use": "official", "family": "Zznul", "given": ["A\0"] }],
+    });
+    let person = serde_json::json!({
+        "fname": "A\0", "lname": "Zznul", "sex": "Female", "DOB": "1980-01-01",
+    });
+    let client = serde_json::json!({
+        "client_name": "A\0", "redirect_uris": ["https://app.example/cb"],
+        "application_type": "private", "scope": "openid",
+    });
+    for (method, path, kind, body) in [
+        (
+            "POST",
+            "/apis/default/fhir/Patient",
+            JSON,
+            patient.to_string(),
+        ),
+        (
+            "GET",
+            "/apis/default/fhir/Patient?name=a%00b",
+            JSON,
+            String::new(),
+        ),
+        (
+            "POST",
+            "/apis/default/api/patient",
+            JSON,
+            person.to_string(),
+        ),
+        (
+            "GET",
+            "/apis/default/api/patient?fname=%00",
+            JSON,
+            String::new(),
+        ),
+        (
+            "POST",
+            "/oauth2/default/registration",
+            JSON,
+            client.to_string(),
+        ),
+        (
+            "GET",
+            "/oauth2/default/authorize?client_id=%00&response_type=code",
+            FORM,
+            String::new(),
+        ),
+        (
+            "POST",
+            "/oauth2/default/token",
+            FORM,
+            "grant_type=password&client_id=%00".to_owned(),
+        ),
+    ] {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", kind)
+            .body(Body::from(body))
+            .expect("request");
+        let (status, _, answer) = send(&app, request).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{method} {path}: {answer}");
+    }
+    let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM patient_data WHERE lname = 'Zznul'")
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+    assert_eq!(kept, 0);
+}

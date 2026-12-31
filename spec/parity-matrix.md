@@ -40,7 +40,7 @@ From [`access/index.md`](access/index.md).
 | Passwords | `AC4.20`–`AC4.24` | 5 of 5 | 0 of 5 | Implemented |
 | Login | `AC4.30`–`AC4.36` | 7 of 7 | 0 of 7 | Implemented |
 | Login in the database | `AC4.37`–`AC4.40`, `AC4.189` | 5 of 5 | 0 of 5 | Implemented |
-| Signing in | `AC4.41`–`AC4.46`, `AC4.191` | 7 of 7 | 0 of 7 | Implemented |
+| Signing in | `AC4.41`–`AC4.46`, `AC4.191`, `AC4.193` | 8 of 8 | 0 of 8 | Implemented |
 | Checking access on routes | `AC4.47`–`AC4.48` | 2 of 2 | 0 of 2 | Implemented |
 | The sign-in page | `AC4.49` | 1 of 1 | 0 of 1 | Implemented |
 | Block notices | `AC4.50` | 1 of 1 | 0 of 1 | Implemented |
@@ -81,7 +81,7 @@ From [`api/index.md`](api/index.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.138` | 15 of 15 | 4 of 15 | Implemented |
+| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.138`, `AP6.143` | 16 of 16 | 4 of 16 | Implemented |
 | Bearer tokens | `AP6.10`–`AP6.21` | 12 of 12 | 0 of 12 | Implemented |
 | Resource scopes and ACL | `AP6.24`–`AP6.27` | 4 of 4 | 0 of 4 | Implemented |
 | Version and product | `AP6.22`–`AP6.23` | 2 of 2 | 0 of 2 | Implemented |

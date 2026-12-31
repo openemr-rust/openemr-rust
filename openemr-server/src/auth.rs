@@ -287,6 +287,10 @@ async fn login(
     headers: HeaderMap,
     Json(credentials): Json<Credentials>,
 ) -> Result<Json<LoginAnswer>> {
+    // No user has such a name, and the database cannot look for it (AC4.193).
+    if credentials.username.contains('\0') {
+        return Err(refused());
+    }
     let client = client_of(peer, &headers);
     // Set before the attempt, whatever its outcome, as OpenEMR does
     // (TR13.10).

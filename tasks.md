@@ -1339,5 +1339,13 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       `authorize` and `launch`; a minute each found nothing, and CI's
       `fuzz` job runs each for 30 seconds, from the well-formed inputs in
       `fuzz/seeds/`; five minutes each (2026-12-14, 17 million runs) found
-      nothing. Still to come: targets for the
+      nothing. Values the FHIR writes do not expect followed (2026-12-31):
+      ten kinds, each put in turn for every value of 10 resources' bodies,
+      sent through the routes to the database. Only a NUL was a `500`, in
+      searches, the standard API and the OAuth 2 server too, now refused
+      (`AP6.143`, `AC4.193`). Not tried so: `AllergyIntolerance`,
+      `Appointment`, `CarePlan`, `Coverage`, `Goal`, `Observation`,
+      `Organization`, `Person`, `Practitioner`, `PractitionerRole` and
+      `RelatedPerson`, whose bodies in the trial were refused or not sent.
+      Still to come: targets for the
       parsers not yet written (X12, HL7 v2, C-CDA, CSV imports).
