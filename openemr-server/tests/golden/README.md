@@ -57,6 +57,9 @@ OPENEMR_GOLDEN_GROUP=issue-types OPENEMR_GOLDEN_URL=http://127.0.0.1:58086 \
   cargo test -p openemr-server --test oauth -- --ignored --exact golden::golden_record
 ```
 
+The group `reference-types` records the searches whose parameter names a
+type (`patient:Patient=…`, `FH7.348`) in the same way.
+
 An unknown group fails before fixture loading. Omitting the group selects
 all cases and requires a compatible PHP build. The recorder runs
 `golden/configure.sh` itself. Review the diff before accepting any changes.

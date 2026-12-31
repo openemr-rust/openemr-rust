@@ -452,6 +452,8 @@ async fn answer(
         return (resource, answered, Bytes::new());
     }
     let kind = pattern.split('/').nth(2).unwrap_or_default();
+    let untyped = query.and_then(fhir_search::without_types);
+    let query = untyped.as_deref().or(query);
     let revinclude = revinclude_of(caller, context, (method, kind, &params), query);
     let query = revinclude
         .as_ref()

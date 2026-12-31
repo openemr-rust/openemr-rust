@@ -2340,6 +2340,15 @@ OpenEMR's answers.
   **As OpenEMR does**, every other search ignores `_sort`. **Differs from
   OpenEMR:** a sort by `_id` is passed over, where OpenEMR answers an error.
   A modifier of `_sort` is `501` on the patient search.
+- **FH7.348** A search parameter that names another resource (`patient`,
+  `subject`, `practitioner`, `generalPractitioner`, `focus`, `owner`,
+  `requester` and `part-of`) takes a resource type as its modifier, as FHIR
+  defines it: `patient:Patient=<uuid>` is `patient=Patient/<uuid>`, whatever
+  the "Not yet" notes on modifiers say. A value that names its type keeps it.
+  **Differs from OpenEMR:** `FHIRSearchFieldFactory` drops any modifier of
+  such a parameter, so another type, as `patient:Group`, finds what
+  `patient` finds, and `:missing` is not told from it; here the first finds
+  nothing and the second is left to each search's own rule.
 
 ## Medication
 
@@ -3071,6 +3080,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
+| FH7.348 | golden cases `api-fhir-*-search-typed-*`; `fhir_search::tests` |
 | FH7.329 | golden cases `api-fhir-observation-search-code-*`; `fhir_observation::tests` |
 | FH7.328 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-note-document-search-type-*`; `fhir_document::tests` |
 | FH7.327 | `openemr-db` live `tests/clinical_lookups/reports.rs`, golden cases `api-fhir-report-search-code-*`; `fhir_report::tests` |

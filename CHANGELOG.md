@@ -25,6 +25,9 @@ with the application.
 - Create the installer's service users with the first user. Without
   `oe-system` a new installation could issue no token to a backend
   service. A migration adds them to installations made earlier.
+- Take a resource type as the modifier of a FHIR reference search
+  parameter, as in `patient:Patient=<uuid>`. Most such searches were
+  refused, and those of `Task` found nothing.
 - Answer the requests of one session beside each other, no longer in turn.
   Update `axa` to 0.33.0 and `axa-web-session` to 0.4.2, which keeps a new
   sign-in when an older request of the same browser ends after it.

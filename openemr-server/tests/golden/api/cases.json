@@ -2874,6 +2874,19 @@
     ]
   },
   {
+    "name": "api-fhir-allergy-search-typed-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/AllergyIntolerance?patient:Patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ],
+    "unordered": [
+      "/entry"
+    ]
+  },
+  {
     "name": "api-fhir-allergy-search-id",
     "method": "GET",
     "path": "/apis/default/fhir/AllergyIntolerance?_id=00000000-0000-4000-c000-000000009806",
@@ -2981,6 +2994,16 @@
     "name": "api-fhir-condition-search-patient",
     "method": "GET",
     "path": "/apis/default/fhir/Condition?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-condition-search-typed-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Condition?patient:Patient=00000000-0000-4000-8000-000000009801",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",
@@ -3121,6 +3144,16 @@
     "name": "api-fhir-encounter-search-patient",
     "method": "GET",
     "path": "/apis/default/fhir/Encounter?patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-encounter-search-typed-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Encounter?patient:Patient=00000000-0000-4000-8000-000000009801",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",
@@ -13062,6 +13095,16 @@
     ]
   },
   {
+    "name": "api-fhir-search-typed-general-practitioner",
+    "method": "GET",
+    "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&generalPractitioner:Practitioner=00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-search-missing-email",
     "method": "GET",
     "path": "/apis/default/fhir/Patient?identifier=G9801,G9802,G9803,G9804,G9805&email:missing=true",
@@ -13578,6 +13621,16 @@
     ]
   },
   {
+    "name": "api-fhir-task-search-typed-patient",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?patient:Patient=00000000-0000-4000-8000-000000009801",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
     "name": "api-fhir-task-search-status",
     "method": "GET",
     "path": "/apis/default/fhir/Task?status=accepted",
@@ -13611,6 +13664,16 @@
     "name": "api-fhir-task-search-owner",
     "method": "GET",
     "path": "/apis/default/fhir/Task?owner=Practitioner/00000000-0000-4001-8900-000000009601",
+    "auth": "staff",
+    "varies": [
+      "/meta/lastUpdated",
+      "/entry/*/resource"
+    ]
+  },
+  {
+    "name": "api-fhir-task-search-typed-owner",
+    "method": "GET",
+    "path": "/apis/default/fhir/Task?owner:Practitioner=00000000-0000-4001-8900-000000009601",
     "auth": "staff",
     "varies": [
       "/meta/lastUpdated",

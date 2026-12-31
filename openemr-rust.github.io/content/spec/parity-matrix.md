@@ -177,7 +177,7 @@ From [`fhir/index.md`](fhir/index.md).
 | DocumentReference and Binary: filed documents | `FH7.136`–`FH7.141` | 6 of 6 | 6 of 6 | Parity-tested |
 | Coverage | `FH7.158`–`FH7.161`, `FH7.331` | 5 of 5 | 5 of 5 | Parity-tested |
 | Appointment | `FH7.162`–`FH7.165` | 4 of 4 | 4 of 4 | Parity-tested |
-| Provenance | `FH7.166`–`FH7.168`, `FH7.307`–`FH7.311`, `FH7.313`–`FH7.318` | 14 of 14 | 14 of 14 | Parity-tested |
+| Provenance | `FH7.166`–`FH7.168`, `FH7.307`–`FH7.311`, `FH7.313`–`FH7.318`, `FH7.348` | 15 of 15 | 15 of 15 | Parity-tested |
 | Medication | `FH7.169`–`FH7.171` | 3 of 3 | 3 of 3 | Parity-tested |
 | MedicationDispense | `FH7.172`–`FH7.174` | 3 of 3 | 3 of 3 | Parity-tested |
 | PractitionerRole | `FH7.175`–`FH7.177` | 3 of 3 | 3 of 3 | Parity-tested |

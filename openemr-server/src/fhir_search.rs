@@ -729,6 +729,54 @@ pub(crate) fn by_patient_changed(pairs: &[(String, String)]) -> Result<ByPatient
     Ok(search)
 }
 
+/// The parameters that name another resource.
+const REFERENCES: [&str; 8] = [
+    "patient",
+    "subject",
+    "practitioner",
+    "generalPractitioner",
+    "focus",
+    "owner",
+    "requester",
+    "part-of",
+];
+
+/// `query` with the type a reference parameter names in its modifier moved
+/// to its values (`patient:Patient=x` as `patient=Patient/x`), when one does
+/// (`FH7.348`).
+pub(crate) fn without_types(query: &str) -> Option<String> {
+    let typed = |part: &str| {
+        let (key, value) = form_urlencoded::parse(part.as_bytes()).next()?;
+        let (name, kind) = key.split_once(':')?;
+        let is_type = kind.starts_with(|c: char| c.is_ascii_uppercase())
+            && kind.bytes().all(|b| b.is_ascii_alphabetic());
+        if !is_type || !REFERENCES.contains(&name) {
+            return None;
+        }
+        let values: Vec<String> = value
+            .split(',')
+            .map(|v| {
+                if v.is_empty() || v.contains('/') {
+                    v.to_owned()
+                } else {
+                    format!("{kind}/{v}")
+                }
+            })
+            .collect();
+        let mut out = form_urlencoded::Serializer::new(String::new());
+        out.append_pair(name, &values.join(","));
+        Some(out.finish())
+    };
+    let parts: Vec<&str> = query.split('&').collect();
+    parts.iter().any(|part| typed(part).is_some()).then(|| {
+        parts
+            .iter()
+            .map(|part| typed(part).unwrap_or_else(|| (*part).to_owned()))
+            .collect::<Vec<_>>()
+            .join("&")
+    })
+}
+
 /// The search of `_id`, `patient`, `_count` and `_offset` (`FH7.44`,
 /// `FH7.50`); any other parameter finds nothing.
 pub(crate) fn by_patient(pairs: &[(String, String)]) -> Result<ByPatient, Refused> {
@@ -954,6 +1002,33 @@ mod tests {
             assert_eq!(days(bad), Err(Refused::BadDate("birthdate")), "{bad}");
         }
         assert_eq!(days("1980-02-03T10:00"), Err(Refused::NotBuilt));
+    }
+
+    /// `FH7.348`: only a type is moved, and only of a reference.
+    #[test]
+    fn a_reference_takes_its_type_as_a_modifier() {
+        let moved = |query| super::without_types(query);
+        assert_eq!(
+            moved("_count=5&patient%3APatient=a,Patient/b&status=x").as_deref(),
+            Some("_count=5&patient=Patient%2Fa%2CPatient%2Fb&status=x")
+        );
+        assert_eq!(
+            moved("owner:Practitioner=a").as_deref(),
+            Some("owner=Practitioner%2Fa")
+        );
+        assert_eq!(
+            moved("patient:Group=a").as_deref(),
+            Some("patient=Group%2Fa")
+        );
+        for query in [
+            "patient=a",
+            "patient:missing=true",
+            "patient:=a",
+            "code:Patient=a",
+            "",
+        ] {
+            assert_eq!(moved(query), None, "{query}");
+        }
     }
 
     #[test]

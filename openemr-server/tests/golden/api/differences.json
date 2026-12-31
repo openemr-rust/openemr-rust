@@ -4068,6 +4068,33 @@
       }
     }
   ],
+  "api-fhir-search-typed-general-practitioner": [
+    {
+      "part": "body",
+      "spec": "FH7.320",
+      "reason": "OpenEMR compares the reference with the provider's uuid as stored, in bytes, and so finds no one; this server finds the practitioner's patients (FH7.320).",
+      "expected": {
+        "meta": {
+          "lastUpdated": "<varies>"
+        },
+        "resourceType": "Bundle",
+        "type": "collection",
+        "total": 1,
+        "link": [
+          {
+            "relation": "self",
+            "url": "https://emr.example/apis/default/fhir/Patient"
+          }
+        ],
+        "entry": [
+          {
+            "fullUrl": "https://emr.example/apis/default/fhir/Patient/00000000-0000-4000-8000-000000009801",
+            "resource": "<varies>"
+          }
+        ]
+      }
+    }
+  ],
   "api-fhir-revinclude-condition-count": [
     {
       "part": "body",
