@@ -2254,3 +2254,137 @@ INSERT INTO users (id, username, password, fname, lname, npi, abook_type, email,
     save("POST", "/patient/9470/transaction".into(), "9999999987").await;
     assert_eq!(tasks().await.len(), 2);
 }
+
+/// `FH7.347`: a token bound to one patient changes no other's device, even
+/// in the bound patient's name.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_bound_token_leaves_anothers_device() {
+    const DEVICES: &str = "
+INSERT INTO lists (id, uuid, pid, type, title, activity) VALUES
+  (9476, '9a0e0000-0000-4000-8000-0000000000e6', 9470, 'medical_device', 'Synthetic own', 1),
+  (9477, '9a0e0000-0000-4000-8000-0000000000e7', 9471, 'medical_device', 'Synthetic other', 1);";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [
+        PROBLEMS_GONE,
+        VISITS_GONE,
+        VISITS,
+        DEVICES,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let (id, staff) = api_token(&live, "openid%20launch%2Fpatient%20user%2FDevice.crus").await;
+    let vera = "9a0e0000-0000-4000-8000-0000000000ba";
+    sqlx::query("UPDATE api_token SET context = $1 WHERE client_id = $2")
+        .bind(serde_json::json!({ "patient": vera }).to_string())
+        .bind(&id)
+        .execute(&pool)
+        .await
+        .expect("bound");
+    let body = serde_json::json!({
+        "resourceType": "Device", "type": { "text": "Changed" },
+        "patient": { "reference": format!("Patient/{vera}") },
+    });
+    for (device, wanted) in [("e6", StatusCode::OK), ("e7", StatusCode::NOT_FOUND)] {
+        let request = Request::put(format!(
+            "/apis/default/fhir/Device/9a0e0000-0000-4000-8000-0000000000{device}"
+        ))
+        .header("authorization", format!("Bearer {staff}"))
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .expect("request");
+        let (status, _, answer) = send(&app, request).await;
+        assert_eq!(status, wanted, "{device}: {answer}");
+    }
+    let titles: Vec<String> =
+        sqlx::query_scalar("SELECT title FROM lists WHERE id IN (9476, 9477) ORDER BY id")
+            .fetch_all(&pool)
+            .await
+            .expect("titles");
+    assert_eq!(titles, ["Changed", "Synthetic other"]);
+}
+
+/// `FH7.347`: a token bound to one patient writes for no other.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_token_bound_to_a_patient_writes_for_no_other() {
+    const VERA: &str = "9a0e0000-0000-4000-8000-0000000000ba";
+    const WALT: &str = "9a0e0000-0000-4000-8000-0000000000bb";
+    let live = Live::begin(&[
+        ("rest_fhir_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    for sql in [
+        PROBLEMS_GONE,
+        VISITS_GONE,
+        VISITS,
+        "INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)",
+    ] {
+        sqlx::raw_sql(sql).execute(&pool).await.expect("fixture");
+    }
+    let bind = async |id: &str| {
+        sqlx::query("UPDATE api_token SET context = $1 WHERE client_id = $2")
+            .bind(serde_json::json!({ "patient": VERA }).to_string())
+            .bind(id)
+            .execute(&pool)
+            .await
+            .expect("bound");
+    };
+    let write = |token: &str, member: &str, patient: &str| {
+        let mut body = serde_json::json!({
+            "resourceType": "Task", "status": "requested", "intent": "order",
+            "code": { "coding": [{ "system": "http://hl7.org/fhir/CodeSystem/task-code", "code": "fulfill" }] },
+        });
+        body[member] = serde_json::json!({ "reference": format!("Patient/{patient}") });
+        let request = Request::post("/apis/default/fhir/Task")
+            .header("authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json");
+        send(
+            &app,
+            request.body(Body::from(body.to_string())).expect("request"),
+        )
+    };
+    let text = |body: &serde_json::Value| {
+        let text = body["issue"][0]["details"]["text"].as_str();
+        text.map_or_default(str::to_owned)
+    };
+
+    let (id, staff) = api_token(&live, "openid%20launch%2Fpatient%20user%2FTask.crus").await;
+    // Not bound yet: the user's own rights decide.
+    let (status, _, body) = write(&staff, "for", WALT).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    bind(&id).await;
+    let (status, _, body) = write(&staff, "for", WALT).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    assert_eq!(
+        text(&body),
+        "Patient reference in request body does not match the token-bound patient"
+    );
+    let (status, _, body) = write(&staff, "description", VERA).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    assert_eq!(
+        text(&body),
+        "Request body must name the token-bound patient for this resource"
+    );
+    let (status, _, body) = write(&staff, "for", VERA).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+
+    let made: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM task WHERE patient_id IN (9470, 9471)")
+            .fetch_one(&pool)
+            .await
+            .expect("tasks");
+    assert_eq!(made, 2);
+}

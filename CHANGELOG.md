@@ -11,6 +11,9 @@ with the application.
 - Add FHIR Bulk Data export: `$export` for the system, all patients and a
   group, `$bulkdata-status`, and the files through `Binary`. It needs
   `rest_system_scopes_api` on and a backend service's token.
+- Refuse a FHIR write for any other patient when the token is bound to one,
+  as an application launched from a chart is. The user's rights alone
+  decided before.
 - Make a referral's FHIR `Task` when the referral is saved, cancel it when
   the referral goes elsewhere, and email the recipient that they have one
   (`fhir_referral_tasks`, `fhir_referral_notify_recipient`).

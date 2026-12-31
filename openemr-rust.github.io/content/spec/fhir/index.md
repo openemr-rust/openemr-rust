@@ -363,6 +363,31 @@ body is read only then.
   `MedicationRequest`'s (`FH7.297`–`FH7.300`), `Task`'s (`FH7.301`–`FH7.306`),
   and those OpenEMR declines (`FH7.286`), answer `501`.
 
+## Whose patient a write may touch
+
+From `FhirGenericRestController` (`patientWrite`,
+`enforcePatientCompartment`), read at 8.6.0. The refusals are `403`
+`OperationOutcome` `forbidden`. They hold for the built writes of
+`AllergyIntolerance`, `Appointment`, `CarePlan`, `CareTeam`, `Condition`,
+`Coverage`, `Device`, `Encounter`, `Goal`, `Immunization`,
+`MedicationRequest`, `Observation`, `RelatedPerson`, `ServiceRequest` and
+`Task`, and `FH7.346` for `Medication`, `Person` and `PractitionerRole` too.
+
+- **FH7.346** A write in a patient's context (`FH7.10`) is refused: "FHIR
+  write endpoints do not accept patient-context tokens". No `patient/` scope
+  to write can be granted, so such a request is `401` before this.
+- **FH7.347** When the token is bound to a patient (`FH7.26`) but its scope is
+  the user's, as an application launched from a chart has it, the body MUST
+  name that patient, the uuid in either case, in its `subject`, `patient`,
+  `beneficiary` or `for`, or in a `participant`'s `actor`, `member` or
+  `individual`, and no other patient in any of these. Else: "Request body must
+  name the token-bound patient for this resource" when it names none, or
+  "Patient reference in request body does not match the token-bound patient".
+  This is checked once the body is read as JSON and before its other checks.
+  A `PUT` that names the bound patient still changes no record of another's:
+  each update compares the record's patient with the body's, and a device's
+  (`FH7.265`), whose update does not, is `404` `[]` when it is another's.
+
 ## Practitioner writes
 
 From the routes `POST /fhir/Practitioner` and `PUT /fhir/Practitioner/:uuid`
@@ -500,8 +525,7 @@ as `FH7.200` says.
   change is `500` `OperationOutcome` `exception` "The resource could not
   be updated: see server logs for details (incident …)", as OpenEMR's
   controller answers a failed query; OpenEMR's query fails as `FH7.212`
-  says and answers `200` with the error. **Not yet:** a write in a
-  patient's context: `501`.
+  says and answers `200` with the error.
 
 ## AllergyIntolerance writes
 
@@ -1352,8 +1376,7 @@ as `FH7.200` says.
   fields but its author time, raises its version, and replaces its inputs and
   outputs.
 - **FH7.306** `PUT` answers `200` with the task as `GET /fhir/Task/:uuid`
-  reads it and its new version as an `ETag`. **Not yet:** a write in a
-  patient's context: `501`.
+  reads it and its new version as an `ETag`.
 
 ## A referral's task
 
@@ -3042,6 +3065,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | Requirement | Evidence |
 |---|---|
 | FH7.1, FH7.2 (the table) | `openemr-schema` `tests/fhir_routes.rs` |
+| FH7.346, FH7.347 | `openemr-server` `fhir_compartment::tests`; live `a_token_bound_to_a_patient_writes_for_no_other`, `a_bound_token_leaves_anothers_device`; OpenEMR's two refusals of `FH7.347` probed by hand 2026-12-31, not recorded as golden cases |
 | FH7.344, FH7.345 | `openemr-server` `an_address_book_client_has_five_routes`; live `an_address_book_client_has_its_own_tasks_and_referrals`; OpenEMR's answers to the same requests probed by hand 2026-12-31, not recorded as golden cases |
 | FH7.342, FH7.343 | `openemr-server` `referral_task::tests`; live `a_referrals_task_is_answered_and_its_referrer_told`; OpenEMR's refusals of `focus` and `owner` and its completed notice probed by hand 2026-12-31, not recorded as golden cases |
 | FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |

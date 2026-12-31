@@ -25,10 +25,10 @@ use crate::oauth::{Keys, SITE, Settings};
 use crate::work::{failed, settle, unpanicked};
 use crate::{
     fhir_allergy, fhir_appointment, fhir_binary, fhir_capability, fhir_care_plan, fhir_care_team,
-    fhir_condition, fhir_context, fhir_coverage, fhir_device, fhir_dispense, fhir_document,
-    fhir_goal, fhir_group, fhir_immunization, fhir_location, fhir_media, fhir_medication,
-    fhir_medication_request, fhir_observation, fhir_organization, fhir_patient, fhir_person,
-    fhir_practitioner, fhir_procedure, fhir_provenance, fhir_questionnaire,
+    fhir_compartment, fhir_condition, fhir_context, fhir_coverage, fhir_device, fhir_dispense,
+    fhir_document, fhir_goal, fhir_group, fhir_immunization, fhir_location, fhir_media,
+    fhir_medication, fhir_medication_request, fhir_observation, fhir_organization, fhir_patient,
+    fhir_person, fhir_practitioner, fhir_procedure, fhir_provenance, fhir_questionnaire,
     fhir_questionnaire_response, fhir_related_person, fhir_report, fhir_revinclude, fhir_role,
     fhir_search, fhir_service_request, fhir_specimen, fhir_task, fhir_value_set,
 };
@@ -436,10 +436,15 @@ async fn answer(
     if let Some(declined) = crate::fhir_unsupported::declined(method, pattern) {
         return (resource, declined, Bytes::new());
     }
-    if context != "patient" && writes_built(pattern) && method != "GET" {
-        let (answered, read) =
-            built_write(ctx, caller, (pattern, acl, &params), (headers, body)).await;
-        return (resource, answered, read);
+    if method != "GET" && writes_built(pattern) {
+        if context != "patient" {
+            let (answered, read) =
+                built_write(ctx, caller, (pattern, acl, &params), (headers, body)).await;
+            return (resource, answered, read);
+        }
+        if fhir_compartment::refuses_patients(pattern) {
+            return (resource, fhir_compartment::refused(), Bytes::new());
+        }
     }
     if crate::fhir_export::is_route(pattern) {
         let asked = (method, path, query);
@@ -629,13 +634,10 @@ async fn built_write(
     (pattern, acl, params): (&str, &str, &[&str]),
     (headers, body): (&HeaderMap, Body),
 ) -> (Response, Bytes) {
-    let checked = async {
-        let mut conn = ctx.db.acquire().await.map_err(failed)?;
-        api::allowed(&mut conn, &caller.username, acl).await
+    let bound = match may_write(ctx, caller, pattern, acl).await {
+        Ok(bound) => bound,
+        Err(refused) => return (refused, Bytes::new()),
     };
-    if let Err(refused) = checked.await {
-        return (refused, Bytes::new());
-    }
     let read = match fhir_write::read(headers, body).await {
         Ok(read) => read,
         Err(refused) => return (refused, Bytes::new()),
@@ -644,6 +646,9 @@ async fn built_write(
         Ok(members) => members,
         Err(refused) => return (refused, read),
     };
+    if let Some(refused) = bound.and_then(|b| fhir_compartment::problem(&members, b)) {
+        return (refused, read);
+    }
     let mut tx = match ctx.db.begin().await {
         Ok(tx) => tx,
         Err(error) => return (failed(error), read),
@@ -704,7 +709,7 @@ async fn built_write(
             _ => {
                 later_write(
                     conn,
-                    (user, caller.entry),
+                    (user, caller.entry, bound),
                     (pattern, params),
                     (headers, &members),
                 )
@@ -720,10 +725,28 @@ async fn built_write(
     (settle(tx, answered).await, read)
 }
 
+/// The ACL of a write, and the patient the token is bound to when the write
+/// is limited to that one (`FH7.347`).
+async fn may_write(
+    ctx: &AppContext,
+    caller: &Caller,
+    pattern: &str,
+    acl: &str,
+) -> Result<Option<Uuid>, Response> {
+    let mut conn = ctx.db.acquire().await.map_err(failed)?;
+    api::allowed(&mut conn, &caller.username, acl).await?;
+    if !fhir_compartment::is_patients(pattern) {
+        return Ok(None);
+    }
+    fhir_context::patient(&mut conn, caller)
+        .await
+        .map_err(failed)
+}
+
 /// The writes built since the dispatch in [`built_write`] grew long.
 async fn later_write(
     conn: &mut PgConnection,
-    (user, entry): (&str, Option<Uuid>),
+    (user, entry, bound): (&str, Option<Uuid>, Option<Uuid>),
     (pattern, params): (&str, &[&str]),
     (headers, members): (&HeaderMap, &serde_json::Map<String, serde_json::Value>),
 ) -> Result<Response, openemr_db::Error> {
@@ -763,7 +786,7 @@ async fn later_write(
         }
         ("/fhir/Device", []) => fhir_device_write::create(conn, members).await,
         ("/fhir/Device/:uuid", [uuid]) => {
-            fhir_device_write::update(conn, user, uuid, members).await
+            fhir_device_write::update(conn, (user, bound), uuid, members).await
         }
         _ => Ok(not_implemented()),
     }

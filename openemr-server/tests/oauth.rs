@@ -3608,7 +3608,7 @@ async fn the_smart_style_is_an_object() {
 /// A staff token for the standard API (`AP6.12`): the client's id and the
 /// access token, by the password grant.
 /// What [`api_token`]'s client registers; each token asks for some.
-const STAFF_SCOPES: &str = "openid offline_access api:oemr user/patient.read user/background_service.rs \
+const STAFF_SCOPES: &str = "openid offline_access launch/patient api:oemr user/patient.read user/background_service.rs \
      user/Questionnaire.write user/insurance.$reopen-charges patient/patient.read user/list.read user/facility.read user/facility.write user/practitioner.read \
      user/practitioner.write user/user.read user/patient.read user/patient.write \
      user/encounter.read user/encounter.write user/soap_note.read user/soap_note.write \

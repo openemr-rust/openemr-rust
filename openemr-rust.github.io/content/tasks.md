@@ -1169,8 +1169,9 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       2026-12-31, probed by hand, not recorded. Clients
       limited to an address book entry (`FH7.344`–`FH7.345`), the same day.
       Saving a referral makes its task (`AP6.139`–`AP6.142`), the same
-      day. Not yet: patient-context writes, and completing the task
-      of a referral that has a reply date (`AP6.142`).
+      day. No `patient/` scope to write exists, so patient-context
+      writes are refused (`FH7.346`). Not yet: completing the task of a
+      referral that has a reply date (`AP6.142`).
       The other writes remain: `Questionnaire` and `QuestionnaireResponse`.
       Decide (maintainer): both store the whole resource as OpenEMR's PHP FHIR
       classes re-serialize it (`json_decode(json_encode($resource))`, then

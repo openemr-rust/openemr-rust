@@ -10,6 +10,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::fhir_device;
 use crate::fhir_encounter::Asking;
@@ -257,14 +258,15 @@ pub(crate) async fn create(
 }
 
 /// `PUT /fhir/Device/:uuid` (`FH7.265`): the device changed, answered as
-/// `GET` reads it; a uuid of another kind of row is `404` `[]`.
+/// `GET` reads it; a uuid of another kind of row, or of a patient other than
+/// the one the token is `bound` to, is `404` `[]`.
 ///
 /// # Errors
 ///
 /// [`openemr_db::Error`] when the database fails.
 pub(crate) async fn update(
     conn: &mut PgConnection,
-    user: &str,
+    (user, bound): (&str, Option<Uuid>),
     id: &str,
     body: &Map<String, Value>,
 ) -> Result<Response, openemr_db::Error> {
@@ -295,13 +297,15 @@ pub(crate) async fn update(
         "UPDATE lists SET diagnosis = coalesce($1, diagnosis), title = coalesce($2, title), \
            udi = coalesce($3, udi), udi_data = coalesce($4, udi_data), \
            modifydate = LOCALTIMESTAMP(0) \
-         WHERE uuid = $5::uuid AND type COLLATE openemr_ci = 'medical_device'",
+         WHERE uuid = $5::uuid AND type COLLATE openemr_ci = 'medical_device' \
+           AND ($6::uuid IS NULL OR pid = (SELECT pid FROM patient_data WHERE uuid = $6))",
     )
     .bind(device.diagnosis)
     .bind(device.title)
     .bind(device.udi)
     .bind(udi_data(&device.elements))
     .bind(id)
+    .bind(bound)
     .execute(&mut *conn)
     .await?;
     if changed.rows_affected() == 0 {
