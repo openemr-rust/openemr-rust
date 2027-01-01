@@ -269,6 +269,80 @@ pub(crate) async fn unpanicked<T>(work: impl Future<Output = T>) -> Option<T> {
 mod tests {
     use super::*;
 
+    /// A database's answer with an SQLSTATE, as PostgreSQL words it.
+    #[derive(Debug)]
+    struct Said(&'static str, &'static str);
+
+    impl std::fmt::Display for Said {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(self.1)
+        }
+    }
+
+    impl std::error::Error for Said {}
+
+    impl sqlx::error::DatabaseError for Said {
+        fn message(&self) -> &str {
+            self.1
+        }
+        fn code(&self) -> Option<std::borrow::Cow<'_, str>> {
+            Some(self.0.into())
+        }
+        fn kind(&self) -> sqlx::error::ErrorKind {
+            sqlx::error::ErrorKind::Other
+        }
+        fn as_error(&self) -> &(dyn std::error::Error + Send + Sync + 'static) {
+            self
+        }
+        fn as_error_mut(&mut self) -> &mut (dyn std::error::Error + Send + Sync + 'static) {
+            self
+        }
+        fn into_error(self: Box<Self>) -> Box<dyn std::error::Error + Send + Sync + 'static> {
+            self
+        }
+    }
+
+    /// What the checks say of `error`: too long, unreadable, holding a NUL.
+    fn told(error: &impl Cause) -> (Option<String>, bool, bool) {
+        (error.too_long(), error.unreadable(), error.holds_nul())
+    }
+
+    /// `AP6.144`: only the database's own word that a value is at fault makes
+    /// it the request's fault, however the error is wrapped.
+    #[test]
+    fn a_failure_is_the_requests_only_as_the_database_says() {
+        let long = "value too long for type character varying(255)";
+        let nothing = (None, false, false);
+        for (code, expected) in [
+            ("22001", (Some("255".to_owned()), false, false)),
+            ("22003", (None, true, false)),
+            ("22007", (None, true, false)),
+            ("22008", (None, true, false)),
+            ("22P02", (None, true, false)),
+            ("22021", (None, false, true)),
+            ("23505", nothing.clone()),
+        ] {
+            let error = || sqlx::Error::Database(Box::new(Said(code, long)));
+            assert_eq!(told(&error()), expected, "{code}");
+            let db = openemr_db::Error::Sqlx(error());
+            assert_eq!(told(&db), expected, "{code}");
+            // A document's failure is never a number's or a date's.
+            let filed = (expected.0.clone(), false, expected.2);
+            let stored = crate::api_documents::Failure::Sqlx(error());
+            assert_eq!(told(&stored), filed, "{code}");
+            let stored = crate::api_documents::Failure::Db(db);
+            assert_eq!(told(&stored), filed, "{code}");
+            assert_eq!(
+                stored.cause(),
+                format!("database error {code}, table -, constraint -")
+            );
+        }
+        let lost = sqlx::Error::Decode("22P02".into());
+        assert_eq!(told(&openemr_db::Error::Sqlx(lost)), nothing);
+        let file = crate::api_documents::Failure::File(std::io::ErrorKind::StorageFull);
+        assert_eq!(told(&file), nothing);
+    }
+
     #[test]
     fn a_cause_names_no_value() {
         let error = sqlx::Error::Decode("Ada Lovelace".into());
