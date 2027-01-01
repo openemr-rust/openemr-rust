@@ -15,6 +15,7 @@ use crate::fhir_generic_write::{
 };
 use crate::fhir_patient_write::{invalid, is_array, items, set};
 use crate::fhir_write::outcome;
+use crate::oauth_consent::civil;
 
 /// The members `FHIRGoal` has, with those of `FHIRDomainResource` and
 /// `FHIRResource` (`FH7.235`).
@@ -310,16 +311,13 @@ pub(crate) fn chrono_now() -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let (days, rest) = (now / 86_400, now % 86_400);
-    let days = i64::try_from(days).unwrap_or_default() + 719_468;
-    let era = days.div_euclid(146_097);
-    let doe = days - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
+    utc(now)
+}
+
+/// The instant `seconds` after 1970 began, in UTC.
+fn utc(seconds: u64) -> String {
+    let (days, rest) = (seconds / 86_400, seconds % 86_400);
+    let (year, month, day) = civil(i64::try_from(days).unwrap_or_default());
     format!(
         "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}+00:00",
         rest / 3600,
@@ -330,10 +328,17 @@ pub(crate) fn chrono_now() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::parsed;
+    use super::{parsed, utc};
     use serde_json::json;
 
     const FHIR: &str = "https://emr.example/apis/default/fhir";
+
+    #[test]
+    fn an_instant_is_written_in_utc() {
+        assert_eq!(utc(0), "1970-01-01T00:00:00+00:00");
+        assert_eq!(utc(1_709_251_199), "2024-02-29T23:59:59+00:00");
+        assert_eq!(utc(1_798_761_600), "2027-01-01T00:00:00+00:00");
+    }
 
     #[test]
     fn a_goal_needs_a_status_and_a_description() {

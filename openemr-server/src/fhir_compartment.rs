@@ -128,7 +128,7 @@ pub(crate) fn problem(
 
 #[cfg(test)]
 mod tests {
-    use super::{is_patients, own_member, problem};
+    use super::{is_patients, own_member, problem, refused, refuses_patients};
     use serde_json::{Value, json};
     use uuid::Uuid;
 
@@ -141,6 +141,24 @@ mod tests {
 
     fn patient(id: Uuid) -> Value {
         json!({ "reference": format!("Patient/{id}") })
+    }
+
+    /// `FH7.346`: the writes refused to a token in a patient's context, and
+    /// those a bound token is not limited in.
+    #[test]
+    fn a_patients_token_is_refused_the_writes_of_records() {
+        for kind in ["Condition", "Medication", "Person", "PractitionerRole"] {
+            assert!(refuses_patients(&format!("/fhir/{kind}")), "{kind}");
+        }
+        for kind in ["Organization", "Location", "Practitioner", "Group"] {
+            let pattern = format!("/fhir/{kind}/:uuid");
+            assert!(!refuses_patients(&pattern), "{kind}");
+            assert!(!is_patients(&pattern), "{kind}");
+        }
+        for kind in ["Medication", "Person", "PractitionerRole"] {
+            assert!(!is_patients(&format!("/fhir/{kind}")), "{kind}");
+        }
+        assert_eq!(refused().status(), axum::http::StatusCode::FORBIDDEN);
     }
 
     /// `FH7.347`: the bound patient, where the resource names its own.
@@ -183,6 +201,7 @@ mod tests {
             assert!(with(json!([{ actor: own }])), "{actor}");
             assert!(!with(json!([{ actor: own }, { actor: other }])), "{actor}");
             assert!(!with(json!({ "0": { actor: other } })), "{actor}");
+            assert!(with(json!({ "0": { actor: own } })), "{actor}");
         }
     }
 
