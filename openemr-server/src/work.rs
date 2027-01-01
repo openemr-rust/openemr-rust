@@ -337,6 +337,12 @@ mod tests {
                 format!("database error {code}, table -, constraint -")
             );
         }
+        // A site key is the server's own, whatever the database says of it.
+        let key = openemr_db::site_keys::KeyError::Sqlx(sqlx::Error::Database(Box::new(Said(
+            "22001", long,
+        ))));
+        assert_eq!(told(&key), nothing);
+        assert_eq!(key.cause(), "database error 22001, table -, constraint -");
         let lost = sqlx::Error::Decode("22P02".into());
         assert_eq!(told(&openemr_db::Error::Sqlx(lost)), nothing);
         let file = crate::api_documents::Failure::File(std::io::ErrorKind::StorageFull);
