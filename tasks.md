@@ -978,4 +978,6 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       `encounter` (`FH7.349`), `ServiceRequest` `category`, `code`,
       `status`, `intent` and `authored` (`FH7.350`), and `Goal`
       `lifecycle-status` (`FH7.352`), 2027-01-01.       A number or date the database does not take, in the standard API, was a
-      "Server Error"; decided 2027-01-01, it is `422` (`AP6.144`).
+      "Server Error"; decided 2027-01-01, it is `422` (`AP6.144`). The ids in
+      paths followed (2027-01-01, 5,792 requests over 181 route shapes): only
+      errors copied from OpenEMR.
