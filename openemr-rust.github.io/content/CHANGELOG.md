@@ -29,6 +29,8 @@ with the application.
   `code`, `status`, `intent` and `authored`. They were refused.
 - Answer `422` to a write holding a number or date the database does not
   take. It was a `500`.
+- Update dependencies, among them `tokio` 1.55.1, `axa-web-session` 0.4.3,
+  and in the web app Lily 0.27 with themes 0.18 and Svelte 5.64.
 - Search FHIR goals by `lifecycle-status`, the status each is sent with.
 - Search FHIR conditions by `code`, `clinical-status`,
   `verification-status`, `onset-date` and `encounter`. They were refused.
