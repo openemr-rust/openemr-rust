@@ -380,7 +380,7 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
-    use super::{goal_search, lifecycle, named, parts};
+    use super::{achievement, data_missing, goal_search, lifecycle, named, parts, said, social};
     use serde_json::json;
 
     #[test]
@@ -410,6 +410,52 @@ mod tests {
         assert_eq!(lifecycle("revoked"), "cancelled");
         assert_eq!(lifecycle("draft"), "proposed");
         assert_eq!(lifecycle(""), "active");
+    }
+
+    #[test]
+    fn a_stored_status_gives_the_lifecycle_and_the_achievement() {
+        for (stored, status, achieved) in [
+            ("completed", "completed", Some("achieved")),
+            (" Active ", "active", Some("in-progress")),
+            ("on-hold", "on-hold", Some("sustaining")),
+            ("canceled", "cancelled", Some("not-achieved")),
+            ("cancelled", "cancelled", Some("not-achieved")),
+            ("entered-in-error", "entered-in-error", None),
+            ("", "active", None),
+        ] {
+            assert_eq!(lifecycle(stored), status, "{stored}");
+            let said = achievement(stored);
+            let code = said.as_ref().and_then(|a| a["coding"][0]["code"].as_str());
+            assert_eq!(code, achieved, "{stored}");
+        }
+    }
+
+    #[test]
+    fn a_line_of_social_needs_makes_the_goal_one() {
+        let lines = |member: &str, text: &str| {
+            vec![serde_json::from_value(json!({ member: text })).expect("line")]
+        };
+        for (member, text) in [
+            ("description", "Find Housing"),
+            ("codetext", "food bank"),
+            ("code", "SDOH:1"),
+            ("code", "LOINC:96777-8"),
+        ] {
+            assert!(social(&lines(member, text)), "{text}");
+        }
+        assert!(!social(&lines("description", "Walk daily")));
+        assert!(!social(&lines("code", "SNOMED-CT:1")));
+    }
+
+    #[test]
+    fn a_line_is_said_by_its_description_then_its_code_text() {
+        let line = |value| serde_json::from_value(value).expect("line");
+        assert_eq!(
+            said(&line(json!({ "description": "a`b", "codetext": "c" }))),
+            "a'b"
+        );
+        assert_eq!(said(&line(json!({ "codetext": "c" }))), "c");
+        assert_eq!(data_missing()["extension"][0]["valueCode"], "unknown");
     }
 
     #[test]
