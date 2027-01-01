@@ -341,6 +341,21 @@ mod tests {
     }
 
     #[test]
+    fn a_display_stands_for_a_missing_text_and_the_first_target_dates_it() {
+        let body = json!({
+            "lifecycleStatus": "active",
+            "description": { "coding": [{ "display": "Walk daily" }] },
+            "target": [{ "dueDate": "2026-03-04" }],
+        });
+        let item = parsed(&body, FHIR).expect("parsed").item.expect("item");
+        assert_eq!(item.codetext.as_deref(), Some("Walk daily"));
+        assert_eq!(item.description, None);
+        assert!(
+            matches!(item.proposed_date, Some(crate::fhir_generic_write::Day::Date(d)) if d == "2026-03-04")
+        );
+    }
+
+    #[test]
     fn a_goal_needs_a_status_and_a_description() {
         let none = parsed(&json!({"resourceType": "Goal"}), FHIR).expect("parsed");
         assert_eq!(
