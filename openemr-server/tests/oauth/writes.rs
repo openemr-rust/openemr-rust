@@ -2698,6 +2698,9 @@ async fn a_number_or_date_the_database_does_not_take_is_refused() {
     };
     let big = "99999999999999999999";
     for (path, body) in [
+        // PostgreSQL reads these words as numbers no integer holds.
+        ("patient", person("pharmacy_id", "NaN")),
+        ("patient", person("pharmacy_id", "-Infinity")),
         ("patient", person("deceased_date", "not a date")),
         ("patient", person("pharmacy_id", "none")),
         (

@@ -86,8 +86,8 @@ implemented; this document fixes the surface every route shares.
   **Differs from OpenEMR**, whose MySQL text can hold one; PostgreSQL's
   cannot.
 - **AP6.144** A write holding a number or date that the database does not
-  take (out of its column's range, or not readable as one) is `422`, and
-  nothing is written. A value an earlier requirement reads otherwise is
+  take (out of its column's range, or not readable as one; `NaN` and
+  `Infinity` are no integers) is `422`, and nothing is written. A value an earlier requirement reads otherwise is
   answered as it says. **Differs from OpenEMR**, where MySQL changes the
   value or the request is a `500`.
 

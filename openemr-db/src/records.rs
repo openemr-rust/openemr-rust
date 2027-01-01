@@ -533,7 +533,9 @@ pub async fn users(
 /// The SQL expression that stores the text `$${n}` in `column` as MySQL's
 /// non-strict conversions would: into a number column, empty text is `0`
 /// and other text is rounded to the column's kind; into a date, empty text
-/// is null; into text of a given length, the text is cut to it.
+/// is null; into text of a given length, the text is cut to it. The words
+/// PostgreSQL alone reads as numbers, `NaN` and `Infinity`, are refused as
+/// unreadable (`AP6.144`).
 pub(crate) async fn stored(
     conn: &mut PgConnection,
     table: Table,
@@ -550,14 +552,16 @@ pub(crate) async fn stored(
     .await?;
     let kind = kind.unwrap_or_else(|| "text".to_owned());
     let value = format!("(${n}::text)");
+    // The `CASE` gives text, cast afterwards: a cast inside a branch could be
+    // evaluated, and fail, when the branch is not taken.
+    let number = format!(
+        "(CASE WHEN btrim({value}) = '' THEN '0' WHEN {value} ~* 'nan|inf' THEN 'no number' \
+         ELSE {value} END)::numeric"
+    );
     Ok(match kind.as_str() {
-        "smallint" | "integer" | "bigint" => {
-            format!(
-                "(CASE WHEN btrim({value}) = '' THEN 0 ELSE round({value}::numeric) END)::{kind}"
-            )
-        }
+        "smallint" | "integer" | "bigint" => format!("round({number})::{kind}"),
         k if k.starts_with("numeric") || k == "real" || k == "double precision" => {
-            format!("(CASE WHEN btrim({value}) = '' THEN 0 ELSE {value}::numeric END)::{kind}")
+            format!("{number}::{kind}")
         }
         k if k.starts_with("date") || k.starts_with("timestamp") || k.starts_with("time") => {
             format!("NULLIF({value}, '')::{kind}")
