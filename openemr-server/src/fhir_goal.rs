@@ -1,4 +1,4 @@
-//! The FHIR `Goal` resource (`fhir:FH7.97`–`FH7.100`), as OpenEMR's
+//! The FHIR `Goal` resource (`fhir:FH7.97`–`FH7.100`, `FH7.352`), as OpenEMR's
 //! `FhirGoalService` builds it from the goal lines of a care plan form.
 
 use axum::Json;
@@ -17,6 +17,7 @@ use crate::fhir_generic_write::openemr_code;
 use crate::fhir_search::{
     ByPatient, Refused, bundle, by_patient_changed, date_time, full_uuid, refused,
 };
+use crate::fhir_token::{Token, is_one, tokens};
 
 type Lines = Vec<Map<String, Value>>;
 
@@ -197,14 +198,38 @@ async fn resource(
     Ok(out)
 }
 
+/// What a goal is searched by beyond the shared parameters.
+#[derive(Default)]
+struct Wanted {
+    /// Each `description` given, the stored codes it names (`FH7.326`).
+    codes: Vec<Vec<String>>,
+    /// Each `lifecycle-status` given (`FH7.352`).
+    statuses: Vec<Vec<Token>>,
+}
+
+impl Wanted {
+    /// Whether a goal of `first`, its first line, has the status asked.
+    fn status(&self, first: &Map<String, Value>) -> bool {
+        let sent = lifecycle(given(first, "plan_status").unwrap_or_default());
+        let system = "http://hl7.org/fhir/goal-status";
+        self.statuses
+            .iter()
+            .all(|asked| is_one(Some(system), sent, asked))
+    }
+}
+
 /// The search of `pairs`: the shared parameters, with `target-date` among
-/// its periods, and each `description` given, the stored codes it names
-/// (`FH7.326`).
-fn goal_search(pairs: &[(String, String)]) -> Result<(ByPatient, Vec<Vec<String>>), Refused> {
-    let (mut rest, mut targets, mut codes) = (Vec::new(), Vec::new(), Vec::new());
+/// its periods, and what else is wanted.
+fn goal_search(pairs: &[(String, String)]) -> Result<(ByPatient, Wanted), Refused> {
+    let (mut rest, mut targets, mut want) = (Vec::new(), Vec::new(), Wanted::default());
     for (key, value) in pairs {
         match key.as_str() {
-            "lifecycle-status" => return Err(Refused::NotBuilt),
+            "lifecycle-status" => {
+                let asked = tokens(&value.split(',').collect::<Vec<_>>());
+                if !asked.is_empty() {
+                    want.statuses.push(asked);
+                }
+            }
             // A date: the time of day is not compared, and a day's period
             // read as a date-time's is the same (`FhirGoalService`).
             "target-date" => {
@@ -228,7 +253,7 @@ fn goal_search(pairs: &[(String, String)]) -> Result<(ByPatient, Vec<Vec<String>
                     })
                     .collect();
                 if !wanted.is_empty() {
-                    codes.push(wanted);
+                    want.codes.push(wanted);
                 }
             }
             _ if ["lifecycle-status:", "target-date:", "description:"]
@@ -242,14 +267,14 @@ fn goal_search(pairs: &[(String, String)]) -> Result<(ByPatient, Vec<Vec<String>
     }
     let mut search = by_patient_changed(&rest)?;
     search.dated = targets;
-    Ok((search, codes))
+    Ok((search, want))
 }
 
 /// The goals of `search`, of the forms in every set of `forms`, that
 /// `asking` may see.
 async fn found(
     conn: &mut PgConnection,
-    (mut search, codes): (ByPatient, &[Vec<String>]),
+    (mut search, want): (ByPatient, &Wanted),
     forms: &[Vec<Form>],
     asking: Asking<'_>,
 ) -> Result<Vec<Value>, openemr_db::Error> {
@@ -269,7 +294,7 @@ async fn found(
     let mut lines = search.dated(conn, lines, "date_end").await?;
     lines.retain(|line| {
         let code = given(line, "code").map(str::to_lowercase);
-        codes
+        want.codes
             .iter()
             .all(|any| code.as_ref().is_some_and(|c| any.contains(c)))
     });
@@ -284,7 +309,10 @@ async fn found(
         {
             continue;
         }
-        goals.push(form.to_vec());
+        // The status sent is the first line's (`resource`).
+        if form.first().is_some_and(|first| want.status(first)) {
+            goals.push(form.to_vec());
+        }
     }
     let (offset, _) = openemr_db::patients::offset(conn).await?;
     let mut resources = Vec::new();
@@ -308,7 +336,13 @@ pub(crate) async fn one(
         .map(|(e, form)| (e, form.to_owned()))
         .into_iter()
         .collect()];
-    let resources = found(conn, (ByPatient::default(), &[]), &forms, asking).await?;
+    let resources = found(
+        conn,
+        (ByPatient::default(), &Wanted::default()),
+        &forms,
+        asking,
+    )
+    .await?;
     Ok(resources.into_iter().next().map_or_else(
         || (StatusCode::NOT_FOUND, Json(json!([]))).into_response(),
         |resource| Json(resource).into_response(),
@@ -336,25 +370,26 @@ pub(crate) async fn list(
         .map(|(_, value)| named(value))
         .collect();
     pairs.retain(|(key, _)| key != "_id");
-    let (search, codes) = match goal_search(&pairs) {
+    let (search, want) = match goal_search(&pairs) {
         Ok(search) => search,
         Err(why) => return Ok(refused(&why)),
     };
-    let resources = found(conn, (search, &codes), &forms, asking).await?;
+    let resources = found(conn, (search, &want), &forms, asking).await?;
     bundle(conn, site, "Goal", resources).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::{goal_search, lifecycle, named, parts};
+    use serde_json::json;
 
     #[test]
     fn a_target_is_a_day_and_a_description_a_stored_code() {
         let pairs = |key: &str, value: &str| [(key.to_owned(), value.to_owned())];
-        let (search, codes) =
+        let (search, want) =
             goal_search(&pairs("description", "http://snomed.info/sct|1,LOINC:2")).expect("built");
         assert_eq!(
-            codes,
+            want.codes,
             [vec!["snomed-ct:1".to_owned(), "loinc:2".to_owned()]],
             "FH7.326"
         );
@@ -362,7 +397,11 @@ mod tests {
         let (timed, _) = goal_search(&pairs("target-date", "ge2026-01-01T05:00:00")).expect("day");
         let (day, _) = goal_search(&pairs("target-date", "ge2026-01-01")).expect("day");
         assert_eq!(timed.dated, day.dated);
-        assert!(goal_search(&pairs("lifecycle-status", "active")).is_err());
+        let (_, asked) =
+            goal_search(&pairs("lifecycle-status", "completed,cancelled")).expect("built");
+        let line = |stored| serde_json::from_value(json!({ "plan_status": stored })).expect("line");
+        assert!(asked.status(&line("Completed")) && asked.status(&line("revoked")));
+        assert!(!asked.status(&line("active")), "FH7.352");
         assert!(goal_search(&pairs("target-date", "nope")).is_err());
     }
 

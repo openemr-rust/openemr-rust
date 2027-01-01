@@ -2668,3 +2668,70 @@ async fn a_nul_is_refused_and_not_a_failure() {
         .expect("count");
     assert_eq!(kept, 0);
 }
+
+/// `AP6.144`: a number or date the database does not take is `422`, and
+/// nothing is written.
+#[tokio::test]
+#[ignore = "needs OPENEMR_TEST_DATABASE_URL"]
+async fn a_number_or_date_the_database_does_not_take_is_refused() {
+    let live = Live::begin(&[
+        ("rest_api", "1"),
+        ("site_addr_oath", "https://emr.example"),
+        ("oauth_password_grant", "1"),
+    ])
+    .await;
+    let (pool, app) = (live.pool.clone(), live.app.clone());
+    login_fixture(&pool).await;
+    sqlx::raw_sql("INSERT INTO gacl_groups_aro_map (group_id, aro_id) VALUES (11, 9450)")
+        .execute(&pool)
+        .await
+        .expect("administrator");
+    let scope = "openid%20api:oemr%20user%2Fpatient.crus%20user%2Ffacility.crus\
+                 %20user%2Finsurance_company.crus";
+    let (_, staff) = api_token(&live, scope).await;
+    let person = |field: &str, value: &str| {
+        let mut body = serde_json::json!({
+            "fname": "Ada", "lname": "Zzunread", "sex": "Female", "DOB": "1980-01-01",
+        });
+        body[field] = value.into();
+        body
+    };
+    let big = "99999999999999999999";
+    for (path, body) in [
+        ("patient", person("deceased_date", "not a date")),
+        ("patient", person("pharmacy_id", "none")),
+        (
+            "facility",
+            serde_json::json!({
+                "name": "Zzunread", "facility_npi": "1234567893",
+                "billing_location": big,
+            }),
+        ),
+        (
+            "insurance_company",
+            serde_json::json!({ "name": "Zzunread", "cqm_sop": big }),
+        ),
+    ] {
+        let request = Request::builder()
+            .method("POST")
+            .uri(format!("/apis/default/api/{path}"))
+            .header("authorization", format!("Bearer {staff}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        let (status, _, answer) = send(&app, request).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}: {answer}");
+    }
+    for table in [
+        "patient_data WHERE lname",
+        "facility WHERE name",
+        "insurance_companies WHERE name",
+    ] {
+        let sql = format!("SELECT count(*) FROM {table} = 'Zzunread'");
+        let kept: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+            .fetch_one(&pool)
+            .await
+            .expect("count");
+        assert_eq!(kept, 0, "{table}");
+    }
+}

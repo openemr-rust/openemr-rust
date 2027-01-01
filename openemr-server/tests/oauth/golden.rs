@@ -763,6 +763,9 @@ fn recording_cases(group: Option<&str>) -> Vec<GoldenCase> {
     match group {
         None => {}
         Some("issue-types") => cases.retain(|case| case.name.contains("-mixed-type-")),
+        Some("service-requests") => {
+            cases.retain(|case| case.name.starts_with("api-fhir-service-request-search-"));
+        }
         Some("reference-types") => cases.retain(|case| case.name.contains("-search-typed-")),
         Some(_) => panic!("unknown OPENEMR_GOLDEN_GROUP"),
     }

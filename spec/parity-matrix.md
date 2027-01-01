@@ -81,7 +81,7 @@ From [`api/index.md`](api/index.md).
 
 | Area | Requirements | Tested | Golden | Level |
 | --- | --- | --- | --- | --- |
-| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.138`, `AP6.143` | 16 of 16 | 4 of 16 | Implemented |
+| Surface | `AP6.1`–`AP6.8`, `AP6.132`–`AP6.138`, `AP6.143`–`AP6.144` | 17 of 17 | 4 of 17 | Implemented |
 | Bearer tokens | `AP6.10`–`AP6.21` | 12 of 12 | 0 of 12 | Implemented |
 | Resource scopes and ACL | `AP6.24`–`AP6.27` | 4 of 4 | 0 of 4 | Implemented |
 | Version and product | `AP6.22`–`AP6.23` | 2 of 2 | 0 of 2 | Implemented |
@@ -154,7 +154,7 @@ From [`fhir/index.md`](fhir/index.md).
 | A referral's task | `FH7.342`–`FH7.343` | 2 of 2 | 0 of 2 | Implemented |
 | A client limited to an address book entry | `FH7.344`–`FH7.345` | 2 of 2 | 0 of 2 | Implemented |
 | Encounter | `FH7.30`–`FH7.35` | 6 of 6 | 6 of 6 | Parity-tested |
-| Condition | `FH7.36`–`FH7.43` | 8 of 8 | 8 of 8 | Parity-tested |
+| Condition | `FH7.36`–`FH7.43`, `FH7.349` | 9 of 9 | 9 of 9 | Parity-tested |
 | AllergyIntolerance | `FH7.44`–`FH7.49` | 6 of 6 | 6 of 6 | Parity-tested |
 | Immunization | `FH7.50`–`FH7.54` | 5 of 5 | 5 of 5 | Parity-tested |
 | MedicationRequest | `FH7.55`–`FH7.58` | 4 of 4 | 4 of 4 | Parity-tested |
@@ -190,13 +190,13 @@ From [`fhir/index.md`](fhir/index.md).
 | ValueSet | `FH7.196`–`FH7.198` | 3 of 3 | 3 of 3 | Parity-tested |
 | OperationDefinition | `FH7.199` | 1 of 1 | 1 of 1 | Parity-tested |
 | Bulk data export | `FH7.332`–`FH7.341` | 10 of 10 | 0 of 10 | Implemented |
-| Goal | `FH7.97`–`FH7.100`, `FH7.326` | 5 of 5 | 5 of 5 | Parity-tested |
+| Goal | `FH7.97`–`FH7.100`, `FH7.326`, `FH7.352` | 6 of 6 | 6 of 6 | Parity-tested |
 | CarePlan | `FH7.101`–`FH7.104` | 4 of 4 | 4 of 4 | Parity-tested |
 | CareTeam | `FH7.105`–`FH7.108` | 4 of 4 | 4 of 4 | Parity-tested |
 | RelatedPerson | `FH7.109`–`FH7.113` | 5 of 5 | 5 of 5 | Parity-tested |
 | Device | `FH7.114`–`FH7.117` | 4 of 4 | 4 of 4 | Parity-tested |
 | Specimen | `FH7.118`–`FH7.121`, `FH7.330` | 5 of 5 | 5 of 5 | Parity-tested |
-| ServiceRequest | `FH7.122`–`FH7.127` | 6 of 6 | 6 of 6 | Parity-tested |
+| ServiceRequest | `FH7.122`–`FH7.127`, `FH7.350` | 7 of 7 | 7 of 7 | Parity-tested |
 
 ## User interface
 

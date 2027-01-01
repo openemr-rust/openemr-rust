@@ -734,9 +734,10 @@ pub(crate) fn by_patient_changed(pairs: &[(String, String)]) -> Result<ByPatient
 }
 
 /// The parameters that name another resource.
-const REFERENCES: [&str; 8] = [
+const REFERENCES: [&str; 9] = [
     "patient",
     "subject",
+    "encounter",
     "practitioner",
     "generalPractitioner",
     "focus",

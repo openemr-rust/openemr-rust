@@ -20,6 +20,11 @@ pub(crate) trait Cause {
         None
     }
 
+    /// Whether a value sent is a number or date the database does not take.
+    fn unreadable(&self) -> bool {
+        false
+    }
+
     /// Whether a text held a NUL, which PostgreSQL's cannot.
     fn holds_nul(&self) -> bool {
         false
@@ -51,6 +56,17 @@ impl Cause for sqlx::Error {
         })
     }
 
+    fn unreadable(&self) -> bool {
+        // numeric_value_out_of_range, invalid_datetime_format,
+        // datetime_field_overflow and invalid_text_representation.
+        self.as_database_error().is_some_and(|error| {
+            matches!(
+                error.code().as_deref(),
+                Some("22003" | "22007" | "22008" | "22P02")
+            )
+        })
+    }
+
     fn holds_nul(&self) -> bool {
         // character_not_in_repertoire: text from Rust is UTF-8, so only a
         // NUL is not in it.
@@ -60,6 +76,10 @@ impl Cause for sqlx::Error {
 }
 
 impl Cause for openemr_db::Error {
+    fn unreadable(&self) -> bool {
+        matches!(self, Self::Sqlx(error) if error.unreadable())
+    }
+
     fn cause(&self) -> String {
         match self {
             Self::Sqlx(error) => error.cause(),
@@ -159,8 +179,17 @@ pub(crate) fn failed<E: Cause>(error: E) -> Response {
         return failure(StatusCode::BAD_REQUEST, message, 0);
     }
     tracing::error!(cause = %error.cause(), "request failed");
-    server_error()
+    let mut answer = server_error();
+    if error.unreadable() {
+        answer.extensions_mut().insert(Unreadable);
+    }
+    answer
 }
+
+/// On the "Server Error" of a value the database did not take; of a write,
+/// [`settle`] answers it as the request's fault (`AP6.144`).
+#[derive(Debug, Clone, Copy)]
+struct Unreadable;
 
 /// On an answer that is an error though the write it answers is whole.
 #[derive(Debug, Clone, Copy)]
@@ -188,6 +217,10 @@ pub(crate) async fn settle(mut tx: Transaction<'_, Postgres>, mut answer: Respon
     if !stays(&answer) {
         if let Err(error) = tx.rollback().await {
             tracing::error!(cause = %error.cause(), "a refused write was not rolled back at once");
+        }
+        if answer.extensions().get::<Unreadable>().is_some() {
+            let message = "A number or date is not one the field it is for takes";
+            return failure(StatusCode::UNPROCESSABLE_ENTITY, message, 0);
         }
         return answer;
     }

@@ -85,6 +85,11 @@ implemented; this document fixes the surface every route shares.
   character, which can't be stored or searched for", and nothing is written.
   **Differs from OpenEMR**, whose MySQL text can hold one; PostgreSQL's
   cannot.
+- **AP6.144** A write holding a number or date that the database does not
+  take (out of its column's range, or not readable as one) is `422`, and
+  nothing is written. A value an earlier requirement reads otherwise is
+  answered as it says. **Differs from OpenEMR**, where MySQL changes the
+  value or the request is a `500`.
 
 - **AP6.137** The file of an upload (`AP6.96`) goes with its transaction
   (`AP6.132`): when that is not kept, at whichever step it ends, the file is
@@ -1762,6 +1767,7 @@ interface see `AP6.124`–`AP6.129`. For API logging see `AU5.16`–`AU5.20`.
 | AP6.41 | `openemr-server` live `a_practitioner_write_cannot_take_a_username` |
 | AP6.132, AP6.133, AP6.136 | `openemr-server` live `a_failed_write_leaves_the_database_as_it_was`; `work::tests` |
 | AP6.143 | `openemr-server` live `a_nul_is_refused_and_not_a_failure` |
+| AP6.144 | `openemr-server` live `tests/oauth/writes.rs` `a_number_or_date_the_database_does_not_take_is_refused` |
 | AP6.137 | `openemr-server` live `an_upload_that_is_not_kept_leaves_no_file`, `an_upload_refused_at_the_commit_leaves_no_file`; `api_documents::tests`, `work::tests` |
 | AP6.138 | `openemr-server` live `the_standard_api_hides_sensitive_visits` |
 | AP6.134, AP6.135 | `openemr-db` live `tests/together.rs` `a_missing_uuid_is_given_once`, `two_new_patients_get_two_numbers` |

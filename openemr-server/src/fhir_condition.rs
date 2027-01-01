@@ -11,7 +11,10 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::fhir_encounter::{Asking, coding, given, instant, may_see};
-use crate::fhir_search::{Refused, bundle, by_patient_changed, full_uuid, not_a_uuid, refused};
+use crate::fhir_search::{
+    ByPatient, Refused, bundle, by_patient_changed, date_time, full_uuid, not_a_uuid, refused,
+};
+use crate::fhir_token::{Token, coded, tokens};
 
 const PROFILE: &str = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition";
 const KINDS: [Kind; 3] = [Kind::Diagnosis, Kind::Problem, Kind::Concern];
@@ -212,6 +215,50 @@ struct Search {
     categories: Vec<Vec<String>>,
     limit: usize,
     offset: usize,
+    narrowed: Narrowed,
+}
+
+/// What a condition must be, as it is sent (`FH7.349`): each must hold.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Narrowed {
+    /// The member, and the values it must have one of.
+    coded: Vec<(&'static str, Vec<Token>)>,
+    encounters: Vec<Vec<Uuid>>,
+    /// The onset's periods.
+    onset: ByPatient,
+}
+
+impl Narrowed {
+    /// Take the parameter `name`; false when it is none of these.
+    fn take(&mut self, name: &str, value: &str, values: &[&str]) -> Result<bool, Refused> {
+        match name {
+            "code" => self.coded.push(("code", tokens(values))),
+            "clinical-status" => self.coded.push(("clinicalStatus", tokens(values))),
+            "verification-status" => self.coded.push(("verificationStatus", tokens(values))),
+            "onset-date" => self.onset.changed.extend(date_time("onset-date", value)?),
+            "encounter" => self.encounters.push(
+                values
+                    .iter()
+                    .filter_map(|v| full_uuid(v.strip_prefix("Encounter/").unwrap_or(v)))
+                    .collect(),
+            ),
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    fn holds(&self, resource: &Value) -> bool {
+        let encounter = resource["encounter"]["reference"]
+            .as_str()
+            .and_then(|r| full_uuid(r.strip_prefix("Encounter/")?));
+        self.coded
+            .iter()
+            .all(|(member, asked)| coded(&resource[*member], asked))
+            && self
+                .encounters
+                .iter()
+                .all(|asked| encounter.is_some_and(|e| asked.contains(&e)))
+    }
 }
 
 /// Whether a condition of `kind`, with `subtype`, is of one of the `wanted`
@@ -251,25 +298,19 @@ fn search(pairs: &[(String, String)]) -> Result<Search, Refused> {
             Some((name, modifier)) => (name, Some(modifier)),
             None => (key.as_str(), None),
         };
-        let unbuilt = [
-            "code",
-            "clinical-status",
-            "verification-status",
-            "onset-date",
-            "encounter",
-            "_lastUpdated",
-            "_sort",
-            "_revinclude",
-        ];
-        if unbuilt.contains(&name) {
+        if ["_lastUpdated", "_sort", "_revinclude"].contains(&name) {
             return Err(Refused::NotBuilt);
         }
         let values: Vec<&str> = value.split(',').filter(|v| !v.is_empty()).collect();
         if values.is_empty() {
             continue;
         }
-        if modifier.is_some() && ["_id", "patient", "category"].contains(&name) {
+        let narrows = search.narrowed.take(name, value, &values)?;
+        if modifier.is_some() && (narrows || ["_id", "patient", "category"].contains(&name)) {
             return Err(Refused::NotBuilt);
+        }
+        if narrows {
+            continue;
         }
         match name {
             "_count" => search.limit = value.parse().unwrap_or(0),
@@ -400,25 +441,34 @@ pub(crate) async fn list(
     // Every kind on `lists.modifydate`, as OpenEMR's services name it (`FH7.313`).
     let (stamps, rest): (Vec<_>, Vec<_>) =
         pairs.into_iter().partition(|(k, _)| k == "_lastUpdated");
-    let (changed, search) = match (by_patient_changed(&stamps), search(&rest)) {
+    let (changed, mut search) = match (by_patient_changed(&stamps), search(&rest)) {
         (Ok(changed), Ok(search)) => (changed, search),
         (Err(why), _) | (_, Err(why)) => return Ok(refused(&why)),
     };
     let (limit, skip) = (search.limit, search.offset);
+    let narrowed = std::mem::take(&mut search.narrowed);
     let rows = visible(conn, search, asking, only).await?;
-    let mut rows = changed
+    let rows = changed
         .changed_by(conn, rows, |(_, record)| {
             record.get("modifydate").and_then(serde_json::Value::as_str)
         })
         .await?;
-    if limit > 0 {
-        rows = rows.into_iter().skip(skip).take(limit).collect();
-    }
+    let rows = narrowed
+        .onset
+        .changed_by(conn, rows, |(_, record)| {
+            record.get("begdate").and_then(serde_json::Value::as_str)
+        })
+        .await?;
     let (offset, _) = openemr_db::patients::offset(conn).await?;
-    let resources = rows
+    let found = rows
         .iter()
         .map(|(kind, record)| resource(*kind, record, &offset))
-        .collect();
+        .filter(|resource| narrowed.holds(resource));
+    let resources = if limit > 0 {
+        found.skip(skip).take(limit).collect()
+    } else {
+        found.collect()
+    };
     bundle(conn, site, "Condition", resources).await
 }
 
@@ -460,7 +510,7 @@ mod tests {
         ));
         assert!(!wanted(&of(&["bogus"]), Kind::Problem, None));
         assert_eq!(
-            search(&[("code".to_owned(), "x".to_owned())]),
+            search(&[("code:text".to_owned(), "x".to_owned())]),
             Err(Refused::NotBuilt)
         );
     }
