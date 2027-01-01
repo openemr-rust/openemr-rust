@@ -979,4 +979,3 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       `status`, `intent` and `authored` (`FH7.350`), and `Goal`
       `lifecycle-status` (`FH7.352`), 2027-01-01.       A number or date the database does not take, in the standard API, was a
       "Server Error"; decided 2027-01-01, it is `422` (`AP6.144`).
-
