@@ -2010,6 +2010,37 @@ async fn a_referrals_task_is_answered_and_its_referrer_told() {
         .expect("off");
     assert_eq!(put(task("completed", "")).await.0, StatusCode::OK);
     assert_eq!(notes().await.len(), 2);
+
+    untold_and_unlocked(&pool, &put, &task, &notes).await;
+}
+
+/// A task whose owner the referral does not name tells no one, and one whose
+/// referral is gone is locked in nothing.
+async fn untold_and_unlocked<S, T, N>(pool: &sqlx::PgPool, put: &S, task: &T, notes: &N)
+where
+    S: AsyncFn(serde_json::Value) -> (StatusCode, axum::http::HeaderMap, serde_json::Value),
+    T: Fn(&str, &str) -> serde_json::Value,
+    N: AsyncFn() -> Vec<(String, String, String, i16, i16)>,
+{
+    sqlx::raw_sql("UPDATE globals SET gl_value = '1' WHERE gl_name = 'fhir_referral_tasks'; UPDATE lbt_data SET field_value = '9450' WHERE form_id = 9486 AND field_id = 'refer_to'; UPDATE task SET status = 'requested' WHERE id = 9486")
+        .execute(pool)
+        .await
+        .expect("sent elsewhere");
+    let (status, _, failed) = put(task("failed", "")).await;
+    assert_eq!(status, StatusCode::OK, "{failed}");
+    assert_eq!(notes().await.len(), 2);
+
+    // With the referral gone, its task is any other: nothing is locked.
+    sqlx::raw_sql("DELETE FROM transactions WHERE id = 9486; UPDATE task SET status = 'requested' WHERE id = 9486")
+        .execute(pool)
+        .await
+        .expect("gone");
+    let mut free = task("accepted", "");
+    free["code"] = serde_json::Value::Null;
+    // It names the gone referral no longer: a task cannot name what is not.
+    free["focus"] = serde_json::Value::Null;
+    let (status, _, freed) = put(free).await;
+    assert_eq!(status, StatusCode::OK, "{freed}");
 }
 
 /// Another's task and referral, and one sent to the entry with no task.

@@ -251,6 +251,36 @@ mod tests {
         assert_eq!(stored.referral(), None, "a part of another task");
     }
 
+    /// `FH7.342`: the owner and focus are each an id of a type.
+    #[test]
+    fn an_id_of_another_type_is_another_owner_or_focus() {
+        let (focus, owner) = (Uuid::from_u128(0xab), Uuid::from_u128(0xcd));
+        let stored = Stored {
+            code: Some("fulfill".into()),
+            part_of: None,
+            focus: (Some("ServiceRequest".into()), Some(focus)),
+            owner: (Some("Practitioner".into()), Some(owner)),
+        };
+        let sent = |focus_type: &str, owner_type: &str, named: Uuid| {
+            let fields = json!({
+                "code": "fulfill",
+                "focus_type": focus_type, "focus_uuid": focus.to_string(),
+                "owner_type": owner_type, "owner_uuid": named.to_string(),
+            });
+            let fields = fields.as_object().expect("fields").clone();
+            let locked: Vec<String> = stored.locked(&fields).keys().cloned().collect();
+            (stored.keeps_owner(&fields), locked)
+        };
+        let kept = sent("ServiceRequest", "Practitioner", owner);
+        assert_eq!(kept, (true, Vec::new()));
+        let typed = sent("ServiceRequest", "Organization", owner);
+        assert_eq!(typed, (false, vec!["owner".to_owned()]));
+        let other = sent("ServiceRequest", "Practitioner", focus);
+        assert_eq!(other, (false, vec!["owner".to_owned()]));
+        let moved = sent("Condition", "Practitioner", owner);
+        assert_eq!(moved, (true, vec!["focus".to_owned()]));
+    }
+
     /// `FH7.343`: OpenEMR's words.
     #[test]
     fn a_notice_says_what_became_of_the_referral() {
