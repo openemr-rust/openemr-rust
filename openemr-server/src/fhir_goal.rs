@@ -122,10 +122,19 @@ async fn aims(
     conn: &mut PgConnection,
     lines: &Lines,
 ) -> Result<(Value, Vec<Value>), openemr_db::Error> {
+    let mut coded = Vec::with_capacity(lines.len());
+    for line in lines {
+        coded.push(line_code(conn, line).await?);
+    }
+    Ok(aimed(lines, coded))
+}
+
+/// [`aims`] of the lines, each with its code: a code is described once, and a
+/// line is a target's detail only when it has a description of its own.
+fn aimed(lines: &Lines, coded: Vec<Option<Value>>) -> (Value, Vec<Value>) {
     let end = lines.first().and_then(|line| given(line, "date_end"));
     let (mut codings, mut targets): (Vec<Value>, Vec<Value>) = (Vec::new(), Vec::new());
-    for line in lines {
-        let code = line_code(conn, line).await?;
+    for (line, code) in lines.iter().zip(coded) {
         if let Some(code) = &code
             && !codings.iter().any(|c| c["code"] == code["code"])
         {
@@ -150,7 +159,7 @@ async fn aims(
     if !codings.is_empty() {
         description["coding"] = Value::Array(codings);
     }
-    Ok((description, targets))
+    (description, targets)
 }
 
 /// The resource of the form whose goal lines are `lines` (`FH7.98`).
@@ -380,6 +389,7 @@ pub(crate) async fn list(
 
 #[cfg(test)]
 mod tests {
+    use super::{Refused, aimed};
     use super::{achievement, data_missing, goal_search, lifecycle, named, parts, said, social};
     use serde_json::json;
 
@@ -445,6 +455,37 @@ mod tests {
         }
         assert!(!social(&lines("description", "Walk daily")));
         assert!(!social(&lines("code", "SNOMED-CT:1")));
+    }
+
+    #[test]
+    fn a_code_is_described_once_and_only_a_description_is_a_detail() {
+        let lines: Vec<_> = [
+            json!({ "description": "Walk", "date": "2026-01-02 00:00:00" }),
+            json!({ "codetext": "Sleep" }),
+            json!({ "description": "  " }),
+        ]
+        .into_iter()
+        .map(|line| serde_json::from_value(line).expect("line"))
+        .collect();
+        let code = |code: &str| Some(json!({ "code": code }));
+        let (description, targets) = aimed(&lines, vec![code("1"), code("1"), code("2")]);
+        assert_eq!(
+            description["coding"],
+            json!([{ "code": "1" }, { "code": "2" }])
+        );
+        assert_eq!(description["text"], "Walk\nSleep");
+        assert_eq!(targets[0]["dueDate"], "2026-01-02");
+        assert_eq!(targets[0]["detailString"], "Walk");
+        assert_eq!(targets[0]["measure"]["coding"][0]["code"], "1");
+        assert_eq!(targets[1], json!({}), "its code text is no detail");
+        assert_eq!(targets[2], json!({}), "nor are blanks");
+        for name in ["lifecycle-status:not", "target-date:x", "description:exact"] {
+            let pairs = [(name.to_owned(), "x".to_owned())];
+            assert!(
+                matches!(goal_search(&pairs), Err(Refused::NotBuilt)),
+                "{name}"
+            );
+        }
     }
 
     #[test]
