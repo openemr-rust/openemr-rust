@@ -151,7 +151,8 @@ fn instant_period(text: &str) -> Option<(String, String)> {
             .then(|| s[..n].parse::<u32>().ok())
             .flatten()
     };
-    let year = digits(text, 4)?;
+    // The database has no year 0.
+    let year = digits(text, 4)?.max(1);
     let mut rest = &text[4..];
     let part = |rest: &mut &str, lead: char, n: usize| -> Option<u32> {
         let after = rest.strip_prefix(lead)?;
@@ -185,7 +186,10 @@ fn instant_period(text: &str) -> Option<(String, String)> {
             let shaped = b.len() == 6
                 && matches!(b[0], b'+' | b'-')
                 && b[3] == b':'
-                && [1, 2, 4, 5].iter().all(|&i| b[i].is_ascii_digit());
+                && [1, 2, 4, 5].iter().all(|&i| b[i].is_ascii_digit())
+                // As far from UTC as the database takes.
+                && rest[1..3] <= *"15"
+                && rest[4..6] <= *"59";
             if !shaped {
                 return None;
             }
@@ -960,7 +964,13 @@ mod tests {
             instant_period("2025-13-40"),
             both("2025-12-31 00:00:00.000000", "2025-12-31 23:59:59.999000")
         );
+        assert_eq!(
+            instant_period("0000-00-00"),
+            both("0001-01-01 00:00:00.000000", "0001-01-01 23:59:59.999000")
+        );
         for bad in [
+            "2025-01-05T10:30+16:00",
+            "2025-01-05T10:30-05:60",
             "abc",
             "2025-1",
             "2025-01-05T10",

@@ -1346,6 +1346,18 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       the OAuth 2 server too, now refused (`AP6.143`, `AC4.193`). No
       other value was, but text where `Practitioner` and `Organization`
       take a list or an object, which is OpenEMR's `500` (`FH7.205`).
-      Tried by hand, not kept as a test; not tried on `PUT`.
+      Then, by 30,368 requests, every write and search parameter of the
+      golden cases, `PUT` and the standard API too. In FHIR only
+      `_lastUpdated` with the year 0 failed, now fixed (`FH7.312`). Tried
+      by hand, not kept as tests.
+      Decide (maintainer): in the standard API a number or date the
+      database does not take is a "Server Error" `500`, and nothing is
+      written: a patient's `deceased_date` and `pharmacy_id`; an
+      encounter's dates, category, facility, provider and place of service;
+      the numbers of vitals, facilities and insurance companies. Options:
+      (a) `400`, as a text too long is (`AP6.136`), which changes nothing
+      that is stored; (b) bring the value within range or to `0`, as MySQL
+      does outside strict mode and appointments do here, which stores what
+      was not sent; (c) leave it. Suggested: (a).
       Still to come: targets for the
       parsers not yet written (X12, HL7 v2, C-CDA, CSV imports).

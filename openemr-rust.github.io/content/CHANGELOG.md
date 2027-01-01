@@ -30,6 +30,8 @@ with the application.
   refused, and those of `Task` found nothing.
 - Answer `400` to a request that holds a NUL character, which PostgreSQL's
   text cannot. It was a `500`, at sign-in and in both APIs.
+- Answer a FHIR date-time search that names the year 0, or a zone 16 hours
+  or more from UTC, without a `500`.
 - Answer the requests of one session beside each other, no longer in turn.
   Update `axa` to 0.33.0 and `axa-web-session` to 0.4.2, which keeps a new
   sign-in when an older request of the same browser ends after it.

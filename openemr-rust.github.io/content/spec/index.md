@@ -494,3 +494,4 @@ Requirement prefix for this document: `W0`.
 | 2026-12-31 | `FH7.348` written: a reference search parameter takes a resource type as its modifier. |
 | 2026-12-31 | `FH7.351` written: a token whose patient cannot be reached writes for no one. `FH7.349` and `FH7.350` were withdrawn the same day and are not used. |
 | 2026-12-31 | `AC4.193` and `AP6.143` written: a NUL, which the database cannot hold, is refused and is no longer a server failure. |
+| 2027-01-01 | `FH7.312` amended: a year 0 and a zone the database does not have are no longer a server failure. |

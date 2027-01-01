@@ -2195,6 +2195,10 @@ async fn fhir_patients_are_found_by_when_they_changed() {
         ("eq2025-03-01T10:00%2B05:00", false),
         ("ne2025-03-01T10:00Z", false),
         ("le2025-03-01T09:59:59.999Z", false),
+        // A year and a zone at the ends of what the database has.
+        ("0000-00-00", false),
+        ("gt0000", true),
+        ("lt9999-12-31T23:59:59-15:59", true),
     ] {
         let path = format!("/Patient?_lastUpdated={value}");
         let (status, body) = fhir_get(&app, vera, &path).await;
@@ -2202,6 +2206,9 @@ async fn fhir_patients_are_found_by_when_they_changed() {
         let expected: &[&str] = if found { &[VERA] } else { &[] };
         assert_eq!(bundled(&body), expected, "{value}");
     }
+    let path = "/Patient?_lastUpdated=2025-03-01T10:00%2B99:99";
+    let (status, body) = fhir_get(&app, vera, path).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "no such zone: {body}");
     let (status, _) = fhir_get(&app, vera, "/Patient?_lastUpdated=2025-03").await;
     assert_eq!(status, StatusCode::OK);
     // A date is never searched as missing, as OpenEMR (FH7.321).

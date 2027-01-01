@@ -213,8 +213,9 @@ and OpenEMR's answers.
   `DateSearchField` reads a date-time: a year, month, day, minute, second or
   fraction of a second, with the prefixes of `FH7.19`, is the period from its
   first to its last instant (to the millisecond); a part out of range is
-  brought within it; a value naming a zone (`Z`, `+05:00`) is moved to the
-  server's time, one naming none is in it. A patient never changed is not
+  brought within it, the year 0 to 1; a value naming a zone (`Z`, `+05:00`,
+  at most 15:59 from UTC) is moved to the server's time, one naming none is
+  in it. A patient never changed is not
   found. Text that is not a date-time is `400` as `FH7.19`, naming
   `_lastUpdated`; the `ap` prefix and modifiers are `501`.
 - **FH7.319** `email` searches `email` and `email_direct`, `phone` searches
