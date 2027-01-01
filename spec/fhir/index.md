@@ -1862,7 +1862,9 @@ From `FhirObservationAdvanceDirectiveService`,
   - a **do not resuscitate order is answered**: OpenEMR gives it a code that its
     own list does not hold, and answers nothing for it;
   - `meta.lastUpdated` and `issued` are the file's revision, not the time of the
-    request.
+    request;
+  - a search that names no patient, an export's among them, answers every
+    patient's that the reader may see (OpenEMR answers none).
 
 ## Observation: smoking
 
@@ -2244,8 +2246,10 @@ answers.
   sent, as OpenEMR's search does not read it.
 - **FH7.164** **Differs from OpenEMR:** a calendar entry with no patient, such as
   a break or a holiday, is not an appointment; the category's code system is
-  one address, where OpenEMR's holds the id of a single appointment read; and
-  an entry never changed has no `lastUpdated`.
+  one address, where OpenEMR's holds the id of a single appointment read; an
+  entry never changed has no `lastUpdated`; and a patient's search finds an
+  entry whose patient number has a leading zero, as a read of it names that
+  patient (OpenEMR's search misses it).
 - **FH7.165** **Not yet:** a repeating appointment is answered once, on its first
   day, **as OpenEMR does**, so its later days are not seen; modifiers: `501`. `_lastUpdated` as `FH7.313`.
 
@@ -2922,6 +2926,8 @@ From `FhirServiceRequestService`, `FhirServiceRequestProcedureOrderService`,
   - a reason is sent once;
   - an order without a date has no `authoredOn` or `lastUpdated`, where OpenEMR
     gives the time of the request;
+  - an order whose patient is not on record is not answered (OpenEMR answers it
+    with no subject);
   - `performerType` is sent only when recorded, not guessed from the order type;
   - a priority that is not known is left out, not called `routine`;
   - the laboratory is the performer whenever it has a name (OpenEMR needs its
@@ -3120,7 +3126,7 @@ and writes. The Task version check is specified in `FH7.305`.
 | FH7.351 | `openemr-server` `fhir_context::tests::a_context_names_a_patient_or_none`; live `a_token_bound_to_a_patient_writes_for_no_other`, `a_bound_token_stays_bound_when_its_user_loses_patients` |
 | FH7.344, FH7.345 | `openemr-server` `an_address_book_client_has_five_routes`; live `an_address_book_client_has_its_own_tasks_and_referrals`; OpenEMR's answers to the same requests probed by hand 2026-12-31, not recorded as golden cases |
 | FH7.342, FH7.343 | `openemr-server` `referral_task::tests`; live `a_referrals_task_is_answered_and_its_referrer_told`; OpenEMR's refusals of `focus` and `owner` and its completed notice probed by hand 2026-12-31, not recorded as golden cases |
-| FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests` |
+| FH7.332–FH7.341 | `openemr-server` live `tests/oauth/export.rs`; `fhir_export::tests`, `fhir_capability::tests`; system and group exports of the golden fixtures compared with OpenEMR's by hand 2027-01-01, not recorded as golden cases |
 | FH7.331 | golden cases `api-fhir-coverage-search-payor*` and `api-fhir-coverage-search-type*`; `fhir_coverage::tests` |
 | FH7.330 | golden cases `api-fhir-specimen-search-*`; `fhir_specimen::tests` |
 | FH7.350 | golden cases `api-fhir-service-request-search-*`; `openemr-server` live `fhir_service_requests_are_found_by_status_code_and_date`; OpenEMR's `status` and `code` with a system probed by hand 2026-12-31, not recorded |
