@@ -207,20 +207,47 @@ pub fn key_set(text: &str) -> Result<Vec<Map<String, Value>>, Rejection> {
     Ok(keys.iter().filter_map(|k| k.as_object().cloned()).collect())
 }
 
-/// The key that checks an assertion: the RSA key whose `kid` is the
-/// header's, else the first RSA key when the header has none.
-fn key_for(keys: &[Map<String, Value>], kid: Option<&str>) -> Result<Verifier, Rejection> {
-    let key = keys
-        .iter()
-        .filter(|k| k.get("kty").and_then(Value::as_str) == Some("RSA"))
-        .find(|k| kid.is_none() || k.get("kid").and_then(Value::as_str) == kid)
-        .ok_or(Rejection::Client)?;
-    let part = |name: &str| {
+/// A member of `key`, decoded, without leading zeros.
+fn number(key: &Map<String, Value>, name: &str) -> Option<Vec<u8>> {
+    let mut bytes = URL_SAFE_ANY_PAD.decode(key.get(name)?.as_str()?).ok()?;
+    let zeros = bytes.iter().take_while(|b| **b == 0).count();
+    bytes.drain(..zeros);
+    Some(bytes)
+}
+
+/// Whether an assertion may be signed with `key`: an RSA key of 2048 to
+/// 8192 bits, not set aside for another algorithm or use (later OpenEMR's
+/// `JsonWebKeySet`).
+fn signs(key: &Map<String, Value>) -> bool {
+    let is = |name: &str, wanted: &str| {
         key.get(name)
-            .and_then(Value::as_str)
-            .and_then(|s| URL_SAFE_ANY_PAD.decode(s).ok())
-            .ok_or(Rejection::Client)
+            .is_none_or(|value| value.as_str() == Some(wanted))
     };
+    let verifies = key.get("key_ops").is_none_or(|ops| {
+        ops.as_array()
+            .is_some_and(|ops| ops.iter().any(|op| op == "verify"))
+    });
+    key.get("kty").and_then(Value::as_str) == Some("RSA")
+        && is("alg", "RS384")
+        && is("use", "sig")
+        && verifies
+        && number(key, "n").is_some_and(|n| (256..=1024).contains(&n.len()))
+        && number(key, "e").is_some_and(|e| (1..=32).contains(&e.len()))
+}
+
+/// The key that checks an assertion: the one whose `kid` is the header's,
+/// else, for a header without one, the only key that could.
+fn key_for(keys: &[Map<String, Value>], kid: Option<&Value>) -> Result<Verifier, Rejection> {
+    let mut usable = keys.iter().filter(|k| signs(k));
+    let key = match kid {
+        None => usable.next().filter(|_| usable.next().is_none()),
+        Some(Value::String(kid)) if !kid.is_empty() => {
+            usable.find(|k| k.get("kid").and_then(Value::as_str) == Some(kid))
+        }
+        Some(_) => None,
+    }
+    .ok_or(Rejection::Client)?;
+    let part = |name: &str| number(key, name).ok_or(Rejection::Client);
     Verifier::from_components(&part("n")?, &part("e")?).map_err(|_| Rejection::Client)
 }
 
@@ -248,10 +275,12 @@ pub fn check(
     now: f64,
 ) -> Result<Accepted, Rejection> {
     assertion.claims_hold(client_id, audience, now)?;
-    let kid = assertion.header.get("kid").and_then(Value::as_str);
-    let verifier = key_for(keys, kid)?;
-    let signed = assertion.header.get("alg").and_then(Value::as_str) == Some("RS384")
-        && verifier.verify_rs384(assertion.input.as_bytes(), &assertion.signature);
+    // The algorithm first: another one is a failed check, whatever the keys.
+    if assertion.header.get("alg").and_then(Value::as_str) != Some("RS384") {
+        return Err(Rejection::Failed);
+    }
+    let verifier = key_for(keys, assertion.header.get("kid"))?;
+    let signed = verifier.verify_rs384(assertion.input.as_bytes(), &assertion.signature);
     let jti = assertion.text("jti").filter(|j| !j.is_empty());
     let exp = assertion.time("exp");
     if !signed {
@@ -419,6 +448,56 @@ mod tests {
             Err(Rejection::Failed),
             "early"
         );
+    }
+
+    #[test]
+    fn the_key_is_the_one_named_and_fit_to_sign() {
+        // AC4.117
+        let modulus = |bytes: usize| URL_SAFE_ANY_PAD.encode(vec![0xff_u8; bytes]);
+        let key = |kid: &str, member: &str, value: Value| {
+            let mut key = serde_json::json!(
+                {"kty": "RSA", "kid": kid, "n": modulus(256), "e": "AQAB"}
+            );
+            if !member.is_empty() {
+                key[member] = value;
+            }
+            key.as_object().cloned().expect("object")
+        };
+        let found =
+            |keys: &[Map<String, Value>], kid: Option<Value>| key_for(keys, kid.as_ref()).is_ok();
+        let named = || Some(Value::from("a"));
+        let plain = key("a", "", Value::Null);
+        let second = key("b", "use", "sig".into());
+        assert!(found(std::slice::from_ref(&plain), None));
+        assert!(found(&[plain.clone(), second.clone()], named()));
+        assert!(!found(&[plain.clone(), second.clone()], None), "which?");
+        for kid in [Value::from(""), Value::from(1), Value::from("c")] {
+            assert!(
+                !found(std::slice::from_ref(&plain), Some(kid.clone())),
+                "{kid}"
+            );
+        }
+        for (member, value) in [
+            ("alg", Value::from("RS256")),
+            ("use", "enc".into()),
+            ("key_ops", serde_json::json!(["encrypt"])),
+            ("key_ops", "verify".into()),
+            ("n", modulus(255).into()),
+            ("n", modulus(1025).into()),
+            ("e", modulus(33).into()),
+            ("kty", "EC".into()),
+        ] {
+            let unfit = key("a", member, value.clone());
+            assert!(!found(&[unfit], named()), "{member}: {value}");
+        }
+        for (member, value) in [
+            ("alg", Value::from("RS384")),
+            ("key_ops", serde_json::json!(["sign", "verify"])),
+        ] {
+            assert!(found(&[key("a", member, value)], named()), "{member}");
+        }
+        // One unfit for signing does not make the other ambiguous.
+        assert!(found(&[plain, key("b", "use", "enc".into())], None));
     }
 
     #[test]

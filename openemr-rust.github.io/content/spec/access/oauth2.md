@@ -482,8 +482,13 @@ and `JWTClientAuthenticationService`.
   client_id=<id>: <reason>"), and is fetched over HTTPS to the addresses
   that check resolved, at most 262,144 bytes. The assertion MUST be a
   signed JWT with header `alg` `RS384`, the only algorithm accepted
-  (`W0.29`), verified with the RSA key whose `kid` matches its header (the
-  first RSA key when it has none); and `iss` and `sub` MUST equal the
+  (`W0.29`), verified with the RSA key whose `kid` matches its header, or,
+  for a header without one, the only key that could have signed it. A key
+  signs only when it has 2048 to 8192 bits, an exponent of at most 32
+  bytes, and no other `alg`, `use` or `key_ops`; a `kid` that is empty or
+  not a string names none (**differs from OpenEMR** 8.6.0, which used the
+  first RSA key whatever the header said; its later commits `22026fc7` and
+  `9f01ce47` choose as this does); and `iss` and `sub` MUST equal the
   client id, `aud` MUST include the token URL (`<base>/token`), `nbf` and
   `iat` MUST hold within one minute's clock drift, the assertion is expired
   from its `exp` (**differs from OpenEMR** 8.6.0, which gave `exp` the

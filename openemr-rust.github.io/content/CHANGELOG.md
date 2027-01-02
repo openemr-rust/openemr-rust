@@ -8,6 +8,9 @@ with the application.
 
 ## Unreleased
 
+- Check a client assertion only against a key fit to sign it, as later
+  OpenEMR does. A header with no `kid` is refused when the key set holds
+  more than one such key.
 - Refuse to register a key set with no keys, and to check an assertion
   against one with more than 50, as later OpenEMR does.
 - Refuse a client assertion from its `exp` on, as later OpenEMR does; it
