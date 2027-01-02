@@ -16,8 +16,8 @@
     "test:e2e": "vite build && node e2e/run.mjs"
   },
   "dependencies": {
-    "@lilydesignsystem/svelte-headless": "^0.26.0",
-    "@lilydesignsystem/themes": "^0.18.0"
+    "@lilydesignsystem/svelte-headless": "^0.27.2",
+    "@lilydesignsystem/themes": "^0.18.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -28,7 +28,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@testing-library/svelte": "^5.4.2",
     "jsdom": "^31.3.0",
-    "svelte": "^5.63.0",
+    "svelte": "^5.63.1",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
