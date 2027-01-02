@@ -984,4 +984,6 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       (2027-01-01, 65 million inputs) with no crash. Mutation tests of
       what that day added (2027-01-02): the faults the full test suite
       missed got new tests; where only the database can judge, the live tests
-      do.
+      do. The weekly quality run, by hand, passed on `14f8765`
+      ([run](https://github.com/openemr-rust/openemr-rust/actions/runs/53234937047)):
+      95.37% of lines covered, so the floor is now 95.

@@ -68,7 +68,7 @@ jobs:
           OPENEMR_TEST_TLS_PORT: "55420"
       # The goal is 99%. The floor only keeps what there is: raise it as
       # coverage rises.
-      - run: cargo llvm-cov report --summary-only --fail-under-lines 93 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: cargo llvm-cov report --summary-only --fail-under-lines 95 | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
 
   mutants:
