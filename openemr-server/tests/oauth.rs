@@ -3031,6 +3031,7 @@ async fn a_backend_service_uses_client_credentials() {
         request(&assertion_for(&signer, "k1", &claims))
     };
     services_refused(&live, &id, &request, &for_sub).await;
+    grants_and_addresses(&live, &id, &request, &assertion).await;
     let (status, body) = token_answer(&app, &request(&assertion("s1"))).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(
@@ -3106,6 +3107,46 @@ async fn services_refused(
         ),
     )
     .await;
+}
+
+/// A client not registered for the grant is refused, and so is an address
+/// sent as a list; one of the client's own is accepted.
+async fn grants_and_addresses(
+    live: &Live,
+    id: &str,
+    request: &dyn Fn(&str) -> String,
+    assertion: &dyn Fn(&str) -> String,
+) {
+    let (pool, app) = (&live.pool, &live.app);
+    let grants = "UPDATE oauth_clients SET grant_types = $2 WHERE client_id = $1";
+    let registered_for = |grant: &'static str| sqlx::query(grants).bind(id).bind(grant);
+    registered_for("authorization_code")
+        .execute(pool)
+        .await
+        .expect("another grant");
+    let (status, body) = token_answer(app, &request(&assertion("g1"))).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::BAD_REQUEST, Some("unauthorized_client")),
+        "{body}"
+    );
+    registered_for("client_credentials")
+        .execute(pool)
+        .await
+        .expect("the grant again");
+    let listed = format!("{}&redirect_uri%5B%5D=x", request(&assertion("g2")));
+    let (status, body) = token_answer(app, &listed).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::BAD_REQUEST, Some("invalid_request")),
+        "{body}"
+    );
+    let own = format!(
+        "{}&redirect_uri=https%3A%2F%2Fapp.example%2Fcb",
+        request(&assertion("g3"))
+    );
+    let (status, body) = token_answer(app, &own).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
 }
 
 /// Whether OpenEMR's system user was there; when not, the grant cannot
