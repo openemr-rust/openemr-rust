@@ -161,6 +161,12 @@ From `AuthorizationController::clientRegistration`, `ClientRepository`,
   (OpenEMR's `SsrfSafeUrlValidator`); a rejected one is written to the
   audit log (event `oauth-jwks-uri-rejected`, the reason in the comment,
   `AU5`) and refused with only "jwks_uri is not an acceptable URL".
+  Refused too, as reserved: shared (`100.64.0.0/10`),
+  protocol-assignment, documentation and benchmarking addresses, and
+  NAT64's local-use prefix (`64:ff9b:1::/48`); an address under NAT64's
+  well-known prefix (`64:ff9b::/96`) is judged by the IPv4 address in it.
+  **Differs from OpenEMR** 8.6.0, which took these; OpenEMR's later
+  `SsrfSafeUrlValidator` (commit `29eb7799`) refuses them.
 - **AC4.86** `grant_types`: when absent, `authorization_code`, plus
   `client_credentials` for a confidential client with `jwks` or `jwks_uri`
   and a `system` scope. When sent, it MUST be a non-empty array of

@@ -3,7 +3,7 @@
 //! no I/O: the `jwks_uri` address check (`AC4.85`) is given as its
 //! answer.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use openemr_core::scope::{Groups, list_has_context};
 use serde_json::{Map, Value};
@@ -501,11 +501,34 @@ pub fn jwks_uri_host(url: &str) -> Result<String, &'static str> {
     Ok(bare)
 }
 
+/// The IPv4 address `v6` is for: mapped (`::ffff:0:0/96`), or translated by
+/// NAT64's well-known prefix (`64:ff9b::/96`).
+fn embedded_v4(v6: Ipv6Addr) -> Option<Ipv4Addr> {
+    v6.to_ipv4_mapped().or_else(|| {
+        let o = v6.octets();
+        (v6.segments()[0..6] == [0x0064, 0xff9b, 0, 0, 0, 0])
+            .then(|| Ipv4Addr::new(o[12], o[13], o[14], o[15]))
+    })
+}
+
+/// Shared, protocol-assignment, documentation and benchmarking space, none
+/// of it reachable from anywhere.
+fn special_v4(o: [u8; 4]) -> bool {
+    matches!(
+        o,
+        [100, 64..=127, ..]
+            | [192, 0, 0 | 2, _]
+            | [198, 18 | 19, ..]
+            | [198, 51, 100, _]
+            | [203, 0, 113, _]
+    )
+}
+
 /// Why an address may not be fetched (`classifyIp`), or `None`.
 #[must_use]
 pub fn unsafe_address(ip: IpAddr) -> Option<&'static str> {
     let ip = match ip {
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(IpAddr::V6(v6), IpAddr::V4),
+        IpAddr::V6(v6) => embedded_v4(v6).map_or(IpAddr::V6(v6), IpAddr::V4),
         v4 @ IpAddr::V4(_) => v4,
     };
     match ip {
@@ -519,9 +542,10 @@ pub fn unsafe_address(ip: IpAddr) -> Option<&'static str> {
                 Some("url host is a link-local address")
             } else if v4.is_private() {
                 Some("url host is a private-network address")
-            } else if o[0] >= 240 || v4.is_broadcast() {
-                // PHP's FILTER_FLAG_NO_RES_RANGE for IPv4: 0/8, 169.254/16,
-                // 127/8 and 240/4 (the others are caught above).
+            } else if o[0] >= 240 || special_v4(o) {
+                // PHP's FILTER_FLAG_NO_RES_RANGE and
+                // FILTER_FLAG_GLOBAL_RANGE for IPv4 (the others are caught
+                // above).
                 Some("url host is a reserved address")
             } else {
                 None
@@ -540,6 +564,8 @@ pub fn unsafe_address(ip: IpAddr) -> Option<&'static str> {
                 || s[0] == 0x0100 && s[1..4] == [0, 0, 0]
                 || s[0] == 0x2001 && s[1] < 0x0200
                 || s[0] == 0x2002
+                // A NAT64 prefix whose operator says where the IPv4 sits.
+                || s[0..3] == [0x0064, 0xff9b, 0x0001]
             {
                 // FILTER_FLAG_NO_RES_RANGE for IPv6 (::/128, ::1, ::ffff:0:0/96
                 // and fe80::/10 caught above): 2001:db8::/32, ::/96 (IPv4-
@@ -875,6 +901,63 @@ mod tests {
             assert_eq!(
                 message(&with(serde_json::json!({"keys": [key]}))),
                 "jwks contains an invalid JSON Web Key"
+            );
+        }
+    }
+
+    #[test]
+    fn each_special_range_is_refused_and_its_neighbours_are_not() {
+        // AC4.85
+        let reason = |ip: &str| unsafe_address(ip.parse().expect("ip"));
+        for (ip, why) in [
+            ("100.100.100.200", "cloud metadata endpoint"),
+            ("0.1.2.3", "loopback address"),
+            ("169.254.1.1", "link-local address"),
+            ("255.255.255.255", "reserved address"),
+            ("100.64.0.0", "reserved address"),
+            ("100.127.255.255", "reserved address"),
+            ("192.0.0.1", "reserved address"),
+            ("192.0.2.1", "reserved address"),
+            ("198.18.0.0", "reserved address"),
+            ("198.19.255.255", "reserved address"),
+            ("198.51.100.1", "reserved address"),
+            ("203.0.113.1", "reserved address"),
+            ("::", "loopback address"),
+            ("fe80::1", "link-local address"),
+            ("fd00::1", "private-network address"),
+            ("::1.2.3.4", "reserved address"),
+            ("100::1", "reserved address"),
+            ("2001::1", "reserved address"),
+            ("2001:db8::1", "reserved address"),
+            ("2002:0808:0808::1", "reserved address"),
+            ("64:ff9b::169.254.169.254", "cloud metadata endpoint"),
+            ("64:ff9b::10.0.0.1", "private-network address"),
+            ("64:ff9b::127.0.0.1", "loopback address"),
+            ("64:ff9b:1::8.8.8.8", "reserved address"),
+        ] {
+            assert_eq!(reason(ip), Some(&*format!("url host is a {why}")), "{ip}");
+        }
+        for ip in [
+            "100.63.255.255",
+            "100.128.0.0",
+            "192.0.1.1",
+            "192.88.99.1",
+            "198.17.255.255",
+            "198.20.0.0",
+            "2001:4860:4860::8888",
+            "64:ff9b::8.8.8.8",
+        ] {
+            assert_eq!(reason(ip), None, "{ip}");
+        }
+    }
+
+    #[test]
+    fn metadata_by_name_is_refused() {
+        for host in ["metadata.google.internal", "Metadata.goog", "metadata"] {
+            assert_eq!(
+                jwks_uri_host(&format!("https://{host}/keys")),
+                Err("url host is a cloud metadata endpoint"),
+                "{host}"
             );
         }
     }

@@ -8,6 +8,11 @@ with the application.
 
 ## Unreleased
 
+- Refuse a client's `jwks_uri` that is, or resolves to, shared,
+  documentation or benchmarking address space, or a NAT64 form of an
+  internal address, as later OpenEMR does. A key set served from such an
+  address, a `100.64.0.0/10` overlay network among them, is no longer
+  fetched.
 - Add FHIR Bulk Data export: `$export` for the system, all patients and a
   group, `$bulkdata-status`, and the files through `Binary`. It needs
   `rest_system_scopes_api` on and a backend service's token.
