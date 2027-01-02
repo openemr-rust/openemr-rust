@@ -486,6 +486,8 @@ mod tests {
                 "{name}"
             );
         }
+        // Any other parameter is the patient search's to read.
+        assert!(goal_search(&[("_count".to_owned(), "2".to_owned())]).is_ok());
     }
 
     #[test]
