@@ -61,6 +61,8 @@ async fn an_empty_database_is_migrated_only_when_allowed() {
     let start = |migrate: &str| {
         let child = Command::new(env!("CARGO_BIN_EXE_openemr-server"))
             .env_clear()
+            // Keeps what the command covers counted (`cargo llvm-cov`).
+            .envs(std::env::var_os("LLVM_PROFILE_FILE").map(|file| ("LLVM_PROFILE_FILE", file)))
             .env("APP_ENV", "test")
             .env("DB_URL", &url)
             .env("DB_AUTO_MIGRATE", migrate)

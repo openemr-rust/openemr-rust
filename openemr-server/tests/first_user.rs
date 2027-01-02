@@ -14,6 +14,8 @@ const PASSWORD_VAR: &str = "OPENEMR_FIRST_USER_PASSWORD";
 fn run(settings: &[(&str, &str)], args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_openemr-first-user"))
         .env_clear()
+        // Keeps what the command covers counted (`cargo llvm-cov`).
+        .envs(std::env::var_os("LLVM_PROFILE_FILE").map(|file| ("LLVM_PROFILE_FILE", file)))
         .env("APP_ENV", "test")
         .envs(settings.iter().copied())
         .args(args)
