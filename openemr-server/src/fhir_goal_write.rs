@@ -341,6 +341,15 @@ mod tests {
     }
 
     #[test]
+    fn the_time_now_is_written_the_same_way() {
+        let now = super::chrono_now();
+        assert!(
+            now.as_str() > "2026-01-01" && now.ends_with("+00:00"),
+            "{now}"
+        );
+    }
+
+    #[test]
     fn a_display_stands_for_a_missing_text_and_the_first_target_dates_it() {
         let body = json!({
             "lifecycleStatus": "active",

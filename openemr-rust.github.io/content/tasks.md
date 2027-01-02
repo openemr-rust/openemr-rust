@@ -981,4 +981,7 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
       "Server Error"; decided 2027-01-01, it is `422` (`AP6.144`). The ids in
       paths followed (2027-01-01, 5,792 requests over 181 route shapes): only
       errors copied from OpenEMR. The 12 fuzz targets then ran for 15 minutes each
-      (2027-01-01, 65 million inputs) with no crash.
+      (2027-01-01, 65 million inputs) with no crash. Mutation tests of
+      what that day added (2027-01-02): the faults the full test suite
+      missed got new tests; where only the database can judge, the live tests
+      do.
