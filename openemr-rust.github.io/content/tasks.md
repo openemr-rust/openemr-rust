@@ -927,6 +927,21 @@ The findings fixed on 2026-12-23 are `W-12`, `W-13` and `W-16` in
 
 ## P2 — FHIR, clinical UI, billing
 
+- [ ] **Decide (maintainer): follow OpenEMR's fixes made after 8.6.0** (S).
+      Ported 2027-01-02, as hardening: the `jwks_uri` address rules
+      (`AC4.85`, upstream `29eb7799`); a client assertion's `client_id`,
+      expiry, key choice and key-set size (`AC4.115`, `AC4.117`; `138abcc9`,
+      `8a2fcee8`, `22026fc7`, `fd28fb35`, `9f01ce47`). Not ported:
+      (1) `bb3f5cfe`, a token request already in flight can save tokens
+      after all of a client's tokens are revoked; it needs a column and
+      care with the order of locks. Suggested: port it. (2) `e14bf18e`, an
+      appointment's end is its start and its length, so one past midnight no
+      longer ends before it starts. Suggested: follow. (3) `52e54e4f`, a
+      prescription's dispense quantity is in the drug's form (30 tablet),
+      not the dose's unit (30 mg). Suggested: follow. (2) and (3) change
+      answers that the golden cases compare with 8.6.0. Only commits that
+      looked to bear on what is built were read; 890 follow `72d558ee`.
+
 - [~] **`spec/fhir/`** (L). The 136 routes and 35 resource types, US Core
       3.1.0 profiles, search parameters, and `uuid_registry` identifiers.
       2026-12-07: the route table and access rules (`FH7.1`–`FH7.5`), read
