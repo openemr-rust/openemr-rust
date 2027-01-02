@@ -188,16 +188,21 @@ impl Assertion {
     }
 }
 
+/// Most keys a key set may hold: each one costs work to read.
+const MAX_KEYS: usize = 50;
+
 /// The RSA keys of a key set (`JsonWebKeySet`).
 ///
 /// # Errors
 ///
-/// [`Rejection::Client`] when it is not JSON with a `keys` array.
+/// [`Rejection::Client`] when it is not JSON with a `keys` array of at
+/// most 50.
 pub fn key_set(text: &str) -> Result<Vec<Map<String, Value>>, Rejection> {
     let value: Value = serde_json::from_str(text).map_err(|_| Rejection::Client)?;
     let keys = value
         .get("keys")
         .and_then(Value::as_array)
+        .filter(|keys| keys.len() <= MAX_KEYS)
         .ok_or(Rejection::Client)?;
     Ok(keys.iter().filter_map(|k| k.as_object().cloned()).collect())
 }
@@ -423,6 +428,9 @@ mod tests {
             key_set("{\"keys\": [{\"kty\": \"RSA\"}, 1]}").map(|k| k.len()),
             Ok(1)
         );
+        let many = |n: usize| serde_json::json!({"keys": vec![serde_json::json!({}); n]});
+        assert_eq!(key_set(&many(50).to_string()).map(|k| k.len()), Ok(50));
+        assert_eq!(key_set(&many(51).to_string()), Err(Rejection::Client));
     }
 }
 

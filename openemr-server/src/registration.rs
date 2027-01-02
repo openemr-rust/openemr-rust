@@ -315,6 +315,10 @@ fn check_jwks(value: &Value) -> Result<String, Refusal> {
         .and_then(|o| o.get("keys"))
         .and_then(Value::as_array)
         .ok_or_else(|| Refusal::metadata("jwks must be a JSON object containing a keys array"))?;
+    // A set that can never check an assertion.
+    if keys.is_empty() {
+        return Err(Refusal::metadata("jwks must contain at least one key"));
+    }
     for key in keys {
         let ok = key
             .as_object()
@@ -960,6 +964,16 @@ mod tests {
                 "{host}"
             );
         }
+    }
+
+    #[test]
+    fn a_key_set_with_no_keys_is_refused() {
+        // AC4.85
+        let body = serde_json::json!({"application_type": "private", "client_name": "App", "scope": "system/Patient.rs", "redirect_uris": ["https://a.example"], "jwks": {"keys": []}});
+        assert_eq!(
+            run(&body).expect_err("refused").message,
+            "jwks must contain at least one key"
+        );
     }
 
     #[test]

@@ -156,8 +156,11 @@ From `AuthorizationController::clientRegistration`, `ClientRepository`,
 - **AC4.85** `jwks`, an object or a JSON string of one, MUST hold a `keys`
   array of objects each with a non-empty string `kty` ("jwks must be a JSON
   object containing a keys array", "jwks contains an invalid JSON Web
-  Key"). `jwks_uri` MUST be a string and an `https` URL that does not
-  resolve to a loopback, private, link-local, or cloud metadata address
+  Key"), and at least one key ("jwks must contain at least one key";
+  **differs from OpenEMR** 8.6.0, which stored an empty set; its later
+  commit `fd28fb35` refuses it). A key set of more than 50 keys checks no
+  assertion (later OpenEMR's `9f01ce47`). `jwks_uri` MUST be a string and
+  an `https` URL that does not resolve to a loopback, private, link-local, or cloud metadata address
   (OpenEMR's `SsrfSafeUrlValidator`); a rejected one is written to the
   audit log (event `oauth-jwks-uri-rejected`, the reason in the comment,
   `AU5`) and refused with only "jwks_uri is not an acceptable URL".

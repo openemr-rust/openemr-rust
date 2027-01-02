@@ -8,6 +8,8 @@ with the application.
 
 ## Unreleased
 
+- Refuse to register a key set with no keys, and to check an assertion
+  against one with more than 50, as later OpenEMR does.
 - Refuse a client assertion from its `exp` on, as later OpenEMR does; it
   was accepted for a minute after.
 - Refuse a token request whose `client_id` is not the client its assertion
