@@ -513,8 +513,18 @@ async fn fhir_goals_are_written() {
         .execute(&pool)
         .await
         .expect("original encounter");
-    let (status, _, changed) = write("PUT", format!("/Goal/{id}"), goal("Zz run")).await;
+    // The body may name the id it is sent to, and no other.
+    let named = |named: &str| {
+        let mut body = goal("Zz run");
+        body["id"] = serde_json::json!(named);
+        body
+    };
+    let (status, _, refused) = write("PUT", format!("/Goal/{id}"), named(VISIT)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let (status, _, changed) = write("PUT", format!("/Goal/{id}"), named(&id)).await;
     assert_eq!(status, StatusCode::OK, "{changed}");
+    assert_eq!(changed["id"], id.as_str(), "{changed}");
+    assert_eq!(changed["lifecycleStatus"], "active", "{changed}");
     let rows: Vec<(String, String, String)> = sqlx::query_as(
         "SELECT description, plan_status, to_char(date, 'YYYY-MM-DD') FROM form_care_plan \
          WHERE id = $1 AND care_plan_type = 'goal'",
