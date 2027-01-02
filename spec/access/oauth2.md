@@ -481,8 +481,10 @@ and `JWTClientAuthenticationService`.
   signed JWT with header `alg` `RS384`, the only algorithm accepted
   (`W0.29`), verified with the RSA key whose `kid` matches its header (the
   first RSA key when it has none); and `iss` and `sub` MUST equal the
-  client id, `aud` MUST include the token URL (`<base>/token`), `exp`,
-  `nbf` and `iat` MUST hold within one minute's clock drift, `exp` MUST
+  client id, `aud` MUST include the token URL (`<base>/token`), `nbf` and
+  `iat` MUST hold within one minute's clock drift, the assertion is expired
+  from its `exp` (**differs from OpenEMR** 8.6.0, which gave `exp` the
+  minute too; its later commit `8a2fcee8` does not), `exp` MUST
   be at most 24 hours ahead, `iat` at most five minutes old, and `jti`
   MUST be present and unused (`AC4.118`). A wrong `sub` or `iss`, a far
   `exp`, an old `iat`, or no `jti` is `invalid_request` ("Invalid subject
@@ -512,8 +514,8 @@ and `JWTClientAuthenticationService`.
   takes the first RSA key.
 - **AC4.118** An accepted assertion's `jti` is recorded with the client and
   its `exp` (`jwt_grant_history`); a later assertion from the same client
-  with a recorded `jti` that `AC4.117` could still accept (its `exp` and
-  the minute's drift not both passed) is refused, also when the two come
+  with a recorded `jti` that `AC4.117` could still accept is refused (the
+  record counts until a minute past its `exp`), also when the two come
   at once. A failure to record is `server_error`. **Differs from OpenEMR**, which
   looks the `jti` up across every client, so one client's `jti` can block
   another's, and compares the stored time with a Unix number in SQL (to

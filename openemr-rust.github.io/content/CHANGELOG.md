@@ -8,6 +8,8 @@ with the application.
 
 ## Unreleased
 
+- Refuse a client assertion from its `exp` on, as later OpenEMR does; it
+  was accepted for a minute after.
 - Refuse a token request whose `client_id` is not the client its assertion
   names, as later OpenEMR does.
 - Refuse a client's `jwks_uri` that is, or resolves to, shared,

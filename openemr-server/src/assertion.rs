@@ -174,7 +174,8 @@ impl Assertion {
         }
     }
 
-    /// `PermissiveValidAt` with a minute's leeway; `exp` required.
+    /// `PermissiveValidAt` with a minute's leeway for `iat` and `nbf`;
+    /// `exp` is required, and has none.
     fn valid_at(&self, now: f64) -> bool {
         let issued = self
             .time("iat")
@@ -182,9 +183,7 @@ impl Assertion {
         let usable = self
             .time("nbf")
             .is_none_or(|nbf| nbf <= now + DRIFT_SECONDS);
-        let unexpired = self
-            .time("exp")
-            .is_some_and(|exp| now - DRIFT_SECONDS < exp);
+        let unexpired = self.time("exp").is_some_and(|exp| now < exp);
         issued && usable && unexpired
     }
 }
@@ -389,6 +388,31 @@ mod tests {
             ),
             Err(Rejection::Client),
             "no key"
+        );
+    }
+
+    #[test]
+    fn an_assertion_is_expired_from_its_exp_and_early_by_a_minute() {
+        // AC4.117: with no key, one whose claims hold is refused for the key.
+        let now = 1_700_000_000.0;
+        let told = |exp: f64, nbf: f64| {
+            let claims = serde_json::json!(
+                {"sub": "c1", "iss": "c1", "jti": "j", "aud": "https://t", "exp": exp, "nbf": nbf}
+            );
+            check(
+                &parse(&jwt(&claims)).expect("parsed"),
+                "c1",
+                "https://t",
+                &[],
+                now,
+            )
+        };
+        assert_eq!(told(now + 1.0, now + 60.0), Err(Rejection::Client));
+        assert_eq!(told(now, now), Err(Rejection::Failed), "expired");
+        assert_eq!(
+            told(now + 90.0, now + 61.0),
+            Err(Rejection::Failed),
+            "early"
         );
     }
 
