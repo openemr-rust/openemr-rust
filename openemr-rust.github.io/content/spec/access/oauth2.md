@@ -459,7 +459,10 @@ and `JWTClientAuthenticationService`.
   `client_assertion_type` `urn:ietf:params:oauth:client-assertion-type:jwt-bearer`
   and a non-empty `client_assertion`, by the assertion (`AC4.117`), the
   client named by its `sub`; otherwise by `client_id` and `client_secret`,
-  from the body or HTTP Basic. An unknown or disabled client is
+  from the body or HTTP Basic. A non-empty `client_id` sent with an
+  assertion MUST be its `sub`, else `invalid_client` (RFC 7521 section
+  4.2; **differs from OpenEMR** 8.6.0, which ignored it; OpenEMR's later
+  commit `138abcc9` refuses it). An unknown or disabled client is
   `invalid_client` (401). Then the client MUST be registered for the grant
   it asks for (`AC4.86`), else `unauthorized_client`.
   **Differs from OpenEMR**, where league checks enabled and grant only

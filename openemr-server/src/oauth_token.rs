@@ -204,6 +204,14 @@ fn client_credentials(
     Ok((id, secret))
 }
 
+/// Whether a `client_id` sent with an assertion is not the client the
+/// assertion names (RFC 7521 section 4.2; `AC4.115`).
+fn names_another(params: &Params, id: &str) -> bool {
+    params
+        .get("client_id")
+        .is_some_and(|sent| !sent.is_empty() && sent != id)
+}
+
 /// The client, authenticated for `grant` (`AC4.115`, `AC4.116`): by
 /// assertion when one is sent, else by secret. For a code, only a
 /// confidential client's credentials are checked, as league does; for a
@@ -231,6 +239,9 @@ async fn authenticated(
         let Some(id) = parsed.subject().map(str::to_owned) else {
             return Ok(Err(Refused::invalid_client()));
         };
+        if names_another(params, &id) {
+            return Ok(Err(Refused::invalid_client()));
+        }
         (id, None, Some(parsed))
     } else {
         match client_credentials(params, headers) {
@@ -911,6 +922,9 @@ async fn system_client(
     let Some(id) = parsed.subject() else {
         return Ok(Err(Refused::invalid_client()));
     };
+    if names_another(params, id) {
+        return Ok(Err(Refused::invalid_client()));
+    }
     let Some(client) = oauth_clients::authorizing(conn, id).await? else {
         return Ok(Err(Refused::invalid_client()));
     };

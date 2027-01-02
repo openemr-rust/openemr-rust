@@ -8,6 +8,8 @@ with the application.
 
 ## Unreleased
 
+- Refuse a token request whose `client_id` is not the client its assertion
+  names, as later OpenEMR does.
 - Refuse a client's `jwks_uri` that is, or resolves to, shared,
   documentation or benchmarking address space, or a NAT64 form of an
   internal address, as later OpenEMR does. A key set served from such an

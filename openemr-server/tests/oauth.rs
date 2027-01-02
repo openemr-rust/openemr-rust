@@ -3147,6 +3147,17 @@ async fn grants_and_addresses(
     );
     let (status, body) = token_answer(app, &own).await;
     assert_eq!(status, StatusCode::OK, "{body}");
+    // A `client_id` beside the assertion names the same client.
+    let another = format!("{}&client_id=another", request(&assertion("g4")));
+    let (status, body) = token_answer(app, &another).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("invalid_client")),
+        "{body}"
+    );
+    let same = format!("{}&client_id={id}", request(&assertion("g5")));
+    let (status, body) = token_answer(app, &same).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
 }
 
 /// Whether OpenEMR's system user was there; when not, the grant cannot
