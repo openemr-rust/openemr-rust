@@ -343,6 +343,11 @@ mod tests {
         ))));
         assert_eq!(told(&key), nothing);
         assert_eq!(key.cause(), "database error 22001, table -, constraint -");
+        // The frameworks' own words, which hold no value of ours.
+        let closed = || std::io::Error::other("connection closed");
+        assert_eq!(axum::Error::new(closed()).cause(), closed().to_string());
+        let said = axa::Error::Message("no session".to_owned());
+        assert_eq!(said.cause(), "no session");
         let lost = sqlx::Error::Decode("22P02".into());
         assert_eq!(told(&openemr_db::Error::Sqlx(lost)), nothing);
         let file = crate::api_documents::Failure::File(std::io::ErrorKind::StorageFull);
